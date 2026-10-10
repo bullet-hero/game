@@ -7,9 +7,8 @@ using BH.SDK.Models.Primitives;
 namespace BH.GameEditor.Operations.Audio
 {
     /// <summary>
-    /// Deletes one LevelTrack by AudioId - the audio-domain counterpart of OpLevelDeleteObject.
-    /// Level.Audio.Tracks is a Dictionary&lt;AudioId, LevelTrack&gt;, so Redo/Undo just add/remove
-    /// by key, same as OpLevelDeleteObject on Level.Game.Objects.
+    /// Deletes one LevelTrack by AudioId (OpLevelDeleteObject's audio counterpart); Redo/Undo add/remove by
+    /// key.
     /// </summary>
     public class OpLevelDeleteAudioTrack : LevelEditorOperation
     {

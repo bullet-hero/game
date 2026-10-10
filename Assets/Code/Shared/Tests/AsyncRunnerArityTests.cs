@@ -6,21 +6,8 @@ using NUnit.Framework;
 
 namespace BH.Shared.Tests
 {
-    // FIVE COPIES OF ONE CLASS, DIFFERING ONLY IN HOW MANY ARGUMENTS THEY FORWARD. `AsyncRunner` and
-    // `AsyncRunner<T1..T4>` are the same twenty lines written five times, so the defect available
-    // here is not a design mistake but a transcription one - an arity that forwards `arg1` where it
-    // meant `arg2`, or one whose `CallAsync` forgot to replace the token source and therefore hands
-    // every later run a token that is already cancelled.
-    //
-    // `AsyncRunnerTests` covers the BEHAVIOUR through the one-argument overload and explains why
-    // this type is not a re-entrancy guard; that reasoning is not repeated here. What this file adds
-    // is that the other four say the same thing, plus the one property only a multi-argument
-    // overload can get wrong: every argument arrives, in order, at the position it was passed in.
-    //
-    // Nothing here awaits on the test thread. The bodies park on a `UniTaskCompletionSource` the
-    // test releases by hand, which is what makes a runner's synchronous half - "the body starts
-    // before CallAsync returns" - checkable at all, and what keeps these out of the blocking forms
-    // `AsyncDisciplineTests` bans.
+    // Five hand-copied arities: the defect is a transcription slip (wrong arg forwarded, token source
+    // not replaced). Bodies park on a UniTaskCompletionSource, so nothing awaits on the test thread.
 
     /// <summary> The five AsyncRunner arities agree: the body starts synchronously, a second call
     /// cancels the first's token and starts another, and every argument arrives in its own place. </summary>

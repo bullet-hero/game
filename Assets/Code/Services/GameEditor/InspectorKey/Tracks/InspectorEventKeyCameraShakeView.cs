@@ -40,10 +40,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         private EaseType _ease;
 
-        // What ticking the switch back on restores. Session state in the VIEW and not a field on
-        // ShakeKey: zero already MEANS off (see the model's own doc comment), so a stored "was
-        // active" bit would be a second answer to one question, and the file would carry a value
-        // nothing plays. One default for a key that has only ever been zero.
+        // What ticking the switch back on restores. View session state, not a ShakeKey field: zero already
+        // MEANS off, so a stored "was active" bit would be a second answer to one question.
         private float _lastActiveIntensity = DefaultIntensity;
 
         private const float DefaultIntensity = 1f;
@@ -63,10 +61,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            // ZERO INTENSITY IS THE OFF STATE THE MODEL ALREADY HAS, so this is a switch over the
-            // Intensity field rather than a flag beside it - nothing is added to the format, and a
-            // key authored at zero by hand reads as off here without having been told to. It stands
-            // above the slider it governs, which is the order the two are read in.
+            // Zero intensity is the model's own off state, so this is a switch over Intensity, not a new
+            // flag: nothing is added to the format and a hand-authored zero reads as off.
             _active = new Toggle(loc.Get("field_common_active"));
             binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");

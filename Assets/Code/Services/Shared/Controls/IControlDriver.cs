@@ -3,13 +3,9 @@ using BH.SDK.Models.Enums.Controls;
 
 namespace BH.Services.Shared.Controls
 {
-    // One implementation per ControlDevice, and the interface is deliberately this small: a driver reads
-    // hardware and reports a normalized sample. It decides nothing about who is in charge (the resolver
-    // does), owns no cursor (CursorResolver and ControlService do), and never touches the avatar.
-    //
-    // IsPresent is the third gate - the runtime one. It answers "can this device be read right now":
-    // no pad plugged in, no gyro in the phone, no touchpad position exposed by the input backend. It is
-    // asked every frame rather than cached, since a pad is unplugged mid-level and a sensor can fail.
+    // One per ControlDevice: reads hardware, reports a normalized sample. Decides nothing about who leads,
+    // owns no cursor, never touches the avatar. IsPresent is asked every frame (a pad is unplugged
+    // mid-level).
 
     /// <summary>
     /// One input device, read once per frame into a <see cref="ControlSample"/>.

@@ -98,13 +98,12 @@ dashes that stay are the ones the game DISPLAYS as a value (`MixedValueUI.Dash`,
   member, with only its attributes between them. Wedging a `//` block between the `<summary>` and the
   attributes/signature is forbidden - it buries the declaration and breaks the
   doc-comment-then-declaration shape every file here follows.
-- **A long `//` explanation block goes *above* the XML doc**, separated by exactly one blank line
-  from everything around it. That separation is what makes it read as a standalone note rather than
-  as part of the member below.
-- **Reserve those blocks for fundamental things** - a non-obvious invariant, a rejected alternative
-  and why, a decision that will look like a mistake to the next reader, a cross-file contract that
-  must stay in lockstep. Anything smaller belongs inside the `<summary>` itself, or as a short
-  trailing `//`. Don't narrate what the code already says.
+- **A `//` note goes *above* the XML doc**, separated by exactly one blank line from everything
+  around it, so it reads as a standalone note rather than as part of the member below.
+- **A comment is short, current and never a second copy of the docs**: a `//` block is at most 3
+  lines, a `<summary>` at most 4, no history, no measurements. An explanation that does not fit goes
+  to `Docs/` (or the SDK's `Docs/`), never into a per-folder `CLAUDE.md`. The full rule - what a
+  comment may say and where the rest goes - loads with any `.cs`: `.claude/rules/code-comments.md`.
 
 ### 4. BH.SDK is a full part of the project
 
@@ -171,6 +170,7 @@ The procedure is `Docs/VERSION-BUMP.md` ("After release: the full procedure"); t
 |---|---|---|
 | `.claude/rules/unity-assets.md` | `.asset` `.prefab` `.unity` `.meta` `.mat` | what may change without asking, and what may not |
 | `.claude/rules/ui-toolkit.md` | `.uxml` `.uss` | where a declaration lands; the radius scale; four traps |
+| `.claude/rules/code-comments.md` | `**/*.cs` | the comment limits, no history in code, where an explanation goes instead |
 | `.claude/rules/tests.md` | `**/Tests/**/*.cs` | the three mandatory attributes, `Metadata.cs`, the difficulty scale, where a test goes |
 | `.claude/rules/sdk-format.md` | `Assets/Plugins/BH.SDK/**` | JSON key naming, bump-and-migrate since 1.0.0, the generated model contract |
 | `.claude/rules/mcp-usage.md` | *always* | read/test freely, mutate only with permission |

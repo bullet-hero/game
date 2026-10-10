@@ -4,19 +4,9 @@ using UniRx;
 
 namespace BH.Services.GameEditor.Services
 {
-    // THE EDITOR STAYS INTERACTIVE, IT JUST STOPS ACCEPTING EDITS. A history jump replays operations
-    // across frames so the author can watch the level change, which rules out both of the obvious
-    // alternatives: a full-screen loading panel hides the very thing being watched, and freezing the
-    // main thread for the whole replay shows nothing at all. What is taken away is authorship for the
-    // duration - the viewport still pans, the playhead still scrubs, playback still runs.
-    //
-    // The hard half is `LevelEditor.IsLocked`, set from here: every write to a level goes through
-    // Execute/Undo/Redo, so one flag covers keybindings, the command palette and a gizmo drag
-    // committing on release alike. Greying panels is only the affordance - see EditorView.
-    //
-    // Sessions nest by COUNTING for LoadingScreenService's reason: one author-visible "the editor is
-    // busy" can be several overlapping reasons in code, and replacing rather than counting would
-    // unlock at the first inner exit.
+    // The editor stays interactive but stops accepting EDITS: the hard half is LevelEditor.IsLocked, set from
+    // here (every write goes through Execute/Undo/Redo); greying panels is only the affordance. Sessions nest
+    // by COUNTING, not replacing.
 
     /// <summary> The editor's read-only mode: everything still moves, nothing may be edited. </summary>
     public class EditorReadOnlyService : IDisposable

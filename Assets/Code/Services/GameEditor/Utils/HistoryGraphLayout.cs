@@ -43,19 +43,9 @@ namespace BH.Services.GameEditor.Utils
         public bool IsRoot;
     }
 
-    // ROWS ARE NEWEST FIRST, LIKE EVERY GIT LOG, and that ordering is what makes the drawing work at
-    // all: a node's parent is always BELOW it, because a parent is always older and ids are handed out
-    // in application order. So one top-to-bottom pass can carry "this lane is still looking for that
-    // node" downward and never has to look back.
-    //
-    // Nothing here is a VisualElement, and that is deliberate - logic living inside one is untestable
-    // in EditMode by construction (the rule ShapeMeshGraph's and GeneratorFormBuilder's headers both
-    // record). The cell that paints a row reads these numbers and decides nothing.
-    //
-    // A LANE IS NEVER COMPACTED. Which column a branch draws in is `OperationNode.Lane`, assigned once
-    // when the branch was created and kept for the session, so a graph glanced at twice looks the same
-    // both times even if a branch between them was evicted. That leaves gaps in the lane numbering,
-    // which is exactly what is being paid for.
+    // Rows are NEWEST FIRST: a node's parent is always below it (ids follow application order), so one top-
+    // to-bottom pass carries "this lane looks for that node" downward. A lane is NEVER compacted
+    // (OperationNode.Lane is kept for the session), leaving gaps.
 
     /// <summary> Turns the operation tree into the flat, newest-first row list the history tab draws. </summary>
     public static class HistoryGraphLayout

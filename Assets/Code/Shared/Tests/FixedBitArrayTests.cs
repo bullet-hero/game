@@ -7,16 +7,8 @@ using NUnit.Framework;
 namespace BH.Shared.Tests
 {
     /// <summary>
-    /// Регрессионные тесты на баги, найденные в FixedBitArray8/16/32/64:
-    /// 1) EnumerateFalse() был сломан во ВСЕХ четырёх структурах (условие остановки
-    ///    EnumerateTrue скопировано без инверсии)
-    /// 2) FixedBitArray8: ConstAllValue/ConstNoneValue использовали sbyte.MaxValue/MinValue,
-    ///    что для знакового типа НЕ означает "все биты 1"/"все биты 0"
-    /// 3) FixedBitArray8: EnumerateTrue/False могли зависнуть в бесконечном цикле
-    ///    из-за арифметического (знакового) сдвига
-    /// 4) Enumerator.MoveNext() в FixedBitArray32/16/8 использовал пост-инкремент
-    ///    вместо пре-инкремента (как в FixedBitArray64) - лишняя итерация с
-    ///    CurrentIndex == Length
+    /// Regressions in FixedBitArray8/16/32/64: EnumerateFalse inverted, FixedBitArray8 Const* values and
+    /// signed-shift hang, MoveNext post-increment (one extra iteration at Length).
     /// </summary>
     public class FixedBitArrayTests
     {

@@ -6,11 +6,8 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // The screen-independent half of what `RootChildService` used to do per screen, and it is done
-    // ONCE because there is one panel now. The views registered here have no owner, which is what
-    // keeps `ViewLayer.Dispose` (`ClearOwner`) from taking them down with a screen: Settings opened
-    // from the pause menu is the same Settings the menu opens, and the loading screen has to survive
-    // the very swap it exists to cover.
+    // The screen-independent half, done ONCE: views registered here have no owner, so ViewLayer.Dispose
+    // (ClearOwner) never takes them down with a screen (Settings, the loading screen).
     public class RootViewsService : IInitializable, IDisposable
     {
         private readonly ScreenPanel _panel;
@@ -32,26 +29,16 @@ namespace BH.Services.Root.Services
             _views = views;
         }
 
-        // The safe-area walk moved here and the CONTROL SURFACE deliberately did not. The walk is about
-        // the panel - it descends from the root and every screen added into it is inherited. The
-        // surface is about the screen: `ControlPointerGuard` looks for the one element the game is
-        // played through, and that element arrives with a screen's layer and leaves with it. Resolved
-        // once against the panel root it is always absent, which reads as "the pointer is over the UI"
-        // everywhere and takes the avatar's input away entirely.
+        // The CONTROL SURFACE is deliberately not registered here: it arrives and leaves with a screen's
+        // layer, and resolved against the panel root it is always absent (the avatar loses input).
         public void Initialize()
         {
             _safeArea.Register(_panel?.Root);
 
-            // The orientation class goes on the SAME element and for the same reason: it is the one
-            // ancestor both `screen-host` and `overlay-host` share, so Settings, the loading screen,
-            // the error window and the hint surfaces are covered by it as well as every screen. On
-            // `screen-host` alone, none of those would ever see a portrait layout.
+            // The orientation class goes on the element both screen-host and overlay-host share.
             _orientation.Register(_panel?.Root);
 
-            // And the third, for the third form of the same reason. It also has to be THIS element
-            // rather than `screen-host`: a modal in `overlay-host` is a navigation layer as much as
-            // a screen is, and the trap has to be able to disable one host while the other holds
-            // what is focused.
+            // Navigation too, and THIS element: the trap disables one host while the other holds focus.
             _navigation.Register(_panel?.Root);
 
             foreach (var view in _views)

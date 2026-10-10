@@ -11,24 +11,9 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // WHAT A SAVE COSTS, STAGE BY STAGE, measured in the Editor's own Mono rather than in a headless
-    // .NET run - the ratio between the two is about four, which is wide enough to make a decision on
-    // the wrong one. Docs/Plans/AUTOSAVE_SPIKE_PLAN.md is what asked for it: that work removed one of
-    // the two snapshots an autosave took and one of the two serializations it ran, and a claim like
-    // that is only worth anything against a before and an after. What the last line reports is the
-    // frozen window each path is left with - a save pays the copy plus both hint sweeps, an autosave
-    // the copy alone.
-    //
-    // The sibling fixture (CorpusLoadCostTests) measures the LOAD path on the same corpus, in the
-    // same shape and for the same reason. Everything structural here is borrowed from it: the corpus
-    // resolution, the min-of-several passes, and asserting almost nothing - a budget on a machine
-    // that varies by twenty per cent run to run would fail builds rather than inform them.
-    //
-    // FOUR STAGES, and the split is the one the save path actually has:
-    //   - Copy            the frozen window on the main thread (EditorService.TryCaptureSave);
-    //   - GetPeakUsage    the capacity hint sweep, main thread, inside the same window;
-    //   - FontCharacters  the glyph hint sweep, beside it;
-    //   - Serialize       the pool's half, reported so the two sides can be compared at all.
+    // Save cost per stage, measured in the Editor's Mono (about four times a headless .NET run). Asserts
+    // almost nothing, like CorpusLoadCostTests. Stages: Copy (frozen window, TryCaptureSave), GetPeakUsage
+    // and FontCharacters (hint sweeps in it), Serialize (the pool's half). Docs/Issues/AUTOSAVE_HISTORY.md
 
     [TestFixture]
     public class SaveCostTests

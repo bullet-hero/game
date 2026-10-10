@@ -19,18 +19,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // THE LEVEL'S SIDE OF COLLECTIONS, the Level Settings "Collections" tab. Two directions and nothing
-    // else: IMPORT takes chosen entries of a collection into this level (through CollectionImportService,
-    // so the closure, the conflict question and the one undo step are the same ones a picker gets), and
-    // BUILD copies chosen resources of this level into a collection of the player's own. Editing a
-    // collection's manifest is the Library tab's job, which exists without a level open.
-    //
-    // THE CHECKLIST IS KEPT BY REFERENCE, not by row: rows are rebuilt on every change, and the
-    // "+N dependencies" line is recomputed from the plan the import itself would make, so what it
-    // promises is exactly what a press does.
-    //
-    // A PROTECTED LEVEL BUILDS NOTHING. Its resources are the protected content, and a collection is
-    // a plain folder any tool can read.
+    // The level's side of collections: IMPORT (CollectionImportService, as a picker) and BUILD (chosen
+    // resources into the player's collection). The checklist is kept by reference, as rows rebuild. A
+    // PROTECTED level builds nothing: a collection is a plain folder.
 
     /// <summary> The Level Settings Collections tab: import from a collection, build one from the level. </summary>
     public sealed class LevelCollectionsView : View

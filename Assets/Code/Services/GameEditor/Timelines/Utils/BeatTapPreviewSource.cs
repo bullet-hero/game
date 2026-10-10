@@ -5,19 +5,9 @@ using BH.SDK.Models.Values;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // What a take of taps ALREADY implies, drawn before anything is committed. BeatTapMath.TryFit
-    // has always returned the tempo, the phase and the mean error; nothing showed any of it, so the
-    // only way to find out what a take was worth was to commit it and look at the result - and then
-    // undo it, retap and commit again.
-    //
-    // It is a SECOND ITimelineBeatSource rather than a mode of TimelineBeatBinding, and that split
-    // is the point: the binding answers "where the level's grid is", which is also what a drag snaps
-    // to, and a provisional grid must never become a snap candidate. Two sources, one drawer class,
-    // two registrations - the preview draws over the real grid and catches nothing.
-    //
-    // The lines themselves come from TimelineBeatMath, the same collector the real grid uses, over a
-    // one-element segment list. That is what makes the promise "the ghost is exactly what you will
-    // get" structural instead of a claim two collectors have to keep agreeing on.
+    // A SECOND ITimelineBeatSource, not a mode of TimelineBeatBinding: that one also answers what a drag
+    // SNAPS to, and a provisional grid must never be a snap candidate. Lines come from TimelineBeatMath over
+    // a one-element segment list, so "the ghost is what you get" is structural.
 
     /// <summary> The provisional beat grid a pending tap fit describes. </summary>
     public sealed class BeatTapPreviewSource : ITimelineBeatSource

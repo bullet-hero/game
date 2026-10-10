@@ -20,10 +20,8 @@ namespace BH.GameEditor.Operations.Objects
         private ObjectId _cachedOldParentId;
         private int _cachedOldLayer;
 
-        // Two independent fields overridden atomically by a reparent (Parent itself, and the
-        // compensated Layer below) - see EditObjectOperation's own doc comment on
-        // RecordModification/OpLevelObjectAlignment's matching two-field pattern. Wired by hand
-        // since this is a direct LevelEditorOperation, not an EditObjectOperation leaf.
+        // Parent and the compensated Layer are overridden atomically; wired by hand, as this is not an
+        // EditObjectOperation leaf.
         private PrefabObject _modifiedPlacementParent;
         private ModificationKey _modifiedKeyParent;
         private Modification _cachedModificationParent;
@@ -56,11 +54,9 @@ namespace BH.GameEditor.Operations.Objects
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
 
-            // A TEMPLATE'S ROOT HAS NO PARENT INSIDE ITS TEMPLATE and is not an entry in Objects at
-            // all (see Prefab.Root), so the lookup below would throw and the move would mean
-            // nothing: the root is what the template's top level hangs off. Refused here as well as
-            // greyed in the inspector, for the depth refusal's reason - a disabled button says
-            // nothing to a shortcut or to a drag.
+            // A TEMPLATE'S ROOT has no parent inside its template and is not in Objects (Prefab.Root): the
+            // lookup below would throw. Refused here as well as greyed in the inspector: a disabled button
+            // says nothing to a shortcut or a drag.
             if (ObjectId == ObjectId.PrefabRoot)
             {
                 BHLogger.LogError<OpLevelObjectParent>("A prefab template's root cannot be reparented - refused");
@@ -72,12 +68,9 @@ namespace BH.GameEditor.Operations.Objects
             _cachedOldParentId = child.ParentObjectId;
             _cachedOldLayer = child.Layer;
 
-            // The runtime walks a parent chain into a fixed-size stack (LevelPlayerSettings
-            // .MaxChildInherit) and, past it, composes an object against a mid-chain ancestor rather
-            // than its root - silently wrong geometry. LevelRules.MaxObjectDepth is that ceiling
-            // minus the level the editor's own overlays occupy, and a reparent is the one edit that
-            // can breach it, so it is refused here rather than left to the validator to report after
-            // the fact. Refusing = a no-op Redo, which stays consistent under Undo.
+            // The runtime walks a parent chain into a fixed stack (LevelPlayerSettings.MaxChildInherit); past
+            // it geometry is silently wrong. LevelRules.MaxObjectDepth is that ceiling minus the editor's
+            // overlay level, and a reparent can breach it: refused as a no-op Redo (consistent under Undo).
             if (HierarchyMath.WouldExceedDepth(scope, ObjectId, _newParentId))
             {
                 BHLogger.LogError<OpLevelObjectParent>(
@@ -87,12 +80,8 @@ namespace BH.GameEditor.Operations.Objects
                 return;
             }
 
-            // Layer is local to the immediate parent everywhere (see BH.Core.Utils.LayerMath) - a
-            // reparent alone would otherwise silently change the child's EFFECTIVE/global layer
-            // just because the new parent's own accumulated layer differs. Preserve the global
-            // layer by compensating the local Layer field: snapshot the global layer under the OLD
-            // parent, reassign, then solve for whatever local Layer keeps the global layer the same
-            // under the NEW parent.
+            // Layer is local to the parent (LayerMath): compensate the local Layer so the GLOBAL layer
+            // survives the reparent (snapshot under the old parent, reassign, solve under the new one).
             var globalLayerBefore = LayerMath.GetGlobalLayer(child, scope);
             child.ParentObjectId = _newParentId;
             child.Layer = globalLayerBefore - LayerMath.GetGlobalLayer(_newParentId, scope);
@@ -114,10 +103,8 @@ namespace BH.GameEditor.Operations.Objects
             ModificationRecorder.Record(scope, ObjectId, ModificationFields.Layer, child.Layer,
                 out _modifiedPlacementLayer, out _modifiedKeyLayer, out _cachedModificationLayer);
 
-            // The child's own span is authored data and a reparent is not an edit of it, so it is
-            // left exactly as it is - the new parent decides which part of it plays, and moving the
-            // object back under a parent that covers it makes all of it play again. Resync is still
-            // needed because that answer just changed for the child and for everything under it.
+            // The span is authored and a reparent does not edit it; the new parent decides what plays.
+            // Resync, because that answer changed for the child and everything under it.
             if (syncLevelState) SpanStateResync.Resync(scope, ObjectId, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)

@@ -6,23 +6,9 @@ using Newtonsoft.Json;
 
 namespace BH.Core.Models.Levels
 {
-    // THE CATALOGUE OF LEVELS THE GAME SHIPS, and it is a catalogue rather than an optimisation.
-    // StreamingAssets on Android is a set of zip entries inside the APK: Directory.GetFiles throws
-    // there and File.Exists answers false for files that load perfectly well over UnityWebRequest.
-    // Measured on a clean release install - see docs/issues/BUILTIN_LEVELS_HISTORY.md. So without a
-    // shipped list, not one builtin level is discoverable at all.
-    //
-    // IT ALSO CARRIES EACH LEVEL'S DOCUMENT FORMATS, and that is the second thing it exists for:
-    // PathUtils.FindDataFile learns whether a level is .json or .blob by probing both with
-    // File.Exists, which cannot work here. Stating the formats removes the probe rather than porting
-    // it - the alternative was a wasted request per level to find out which of the two is present.
-    //
-    // TWO formats, not one: LevelMetaInfo has always distinguished MetaFormat from LevelFormat, and
-    // a level whose metadata.json sits beside a level.blob is ordinary authored data.
-    //
-    // The formats are STRINGS on the wire, not the enum's numbers. This file is written by a baker
-    // and read by a person; "json" survives a renumbering of SerializationType and reads correctly
-    // in a diff, which an integer does neither of.
+    // The catalogue of shipped levels (StreamingAssets on Android is zip entries: no listing, File.Exists
+    // lies). Formats are STRINGS on the wire so a diff reads. Docs/Architecture/LEVEL_BROWSER.md, "Level
+    // sources"
 
     /// <summary> What Assets/StreamingAssets/levels/index.json holds. </summary>
     public class BuiltinLevelIndex
@@ -30,11 +16,8 @@ namespace BH.Core.Models.Levels
         [JsonProperty("levels")]
         public List<BuiltinLevelEntry> Levels { get; set; } = new();
 
-        // READ PLAINLY, NOT THROUGH SerializationService. That path is for VERSIONED documents and
-        // refuses a type with no [ModelGeneration] attribute outright - which this deliberately has
-        // none of: an envelope would wrap the catalogue in {"version":...,"value":...}, and this is
-        // a file a baker writes and a person reads in a diff. Parsing lives here rather than in the
-        // source so it can be tested without an assembly reference to the json library.
+        // Read plainly, NOT through SerializationService: that path refuses a type with no [ModelGeneration],
+        // and an envelope would wrap a file a baker writes and a person reads in a diff.
 
         /// <summary> Writes a catalogue the way the baker ships it - indented, since it is read in
         /// diffs. </summary>

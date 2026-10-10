@@ -64,11 +64,8 @@ namespace BH.Core.Extensions
             };
         }
         
-        // A UNIFORM VARIANT SHARES ITS SIBLING'S ARM, and may, because every Equals below
-        // compares selfType for equality BEFORE the switch runs - so an or-arm can never
-        // conflate two variants, only spare them a duplicated body. They read the same
-        // slots by construction: uniform is a difference in how the value RESOLVES, not in
-        // what is stored.
+        // A uniform variant shares its sibling's arm: every Equals compares selfType BEFORE the switch, and
+        // uniform differs in how the value RESOLVES, not in what is stored.
 
         public static bool EqualsVector2<T>(ref T self, ref T other) where T : unmanaged, IVector2State
         {

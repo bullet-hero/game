@@ -4,16 +4,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // WHICH BOT PLAYS A KIND, ASKED WITHOUT A LEVEL BEHIND IT. BotService.CreateDriver is static and
-    // takes its dependencies as one value precisely so this fixture can exist: standing up the real
-    // dispatcher needs a PlayerService, which needs a LevelPlayer, which needs a camera, a volume and
-    // a registry - none of which the mapping depends on.
-    //
-    // A DEFAULT BotDependencies IS ENOUGH, and that is not a shortcut. No driver constructor reads
-    // anything it is handed - they store references and allocate on first use - so a driver can be
-    // built from nothing and asked what it is. Nothing here TICKS one; what a driver does with its
-    // dependencies is the corpus suite's question (Services.Game.Tests) and the reflex bot's own
-    // tests in GamePlayer.Tests.
+    // CreateDriver is static and no driver constructor reads its dependencies, so a default one is enough.
 
     public class BotDispatchTests
     {

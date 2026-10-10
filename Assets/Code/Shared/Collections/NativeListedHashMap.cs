@@ -72,12 +72,8 @@ namespace BH.Shared.Collections
             Values.Dispose();
         }
 
-        // FOR A LIFETIME BOUNDARY, NEVER FOR A REMOVAL. Remove already defragments on its own past
-        // AutoDefragmentRatio, and that one deliberately does NOT shrink: the structure is still in
-        // use, so a capacity handed back is one the next Add pays to take again. This is the other
-        // case - the level it was filled for is gone, and what it reserved is a floor under the whole
-        // session. The Map is trimmed as well as the values, since a hashmap grown for fifty
-        // thousand keys keeps its buckets when it empties.
+        // Lifetime boundary only, never a removal: Remove defragments without shrinking, because a
+        // capacity handed back is one the next Add pays to take again. Trims the Map's buckets too.
 
         /// <summary> Hands back everything reserved beyond what is held. Invalidates every live
         /// enumerator, and is not worth calling unless something has actually been removed. </summary>
@@ -145,10 +141,8 @@ namespace BH.Shared.Collections
         }
 
         /// <summary>
-        /// The flat storage every key's slice is a window into. A key's element `i` sits at
-        /// <c>GetOffset(key) + i</c>, but only while <see cref="DataVersion"/> is unchanged - cache
-        /// that version next to any resolved index and re-resolve when they diverge. Lets a job
-        /// write per-element with a plain indexed store instead of a hash lookup per write.
+        /// The flat storage every key's slice is a window into: key element `i` sits at
+        /// <c>GetOffset(key) + i</c> while <see cref="DataVersion"/> is unchanged.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeArray<TValue> AsDataArray() => Values.AsDataArray();
@@ -322,18 +316,9 @@ namespace BH.Shared.Collections
             Values.AddNoResize(Map[key], value);
         }
 
-        // Removing one key must not renumber every other key. The previous implementation erased the
-        // sub-list physically (RemoveListAt: memmove of every later element, plus an offset fixup per
-        // later sub-list) and then walked the WHOLE key set to decrement each index above it - so a
-        // single removal cost O(keys + elements), and a frame dropping N entries cost O(N * keys).
-        // That is what made mass inframe-object teardown (marching-ants dashes, generated objects)
-        // stall for hundreds of milliseconds.
-        //
-        // Instead the sub-list is only marked dead, which leaves every other key's index untouched,
-        // and the accumulated dead slots are compacted in one pass once they cross
-        // AutoDefragmentRatio - amortized O(1) per removal. Defragment DOES renumber, but a
-        // SubList/NativeSlice read out of this map was already only valid until the next structural
-        // change (the old Remove moved the data too), so the contract is unchanged.
+        // Marks the sub-list dead instead of erasing it, so other keys keep their index; dead slots
+        // are compacted once past AutoDefragmentRatio (amortized O(1)). Defragment renumbers, which
+        // any slice read from this map already did not survive. See NATIVE_COLLECTIONS.md.
 
         /// <summary> Removes the key together with its whole value list. </summary>
         public bool Remove(TKey key)

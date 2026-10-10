@@ -9,11 +9,8 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // The pool an object lives in and the material it draws with are two decisions taken in two
-    // different jobs off ONE verdict, and nothing downstream reconciles them. A shape sitting in the
-    // opaque pool while drawing through the transparent material is worse off than before the split
-    // existed - no ZWrite to reject fragments with, and no DepthSorted_Tag to order it either - so
-    // the agreement is pinned here rather than left to a visual check.
+    // Pool and material are decided in two jobs off ONE verdict: an opaque-pool shape drawn with the
+    // transparent material has no ZWrite and no DepthSorted_Tag.
 
     public class ShapeMaterialSelectionTests
     {

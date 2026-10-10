@@ -256,6 +256,70 @@ assembly). One question: **does the bot get through this level without being tou
 - **Run it in a ParrelSync clone**, not in the editor being worked in. Both instances resolve the
   same `levels/__bot_*` staging folder, so never run the corpus in both at once.
 
+**Harness facts (`BotCorpusTests`, `CorpusLoadTimeTests`, `BotRunTrace`, `MemoryProbe`).**
+
+- **More lives than the level can spend.** The pass criterion is unchanged (one hit fails the case), but a
+  run that STOPS at the first hit reports one number, the frame it died on, which is a chaotic function
+  of the run's first few ticks: three builds cleared 12.0%, 48.0% and 56.9% of volcano while differing by
+  changes that were neutral by construction, all diverged by tick 60. Playing on and counting every hit
+  averages over the level ("eleven hits" against "three" survives the chaos). The damage timeout is
+  restated in the test on purpose: a corpus run only compares with runs made under the same rule, so a
+  retuned `AvatarRules.DamageTimeout` must fail the test and force a re-baseline.
+- **`UnityEngine.Random` is pinned too.** `LevelPlayerInfo.Seed` pins what the engine draws, but the
+  avatar still uses `UnityEngine.Random` on the simulation path (the blink timer, a knockback bearing on
+  a degenerate collision). Unpinned, two behaviourally identical builds cleared 54% and 13% of
+  weathergirl. `Time.captureDeltaTime` is set BEFORE the level loads: playback starts the instant
+  `InitLevel` returns, so any frame before it advances the level by a real delta (45.5% against 38.8% on
+  identical code, from parse time alone).
+- **Waits are bounded in real seconds, never frames**: with `captureDeltaTime` a frame costs whatever the
+  machine takes (volcano burned 1200 frames in six seconds and was declared hung while still reading its
+  file). The harness `[Timeout]` must outlast the waits: Unity's default 180 000 ms equals
+  `SetupSeconds`, so the first stalled wait is killed by the harness and the result names no wait.
+- **The scope exists before its container.** `RootScope.Awake` builds the `PanelRenderer` from `Root.uxml`
+  and WAITS for its tree before `Build()`, so for a frame or two after a scene load `LifetimeScope.Find`
+  returns a scope whose `Container` is null and `Resolve` throws a `NullReferenceException` from inside
+  VContainer. Wait on `root.Container`, not on `RootEnabled` (set by `RootEntryPoint`, itself resolved
+  out of the container).
+- **Wait for WHICH level, not whether any.** The menu runs its own level for the arena, so
+  `IsInitialized && IsStarted` is already true on the menu's level and the wait returns instantly on it;
+  and on the way out, `!IsInitialized` is false again within a frame or two because `Load("Menu")`
+  initializes the arena's. Compare the `GameData.Level` INSTANCE against the outgoing one. A null Level is
+  also legal (the arena is a setting).
+- **Teardown unloads the screen on every path**, in a field-held `ScopeManager` rather than at the end of
+  the test body (`Assert.Fail` skips the body): a screen live at scene destruction disposes in the wrong
+  order (`LifetimeScope.OnDestroy` -> root -> `ScopeManager` -> screen, after the panel's resources are
+  released) and the exception lands in the NEXT case.
+- **`Application.runInBackground` is on for the run** (restored in TearDown). The simulation does not care
+  (the clock is `captureDeltaTime`) but the per-tick MAXIMUM of every cost does: measured throttled, a
+  job's maximum tripled under a change that can only skip work while its mean stayed put. See
+  `REFLEX_BOT.md`.
+- **A failure report is built for diagnosis.** The last `BotRunTrace.Tail` ticks before the FIRST hit print
+  as a strip, because every failure was a decision a beat earlier (a cold horizon, a target across a band
+  that had not closed, a dash spent on reach owed to time). The trace is a RING of blittable structs,
+  filled every tick and never grown; the aggregates print whether or not the case passes, since a green
+  case where the bot was never warm tested nothing. Three verdicts: `Clearance` is the CHOSEN cell's, not
+  the avatar's, and `SecondsToImpact` is the avatar's OWN cell, where zero means the bot knew and its
+  escape was too slow. The longest lethal run separates "steering badly" (a hit every few seconds) from
+  STUCK (hundreds of consecutive ticks inside something: every reachable cell ties and the escape is a
+  blind drift). Position and distance come from whichever bot plays; stride and builds are captured in the
+  loop because `BotService` invalidates the ring by report time (it prints "stride 0, builds 0", the
+  FROZEN signature, on an ordinary run). Numbers are formatted under the invariant culture, scoped to the
+  formatters (a Russian editor writes decimal commas and spells infinity as a word).
+- **Compare builds on work counters, not milliseconds**, and not on independent maxima: the busiest tick
+  and the slowest tick are different ticks, and one warm-up spike (a managed job pays its first execution)
+  owns the maximum, so `WarmMax` excludes the first second. The fingerprint is positions at fixed ticks
+  (60 ... 2400), printed always: identical prefixes with a different ending mean a late divergence.
+- **`MemoryProbe` reads four counters**, each a different question, because the editor's single "Memory
+  consumption went from X GB to Y GB" line is emitted whenever the asset pipeline likes (a corpus session
+  sat at 26 GB against a 4 GB baseline on it). NATIVE is what Unity's allocators handed out (meshes,
+  textures, entity chunks, every NativeArray; only a Dispose returns it). RESERVED is what they took from
+  the OS, the number an out-of-memory is about, and it never comes back within a session. MANAGED is the
+  mono heap in use; HEAP is what mono reserved (managed rising while heap does not is churn; heap rising
+  is the session's floor moving up for good, since Boehm is non-moving). `CorpusLoadTimeTests` samples on
+  every frame of every wait and reports start / peak / end, collecting only before the last reading
+  (collecting in the loop would change the timing). It is the load-time iteration loop
+  `Docs/Issues/LOADING_VOLCANO_HANDOFF.md` needed.
+
 **The noise floor is the limit on tuning.** At the THREE seeds every number in this folder older than
 2026-09-17 was measured on, a level's hit count moves by 1-3 under changes that are provably neutral,
 and the total over five levels by up to about 7. **A count that moved is not a defect that was
@@ -306,14 +370,15 @@ a source of noise - the difference between two configurations is the configurati
   representable, so `elapsed < DashTime` after the ninth frame is decided by accumulated rounding -
   whose size is the ULP of the absolute clock. A dash lasts 9 or 10 frames depending on how long the
   level took to load. This is the same defect already found and fixed for a DIFFERENT consumer:
-  `ReflexLookahead` rebases the wander's phase for exactly this reason and says so in its own header.
+  `ReflexLookahead` reads the wander's phase off the level's own frame clock for exactly this reason
+  (REFLEX_BOT.md section 2).
 - **`CollisionCircleShapeJob` reports whichever collider a worker reached first.**
   `if (Interlocked.Increment(ref HitCounter) == 1)` inside an `IJobParallelFor`: when the avatar
   overlaps two or more colliders on one frame, both the `ObjectId` and the `CollisionPoint` are the
   thread scheduler's answer - and the collision point is what aims the knockback, so the trajectory
   after a hit differs between runs of one build.
 - **The rasterizer's `SkipSettledCells` read is deliberately racy** and its comparison is not
-  bit-exact (its own header says so). Whether a cell is skipped depends on whether another worker
+  bit-exact (`EncodeClearance` is a float32 round trip; REFLEX_BOT.md section 5). Whether a cell is skipped depends on whether another worker
   had already lowered it.
 - **The warm bake spends a WALL-CLOCK budget.** `RepairWindowMs` (2000) bounds a repair window in
   real milliseconds, so how many hypotheses a window gets is a function of machine speed and load.

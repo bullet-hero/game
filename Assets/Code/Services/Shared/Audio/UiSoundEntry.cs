@@ -3,19 +3,8 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Audio
 {
-    // A ROLE IS A CLIP AND A LEVEL, not just a clip. The library was recorded by somebody else for
-    // nobody in particular, so two clips that both suit their roles can still sit a long way apart
-    // in loudness - a glass chime carries much further than a dry click at the same nominal volume.
-    // Balancing that by editing the .ogg files would fork the asset from the set it came from and
-    // put the number somewhere no reader would look for it; a per-role gain keeps the files
-    // untouched and the mix in one table.
-    //
-    // IT IS ALSO WHAT LETS TWO ROLES SHARE A CLIP AND STILL DIFFER. Close and Confirm are the same
-    // glass today and are not the same event - confirming is the louder of the two, because it
-    // reports work that finished rather than a window going away.
-    //
-    // THE GAIN MULTIPLIES INTO THE CHANNEL, it does not replace it: the player's own fader is still
-    // what decides how loud the interface is, and this only sets where one role sits inside it.
+    // A role is a clip AND a gain (the library's clips sit far apart in loudness; editing the .ogg would fork
+    // the asset). The gain MULTIPLIES into the channel; it lets two roles share a clip (Close and Confirm).
 
     /// <summary> One interface role's clip and the level it plays at. </summary>
     public readonly struct UiSoundEntry

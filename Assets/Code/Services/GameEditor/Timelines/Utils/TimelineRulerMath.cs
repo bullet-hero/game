@@ -4,25 +4,14 @@ using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    /// <summary>
-    /// Shared math for the frame ruler. Extracted separately so that FrameTextDrawer (labels)
-    /// and FrameLinesDrawer (grid lines) calculate step and range with the SAME code -
-    /// then lines are guaranteed to match labels at any zoom, rather than "almost match"
-    /// due to two independent implementations.
-    /// </summary>
+    /// <summary> Shared math for the frame ruler: FrameTextDrawer (labels) and FrameLinesDrawer (lines)
+    /// compute step and range with the SAME code, so lines match labels at any zoom. </summary>
     public static class TimelineRulerMath
     {
-        /// <summary>
-        /// Visible frame range snapped to the step grid, in REAL frame space - always anchored to the
-        /// timeline's own first frame regardless of zoom/scroll, even though the underlying
-        /// content-local pixel space is shifted by BaseTimelineView.ContentOffsetFrames. Snapping
-        /// happens here, in real-frame terms, BEFORE any caller adds that offset back for rendering
-        /// position - snapping in content-local space instead would make the grid and the labels
-        /// land on "nice" LOCAL numbers but odd real ones. The range below the first frame is
-        /// intentionally reachable - that is the padding's whole purpose - but it exists purely as
-        /// this internal rendering trick.
-        /// Returns false on degenerate scale (nothing to draw).
-        /// </summary>
+        /// <summary> Visible frame range snapped to the step grid in REAL frame space, anchored to the
+        /// timeline's own first frame regardless of zoom/scroll. Snapping happens before callers add
+        /// BaseTimelineView.ContentOffsetFrames back, or the grid would land on nice LOCAL numbers. False on
+        /// degenerate scale. </summary>
         public static bool TryGetVisibleRange(in TimelineDrawContext context, float pixelsPerFrame,
             float minSpacingPx, float overscanPx, int startPadFrames,
             out int firstFrame, out int lastFrame, out int step, out float frameWidth)
@@ -45,13 +34,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
             return lastFrame >= firstFrame;
         }
 
-        // MAJOR AND MINOR ARE ONE CALCULATION NOW, and that is what the time formats forced. While
-        // both drawers picked a step out of the same 1/2/5x10^k ladder anchored to frame 0, two
-        // independent calls could not disagree about WHERE a mark goes - a label at 10 always had a
-        // line under it whether the lines were stepping by 1, 2 or 5. A time ladder has no such
-        // property (labels every 15 frames over lines every 10 puts a label on frame 15 with no line
-        // anywhere near it), so the line step is now DERIVED from the label step by dividing it, and
-        // "every label sits on a line" is true by construction rather than by the ladder's shape.
+        // Major and minor are ONE calculation: a time ladder has no "a label always has a line" property
+        // (labels every 15 over lines every 10), so the line step is DERIVED from the label step by dividing
+        // it (Timelines/CLAUDE.md).
 
         /// <summary>
         /// The whole ruler for one redraw: the visible range, the label step and the line step that
@@ -88,18 +73,12 @@ namespace BH.Services.GameEditor.Timelines.Utils
                 : SelectTimeStep(minFrames, framerate);
         }
 
-        // A DIVISOR OF THE FRAMERATE IS WHAT MAKES A SUB-SECOND LABEL READABLE, and it is the whole
-        // reason this is not the 1/2/5 ladder measured in seconds. A step of 3 frames at 60 fps puts
-        // labels on :00 :03 :06 ... :57 and back to :00 - every one of them a round twentieth of a
-        // second, and the column returns to zero on the second. A step of 7 would run :00 :07 ...
-        // :56 :03, drifting across the second boundary and spelling a different set of numbers in
-        // every second of the level.
+        // A divisor of the framerate keeps sub-second labels round (step 3 at 60 fps: :00 :03 ... :57, back
+        // to :00); a step of 7 would drift across the second boundary.
 
-        /// <summary>
-        /// The label step for a time format: below a second, a divisor of the framerate; at or above
-        /// one, a "nice" number of whole seconds. A framerate with no usable divisor (a prime, say)
-        /// falls back to the plain ladder rather than jumping straight to a whole second.
-        /// </summary>
+        /// <summary> The label step for a time format: a divisor of the framerate below a second, a "nice"
+        /// number of whole seconds from one up; a framerate with no usable divisor (a prime) falls back to
+        /// the plain ladder. </summary>
         public static int SelectTimeStep(float minFrames, int framerate)
         {
             if (framerate < 1) framerate = 1;
@@ -110,12 +89,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
                 var divisor = SelectFramerateDivisor(minFrames, framerate);
                 if (divisor > 0) return divisor;
 
-                // No divisor fits, and WHY decides what to do instead. A composite framerate simply
-                // has none left below a second (60 fps stops at 30), so a whole second is the next
-                // rung and taking the ladder here would spell 50-frame labels that drift across the
-                // second. A framerate with no proper divisor at all (a prime) has no rungs to offer
-                // in the first place, and jumping it straight to a whole second would leave a level
-                // at 61 fps with no sub-second grid whatsoever - there the ladder is the answer.
+                // No divisor fits: a composite framerate has none left below a second (60 stops at 30), so a
+                // whole second is next; a prime has no rungs at all, so the plain ladder is the answer.
                 return HasProperDivisor(framerate)
                     ? framerate
                     : math.min(SelectStep(minFrames), framerate);
@@ -173,26 +148,16 @@ namespace BH.Services.GameEditor.Timelines.Utils
             return pow;
         }
 
-        // ANCHORED ON THE TIMELINE'S FIRST FRAME, not on zero, and the difference is visible: with
-        // a whole-second step at 60 fps, anchoring on zero puts labels on frames 0, 60, 120 - whose
-        // timecodes are a fraction of a second off, since frame 60 begins at 59/60 s. Anchored on
-        // FrameRules.MinFrame they land on 1, 61, 121, i.e. exactly 0:00, 0:01, 0:02.
+        // Anchored on the timeline's first frame, not zero: a whole-second step at 60 fps then lands on
+        // frames 1, 61, 121 (exactly 0:00, 0:01, 0:02), where zero would land on 0, 60, 120 (frame 60 begins
+        // at 59/60 s).
 
         /// <summary> Floor-snaps a frame onto the step grid, anchored on the timeline's first frame. </summary>
         public static int SnapDown(int frame, int step) => SnapDown(frame, step, FrameRules.MinFrame);
 
-        // A RULER ANCHORS WHERE ITS OWN COUNTING STARTS, and the two formats genuinely disagree
-        // about that - which is why the anchor is an argument rather than a constant.
-        //
-        // A time label names the instant a frame BEGINS, and frame FrameRules.MinFrame begins at
-        // t = 0, so a second-stepping ruler anchored there spells 0:00, 0:01, 0:02 on frames 1, 61,
-        // 121. A frame label names the frame itself, and an author reading a frame ruler wants the
-        // round numbers they would say out loud - 50, 100, 150, not 51, 101, 151. Anchoring THAT on
-        // the first frame is what the origin move accidentally did, and it made the ruler useless
-        // for the counting the whole change was made for.
-        //
-        // The frame ruler is therefore anchored on zero, which is not a frame - see MarkFrame for
-        // what happens to the mark that lands there.
+        // A ruler anchors where its own counting starts. Time labels name the instant a frame BEGINS, so
+        // they anchor on MinFrame; frame labels want the round numbers an author says aloud (50, 100, 150),
+        // so they anchor on zero, which is not a frame (see MarkFrame).
 
         /// <summary> <paramref name="frame"/> snapped down onto a grid of <paramref name="step"/>
         /// anchored on <paramref name="anchor"/> - see <see cref="AnchorOf"/>. </summary>
@@ -213,13 +178,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
         public static int AnchorOf(TimelineTimeFormat format) =>
             format == TimelineTimeFormat.Frames ? FrameRules.NoFrame : FrameRules.MinFrame;
 
-        /// <summary>
-        /// The frame a grid mark is actually drawn on. Zero is not a frame and neither is anything
-        /// the start pad puts before it, so every such mark collapses onto the timeline's first
-        /// frame: a frame ruler reads 1, 50, 100, 150 rather than skipping its own beginning. Marks
-        /// collapse, so a caller walking the grid must drop the duplicates - both drawers collect
-        /// into a set, which does that for free.
-        /// </summary>
+        /// <summary> The frame a grid mark is drawn on: zero and anything the start pad puts before it
+        /// collapse onto the first frame (a frame ruler reads 1, 50, 100). Callers must drop the duplicates;
+        /// both drawers collect into a set. </summary>
         public static int MarkFrame(int frame) =>
             frame < FrameRules.MinFrame ? FrameRules.MinFrame : frame;
 
@@ -287,11 +248,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
         }
     }
 
-    /// <summary>
-    /// One redraw's ruler: the visible range plus the two steps, the finer of which always divides
-    /// the coarser. <see cref="RawFirstFrame"/> is unsnapped - each caller snaps it to its OWN step,
-    /// which is what keeps a label and the line under it on the same frame.
-    /// </summary>
+    /// <summary> One redraw's ruler: the visible range plus two steps, the finer dividing the coarser. <see
+    /// cref="RawFirstFrame"/> is unsnapped: each caller snaps it to its OWN step, keeping a label and its
+    /// line on one frame. </summary>
     public readonly struct TimelineRuler
     {
         public readonly int RawFirstFrame;

@@ -7,15 +7,9 @@ using BH.Services.GameEditor.Models;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // EventTracks' per-owner counterpart, covering exactly what LocalTimelineView shows: the 12
-    // tracks of a RectObject-derived object and the 2 of a LevelTrack. The SDK's own ObjectTracks
-    // covers the same object properties but exposes only frames (that is all a frame-level modifier
-    // needs) - a copy has to carry the KEYFRAME, and it has to find it by KeyTrack, which is this
-    // assembly's own vocabulary rather than the SDK's ObjectTrackMask.
-    //
-    // Adding an animatable field means touching this alongside KeyOperationTypes,
-    // KeyTrackModificationFields and the InspectorKey track dictionaries - the same bookkeeping that
-    // family already carries.
+    // EventTracks' per-owner counterpart for what LocalTimelineView shows. The SDK's ObjectTracks exposes
+    // frames only; a copy needs the KEYFRAME, found by KeyTrack. A new animatable field also touches
+    // KeyOperationTypes, KeyTrackModificationFields and the InspectorKey dictionaries.
     public static class LocalTracks
     {
         /// <summary> One per-owner keyframe track, reduced to what a copy or a paste needs. </summary>
@@ -97,11 +91,8 @@ namespace BH.Services.GameEditor.Utils
             };
         }
 
-        // The allocation-free twin of Get, for the per-frame readout. Get wraps a track in three
-        // delegates so a copy can carry the keyframe itself; a foldout asking "is there a key here"
-        // for every row of every selected object would pay that on every frame change, which is
-        // thousands of closures a second for three ints. Same switch, deliberately - a second table
-        // of "which list does this KeyTrack mean" is exactly what this file's header forbids.
+        // The allocation-free twin of Get for the per-frame readout (Get wraps a track in three delegates; a
+        // foldout asking per row would make thousands of closures a second). Same switch: one table, not two.
 
         /// <summary> Keyframe presence around one frame of one object track, with no allocation.
         /// A track the concrete type does not carry reports an empty scan, same as an empty one -

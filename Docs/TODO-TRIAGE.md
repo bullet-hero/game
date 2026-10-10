@@ -101,8 +101,8 @@ Recorded decisions that read like open work and are not. Do not reopen without n
   stands, so the depth-only pass that block proposed is not work anybody owes.
 - **World text ordering** - settled with UniText's author, and the defect was on the 2D renderer's
   side rather than in the batch key. The per-text `SortingGroup` that worked around it is gone from
-  both text prefabs and from `TextsProvider`'s header, which now records why a per-text
-  `SortingOrder` must not be reached for if it ever misbehaves again.
+  both text prefabs; `TextsProvider` carries a note on why a per-text `SortingOrder` must not be
+  reached for if it ever misbehaves again.
 
 - **`UniversalVFX`'s three defects** - all closed on 2026-09-06, two by fixes and the third by
   SCOPE, on the author's call. The seed is written on an identity change alone and the replay's head
@@ -116,7 +116,7 @@ Recorded decisions that read like open work and are not. Do not reopen without n
   integration would all need reimplementing, and fragment cost does not depend on the render path.
 - **Random access inside a package** (`Assets/Plugins/BH.SDK/TODO.md`) - gone with ZIP and not
   coming back; documents are packed first so a listing reads the leading entries.
-- **A pivot of a composite shape's own** - rejected in `CompositeShape.cs`'s own header while this
+- **A pivot of a composite shape's own** - rejected (`Assets/Plugins/BH.SDK/Docs/RESOURCE_DATA.md`, `CompositeShape`) while this
   file was being maintained: `RectObject.Pivot` is the one pivot, and a shape carrying a second one
   gives an object whose `ShapeId` and `ColliderId` differ two answers for one transform.
 - **`ScreenAspect` orientation metadata** - rejected in `Docs/Issues/ORIENTATION_HISTORY.md`;

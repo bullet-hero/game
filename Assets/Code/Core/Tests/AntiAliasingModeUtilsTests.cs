@@ -5,10 +5,7 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // Same hazard as SerializationModeUtils, one step worse: the MSAA dropdown deliberately does not
-    // offer MsaaType.None, so its index is NOT its enum value and nothing about a wrong mapping
-    // looks wrong - picking x4 would just quietly set x2. These tests are what pins the two lists to
-    // their round trip.
+    // The MSAA dropdown omits MsaaType.None, so index != enum value: pins the round trip (x4 != x2).
     public class AntiAliasingModeUtilsTests
     {
         [Test]

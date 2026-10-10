@@ -4,13 +4,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Views.Search
 {
-    // A theme's preview is its colours, laid out as the square grid the theme editor itself uses. Not
-    // a Painter2D canvas and not an image - plain child elements with a background colour each, which
-    // is what ThemeSelectorView already built and what the theme editor's own grid does.
-    //
-    // Swatches are created ONCE and only recoloured afterwards. The slot pools this element by type
-    // and a virtualised list rebinds continuously, so rebuilding ThemeMatrix.Length children per bind
-    // is a burst of element creation per scrolled frame.
+    // Plain child elements recoloured per bind, not a Painter2D canvas or an image. Swatches are created
+    // ONCE: the slot pools by type and a virtualised list rebinds continuously.
 
     /// <summary> A theme matrix drawn as a square grid of colour swatches. </summary>
     public class ThemeMatrixPreview : VisualElement

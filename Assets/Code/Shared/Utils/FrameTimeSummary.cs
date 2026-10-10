@@ -4,14 +4,8 @@ using System.Globalization;
 
 namespace BH.Shared.Utils
 {
-    // PERCENTILES, NOT AN AVERAGE, because the complaint this exists for is "it feels torn", and an
-    // average cannot say that: 50 frames at 16.7 ms and 10 at 50 ms average the same as 60 frames at
-    // 22 ms, and only one of those two is smooth. The median says where the frame usually lands, the
-    // tail says how often it misses, and the two counts say by how much.
-    //
-    // The two thresholds are absolute on purpose. 20 ms is a frame that missed a 60 Hz vsync by more
-    // than rounding, 33.4 ms one that missed two - the numbers `CAMERA_LETTERBOX_HISTORY.md` already
-    // reads its captures in, so a log line and a capture can be compared without converting.
+    // Percentiles, not an average: an average cannot tell smooth from torn. The 20 ms / 33.4 ms
+    // thresholds are absolute and match the numbers CAMERA_LETTERBOX_HISTORY.md reads captures in.
 
     /// <summary> What one run of frame times looked like, in milliseconds. </summary>
     public readonly struct FrameTimeSummary

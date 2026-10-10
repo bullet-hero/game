@@ -10,20 +10,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // THE GAME HALF OF RICH PRESENCE: it reads what the player is doing and hands finished text to
-    // `DiscordPresence`, which only the Steam builds answer. Every decision about WHAT is shown lives
-    // in `DiscordPresenceComposer` (tested); this type only gathers the inputs, from Root singletons
-    // alone, so it never needs a screen's container.
-    //
-    // IT LISTENS TO SCREEN CHANGES AND NOTHING FINER - a death-heavy run restarts every few seconds,
-    // and Discord rate-limits activity updates. The timer is the SESSION's, taken once when this
-    // service starts: it is how long the player has been in the game, so no screen change, restart or
-    // language change moves it. `ScopeManager.OnLoad` fires before the new screen's
-    // scope is built, which is fine: `GameData` is set by the menu before it loads "Game", and the
-    // editor never names its level anyway.
-    //
-    // THE TEXT IS IN THE PLAYER'S LANGUAGE, because Discord shows a presence exactly as sent and
-    // cannot translate it per viewer. A language change re-sends it.
+    // Gathers inputs from Root singletons and hands finished text to DiscordPresence (Steam builds only);
+    // WHAT is shown is DiscordPresenceComposer's. Listens to screen changes and nothing finer (Discord
+    // rate-limits). The timer is the session's. The text is in the player's language, so a change re-sends.
 
     /// <summary> Keeps the player's Discord Rich Presence in step with the screen they are on. </summary>
     public class DiscordPresenceService : IInitializable, IDisposable

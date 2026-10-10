@@ -187,8 +187,8 @@ would have made this an asset edit on three prefabs that buys nothing.
 ## Render scale had an owner already
 
 `SettingsApplier` was pushing `LevelPlayerSettings`' per-device render scale into the live URP asset
-at boot and restoring it on dispose, and `LevelPlayerSettings`' own header warns that a second writer
-would desync the two. So the player-facing render-scale control did not add one: the whole job moved
+at boot and restoring it on dispose, and a second writer (editing the URP asset's own render scale,
+which `UniversalRP.asset` keeps at 1) would silently win over `LevelPlayerSettings` and desync the two. So the player-facing render-scale control did not add one: the whole job moved
 into `DisplayApplier`, and the two values **compose** rather than compete - the device's authored
 scale times the player's own, which makes the shipped default of 1.0 change nothing at all.
 

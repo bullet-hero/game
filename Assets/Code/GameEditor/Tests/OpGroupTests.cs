@@ -7,22 +7,12 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // Reverse-order Undo is the one thing about OpGroup that is a correctness requirement rather
-    // than symmetry - the operations a group holds do not commute (delete a parent and its child,
-    // reparent a subtree), so a forward Undo restores a different level than the one that was
-    // edited. That is what most of this fixture pins down.
+    // Reverse-order Undo is a correctness requirement (the group's operations do not commute); most of this
+    // pins it.
     public class OpGroupTests
     {
-        // A minimal LevelEditorOperation that only journals what ran, in what order. Level/LevelMeta
-        // are never dereferenced, so the tests pass nulls and need no LevelStateBuilder or
-        // PrefabMaterializer (both are concrete Core classes with no interface to stand in for).
-        //
-        // It MUST stay constructible with no arguments: OperationPool's static constructor reflects
-        // over every non-abstract LevelEditorOperation in the AppDomain and Activator.CreateInstance
-        // s each one, this fixture's stand-in included whenever the test assembly is loaded. A
-        // parameterised-only ctor here would throw inside that loop and take the whole in-game
-        // editor down in the Editor - see CreateObjectOperationTests.TestOp, which relies on the
-        // same thing implicitly.
+        // A journaling stand-in; it must stay constructible with no arguments: OperationPool's static
+        // constructor instantiates every LevelEditorOperation in the AppDomain.
         private class TestOp : LevelEditorOperation
         {
             private List<string> _journal;

@@ -24,19 +24,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // The "Core" tab of Level Settings: the level's own timeline shape (Level.Settings, level.json),
-    // as opposed to the Metadata tab next to it, which edits the wholly separate metadata.json
-    // aggregate. Everything an author sets once for the level as a whole and never per object
-    // belongs here - Frame Length and Framerate today, the rest of LevelSettings as it gets UI.
-    //
-    // Both fields here CHANGE THE MEANING of every frame number already authored rather than moving
-    // any content: shrinking FrameDuration strands keyframes past the new end, and rewriting Framerate
-    // replays the same frames at a different speed. Neither is a bug and neither is undone by
-    // clamping - the fix is a generator that rewrites the content to match, so each field carries a
-    // sentence saying so plus a button that opens the generators modal already on the right one.
-    // This view doesn't open it itself: the modal lives inside EditorView, behind this full-screen
-    // settings screen, so the request goes up to LevelSettingsView (which owns this view) to close
-    // the screen first - injecting the parent here would be a dependency cycle.
+    // Core tab: the level's timeline shape (Level.Settings). Frame Length and Framerate change the MEANING of
+    // authored frames, so each has a sentence and a button into the generators modal; the request goes up to
+    // LevelSettingsView, which closes this screen first (injecting it here would cycle).
 
     public class LevelCoreView : View
     {
@@ -60,10 +50,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly IntegerField _framerate;
         private readonly Button _framerateGenerator;
 
-        // Authoring metadata rather than timeline shape, and the only field on this tab that
-        // changes nothing about the content: it says which way round the level is HELD, which
-        // Services.Root's OrientationService reads off GameData at play time. Nothing in the
-        // simulation sees it.
+        // Authoring metadata, not timeline shape: which way the level is HELD (OrientationService reads it at
+        // play time); the simulation never sees it.
         private readonly DropdownField _orientation;
         private readonly LocalizedEnumDropdown<LevelOrientation> _orientationChoices;
         private readonly OrientationWarningLabel _orientationWarning;
@@ -78,10 +66,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly TextField _runtimeSeed;
         private readonly Button _runtimeSeedRegenerate;
 
-        // Lives on LevelMeta (metadata.json), not on LevelSettings like everything else here - it is
-        // shown on this tab anyway because an author looking for "what is this level" looks at Core,
-        // not at the Metadata tab's authoring fields. Read-only for good: the id is minted once at
-        // creation and anything referring to the level by it would be orphaned by an edit.
+        // Lives on LevelMeta (metadata.json) but shown here, where an author looks for "what is this level".
+        // Read-only: the id is minted at creation and an edit would orphan whatever refers to it.
         private readonly TextField _levelId;
 
         private readonly AsyncRunner<ChangeEvent<float>> _lengthSecondsRunner;
@@ -212,10 +198,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RefreshLevelId();
         }
 
-        // Guarded separately from the rest: this one reads LevelMeta, which is a wholly separate
-        // aggregate from Level and is not covered by ValidLevel. Prints the raw Guid rather than
-        // LevelId.ToString(), which prefixes it with the type name - this row exists to be copied out
-        // of, and "LevelId=..." is not what anyone would paste into a bug report.
+        // Guarded separately: it reads LevelMeta, which ValidLevel does not cover. Prints the raw Guid
+        // (LevelId.ToString() prefixes the type name): this row is for copying out.
         private void RefreshLevelId()
         {
             var meta = _gameData.MetaInfo.Meta;
@@ -272,10 +256,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return UniTask.CompletedTask;
         }
 
-        // Unlike the two fields above, this one changes nothing about what is authored - it only
-        // decides which numbers the level's random values land on. Clearing it back to
-        // LevelRules.NullSeed is a first-class action, not a mistake: an unpinned level is the
-        // normal state, and Randomize is here so pinning one down doesn't mean inventing a number.
+        // Changes nothing authored, only which numbers the random values land on. Clearing to
+        // LevelRules.NullSeed is first-class (unpinned is the normal state); Randomize spares inventing a
+        // number.
         private UniTask OnSeedChanged(ChangeEvent<int> evt, CancellationToken token)
         {
             ApplySeed(_seed.value);

@@ -5,15 +5,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Tests
 {
-    // WHAT IS TESTABLE HERE IS THE CLASS WRITING, and only that. EditMode cannot vary Screen, so the
-    // measurement and the lock - which are the two things that read it - are covered where they
-    // actually live, as pure functions in Core's OrientationMath. This file owns the half that
-    // touches a VisualElement: that exactly one of the two classes is ever present, that a flip
-    // leaves no residue, and that Register/Unregister behave like SafeAreaService's.
-    //
-    // "Exactly one" is not tidiness. USS has no :not(), so `landscape` is the ONLY way to write a
-    // rule that applies in landscape alone; if both classes could be present at once, every such
-    // rule would silently also apply in portrait.
+    // Class writing only: exactly one of landscape/portrait is present (USS has no :not()).
 
     public class OrientationServiceTests
     {

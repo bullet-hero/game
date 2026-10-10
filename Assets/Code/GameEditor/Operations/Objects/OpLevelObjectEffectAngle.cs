@@ -24,10 +24,9 @@ namespace BH.GameEditor.Operations.Objects
             return levelState.EffectInstances.States[EffectId].angle.ToIEffectAngle(curves.AngleValue);
         }
 
-        // Curves live in LevelState's CurvesGroup, not in EffectState (see that class), so a state write
-        // is two writes: the type/ranges here, the curve there, and the state's curvesHash restamped
-        // so EffectInstancesGroup's content-hashed version notices the edit. Missing the hash makes
-        // the graph go on playing the old curve until the object leaves and re-enters the frame.
+        // Curves live in LevelState's CurvesGroup, not EffectState: a state write is two (type/ranges here,
+        // the curve there) and the curvesHash is restamped so EffectInstancesGroup's versioning notices the
+        // edit.
         protected override void SetValue(ref LevelState levelState, IEffectAngle value)
         {
             levelState.Curves.SetAngleCurve(EffectId, CurvesGroup.ExtractAngle(value));

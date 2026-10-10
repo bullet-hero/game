@@ -3,13 +3,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE THROTTLE IS A CORRECTNESS GUARD, NOT POLISH. Several presses land in one frame with
-    // nothing wrong happening (keyboard auto-repeat, a gamepad submit beside the pointer's own
-    // click, a warning logged once per offending object), and the same short clip started eleven
-    // times inside 30 ms adds up in phase as one loud transient rather than eleven quiet ones.
-    //
-    // PER ROLE is the half worth pinning hardest: a click must never swallow the error that
-    // follows it, because those two are exactly the pair whose ORDER carries the meaning.
+    // A correctness guard, per role: a click must not swallow the error that follows it.
 
     /// <summary> How often one role may sound. </summary>
     public class UiSoundThrottleTests

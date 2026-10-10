@@ -7,16 +7,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE MENU BACKGROUND KEPT COMING BACK AS `None`, and this is the lock on why. A segmented face
-    // whose group may not be empty lets Unity select button 0 by itself whenever the group is
-    // rebuilt, and that arrives as a ChangeEvent indistinguishable from a press - so a language
-    // switch (which fires at boot when the stored language differs from the phone's) wrote the
-    // enum's first member into the setting and the debounced save put it on disk.
-    //
-    // A LIVE PANEL, because the defect IS an event. An element with no panel dispatches nothing in
-    // EditMode (LocalizedEnumDropdownNotifyTests says the same), so a panel-free version of these
-    // cases would pass against the broken code too. The editor window is the cheapest panel there
-    // is; the last case is what proves its events really arrive.
+    // The menu background kept coming back as None: a segmented face selected button 0 on rebuild. Needs a
+    // LIVE panel.
     [TestFixture]
     public class SegmentedDropdownTests
     {

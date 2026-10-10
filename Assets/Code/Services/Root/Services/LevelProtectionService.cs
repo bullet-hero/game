@@ -4,24 +4,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.Services.Root.Services
 {
-    // THE PASSPHRASE CACHE, AND IT NEVER TOUCHES A DISK. A protected level asks for its passphrase
-    // on every open and holds it for the session, which is the whole reason this exists: without it
-    // the editor's autosave would have to ask again every few minutes, and playing a level would ask
-    // once for the menu and once more for the editor.
-    //
-    // WHAT IS NOT HERE IS THE POINT:
-    //  - nothing serializes it, so it is in no settings file and no save;
-    //  - nothing logs it, so it is in no bug report and no console;
-    //  - it is char[] rather than string, so it can be ZEROED - a string is immutable and lives
-    //    wherever the GC last left it until something else overwrites that memory.
-    //
-    // That last one is a real limit rather than a guarantee: a passphrase typed into a UI Toolkit
-    // TextField already exists as a string this class never sees. Zeroing what it holds is the half
-    // it can actually do, and doing the possible half is not made pointless by the impossible one.
-    //
-    // Its lifetime is the SESSION, not a level: cleared when the app quits and when the scope goes
-    // away, never on a level change - moving between the menu and the editor is exactly the case it
-    // exists for.
+    // The passphrase cache: never touches a disk, never serialized, never logged, and held as char[] so
+    // it can be ZEROED (a string typed into a TextField still exists outside this class - half the job).
+    // Its lifetime is the SESSION, not a level: it must survive menu <-> editor swaps.
 
     /// <summary> Passphrases this session has been told, in RAM only. </summary>
     public class LevelProtectionService : IDisposable

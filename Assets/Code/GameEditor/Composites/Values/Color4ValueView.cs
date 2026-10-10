@@ -15,17 +15,8 @@ using BH.Shared.UI;
 namespace BH.GameEditor.Composites.Values
 {
     /// <summary>
-    /// IValueView&lt;IColor4&gt; - Value (RGBA) / ThemeRef (theme index) / RandomMinMax (2x RGBA).
-    /// UnityEngine.UIElements has no runtime color picker (ColorField only exists in the
-    /// Editor-only UnityEditor.UIElements, unusable here since this UI runs in the actual game,
-    /// not a Unity Editor window) - every RGBA field (Value's single color, RandomMinMax's Min/Max)
-    /// is a ColorWheelView (includeAlpha: true) instead of a plain Vector4Field; each wheel bundles
-    /// its own R/G/B/Alpha sliders alongside the hue-ring/SV-square, so no separate numeric field
-    /// exists next to it.
-    ///
-    /// ThemeRef's index is a Button (text = index) + a preview square of the resolved color, not a
-    /// bounded IntegerField - clicking opens the picker via the injected IThemeRefPicker (see that
-    /// interface's doc comment for why it exists instead of a direct Services.GameEditor reference).
+    /// IValueView&lt;IColor4&gt;: Value / ThemeRef / RandomMinMax. No runtime colour picker exists, so every
+    /// RGBA is a ColorWheelView (with alpha); ThemeRef opens IThemeRefPicker.
     /// </summary>
     public class Color4ValueView : VisualElement, IValueView<IColor4>, IThemeRefAware, IMixedAware
     {
@@ -82,10 +73,8 @@ namespace BH.GameEditor.Composites.Values
 
             _wheelValue = new ColorWheelView(wheelTemplate, includeAlpha: true);
             this.Q<VisualElement>("wheel-container")?.Add(_wheelValue);
-            // COMMITTED, NOT LIVE. Everything downstream of this view turns a value change into an
-            // operation, and a wheel dragged across the ring emits one per frame - see
-            // ColorWheelView.CommitSettleMs. The wheel itself repaints live regardless, so the
-            // author still watches the colour they are picking.
+            // COMMITTED, NOT LIVE: a wheel drag emits a change per frame (ColorWheelView.CommitSettleMs); the
+            // wheel itself repaints live.
             _wheelValue.ColorCommitted.Subscribe(OnWheelValueChanged).AddTo(_disposables);
 
             _wheelMin = new ColorWheelView(wheelTemplate, includeAlpha: true);
@@ -106,10 +95,8 @@ namespace BH.GameEditor.Composites.Values
             IsBind = true;
             Refresh(value);
         }
-        // X carries the colour itself - a colour has no honest per-channel mixed reading here,
-        // because the wheel is one control over all of them and a dash cannot live inside it. The
-        // ThemeRef button and the wheels therefore share one flag, while the variant dropdown mixes
-        // on its own axis.
+        // X carries the colour: the wheel is one control over all channels, so no dash fits inside it. The
+        // ThemeRef button and the wheels share one flag; the variant dropdown mixes on its own axis.
         public void SetMixed(ValueMixedMask mask)
         {
             MixedValueUI.Set(_type, mask.HasFlag(ValueMixedMask.Type));
@@ -174,12 +161,8 @@ namespace BH.GameEditor.Composites.Values
             _panelMinMax.style.display = _currentType is ColorType.RandomMinMax or ColorType.RandomLerp
                 ? DisplayStyle.Flex : DisplayStyle.None;
 
-            // The two wheels are the same two wheels in both variants, so the panel is shared
-            // and only its captions move: a box has a min and a max, a segment has a start and
-            // an end that nothing orders. Duplicating the panel would have duplicated two colour
-            // wheels to relabel them. Rewritten on EVERY refresh, not once, because these two
-            // labels also carry a localized text binding for the box wording and the binding is
-            // what wins whenever the panel is reattached.
+            // Both variants share the two wheels and only captions move (min/max vs from/to). Rewritten on
+            // EVERY refresh: a localized text binding on these labels wins whenever the panel is reattached.
             var lerp = _currentType == ColorType.RandomLerp;
             _minMaxLabelMin.text = _text.Get(lerp ? "editor_value_lerp-from" : "editor_color4-value-view_min");
             _minMaxLabelMax.text = _text.Get(lerp ? "editor_value_lerp-to" : "editor_color4-value-view_max");

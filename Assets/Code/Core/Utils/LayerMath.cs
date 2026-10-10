@@ -50,27 +50,11 @@ namespace BH.Core.Utils
             return layer;
         }
 
-        // Lives here rather than on CreateObjectOperation (its original home, still its thinnest
-        // caller) because a paste needs the same answer and cannot reach a protected static on an
-        // operation base. Collision must be checked on the EFFECTIVE layer: two objects under
-        // different parents can share the same local Layer without colliding, and can also collide
-        // despite different local ones.
+        // Collision is checked on the EFFECTIVE layer: objects under different parents can share a local
+        // Layer without colliding, and collide despite different local ones. Create and paste share this.
 
-        // AN IGNORED OBJECT'S LANE COUNTS AS FREE, and the two callers that pass a set are the
-        // author's own gestures at the timeline - a create and a paste (a duplicate through the
-        // same paste). A subtree the author has FOLDED away is not on screen, so a lane it
-        // occupies looks empty, and putting the new object above it drops it somewhere the author
-        // was not pointing at - a folded prefab of thirty objects pushed every new object thirty
-        // lanes down into blank space. Overlapping hidden content is legal authored data and is
-        // the trade the fold already makes (a fold REMOVES rows and never moves one), so the lane
-        // that looks free is the lane taken.
-        //
-        // A SPLIT still answers about the whole scope, and passes nothing: it is not a gesture
-        // aimed at a lane at all. The second half IS the object it was cut from, so it keeps that
-        // object's layer (MaterializePreserving) and never runs a search of any kind.
-        //
-        // Null therefore means "nothing is ignored", which is what a caller with no view of the
-        // timeline passes - a generator run, an import, a test.
+        // An ignored object's lane counts as FREE: the callers pass the FOLDED-away subtrees (create, paste,
+        // duplicate); a split passes nothing, null = nothing ignored. Why: Core/Utils/CLAUDE.md.
 
         /// <summary> Smallest LOCAL layer at or above <paramref name="startLayer"/> (relative to
         /// <paramref name="parentId"/>) whose effective layer nothing alive over
@@ -91,16 +75,8 @@ namespace BH.Core.Utils
             return globalLayer - parentGlobalLayer;
         }
 
-        // The multi-object counterpart of FindFirstFreeLayer, and deliberately not a loop over it:
-        // pasting N objects one at a time would let each one settle into the nearest hole, which
-        // collapses the spacing the author gave them. One shared offset moves the whole set and
-        // keeps their relative order AND their gaps, exactly like the paste's single frame offset
-        // does for time.
-        //
-        // EACH ROOT CARRIES ITS OWN SPAN, and that is what replaced a single window spanning the
-        // whole selection. Two roots copied from opposite ends of a level opened a window covering
-        // everything between them, so content neither of them shares a frame with counted as
-        // occupied and the offset climbed for no reason. A root is blocked by what overlaps IT.
+        // Not a loop over FindFirstFreeLayer: one shared offset keeps the spacing the author gave the set.
+        // Each root carries its OWN span - one window over the selection counted unrelated content as taken.
 
         /// <summary> Smallest offset that puts every one of <paramref name="roots"/> - each a
         /// parent-chain-summed layer paired with the span it will occupy - on an effective layer
@@ -120,10 +96,7 @@ namespace BH.Core.Utils
                 if (roots[i].GlobalLayer > maxGlobalLayer) maxGlobalLayer = roots[i].GlobalLayer;
             }
 
-            // The set moves as one block, so the search ends as soon as its LOWEST root clears the
-            // highest occupied layer - everything above that is free, whatever the spans say. That
-            // is the bound MaxLayer used to serve, and it is the level's own content instead of a
-            // constant: a dense level no longer walks a thousand offsets to answer.
+            // The lowest root clearing the highest occupied layer ends the search: above it all is free.
             var lastOffset = occupancy.MaxLayer - minGlobalLayer + 1;
 
             var offset = 0;
@@ -148,28 +121,16 @@ namespace BH.Core.Utils
                 if (!blocked) break;
             }
 
-            // A level with no draw order left cannot be given more, so the highest root sits ON the
-            // ceiling and the set overlaps what is there. That is a content limit rather than a
-            // search failure, and it is the one case this method knowingly returns an occupied lane.
-            // Checked on EVERY answer, not just the exhausted one: a selection spread across many
-            // lanes reaches the ceiling with its top root while its bottom one still has room.
+            // At the ceiling the highest root sits ON MaxLayer and overlaps: a content limit, not a failure.
+            // Checked on every answer: a spread selection hits it with its top root, the bottom has room.
             if (maxGlobalLayer + offset > ValueRules.MaxLayer)
                 offset = ValueRules.MaxLayer - maxGlobalLayer;
 
             return offset < 0 ? 0 : offset;
         }
 
-        // A LAYER IS ONLY TAKEN WHERE AND WHEN SOMETHING IS ON IT. The searches above used to walk
-        // every object in the scope, so a level whose highest layer was 11 put a new object on 12 -
-        // even with the playhead parked on a frame where nothing plays at all, and even though 0 was
-        // free there. Draw order is a per-frame question, and answering it against the whole
-        // timeline made the number grow forever as a level was authored.
-        //
-        // The span stored is the RESOLVED one, matching what the level timeline draws and what the
-        // object actually plays as: an object clipped away by its parent occupies no frame and
-        // therefore no layer. Built whole rather than filtered by a window, because a paste asks
-        // one question per root and no single window covers them. Per call - these run on an
-        // author's gesture, not per frame.
+        // A layer is taken only where and when something is on it: draw order is a per-frame question.
+        // The span stored is the RESOLVED one (a clipped-away object takes no layer). Per call, on a gesture.
 
         /// <summary> What each effective layer is occupied over, minus whatever
         /// <paramref name="ignored"/> names. </summary>
@@ -178,10 +139,7 @@ namespace BH.Core.Utils
             var occupancy = new LayerOccupancy();
             if (scope?.Objects == null) return occupancy;
 
-            // A TEMPLATE'S ROOT OCCUPIES A LANE LIKE ANY OTHER OBJECT, and it is a FIELD rather than
-            // an entry in Objects (see Prefab.Root), so a sweep of the dictionary alone reported its
-            // lane as free - and every object created inside a template landed on top of the root's
-            // own row, which is what the Prefab timeline draws at that lane.
+            // A template's root takes a lane but is a FIELD (Prefab.Root), not in Objects: add it by hand.
             if (scope is Prefab prefab && prefab.Root != null)
                 occupancy.Add(prefab.Root.Layer, prefab.Root.Span);
 
@@ -197,10 +155,7 @@ namespace BH.Core.Utils
             return occupancy;
         }
 
-        // One list per OCCUPIED layer rather than a set of layer numbers, which is what makes the
-        // per-root question askable at all: "is lane L free over THIS span" instead of "is lane L
-        // touched anywhere". The lists stay short - they hold the objects sharing one effective
-        // layer - so a linear overlap scan beats sorting them, and nothing here outlives the call.
+        // One list per OCCUPIED layer, so "is lane L free over THIS span" is askable; a linear scan.
         private sealed class LayerOccupancy
         {
             private readonly Dictionary<int, List<FrameSpan>> _spans = new();
@@ -238,15 +193,9 @@ namespace BH.Core.Utils
         private static bool Overlaps(FrameSpan a, FrameSpan b) =>
             a.StartFrame < b.EndFrame && b.StartFrame < a.EndFrame;
 
-        // The runtime twin of the two overloads above, walking LevelState's native maps instead of a
-        // managed IObjectScope. Deliberately walks the MODEL chain (Id2ParentId), not the frame's
-        // ParentFrameIndexes the way BuildInstancesParentingJob does: an ancestor that isn't alive
-        // this frame still contributes its layer, so a value keyed by this can't change just because
-        // a parent scrolled out of the frame.
-        //
-        // Bounded by MaxObjectDepth rather than by the object count - a per-frame path has no
-        // business counting the level, and author data can be cyclic. Stopping early yields a
-        // partial sum, which is the same bounded-and-wrong failure mode the parenting job takes.
+        // Runtime twin of the overloads above. Walks the MODEL chain (Id2ParentId), not the frame's parent
+        // indexes: an ancestor not alive this frame still counts. Bounded by MaxObjectDepth (a partial sum
+        // on overflow), not by the object count - a per-frame path does not count the level.
 
         /// <summary> Effective (parent-chain-summed) layer of one object, from LevelState's own maps. </summary>
         public static float GetGlobalLayer(ObjectId objectId,

@@ -7,10 +7,8 @@ namespace BH.Services.Shared.Levels
         Editor = 1,
     }
 
-    // A ROOT SINGLETON, because the browsers are not: each lives in a screen scope that is torn down on
-    // every trip to the game, and a filter held by the view went with it. One per host rather than one
-    // shared, since the two lists answer different questions - what to play, what to edit - and the
-    // editor's has no progress to filter by at all.
+    // A ROOT SINGLETON because the browsers are not: screen scopes are torn down on every trip to the game
+    // and a view-held filter went with them. One per host: the lists answer different questions (play, edit).
 
     /// <summary> The session's level browser filters, one per host. Never written to disk. </summary>
     public sealed class LevelBrowserStates

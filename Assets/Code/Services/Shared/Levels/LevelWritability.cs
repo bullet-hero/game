@@ -3,23 +3,9 @@ using BH.Core.Models.Levels;
 
 namespace BH.Services.Shared.Levels
 {
-    // CAN THE GAME WRITE TO THIS LEVEL - the one question that decides whether a level can be opened
-    // for editing, and now also whether it can be deleted from the browser. It used to be a private
-    // method on the editor's own level browser host, which was fine while the editor was the only
-    // thing that asked; the menu's browser asks the same question now, and two copies of a rule that
-    // decides whether files are deleted is not a copy anybody should make.
-    //
-    // TWO QUESTIONS, AND THE ORDER MATTERS. `ILevelSource.IsWritable` is the general answer - asking
-    // it rather than testing for "is this builtin" is what makes a workshop folder behave correctly
-    // on the day one appears, with no second branch - but it depends on the level being ATTRIBUTED to
-    // a source, which is scan state and can be absent. The folder is the fact that cannot be absent,
-    // so it is checked first.
-    //
-    // A level that has a folder and no resolvable source is treated as writable, which is what a
-    // local level is. That is deliberately the permissive branch: the only thing downstream does with
-    // a "no" is refuse, and refusing to open the player's own level because a scan had not attributed
-    // it yet is worse than the alternative - while the destructive caller (delete) additionally
-    // requires a folder, which this has already proven.
+    // CAN THE GAME WRITE TO THIS LEVEL: decides opening for editing and deleting from the browser. The folder
+    // is checked FIRST (it cannot be absent); ILevelSource.IsWritable then covers a workshop folder. A folder
+    // with no resolvable source is writable: a scan not yet attributing it must not refuse.
 
     /// <summary> Whether a level may be written to, i.e. edited in place or deleted. </summary>
     public static class LevelWritability
@@ -33,10 +19,8 @@ namespace BH.Services.Shared.Levels
         /// <param name="sources">Every configured source, in composition order.</param>
         public static bool Resolve(bool hasDirectory, string sourceId, IReadOnlyList<ILevelSource> sources)
         {
-            // THE STRUCTURAL HALF FIRST. A level with no folder cannot be written to whatever any
-            // source says, and unlike the attribution below it cannot go missing - everything under
-            // EditorService reaches for LevelDirectory. The source lookup is what additionally covers
-            // a workshop level, which does have a folder and still may not be edited.
+            // THE STRUCTURAL HALF FIRST: no folder, no write whatever a source says, and it cannot go missing
+            // like the attribution does.
             if (!hasDirectory) return false;
             if (string.IsNullOrEmpty(sourceId) || sources == null) return true;
 

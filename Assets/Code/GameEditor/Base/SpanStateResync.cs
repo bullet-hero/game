@@ -7,19 +7,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Base
 {
-    // Moving or resizing an object changes which frames its descendants are VISIBLE on, without
-    // changing anything any of them stores: a child's RectObject.Span is the authored span, and only
-    // an explicit edit of that child writes to it (see Core's FrameSpanFitMath header). So an edit
-    // that moves a span has nothing to cascade into the model - it only has to bring the runtime
-    // mirror back in line, which is what this does.
-    //
-    // That is why there is no Revert here and nothing is remembered between calls. LevelState is a
-    // pure function of the model, so Undo restores the model and calls Resync again, exactly like
-    // Redo does - the old SpanCascadeCache had to remember every span it had overwritten precisely
-    // because it overwrote them, and it is the overwriting that is gone.
-    //
-    // The walk is top-down (FrameSpanFitMath.GetSubtreeTopDown) for the same reason the resolver
-    // recurses upwards: a child is clipped by an ancestor that may itself be clipped.
+    // Moving or resizing a span changes which frames descendants are VISIBLE, not what they store, so this
+    // only re-mirrors LevelState; no Revert, Undo resyncs too. Top-down (FrameSpanFitMath.GetSubtreeTopDown):
+    // a child is clipped by an ancestor that may itself be clipped.
 
     /// <summary> Brings LevelState back in line with an object's subtree after its span changed. </summary>
     public static class SpanStateResync
@@ -50,16 +40,9 @@ namespace BH.GameEditor.Base
                 levelState.Ids.ClearSpan(objectId);
         }
 
-        // Only the edited object needs this, never its descendants: their authored spans did not
-        // change, and this cache is authored on purpose - it is the base every keyframe of the object
-        // is stored local to, so clipping it would slide the animation rather than hide its tail.
-        //
-        // THE OBJECT AND NOT ITS ID, because one object type answers this question with a different
-        // number: a placement's keyframes are read from where it plays its TEMPLATE from, which its
-        // in-point pulls back (PlacementTrimMath.InstanceSpan, the same call RectInstance's own
-        // constructor makes). Writing the raw span here re-derived that origin as a plain S and
-        // slid a trimmed placement's own seven tracks against the children it places - silently,
-        // since a placement with no in-point is the common case and reads identically either way.
+        // Only the edited object (descendants' authored spans did not change); this cache stays AUTHORED.
+        // Takes the OBJECT, not its id: a placement reads its keyframes from its template origin
+        // (PlacementTrimMath.InstanceSpan), and the raw span would slide a trimmed placement's tracks.
 
         /// <summary> The authored half of a span change: the RectInstance frame range the simulation
         /// resolves this object's keyframes against. </summary>

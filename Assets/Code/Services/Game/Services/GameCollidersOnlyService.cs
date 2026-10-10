@@ -8,18 +8,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Game.Services
 {
-    // LEVELPLAYER IS A ROOT SINGLETON, so everything set here is undone in Dispose - otherwise the mode
-    // leaks into the editor and the menu background. Post-processing is restored only when THIS
-    // service turned it off, which is what keeps the editor's own toggle (EditorPostProcessingService)
-    // from being overwritten on the Game -> Editor round trip.
-    //
-    // EFFECTS ARE HIDDEN IN BuildInstancesParentingJob, NOT THROUGH LevelPlayer.EffectsActive:
-    // SettingsApplier rewrites that flag on every settings change, and it would also hide the avatar's
-    // own inframe effects.
-    //
-    // GAME SCREEN ONLY, by the author's decision - not the editor, the sandbox or the menu. Only what is
-    // drawn changes: audio, collision, the camera, checkpoints, the HUD and statistics behave as without
-    // the mode, and a run in it counts like any other.
+    // LevelPlayer is a root singleton, so everything set here is undone in Dispose; post-processing is
+    // restored only if THIS service turned it off. Effects hide in BuildInstancesParentingJob, not through
+    // EffectsActive (SettingsApplier rewrites it). Game screen only: only what is drawn changes.
 
     /// <summary> Applies GraphicsSettings' Colliders Only mode to the level player for as long as the
     /// game screen lives, following settings changes made from the pause menu. </summary>

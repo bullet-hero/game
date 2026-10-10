@@ -6,16 +6,8 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Specifics.Shared.Tests
 {
-    // WHY `ISafNative` EXISTS AT ALL, in one file. Everything `SafContentStore` decides - how a
-    // relative path becomes a document uri, which names may be listed, when a folder is created,
-    // when a write commits - is decided against THIS, with no device, no JVM and no Android build
-    // target. It is the same call `Services.Shared` makes for the Steam workshop: push everything
-    // answerable without the native client down to where a test can reach it.
-    //
-    // It models a document provider closely enough to catch the mistakes that matter: children are
-    // addressed by NAME within a folder rather than by path, a uri is opaque, and a name may be
-    // something no store path can hold (this fake will happily serve one, because a real provider
-    // will).
+    // Models a document provider closely enough to catch the mistakes that matter: children are addressed by
+    // NAME within a folder, a uri is opaque, and a name no store path can hold is still served.
 
     /// <summary> An in-memory Storage Access Framework, for the store's tests. </summary>
     internal sealed class FakeSafNative : ISafNative

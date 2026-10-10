@@ -7,17 +7,8 @@ using UnityEngine;
 namespace BH.Services.Editor
 {
     /// <summary>
-    /// Custom Editor for ThemeMatrixPresetScriptable - draws the raw float4[] Matrix backing field
-    /// (Unity.Mathematics structs have no built-in color drawer, only a plain x/y/z/w foldout) as an
-    /// 8x8 grid of ColorField swatches instead, since every entry is always meant to be authored as
-    /// an RGBA color (mirrors the in-game ThemeEditorView's own editing grid for the SDK-side
-    /// Theme.Matrix/Color4Value[] counterpart). Only the Inspector presentation changes - the
-    /// backing storage stays float4[] for GamePlayer/Burst.
-    ///
-    /// Inherits NaughtyInspector (the package's own default Object editor) instead of plain
-    /// UnityEditor.Editor so ThemeMatrixPresetScriptable's [Button] ResetColors still renders -
-    /// registering a [CustomEditor] for this exact type would otherwise shadow NaughtyInspector's
-    /// generic typeof(UnityEngine.Object) match and silently drop button/Naughty-attribute support.
+    /// Draws ThemeMatrixPresetScriptable's raw float4[] Matrix as an 8x8 grid of ColorField swatches.
+    /// Inherits NaughtyInspector: a plain [CustomEditor] for this type would shadow it and drop [Button]s.
     /// </summary>
     [CustomEditor(typeof(ThemeMatrixPresetScriptable))]
     public class ThemeMatrixPresetScriptableEditor : NaughtyInspector

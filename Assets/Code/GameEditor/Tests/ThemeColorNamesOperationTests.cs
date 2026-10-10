@@ -12,15 +12,9 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // Slot names ride in the SAME operation as the palette's colours, deliberately: naming a slot is
-    // part of editing the theme, and a separate operation would put two entries in the history for
-    // one save of one modal. What that buys has to be checked on the Undo side - a member the
-    // operation writes but never caches is one the author cannot take back, and nothing above it
-    // would report that: the level still loads, the names are simply wrong.
-    //
-    // The other half is the empty case. An unnamed palette has to reach the model as NULL rather
-    // than as 64 empty strings, because null is the only state the writer skips - that is what keeps
-    // naming free for every level that never uses it.
+    // Slot names ride in the palette's operation and Undo must restore them (an uncached member is silently
+    // lost). An unnamed palette must reach the model as NULL, not 64 empty strings: null is the only state
+    // the writer skips.
 
     /// <summary> OpLevelUpdateThemeResource over ThemeData.ColorNames: written, undone, and absent
     /// when nothing was named. </summary>

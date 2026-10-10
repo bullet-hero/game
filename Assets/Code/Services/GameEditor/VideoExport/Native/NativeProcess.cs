@@ -5,19 +5,9 @@ using System.Text;
 
 namespace BH.Services.GameEditor.VideoExport.Native
 {
-    // WHY THIS EXISTS AT ALL: System.Diagnostics.Process does not work in an IL2CPP player under this
-    // project's NET_Standard_2_0 profile - measured, and recorded in Core's PathUtils.OpenFolder. It
-    // fails in a PLAYER while working perfectly in the Editor, so the Editor is NOT allowed its own
-    // path here either: the code that ships is the code every Editor session exercises.
-    //
-    // BOTH PLATFORM HALVES COMPILE EVERYWHERE, and only the dispatch below is conditional. A DllImport
-    // binds lazily, on the first call, so a kernel32 declaration costs nothing on Linux and a libc one
-    // nothing on Windows - while a half hidden behind its own #if would be code nobody on the author's
-    // machine ever compiles until a Mac build breaks on it.
-    //
-    // STDOUT AND STDERR GO TO FILES, NEVER TO PIPES. Only stdin is a pipe. A child that writes more
-    // than a pipe buffer to an unread stdout blocks forever, and ffmpeg's stderr grows without bound on
-    // a long encode; a file has neither failure, and the caller reads it after the exit.
+    // System.Diagnostics.Process fails in an IL2CPP player (NET_Standard_2_0, Core's PathUtils.OpenFolder),
+    // so the Editor gets no path of its own. Both halves compile everywhere, only dispatch is #if. stdout and
+    // stderr go to FILES, never pipes: an unread pipe blocks the child.
 
     /// <summary> A child process started through the OS's own API (CreateProcessW / posix_spawnp),
     /// with stdin optionally piped and stdout/stderr redirected to files. </summary>

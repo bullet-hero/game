@@ -16,17 +16,11 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // The degenerate counts are the whole reason this type exists rather than an inline loop: zero
-    // operations must reach the undo buffer as nothing at all, and exactly one must reach it as
-    // ITSELF, not wrapped - that is what keeps every ordinary single-selection inspector edit on
-    // the same path it has always been on.
+    // Zero operations reach the undo buffer as nothing, exactly one as ITSELF (unwrapped).
     public class GroupBuilderTests
     {
-        // Parameterless by necessity - OperationPool's static constructor reflects over every
-        // non-abstract LevelEditorOperation in the AppDomain and Activator.CreateInstances each one,
-        // this fixture's stand-in included. Redo/Undo are no-ops, so LevelEditor.Execute runs
-        // end to end without any Level content, LevelStateBuilder or PrefabMaterializer being
-        // touched.
+        // Parameterless: OperationPool's static constructor Activator.CreateInstances every
+        // LevelEditorOperation.
         private class TestOp : LevelEditorOperation
         {
             public override string OperationNameKey => "test_op_GroupBuilderTests";

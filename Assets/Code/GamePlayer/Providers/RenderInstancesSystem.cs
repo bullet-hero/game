@@ -27,15 +27,9 @@ namespace BH.GamePlayer.Providers
         
         public int MaxCount => math.max(_lastCount, _currentCount);
 
-        // THIS SYSTEM IS THE ONE PLACE IN THE CODEBASE THAT CACHES A FRAME GROUP BY VALUE, and the
-        // consequence is that it must be told when the memory behind that value goes away. A group is
-        // a struct of NativeArrays: copying it copies the handles, not the buffers, so after
-        // LevelFrameState.Dispose this system holds handles to freed memory and OnUpdate goes on
-        // reading them every PresentationSystemGroup tick - which is not a null reference and not a
-        // crash, but a job scheduled over released native memory. It survived because nothing ever
-        // cleared _initialized: Init set it true once and no path anywhere set it false again.
-        //
-        // Init/Shutdown are therefore a PAIR, and ShapesProvider owns both ends of it.
+        // THE ONE PLACE THAT CACHES A FRAME GROUP BY VALUE: a copy holds handles, not buffers, so after
+        // LevelFrameState.Dispose OnUpdate would schedule a job over freed memory every tick. Init/Shutdown
+        // are therefore a PAIR, and ShapesProvider owns both ends.
 
         public void Init(NativeArray<Entity> entities, ref LevelFrameState state)
         {

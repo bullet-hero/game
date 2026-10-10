@@ -5,22 +5,9 @@ using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // A PREFAB TEMPLATE KEEPS ITS OBJECTS IN FRAMES LOCAL TO THE PLACEMENT, and the level's playhead
-    // is a number from a different clock entirely - so every "create an object here" and "paste
-    // here" inside Prefab Mode goes through this conversion. Getting it wrong is silent in the way
-    // that matters: the object is created, it is legal data, and it sits at a frame the template
-    // never plays, so the author sees nothing appear and has nothing to look at.
-    //
-    // Both clamps are the point rather than defensive padding. A placement whose span starts at 400
-    // while the level is paused at frame 10 would otherwise convert to -390, and one paused past the
-    // placement's end would convert past its own FrameDuration - the two cases are just "the author
-    // is looking somewhere else on the timeline", which is the ordinary state of a full-screen
-    // Prefab tab.
-    //
-    // The two service-shaped entry points beside it (GetActiveFrame, GetPrefabLocalFrame) read
-    // EditorPanelsService and PrefabModeService, which need the whole editor service graph and a
-    // live panel; the arithmetic was lifted out so at least this half is answerable with nothing
-    // running.
+    // A template keeps frames local to the placement, so create/paste here converts from the playhead; both
+    // clamps are the point (the author is usually looking elsewhere). The service-shaped entry points are
+    // untested.
 
     /// <summary> EditorFrameUtils.ToLocalFrame: a level-global frame rebased into a placement's own
     /// span, clamped at both ends. </summary>

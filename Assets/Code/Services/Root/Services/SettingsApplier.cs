@@ -60,19 +60,9 @@ namespace BH.Services.Root.Services
         {
             _gameData.OnSettingsChanged += OnSettingsChanged;
 
-            // NOTHING HERE HAS SEEN settings.json YET, and every line below has to be read with
-            // that in mind. VContainer dispatches IInitializable before IAsyncStartable, so this
-            // runs BEFORE RootEntryPoint.LoadSettings - and GameData.Settings is a `new()` that is
-            // never null, so the `?.` guards below never fire and what is pushed here is the
-            // MODEL'S DEFAULTS. The player's own values arrive one step later through
-            // OnSettingsChanged, which PullSettings raises on both of LoadSettings' branches. The
-            // comments that used to sit here claimed the opposite order and were simply wrong.
-            //
-            // Pushing the defaults is still worth doing for these two: each compares before it
-            // writes, so the real settings correct them a step later at the cost of one compare,
-            // and it is what leaves a session with SOMETHING applied if the load ever throws.
-            //
-            // THE DISPLAY IS THE EXCEPTION AND IS DELIBERATELY NOT PUSHED HERE - see ApplyDisplay.
+            // Nothing here has seen settings.json yet: IInitializable runs BEFORE LoadSettings, so these
+            // push the MODEL'S DEFAULTS and the real values arrive via OnSettingsChanged. Harmless for the
+            // two that compare before writing. The display is deliberately NOT pushed: ApplyDisplay.
             _antiAliasing.Apply(_gameData.Settings?.Graphics?.AntiAliasing);
 
             // Nothing read UserSettings.Audio at all until this line existed, so a player who had
@@ -83,10 +73,8 @@ namespace BH.Services.Root.Services
             // language for the first load rather than refreshing anything.
             _localization.Apply(_gameData.Settings?.General);
 
-            // Unconditionally, unlike UpdateLanguage below: Apply reports whether the language
-            // CHANGED, and at boot it usually has not - it was resolved to the same code by
-            // LocalizationService's own constructor. Unity Localization still starts on whichever
-            // locale its settings asset defaults to, so the two only agree once this has run.
+            // Unconditionally: Apply reports a change, and at boot it usually has none, yet Unity
+            // Localization still starts on its asset's default locale.
             ApplyHanFallbackOrder();
             ApplyUnityLocale();
         }
@@ -100,18 +88,8 @@ namespace BH.Services.Root.Services
             RestoreHanFallbackOrder();
         }
 
-        // CALLED ON CHANGE ONLY, never at boot, and that is the whole of a bug that made an
-        // authored window impossible to keep. Screen.SetResolution is applied at the END of the
-        // frame while Screen.* keeps reporting the old window until then, so a boot write of the
-        // defaults - FullScreenWindow at the display's own size - was still in flight when the real
-        // settings arrived; DisplayApplier compared them against a window that had not moved,
-        // decided nothing needed doing, and the queued full screen landed with nothing left to undo
-        // it. The player log showed both writes in order and the wrong one winning: "Set window:
-        // 1920x1080 FullScreenWindow" at boot, "Set window: 640x480 ..." a moment later.
-        //
-        // It owns the render scale outright - LevelPlayerSettings' per-device value and the
-        // player's own multiply inside it, and two writers of one shared URP asset is the desync
-        // that file's own header warns about - so the render scale waits for the settings too.
+        // On change only, never at boot: a boot write of the defaults is still in flight when the real
+        // settings arrive. Also owns the render scale. Docs/Architecture/WINDOW_AND_DISPLAY.md
 
         /// <summary> Pushes the resolved render scale, window mode and window resolution out. </summary>
         private void ApplyDisplay()
@@ -127,19 +105,13 @@ namespace BH.Services.Root.Services
             _audio.Apply(settings.Audio);
         }
 
-        // The whole of "the language changed" from the game's point of view. Level text needs no walk
-        // of its own: LevelState's TextsGroup re-resolves in place, which moves each entry's content
-        // hash, and TextsProvider already recopies a slot whose version moved, so the next Apply picks
-        // it up. The glyph cache does need a nudge, because the character set it warmed is itself
-        // localized.
+        // All of "the language changed": level text re-resolves in place (TextsProvider recopies a
+        // moved version); only the glyph cache needs a nudge, its warmed character set is localized.
         private void UpdateLanguage(GeneralSettings generalSettings)
         {
             if (!_localization.Apply(generalSettings)) return;
 
-            // Guarded rather than merely tolerated: a language can change before any level exists -
-            // the stored language differing from the device's own makes the FIRST Apply of a session
-            // return true, right inside RootEntryPoint.LoadSettings - and "there is no level text to
-            // re-resolve yet" is a fact this method knows and the group should not have to infer.
+            // Guarded: the first Apply of a session can change the language before any level exists.
             if (_gameData.ValidLevel)
                 _gameData.LevelState.Texts.RefreshLanguage();
 
@@ -157,21 +129,15 @@ namespace BH.Services.Root.Services
                 _player.TextCharacterCache.UpdateCache(_gameData.Level.Hints);
         }
 
-        // Unity Localization keeps its own idea of the active language (LocalizationSettings
-        // .SelectedLocale), and that is what every UXML LocalizedString binding reads. Nothing kept
-        // the two in step, so the game's own text followed the setting while the UI chrome stayed on
-        // whichever locale the settings asset happened to default to. LocalizationService stays the
-        // single source of truth - this only mirrors its resolved code outwards.
+        // Unity Localization keeps its own SelectedLocale, which every UXML binding reads; this mirrors
+        // LocalizationService's resolved code outwards (it stays the single source of truth).
 
         /// <summary> Points Unity Localization's <see cref="LocalizationSettings.SelectedLocale"/> at
         /// the language <see cref="LocalizationService.Current"/> resolved to. </summary>
         private void ApplyUnityLocale()
         {
-            // Deliberately not routed through LocalizationSettings.InitializationOperation, even
-            // though that is the documented "wait until locales exist" hook: its handle type lives in
-            // Unity.ResourceManager, which this assembly does not reference. It costs nothing here -
-            // ILocalesProvider.GetLocale force-loads the locale list on first access anyway, and the
-            // project ships two of them.
+            // Not via LocalizationSettings.InitializationOperation: its handle type lives in
+            // Unity.ResourceManager, which this assembly does not reference.
             var code = _localization.Current;
             if (!LocalizationSettings.HasSettings || string.IsNullOrEmpty(code)) return;
 
@@ -189,10 +155,7 @@ namespace BH.Services.Root.Services
                 if (separator > 0) locale = locales.GetLocale(new LocaleIdentifier(code[..separator]));
             }
 
-            // The fallback is SILENT on screen and indistinguishable from "the language never
-            // changed", which is exactly what a settings file holding a code no locale answers to
-            // looks like - the UI simply reads English and nothing says why. One line here is the
-            // difference between that and a diagnosis.
+            // The fallback is silent on screen and looks like "the language never changed": log it.
             if (locale == null)
             {
                 locale = locales.GetLocale(new LocaleIdentifier(ValueRules.DefaultLanguageCode));
@@ -206,21 +169,9 @@ namespace BH.Services.Root.Services
             BHLogger.Log<SettingsApplier>($"Set UI locale: {locale.Identifier.Code}");
         }
 
-        // Han unification: Simplified and Traditional Chinese share most code points, and the FONT
-        // decides which regional form a shared ideograph is drawn in. The panel's fallback list
-        // (Assets/UI Toolkit/Text/PanelTextSettings.asset) is authored Simplified-first, and Noto Sans
-        // SC covers most Traditional characters itself, so without this a Traditional reader gets
-        // Simplified forms for nearly everything. The READER's language decides, not the locale the
-        // UI table resolved to: a zh-Hant player still reads Traditional forms when only zh ships.
-        //
-        // Level text is UniText, which answers the same question differently: its CJK fallback stack
-        // (GameText.prefab's fontStack) tags the SC family zh-Hans and the TC family zh-Hant, and the
-        // project-wide UniTextSettings.Language picks between them, so that is what is written for a
-        // Chinese reader. Everyone else gets the authored value back and the stack's own order.
-        //
-        // The list lives on a shared project asset, and a write to it in the Editor survives Play
-        // mode, hence the captured authored values and RestoreHanFallbackOrder in Dispose - the same
-        // contract AntiAliasingApplier keeps for the URP asset. UniTextSettings is an asset too.
+        // Han unification: the FONT picks the regional form of a shared ideograph, and the panel's
+        // fallback list is authored Simplified-first, so the READER's language reorders it (UniText: the
+        // zh-Hans/zh-Hant tags). Shared assets: Dispose restores them, as AntiAliasingApplier does.
 
         /// <summary> Family of the Traditional Han fallback moved to the front for a Traditional
         /// reader. </summary>
@@ -330,12 +281,8 @@ namespace BH.Services.Root.Services
 
         private void UpdateGraphics(GraphicsSettings graphicsSettings)
         {
-            // VSYNC IS NOT WRITTEN HERE, and the framerate below is why they are worth naming
-            // together: Unity ignores Application.targetFrameRate whenever vSyncCount is non-zero,
-            // so the two are one decision with two owners. DisplayApplier owns the vsync half - it
-            // is the player's own display choice and lives in UserSettings.Graphics.Display - and
-            // this line used to force it to 0 unconditionally, which is exactly what that setting's
-            // Off default reproduces.
+            // Vsync is not written here: Unity ignores targetFrameRate while vSyncCount is non-zero, and
+            // DisplayApplier owns the vsync half (Docs/Architecture/WINDOW_AND_DISPLAY.md).
             var targetHz = graphicsSettings.GetFramerate();
             if (Application.targetFrameRate != targetHz)
             {
@@ -343,10 +290,7 @@ namespace BH.Services.Root.Services
                 BHLogger.Log<SettingsApplier>($"Set target FPS: {targetHz}");
             }
 
-            // This setting existed with no consumer at all - SettingsValues wrote it, Push/Pull
-            // round-tripped it, and nothing ever read it, so the whole VFX pipeline ran regardless.
-            // It is also the only device-side switch for the effect pipeline, which is what makes it
-            // worth wiring rather than deleting.
+            // The only device-side switch for the effect pipeline.
             if (_player.EffectsActive != graphicsSettings.Effects.Render)
             {
                 _player.EffectsActive = graphicsSettings.Effects.Render;

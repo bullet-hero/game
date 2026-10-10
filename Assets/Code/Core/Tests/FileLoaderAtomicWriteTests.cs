@@ -15,16 +15,8 @@ using UnityEngine.TestTools;
 
 namespace BH.Core.Tests
 {
-    // EVERY WRITE IN FileLoaderService GOES THROUGH ONE PRIMITIVE, and these are what say so: a
-    // document is written under a temporary name and renamed over itself, so no reader can see half
-    // of one - and there is no second write path left that quietly does otherwise. There used to be
-    // three, and the level, the metadata and every backup took the one with no guarantee at all.
-    //
-    // WHAT CANNOT BE TESTED HERE IS THE FAILURE ITSELF. Killing a process mid-write is not something
-    // a test runner can stage, so what these pin is the OBSERVABLE half of the contract: the buffer
-    // is gone when the write returns, an orphan left by a crash is swept rather than read, and a
-    // document that was there before a failed write is still there after it. Power loss and
-    // File.Replace on a phone stay the author's to verify on a device.
+    // Every write goes through one primitive: no buffer left behind, an orphan swept not read, the old
+    // document intact after a failure. A crash and File.Replace on a phone stay manual. FILE_IO.md
     public class FileLoaderAtomicWriteTests
     {
         private const string BaseName = "theme";
@@ -62,11 +54,7 @@ namespace BH.Core.Tests
                 "A finished write left its buffer file behind.");
         }
 
-        // The orphan is what a crash between the write and the rename leaves, and the rule is that
-        // it is garbage rather than a recovery source: nothing about it says whether it was
-        // finished, so reading one would be reading a possibly-half document - the exact thing the
-        // rename exists to stop. It is swept by the next READ of that document, which is also why
-        // this asserts the document still reads correctly rather than merely that the file is gone.
+        // An orphan is garbage, never a recovery source; the next READ sweeps it, so assert the read works.
         [UnityTest]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -158,11 +146,7 @@ namespace BH.Core.Tests
             CollectionAssert.IsEmpty(Temporaries());
         }
 
-        // settings.json used to be the one document written straight over itself. It goes through
-        // the same primitive now, and this is what says so - plus that its ENCODING did not move.
-        // The class writes BYTES since the paths were merged, so the text one has to spell out what
-        // File.WriteAllText was doing implicitly: UTF-8 with no BOM. A settings file that gained one
-        // would be a different file to everything that has ever read it.
+        // settings.json takes the same primitive; its text is UTF-8 with NO BOM.
         [UnityTest]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

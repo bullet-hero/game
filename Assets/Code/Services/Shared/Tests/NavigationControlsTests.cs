@@ -5,15 +5,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // WHAT A COMPOSITE CONTROL LOOKS LIKE TO THE WALK, measured against real UI Toolkit controls
-    // rather than assumed. Every one of these is a `BaseField` that delegates focus, so the element
-    // navigation actually lands on is an inner child whose name and class are Unity's business and
-    // have already changed between versions - which is exactly why it is pinned here rather than
-    // reasoned about at the call site.
-    //
-    // The two controls on the level screen's launch options are the ones that prompted it: a
-    // ToggleButtonGroup and a SliderInt, stacked, and a pad could reach neither in a way the player
-    // could see.
+    // Composite controls measured against real UI Toolkit controls: navigation lands on an inner child.
 
     /// <summary> That the composite controls a screen is built from are reachable, and that a
     /// slider keeps its own axis. </summary>
@@ -101,11 +93,8 @@ namespace BH.Services.Shared.Tests
             Assert.IsFalse(NavigationScan.OwnsDirection(layer, target, NavDirection.Right));
         }
 
-        // A CARET OWNS EVERY DIRECTION, which a slider does not. `UI/Navigate`'s Keyboard scheme is
-        // bound to WASD as well as the arrows, so typing `w` into a field raised an Up move and the
-        // ring carried the focus out of the field mid-word; the arrows moved the ring instead of the
-        // caret for the same reason. Nothing is trapped by this - `ExcludeTextEntry` keeps every text
-        // field out of directional navigation, so only a pointer can put focus in one.
+        // A caret owns EVERY direction (WASD would raise an Up move out of the field); text entry is
+        // excluded.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

@@ -16,31 +16,8 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // F11, EVERYWHERE THE GAME HAS A WINDOW. It is app-wide rather than per screen for the reason
-    // the panel and KeybindingsService are: the thing it acts on is the window the whole game is
-    // drawn in, which outlives every screen swap, and a player who learns the key on the menu must
-    // find it in a run and in the editor.
-    //
-    // "ONLY WHERE IT MAKES SENSE" IS ONE QUESTION AND IT IS ASKED ONCE, at Initialize:
-    // DisplayModeUtils.HonoursWindowSettings, which is already what greys the whole Display group on
-    // the settings screen. On a phone there is one window and it is the screen; on WebGL the browser
-    // owns F11 and will not give it back. Neither platform SUBSCRIBES at all, so the shortcut is not
-    // "bound and silently inert" there - nothing is listening, and the row in Settings > Keybindings
-    // is the same row that describes every other desktop-only affordance.
-    //
-    // IT WRITES THE SETTING, NEVER Screen.fullScreen, and that is the load-bearing decision here.
-    // DisplayApplier is the only writer of the window (its own header says so) and it compares what
-    // it is asked for against what the window IS - so a poke at the engine behind its back would be
-    // undone by the next unrelated settings change, and the dropdown on the settings screen would
-    // have been describing a window that no longer existed in the meantime. Changing the setting
-    // instead makes the toggle exactly the gesture the dropdown is, spelled with one key.
-    //
-    // IT REMEMBERS BOTH SIDES, so F11 twice puts a player back where they started. Coming out of
-    // ExclusiveFullScreen returns to ExclusiveFullScreen rather than to the generic borderless one,
-    // and a maximised window comes back maximised. The memory is SESSION-ONLY and deliberately not
-    // persisted: it describes a gesture in progress, not a preference, and the preference is the
-    // setting itself - which is saved, since a window mode chosen with F11 is as much a choice as
-    // one picked from the dropdown.
+    // App-wide, bound only where HonoursWindowSettings holds. It writes the SETTING, never
+    // Screen.fullScreen, and remembers both sides for the session: Docs/Architecture/WINDOW_AND_DISPLAY.md.
 
     /// <summary> Binds <see cref="ShortcutId.ToggleFullscreen"/> to the player's window-mode
     /// setting, on the platforms that have a window to toggle. </summary>
@@ -93,10 +70,8 @@ namespace BH.Services.Root.Services
             _toggled.Dispose();
         }
 
-        // THE DECISION AND THE MEMORY, kept static and out of the engine so it can be exercised
-        // without a window - the same reason InputPlatformRules takes its platform as an argument.
-        // Both sides are written on every press, not only the side being left: a mode changed from
-        // the dropdown between two presses has to be what F11 comes back to.
+        // Static so it is testable without a window. Both sides are written on every press, so a mode
+        // changed from the dropdown between presses is what F11 returns to.
 
         /// <summary> The mode a press moves to, updating whichever half of the pair the current mode
         /// belongs to. </summary>

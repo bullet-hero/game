@@ -5,17 +5,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // A `Button` is a `TextElement`, and a `TextElement` measures its own text only while it has no
-    // children - so an idle wrapped button has to be CHILDLESS, not merely carrying a hidden overlay.
-    // The spinner used to be parented in `Register` and hidden with `display`, which cost every wrapped
-    // button on every screen its intrinsic height for its whole life: it drew at its padding plus its
-    // border with the label overflowing, half the height of the identical unwrapped button beside it.
-    // Nothing about that is visible from the busy slot's own behaviour, which is why it went unnoticed
-    // through four screens, and it is the only thing these tests are here to keep from coming back.
-    //
-    // Layout itself is not asserted: an EditMode test has no panel, so no rect is ever computed. The
-    // childlessness IS the layout property - it is exactly what decides whether the button is measured
-    // from its text or from what is inside it.
+    // An idle wrapped button must be CHILDLESS (a TextElement measures its text only without children); no
+    // panel means no layout, so childlessness is what is asserted. Docs/TESTING-LOCKS.md
     [TestFixture]
     public class BusyButtonViewTests
     {

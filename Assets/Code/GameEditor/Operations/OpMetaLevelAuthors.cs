@@ -6,13 +6,9 @@ using BH.SDK.Utils;
 
 namespace BH.GameEditor.Operations
 {
-    // Replaces the whole author list rather than editing one entry. UpdateValueOperation has no
-    // notion of a key into a collection, the list is small, and every commit from the metadata form
-    // is debounced anyway - so one undo step per commit, and no new base class.
-    //
-    // Both GetValue and SetValue copy. Without that the operation's cached "previous value" would be
-    // the live list itself, and every later edit would mutate the snapshot the undo buffer is
-    // holding: the first Undo would look right and the second would restore whatever was typed since.
+    // Replaces the whole list (UpdateValueOperation has no collection key; one undo step per debounced
+    // commit). GetValue and SetValue both copy, or the cached "previous value" is the live list and the
+    // second Undo restores later typing.
 
     public class OpMetaLevelAuthors : UpdateValueOperation<List<Author>>
     {

@@ -1,23 +1,8 @@
 namespace BH.Services.Shared.Levels
 {
-    // WHAT A LIST OF LEVELS IS ORDERED BY, and the reason it is a choice at all: the browser has
-    // always ranked by search score and fallen back to the title, which is exactly right while
-    // something is typed and says nothing at all when the field is empty - which is how the screen
-    // opens. A folder of two hundred levels then reads as one alphabetical wall.
-    //
-    // FIVE ORDERS, EACH NAMING ITS USEFUL DIRECTION, and a session flag beside them that turns it
-    // round (LevelFilter.Reversed). The enum still carries no direction: doubling the menu would
-    // serve the reversed case with five more items, where one button beside it serves it for all of
-    // them. Relevance has none to turn.
-    //
-    // RECENT IS THE DEFAULT NOW, not Relevance, and the reason is which question the screen opens
-    // on: nothing is typed yet, so there is no relevance to rank by, and the level somebody wants is
-    // overwhelmingly the one they were last working on. Alphabetical was the old answer to that same
-    // empty field, and a folder of two hundred levels is exactly where it says the least.
-    //
-    // What it costs is stated here rather than discovered: a typed query no longer RANKS, it only
-    // filters - the same trade Duration and Progress already make, for the same reason (see
-    // LevelBrowserView.Compare). Switching back to Best match is one menu item away.
+    // Five orders, each naming its useful direction; LevelFilter.Reversed turns it (the enum carries none).
+    // RECENT IS THE DEFAULT: an empty field has nothing to rank by and the wanted level is the last one
+    // worked on. A typed query then only FILTERS, as with Duration and Progress (LevelBrowserView.Compare).
 
     /// <summary> The order a level list is drawn in. </summary>
     public enum LevelSort : byte

@@ -7,10 +7,8 @@ using BH.SDK.Rules;
 namespace BH.GameEditor.Tests
 {
     /// <summary>
-    /// OpLevelAudioTrackSpanFit.Fit - the whole "stretch this track to its clip" decision, kept as a
-    /// static so it can be pinned without a Level. Everything here is in level frames: how much clip
-    /// is left is a clip-seconds question, how long that takes is a level-seconds one, and Speed is
-    /// what converts between them.
+    /// OpLevelAudioTrackSpanFit.Fit as a static, pinned without a Level. All in level frames: Speed converts
+    /// clip seconds into level seconds.
     /// </summary>
     [TestFixture]
     public class AudioTrackSpanFitTests
@@ -158,10 +156,8 @@ namespace BH.GameEditor.Tests
         }
         // ==================== Fit Level ====================
 
-        // The "Fit Level" button asks this same math with the level's own end taken out of the
-        // answer - MaxFrameDuration stands in for a level that has not grown yet - and then derives
-        // the length the level has to reach. Both halves live here rather than in the view, which is
-        // where the old "how long is this really" derivations used to drift apart.
+        // "Fit Level" asks the same math with the level's end taken out (MaxFrameDuration), then derives the
+        // length the level must reach.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

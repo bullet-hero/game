@@ -5,13 +5,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views.Controls
 {
-    // The output of the rules, next to their input. Everything else on this tab is what a player SETS -
-    // the gates, a priority order, a mode per device - and none of it says which device is steering right
-    // now. Without this row the only way to find out is to move the avatar and watch.
-    //
-    // Refreshed by asking rather than by subscribing, because resolving is what produces the answer: with
-    // no level loaded nothing else resolves, so a lead-change subscription alone would leave this reading
-    // "-" until gameplay started.
+    // The rules' output beside their input: which device steers now. Refreshed by asking, not by a
+    // lead-change subscription: resolving produces the answer, and with no level loaded nothing else
+    // resolves.
 
     /// <summary>
     /// The read-only "Active now" row: which device drives the avatar, in which mode.

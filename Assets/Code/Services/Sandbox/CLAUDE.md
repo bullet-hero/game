@@ -55,6 +55,10 @@ Read root `CLAUDE.md` first. This file only adds folder-local context.
   else. `SandboxArenaService.Dispose` unpauses for the same reason - the next screen must not inherit
   a stopped inframe clock. Back opens the pause here rather than leaving.
 
+- **`TutorialProgress` is pure and measures each step from its OWN start** (totals recorded on its first
+  sample, so wandering before opening the tutorial does not count). A setback restarts that step only.
+- **Only a button answers the tutorial offer** (`TutorialOfferView`): a No is persisted for good, so
+  the backdrop has no close handler and Back is swallowed as the topmost window.
 - **Immortal hides hits from the tutorial.** `GameCycleService` returns before raising `GameDamage`
   when `LifeCount` is 0, and the tutorial reads its hits from `GameDamage`. The panel says so; the
   sandbox opens with 3 lives for this reason.

@@ -5,10 +5,8 @@ using Unity.Mathematics;
 namespace BH.Services.GameEditor.Models
 {
     /// <summary>
-    /// One marching-ants line as MarchingLinesPool stores it: the dash slots it owns plus every
-    /// input MarchingDashesJob needs to rebuild that line's dash geometry on a worker thread. The
-    /// per-frame main-thread cost of a line is one write of this struct - the per-dash expansion
-    /// happens in the job.
+    /// One marching-ants line as MarchingLinesPool stores it: its dash slots plus every input
+    /// MarchingDashesJob needs to rebuild the dashes on a worker thread.
     /// </summary>
     public struct MarchingLine
     {

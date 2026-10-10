@@ -16,13 +16,9 @@ namespace BH.GamePlayer.Models.Effects
         public float Duration => StepDeltaTime * StepCount;
     }
 
-    // A scrub is no longer at most two Simulate calls. EffectTimeData splits every time segment
-    // into a coarse head plus an exact tail, and a stop event splits the path in two on top of
-    // that, so one frame can legitimately queue six segments.
-    //
-    // The stop position is stored biased by one (0 = no stop) rather than as a plain index,
-    // because RenderEffectSimulateJob builds this struct with new()/default and a raw index would
-    // read zero as "send the stop before the very first segment".
+    // One frame can queue six segments: each time segment splits into a coarse head and an exact tail, and a
+    // stop splits again. The stop position is stored biased by one (0 = no stop): new()/default must not mean
+    // "stop first".
 
     /// <summary> Simulation commands one effect slot replays on the main thread this frame - built
     /// inside RenderEffectSimulateJob, played back by EffectsProvider. </summary>
@@ -30,14 +26,9 @@ namespace BH.GamePlayer.Models.Effects
     {
         public const int MaxSegments = 8;
         
-        // The per-frame budget itself lives in EffectsGraphicsSettings.FrameStepBudget and reaches
-        // GetCompression through EffectsProvider - it is the phone lever for what the worst effect
-        // frame costs. What stays here is the floor it cannot go below, since it is a property of
-        // this buffer rather than a setting: compression never takes a segment under one step, and a
-        // segment boundary is a stop event or a step-size change, so merging across one would move
-        // the event. Normal playback sits far below any sane budget (an effect at the shipped 50 Hz
-        // step advances on roughly every third 60 fps frame) - it only engages on replays and
-        // catch-ups.
+        // The per-frame budget is EffectsGraphicsSettings.FrameStepBudget (via EffectsProvider). This is the
+        // floor below it: compression never takes a segment under one step, as a boundary is a stop event or
+        // a step-size change and merging across one would move the event.
 
         private FixedList128Bytes<EffectSimulateSegment> _segments;
         private int _stopSegmentIndex;

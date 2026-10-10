@@ -4,9 +4,8 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// TimelineItemGeometry - the frame-space/pixel-space split behind a keyframe marker. The two
-    /// cases worth pinning: a pinned width does not move the marker off its own frame at any zoom,
-    /// and an item sized in frame space keeps exactly the geometry it had before the split existed.
+    /// TimelineItemGeometry: a pinned width keeps the marker on its frame at any zoom; frame-space items are
+    /// unchanged.
     /// </summary>
     [TestFixture]
     public class TimelineItemGeometryTests
@@ -133,14 +132,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(0f, TimelineItemGeometry.ResolveLabelOffsetPx(100f, 0f, 5000f));
         }
 
-        // THE REVEAL IS THE OTHER HALF OF THE SLIDING LABEL. Selecting an object used to scroll to
-        // its first frame, which for anything longer than the viewport threw away the stretch of
-        // level the author was reading - to show a name that the sliding label would have brought
-        // into view from any fraction of the clip. What these pin is that the scroll is the SMALLEST
-        // one that leaves a readable amount on screen, and that an item already showing that much
-        // does not move at all.
-        //
-        // Numbers read as: a viewport 1000 wide starting at `viewportLeft`, and a clip [left, right).
+        // The reveal scrolls the SMALLEST amount that leaves a readable part on screen; an item already
+        // showing it stays.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -243,10 +236,8 @@ namespace BH.Services.GameEditor.Tests
 
         // ==================== The cell rule ====================
 
-        // ToFrameCell is what every click-to-frame surface goes through, and the property it has to
-        // hold is that it AGREES WITH ResolveLeftPx: whatever pixel a frame is drawn from, up to the
-        // last pixel before the next frame, answers with that frame. Rounding answered with the
-        // nearest boundary instead, which put a created keyframe one frame left of the pointer.
+        // ToFrameCell must AGREE WITH ResolveLeftPx: any pixel from a frame's left to the next answers that
+        // frame.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

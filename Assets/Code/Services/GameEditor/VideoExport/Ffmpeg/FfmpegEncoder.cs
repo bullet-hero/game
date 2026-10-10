@@ -6,17 +6,9 @@ using BH.Services.GameEditor.VideoExport.Native;
 
 namespace BH.Services.GameEditor.VideoExport.Ffmpeg
 {
-    // TWO PASSES for a video with sound: pass 1 pipes the raw frames into a video-only file in the
-    // job's temp folder, pass 2 muxes that with the WAV into the real output, copying the video. A
-    // sequence has one pass, straight into its folder, and the WAV is copied beside the frames. An
-    // animation has no sound: WebP and APNG are encoded into the temp folder and moved, a GIF takes
-    // two more passes there (palette, then the palette applied). A sound-only export starts nothing
-    // in Begin and converts the WAV in Finish.
-    //
-    // NOTHING HALF-WRITTEN IS LEFT BEHIND. The video goes to the temp folder first and only a
-    // finished mux (or a rename) puts a file at the output path; Abort kills whatever runs and deletes
-    // what this encoder created. A sequence folder is the exception that cannot be staged - it is the
-    // output - so Abort deletes it whole, which is safe because Begin created it fresh.
+    // Passes per kind: video = temp file then mux, sequence = one pass, animation = no sound, sound-only =
+    // convert in Finish. Nothing half-written is left: only a finished mux or rename puts a file at the
+    // output; Abort deletes what this encoder created (a sequence folder whole - Begin created it fresh).
 
     /// <summary> One ffmpeg encode: frames in on the encoder thread, a finished file or folder out. </summary>
     public sealed class FfmpegEncoder : IDisposable

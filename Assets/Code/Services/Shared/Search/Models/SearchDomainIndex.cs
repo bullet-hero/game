@@ -2,20 +2,9 @@ using System.Collections.Generic;
 
 namespace BH.Services.Shared.Search.Models
 {
-    // One domain's collected entries plus the id map that makes patching cheap. Extracted from
-    // SearchIndexService for one reason: this is where a desync would actually live, and the service
-    // around it needs a LevelEditor and a PlayerService to construct, which puts it out of reach in
-    // EditMode. Here there is no Unity type and no DI, so "an incrementally patched index equals a
-    // freshly rebuilt one" is a property a test can assert directly.
-    //
-    // Removal is a SWAP-REMOVE, so the order entries sit in carries no meaning - every list the author
-    // sees is ranked at query time (SearchService.IsBetter). The moved entry's own position has to be
-    // corrected as part of the same step, and it is only the last entry when it is not the one being
-    // removed; getting that wrong is the classic way an id map starts pointing at the wrong row.
-    //
-    // The map is keyed on the payload's INT half, which is why patching is offered for the object
-    // domain alone: only int-keyed ids can be looked up this way, and only the object domain is large
-    // enough (LevelRules.MaxObjects) for the difference to matter.
+    // One domain's entries plus the id map that makes patching cheap, split out so "patched equals rebuilt"
+    // is testable with no LevelEditor. Removal is a SWAP-REMOVE: correct the moved entry's map position in
+    // the same step. Keyed on the payload's INT half, so only the object domain can be patched.
 
     /// <summary> One domain's entries, patchable by id. </summary>
     public class SearchDomainIndex

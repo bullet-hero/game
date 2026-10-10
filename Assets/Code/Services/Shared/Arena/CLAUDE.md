@@ -33,7 +33,7 @@ what fires - stays in each screen.
   DIRECTION of the escape - a volley and rain are left sideways and MAY outpace the avatar's walk
   (`AvatarRules.MoveSpeed`), while an aimed shot and both rings are races against the hazard itself
   and stay well under it. The speeds were tuned while the walk was slower, so a faster walk only made
-  them fairer (`ArenaAttackTuning`'s header).
+  them fairer (`Docs/Issues/MENU_BACKGROUND_HISTORY.md`).
 - **A hazard fades in and out over 0.1 s; its hitbox does not.** Only the alpha moves - a collider
   that appeared a tenth of a second before it could be seen is the unfair moment the arena is tuned
   against. The fade is what `Core`'s `ShapeInstancesGroup.SetInframeColor` exists for: an inframe

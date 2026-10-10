@@ -8,19 +8,9 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Utils
 {
-    // The copy/paste counterpart of PrefabMaterializer, kept separate rather than folded into it:
-    // that service copies a TEMPLATE into a placement and owns the placement's own bookkeeping
-    // (ObjectIds, Modifications, resync, cycle checks), while this copies an arbitrary authored
-    // selection with none of that identity attached. What the two DO share is the shape of the
-    // operation - Copy, mint a fresh id, remap parents through an old->new table, shift EVERY
-    // copy's span - and that shape is load-bearing in both, so read MaterializePlacement/
-    // RemapParents alongside this file if either changes.
-    //
-    // Deliberately free of LevelState and every Unity type: the whole point is that both halves are
-    // plain dictionary arithmetic that an EditMode test can drive directly. Writing the result into
-    // LevelState, and re-materializing any PrefabObject placement among the copies, are the CALLER's
-    // job (see GameEditor's OpLevelPasteObjects) - both need a Level and a ref LevelState this
-    // layer has no business taking.
+    // Copy/paste counterpart of PrefabMaterializer, kept apart: that one owns a placement's identity, this
+    // copies an arbitrary selection. They share Copy -> mint id -> remap parents -> shift EVERY span, so read
+    // MaterializePlacement/RemapParents with this. Free of LevelState/Unity; OpLevelPasteObjects writes it.
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
@@ -36,21 +26,15 @@ namespace BH.Core.Utils
             => Collect(scope, roots, includeMaterialized: false);
 
         /// <summary>
-        /// <see cref="Collect(IObjectScope,IEnumerable{ObjectId})"/>, with a say over the one thing
-        /// a copy and a pack disagree about: whether a placement's materialized children come
-        /// along. See <see cref="PrefabPackUtils.Collect"/> for why packing needs them.
+        /// <see cref="Collect(IObjectScope,IEnumerable{ObjectId})"/>, with a say over whether a placement's
+        /// materialized children come along. A pack needs them: <see cref="PrefabPackUtils.Collect"/>.
         /// </summary>
         public static Dictionary<ObjectId, RectObject> Collect(IObjectScope scope, IEnumerable<ObjectId> roots,
             bool includeMaterialized)
             => Collect(scope, roots, includeMaterialized, keepRootParents: false);
 
-        // A DUPLICATE and a PASTE want opposite things from a root's parent reference, which is why
-        // this is a second entry point rather than an argument on the one above. A paste has to
-        // survive landing anywhere - another scope, a template, a level whose ids mean nothing here -
-        // so it drops the reference and lands at the top level. A duplicate is the same object beside
-        // itself: dropping it tears the copy out of the hierarchy the author is looking at, and the
-        // copy then reads a different transform, layer and lifetime than the thing it was copied
-        // from. Materialize is what checks the kept id still resolves where the copy is going.
+        // A duplicate keeps a root's parent reference where a paste drops it: a paste must survive landing
+        // anywhere, a duplicate is the object beside itself. Materialize checks it still resolves.
 
         /// <summary>
         /// <see cref="Collect(IObjectScope,IEnumerable{ObjectId})"/>, keeping each root's own
@@ -91,10 +75,8 @@ namespace BH.Core.Utils
 
                 foreach (var childId in children)
                 {
-                    // A placement's materialized children are rebuilt from the template by the
-                    // paste itself; carrying them along as ordinary objects would double every one
-                    // of them the moment the copied placement re-materializes. A pack is the case
-                    // where they must come along instead, and there is no index to consult at all.
+                    // Materialized children are rebuilt by the paste; carrying them would double them. A pack
+                    // is the case that needs them, with no index to consult.
                     if (materialized != null && materialized.Contains(childId)) continue;
                     pending.Enqueue((childId, depth + 1));
                 }
@@ -113,18 +95,9 @@ namespace BH.Core.Utils
             return result;
         }
 
-        // A RESERVED PARENT SURVIVES A PASTE, and it is the one reference a paste keeps. Camera
-        // and LocalPlayer are not ids a scope mints - they are fixed addresses of runtime
-        // objects every level has - so "does this still resolve where the copy is going" has the
-        // same answer everywhere and the reason a paste drops an ordinary parent does not apply.
-        // Copying an object parented to the camera and pasting it beside itself used to hand
-        // back an object at the top level, which reads a different transform and a different
-        // effective layer than the thing it was copied from.
-        //
-        // PrefabRoot is deliberately NOT one of them here. It is a reserved address too, but it
-        // means "the template I am inside", which a copy leaving that template is not - and
-        // RuleParentObjectIdValid rejects it at level scope outright. Materialize is what stops
-        // it crossing (ResolveRootParent), and this is the half that never offers it.
+        // Camera and LocalPlayer survive a paste: fixed addresses, not ids a scope mints, so "does it still
+        // resolve" has one answer everywhere. PrefabRoot does NOT ("the template I am inside"): Materialize
+        // stops it crossing (ResolveRootParent), RuleParentObjectIdValid rejects it at level scope.
 
         /// <summary> Whether this parent is a fixed runtime address rather than an id some
         /// scope minted - the only kind a paste carries over. </summary>
@@ -146,20 +119,16 @@ namespace BH.Core.Utils
 
             var frameOffset = targetFrame - GetMinStartFrame(source);
 
-            // The spans asked about are where the COPIES land, not where the originals sit - a paste
-            // onto an empty stretch of timeline collides with nothing and keeps the layers it was
-            // authored with. See LayerMath's own note on why a layer is only taken where something
-            // is on it, and on why each root answers for its own span rather than one shared window.
+            // The spans asked about are where the COPIES land: an empty stretch keeps the authored layers.
+            // See LayerMath on why a layer is taken only where something is on it.
             var layerOffset = LayerMath.FindFreeLayerOffset(host,
                 CollectRoots(source, host, parentId, frameOffset), ignoredLayerOwners);
 
             Materialize(source, host, counter, parentId, frameOffset, layerOffset, created);
         }
 
-        // A paste lands somewhere the author picked and must not bury what is already there, so it
-        // shifts in time and hunts a free layer. A SPLIT is the opposite case: the copy IS the
-        // second half of what it was cut from, so it has to keep the frame and the layer it already
-        // has - offsetting either would move content the author never touched.
+        // A paste lands where the author picked and must not bury what is there: it shifts in time and hunts
+        // a free layer. A SPLIT keeps the frame and layer it has - its copy IS the second half.
 
         /// <summary>
         /// Writes a fresh, permanently-id'd copy of <paramref name="source"/> into
@@ -204,35 +173,18 @@ namespace BH.Core.Utils
                     ? ResolveRootParent(copy.ParentObjectId, host, parentId)
                     : newParentId;
 
-                // THE TWO OFFSETS ARE NOT THE SAME KIND OF THING, and treating them as one is what
-                // this used to get wrong. A LAYER is parent-relative, so moving a root moves its
-                // whole subtree in draw order and a child must not be touched. A SPAN is not: a
-                // child's start is a frame on the same timeline as its parent's - which is exactly
-                // what FrameSpanFitMath clamps one against the other, by numeric comparison - so a
-                // root that moves and a child that stays are no longer the same object in time.
-                //
-                // What that cost: pasting a subtree anywhere but its own frame left every child
-                // behind, outside the parent it is fitted against, and LevelState's two halves then
-                // disagreed - Ids.Frame2Id takes the RESOLVED span while RectInstance.startFrame
-                // stays AUTHORED. A child with no anchor simply never played (TryResolve refuses a
-                // span sharing no frame with its parent's); an ANCHORED one was clipped back onto
-                // the parent's edge and drawn on frames before its own start, which is the
-                // "Frame must be at least 1" assertion out of BuildInstancesJob.
+                // The two offsets differ in kind: a LAYER is parent-relative (a child must not move), a SPAN
+                // is absolute and a child is fitted against its parent's by number, so every copy shifts.
+                // Else children stay behind and Frame2Id (resolved) / startFrame (authored) disagree.
                 copy.Span = copy.Span.Shifted(frameOffset);
 
-                // Clamped where the offset lands rather than trusted: Layer carries a RuleInRange,
-                // which is validation run on demand and not a write-time guard, so a copy pushed
-                // past the ceiling used to be authored out of range and reported much later by the
-                // analyzer. The hunt already refuses to exceed it - this is the second writer.
+                // Clamped where the offset lands: RuleInRange is validation on demand, not a write guard.
                 if (isRoot)
                     copy.Layer = Math.Clamp(copy.Layer + layerOffset,
                         ValueRules.MinLayer, ValueRules.MaxLayer);
 
-                // A copied placement owns none of the originals' materialized children - the caller
-                // re-materializes it, which is what refills this map. Modifications survive: they
-                // are keyed by TEMPLATE-inner id and stay meaningful across any re-materialization.
-                // So does PlacementOffset, and for the plainer reason that it is the placement's own
-                // authored field, like the span the line above just shifted.
+                // A copied placement owns none of the original's materialized children; the caller refills.
+                // Modifications are keyed by TEMPLATE-inner id and survive; so does PlacementOffset.
                 if (copy is PrefabObject placement) placement.ObjectIds.Clear();
 
                 host.Objects.Add(copy.ObjectId, copy);
@@ -246,10 +198,8 @@ namespace BH.Core.Utils
             var min = int.MaxValue;
             foreach (var pair in source)
             {
-                // ROOTS ALONE, and not because a child's span is relative - it is absolute like
-                // every other one. A child is CONTAINED in its parent, so it can only lower this
-                // number by overhanging its own parent, which is legal authored data that never
-                // plays. Folding one in would anchor the whole paste to a frame nothing is drawn on.
+                // ROOTS ALONE: a child is contained in its parent, so it can only lower this by overhanging,
+                // which is legal data that never plays. Folding one in would anchor the paste to nothing.
                 if (source.ContainsKey(pair.Value.ParentObjectId)) continue;
                 var start = pair.Value.Span.StartFrame;
                 if (start < min) min = start;
@@ -258,17 +208,9 @@ namespace BH.Core.Utils
             return min == int.MaxValue ? 0 : min;
         }
 
-        // A kept reference is honoured whenever it still means something where the copy is going.
-        // An ordinary id has to still resolve, since a source collected against one scope may be
-        // materialized into another (an imported clipboard, a paste into a template).
-        //
-        // THE RESERVED PARENTS ARE CHECKED AGAINST THE DESTINATION, not waved through. They never
-        // appear in Objects, so a lookup answers nothing about them - but they are not all legal
-        // everywhere, and RuleParentObjectIdValid is the rule this mirrors: Camera and LocalPlayer
-        // are level-runtime objects an object inside a TEMPLATE cannot reach, and PrefabRoot means
-        // "the template I am inside", which is meaningless at level scope. Passing either the
-        // wrong way writes a parent the format rejects, from a gesture (a paste) that has no
-        // business authoring one.
+        // A kept reference is honoured where it still means something: an ordinary id must resolve in the
+        // HOST scope. Reserved parents are checked against the DESTINATION (RuleParentObjectIdValid):
+        // Camera/LocalPlayer are unreachable inside a TEMPLATE, PrefabRoot is meaningless at level scope.
 
         /// <summary> The parent a root copy takes: its own kept one where that still resolves,
         /// <paramref name="fallbackId"/> otherwise. </summary>
@@ -284,17 +226,9 @@ namespace BH.Core.Utils
             return insideTemplate ? fallbackId : keptId;
         }
 
-        // GLOBAL rather than local, because the roots of one set no longer share a parent: a
-        // duplicate keeps each of them under the parent it was copied from. Resolving the sum here
-        // is what lets the offset itself stay shared - see LayerMath.FindFreeLayerOffset.
-        // Roots alone, for GetMinStartFrame's reason: a child rides its root's offset, and the
-        // author's decision is that only the roots are asked about - a set dense enough to have its
-        // children tested too would be pushed far up a dense level, which is the opposite of what
-        // the hunt is for.
-        //
-        // THE LAYER AND THE SPAN TRAVEL TOGETHER, as one pair per root. They used to be collected
-        // separately, the spans merged into one window covering the whole selection - so two roots
-        // copied from opposite ends of a level made everything between them count as occupied.
+        // GLOBAL layers: a duplicate's roots keep their own parents; the offset stays shared. Roots alone,
+        // as in GetMinStartFrame. Layer and span travel as one pair per root: one window over the whole
+        // selection counted everything between two distant roots as occupied (LayerMath.FindFreeLayerOffset).
 
         /// <summary> Each root's effective layer paired with the span its copy will occupy. </summary>
         private static List<(int GlobalLayer, FrameSpan Span)> CollectRoots(
@@ -314,17 +248,9 @@ namespace BH.Core.Utils
             return roots;
         }
 
-        // A DELETE IS THE ONE CALLER THAT WANTS IDS AND NOT COPIES, and the walk is the same one
-        // Collect does - which is why it lives here rather than beside the operation. Deleting a
-        // parent and leaving its children behind writes an ORPHAN into the file: an object whose
-        // ParentObjectId names nothing. Validation reports it, the runtime declines to draw it
-        // (BuildInstancesJob clears an orphan's Active), and the hierarchy has no row to show it
-        // under - so the author cannot even reach what they are being told about.
-        //
-        // A placement's MATERIALIZED children are walked THROUGH but not returned: destroying the
-        // placement is what removes them (PrefabMaterializer.DestroyPlacement), and deleting one
-        // twice would throw. Anything the author parented under one of them is ordinary content and
-        // does come back, for the same reason the whole method exists.
+        // The one caller that wants ids, not copies, is a DELETE: a parent deleted without children leaves
+        // an ORPHAN in the file. A placement's materialized children are walked THROUGH but not returned
+        // (DestroyPlacement removes them, and deleting twice throws); content parented under one comes back.
 
         /// <summary> Every id under <paramref name="roots"/>, the roots included, parents before
         /// children - so a caller undoing in reverse restores a parent before its child. </summary>
@@ -332,12 +258,8 @@ namespace BH.Core.Utils
         {
             if (scope?.Objects == null || into == null) return;
 
-            // ROOTS AND INTO MAY BE THE SAME LIST, and a caller reusing one buffer for both is the
-            // shape that reached here: roots is walked lazily while into is appended to, so the
-            // aliased case either enumerates a collection being modified or - if the caller cleared
-            // the buffer first, believing the two were separate - walks nothing and reports that the
-            // selection held no objects. Snapshotting is one allocation on a path that already
-            // builds two indexes, and it is what makes the signature honest.
+            // roots and into may be the SAME list: roots is walked lazily while into is appended to, so the
+            // aliased case enumerates a collection being modified. Snapshotting makes the signature honest.
             if (ReferenceEquals(roots, into)) roots = new List<ObjectId>(into);
 
             var childrenByParent = BuildChildrenIndex(scope);

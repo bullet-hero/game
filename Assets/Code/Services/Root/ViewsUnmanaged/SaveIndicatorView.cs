@@ -6,17 +6,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
-    // SETTINGS ARE WRITTEN WITHOUT A BUTTON - every change goes through a debounce, focus loss and
-    // Ctrl+S flush the rest - so nothing on screen used to say that a change had landed. This is that
-    // answer and nothing more: the save icon, shown at once and faded out, on every settings.json
-    // write and only on one that reached the disk (FileLoaderService.SettingsWritten).
-    //
-    // THE FADE IS THE STYLESHEET'S, not a tween here. `.save-indicator--shown` carries a zero
-    // transition, so the icon appears on the frame of the write; taking the class off after the hold
-    // lets `.save-indicator`'s own transition fade it. A second write inside the hold restarts it.
-    //
-    // It lives in the panel's overlay-host and belongs to no screen, so it is IInitializable rather
-    // than adopted - DangerousActionView's reason.
+    // Shown on every settings.json write that reached the disk (FileLoaderService.SettingsWritten). The fade
+    // is the stylesheet's: removing .save-indicator--shown after the hold lets .save-indicator fade; a second
+    // write restarts the hold. IInitializable, not adopted (DangerousActionView's reason).
 
     /// <summary> Flashes the save icon each time the settings file is written. </summary>
     public class SaveIndicatorView : View, IInitializable

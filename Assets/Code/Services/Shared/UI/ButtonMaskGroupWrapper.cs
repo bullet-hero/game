@@ -57,13 +57,8 @@ namespace BH.Services.Shared.UI
             
             void OnButtonPressed(ClickEvent evt) => OnButtonPressedImpl(entry);
         }
-        // Opening by NAME rather than by index: the index is registration order, which is a detail of
-        // whoever built the group, while the button's name is what the UXML calls the tab. A caller
-        // outside this screen (the search palette, sending the author to the tab a resource lives on)
-        // can know the second and has no business knowing the first.
-        //
-        // Already-open is a no-op rather than a toggle. This group is a MASK - several tabs are open
-        // at once - so "open this one" must not close it when it was already showing.
+        // Open by NAME (the UXML tab name), not index: the index is registration order, unknown to outside
+        // callers. Already-open is a no-op: this group is a MASK, so "open this one" must not close it.
 
         /// <summary> Opens the entry whose button carries this name, if it is not open already. </summary>
         public bool Open(VisualElement root, string buttonName)

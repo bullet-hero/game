@@ -87,10 +87,8 @@ namespace BH.Core.Extensions
 
         public static CurveKeyframeValue ToCurveKeyValue(this Keyframe value)
         {
-            // BrokenTangents is RECOVERED here rather than read: Unity keeps brokenness in the
-            // obsolete tangentMode bitfield, which this deliberately does not decode, and two
-            // different tangents are what brokenness MEANS whatever bit says so. A preset whose
-            // sides agree is smooth, and stays smooth when the curve editor mirrors a drag.
+            // BrokenTangents is RECOVERED, not read: Unity's tangentMode bitfield is obsolete. Two different
+            // tangents are what brokenness MEANS; a preset whose sides agree stays smooth.
             return new CurveKeyframeValue(value.time, value.value,
                 (CurveWeightedMode)value.weightedMode, CurveTangentMode.Free, 
                 value.inTangent, value.outTangent, value.inWeight, value.outWeight,

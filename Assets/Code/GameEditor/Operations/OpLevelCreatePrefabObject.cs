@@ -7,17 +7,9 @@ using Unity.Mathematics;
 
 namespace BH.GameEditor.Operations
 {
-    // THE ONE CREATE OPERATION THAT CAN ARRIVE ALREADY POINTING AT SOMETHING, and the reason is an
-    // undo step rather than convenience. Placing a prefab is two writes - the placement, and the
-    // materialized copy of the template's objects - and they cannot be two operations in one group:
-    // OpLevelObjectPrefabId is addressed by ObjectId, and the id is minted inside this operation's
-    // own Redo, so nothing can Init the second half before the first half has already run. Seeding
-    // it here is what makes "place this prefab here" one node in the history instead of two, the
-    // same call CreateObjectOperation._startPosition already makes for the position keyframe.
-    //
-    // Seeded or not is decided at Init and never afterwards: with PrefabId.Null this is exactly the
-    // operation it has always been, down to materializing nothing, so every existing caller and the
-    // Inspector's own null -> X path are untouched.
+    // The one create that can arrive already pointing at something: placing a prefab is two writes that
+    // cannot be grouped operations (OpLevelObjectPrefabId needs the id minted in this Redo), so seeding makes
+    // ONE history node. Decided at Init; with PrefabId.Null this is the plain operation.
     public class OpLevelCreatePrefabObject : CreateObjectOperation<PrefabObject>
     {
         public override string OperationNameKey => "op_game_create-prefab-object";

@@ -7,32 +7,12 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.Shared.Search
 {
-    // The collected entries, per domain, kept current against a level that is being edited. Two ways
-    // in, and the difference between them is the whole design:
-    //
-    // - a DIRTY domain is collected again from scratch. Correct for anything structural, and the
-    //   fallback for every operation SearchInvalidation does not recognise;
-    // - a PATCHED object is re-read by id and replaced in place. This is what keeps a rename cheap on
-    //   a level holding LevelRules.MaxObjects (262 144) objects, which is the only reason any of this
-    //   is incremental at all.
-    //
-    // A patch is a RE-READ, never a delta. TryBuild returning false means the object is gone and the
-    // entry is dropped, so a delete, an undone creation and a redone one are one case rather than
-    // three - and no operation has to describe what it did beyond naming an id.
-    //
-    // The index deliberately stores AUTHORED spans (RectObject.Span), not resolved ones
-    // (FrameSpanFitMath.TryResolve). That is what makes patching sound: shrinking a parent changes
-    // every descendant's RESOLVED span, so an index of resolved spans would go stale across a subtree
-    // on an edit that names one object. "What actually plays right now" is a different question and
-    // has its own answer - the InFrame tag, resolved per query below.
+    // Per-domain entries: a DIRTY domain is collected again whole, a PATCHED object is re-read by id.
+    // Stores AUTHORED spans, not resolved ones: a parent edit changes every descendant's resolved span.
+    // "What plays now" is the InFrame tag, resolved per query. Docs/Architecture/SEARCH.md
 
-    // IT DOES NOT KNOW WHO INVALIDATES IT, and that is what let it live here rather than in the
-    // editor. It used to subscribe to LevelEditor.AnyApplied and PlayerService.LevelInitialized
-    // directly, which pinned the whole engine inside Services.GameEditor - and the level browser
-    // that now shares this engine has no LevelEditor at all. So the index is a passive store with
-    // a public invalidation API, and whoever owns the thing that changed calls it:
-    // Services.GameEditor's EditorSearchInvalidator does that for a level being edited, and it is
-    // the only place a LevelEditorOperation is still translated into invalidations.
+    // A passive store: it does not know who invalidates it. Whoever owns the content calls the invalidation
+    // API (Services.GameEditor's EditorSearchInvalidator for a level being edited).
 
     /// <summary> Collected search entries per domain, kept fresh by whoever owns the content. </summary>
     public class SearchIndexService : IDisposable
@@ -87,11 +67,7 @@ namespace BH.Services.Shared.Search
                 _pendingPatches.Add(objectIds[i]);
         }
 
-        // onDomainReady fires as each domain finishes rather than only at the end, and that is what
-        // makes results appear PROGRESSIVELY instead of all at once after the slowest domain. The
-        // commands and the small resource collections are ready in the same frame the query starts;
-        // the object domain, which is the only one that can reach LevelRules.MaxObjects, arrives
-        // chunk by chunk afterwards. A caller that does not care passes null.
+        // onDomainReady fires per domain, so results appear progressively; null if the caller does not care.
 
         /// <summary>
         /// Brings every requested domain up to date, reporting each as it becomes usable. Rebuilds are
@@ -123,12 +99,8 @@ namespace BH.Services.Shared.Search
                 onDomainReady?.Invoke();
             }
 
-            // ONE REPORT PER DOMAIN THAT ACTUALLY LANDED, and this is the case where none did: every
-            // requested domain was already fresh, so nothing above reported, and the caller still
-            // needs one or a repeat query leaves the list showing the previous one's results. It used
-            // to fire unconditionally, which made the last rebuild's report and this one two
-            // identical redraws - free on a virtualised list, the whole 497-cell shape grid twice
-            // over in the picker.
+            // One report per domain that landed; when none did, report once anyway or a repeat query
+            // leaves the list showing the previous query's results.
             if (anyDomain && !rebuiltAny) onDomainReady?.Invoke();
         }
 

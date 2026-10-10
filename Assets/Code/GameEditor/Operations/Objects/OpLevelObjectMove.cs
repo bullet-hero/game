@@ -10,28 +10,13 @@ using Unity.Mathematics;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // A MOVE CARRIES THE SUBTREE, and that is a translation rather than a fit. A child's Span is
-    // authored in the same absolute frames its parent's is, so shifting only the parent leaves the
-    // children where they were and FrameSpanFitMath.TryResolve then clips them - or drops them from
-    // the level entirely, silently, which is what this used to do. Resyncing is not moving: it
-    // re-reads what the descendants play as, it does not retime them.
-    //
-    // A MATERIALIZED CHILD IS NEVER WRITTEN TO. The copies under a PrefabObject are not authored
-    // data at all - PrefabMaterializer recomputes them from the placement's own span on every
-    // resync - so shifting them here would be double-moved on the way in and overwritten on the way
-    // out. That is also why a placement already behaved the way this makes ordinary objects behave.
-    //
-    // ONLY THE FRAME DELTA CASCADES. Layer is parent-relative everywhere (LayerMath.GetGlobalLayer),
-    // so a child follows a lane change without anything being written to it.
+    // A move CARRIES THE SUBTREE as a translation: child spans are authored in the same absolute frames, so
+    // shifting only the parent makes TryResolve clip or drop them. A MATERIALIZED CHILD is never written to
+    // (the materializer rebuilds it). Only the frame delta cascades: Layer is parent-relative.
 
     /// <summary>
-    /// Drag-to-move on LevelTimelineView: shifts the object's whole span (duration is invariant
-    /// under a shift, which is the point of storing one) and its Layer atomically in one undo step.
-    /// Unlike OpLevelObjectSpan/OpLevelObjectLayer (EditObjectOperation, one field each - dragging
-    /// via those would need 2 separate undo presses to fully revert one drag gesture), this is a
-    /// direct LevelEditorOperation so both fields move together. Delta clamping (frame/layer bounds)
-    /// happens in the caller before Init, same convention as the single-field ops; the shifted span
-    /// is stored as authored, and what its descendants play as is re-resolved into LevelState.
+    /// Drag-to-move on LevelTimelineView: shifts the object's whole span and its Layer in ONE undo step (two
+    /// single-field ops would need two presses). Delta clamping is the caller's; descendants are re-resolved.
     /// </summary>
     public class OpLevelObjectMove : LevelEditorOperation, IObjectTargetedOperation, ICarryingOperation
     {
@@ -49,10 +34,8 @@ namespace BH.GameEditor.Operations.Objects
         private FrameSpan _prevSpan;
         private int _prevLayer;
 
-        // See EditObjectOperation's own doc comment on RecordModification - a drag that lands on a
-        // materialized Prefab child needs the same per-instance override treatment as the equivalent
-        // numeric-field edit (OpLevelObjectLayer). Only Layer participates here, not the span -
-        // dragging a child horizontally in time isn't in scope for the override system.
+        // A drag landing on a materialized child needs the same override as a field edit
+        // (OpLevelObjectLayer); only Layer participates, not the span.
         private PrefabObject _modifiedPlacement;
         private ModificationKey _modifiedKey;
         private Modification _cachedModification;
@@ -103,10 +86,9 @@ namespace BH.GameEditor.Operations.Objects
             _prevSpan = obj.Span;
             _prevLayer = obj.Layer;
 
-            // Shifted from the span the object had before this drag, never accumulated - and stored
-            // as authored, with no fitting into the parent. Dragging a child past its parent's edge
-            // hides the part that no longer fits instead of trimming it away, so dragging back brings
-            // it back (see Core's FrameSpanFitMath header).
+            // Shifted from the span before this drag, never accumulated, and stored as authored: dragging a
+            // child past its parent's edge hides what no longer fits, so dragging back restores it
+            // (FrameSpanFitMath).
             obj.Span = _prevSpan.Shifted(DeltaFrame);
             obj.Layer = _prevLayer + DeltaLayer;
 

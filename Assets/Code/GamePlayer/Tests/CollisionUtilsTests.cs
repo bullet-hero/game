@@ -7,19 +7,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // THE BROADPHASE AND THE TWO SPACE CONVERSIONS. LocalToGlobal - the narrowphase's own mapping -
-    // is pinned by ColliderMappingTests against the render matrix and is deliberately not repeated
-    // here; what is left is everything that runs BEFORE a triangle test and decides whether one
-    // happens at all.
-    //
-    // GetAABB is the pre-check every collision job runs per object, so an AABB smaller than the
-    // shape it wraps means bullets that pass through the player. It has to account for SIZE, SCALE,
-    // PIVOT and ROTATION - a rotated rect no longer fits inside its own FullSize, and pivot is what
-    // decides where `position` actually sits on the rect.
-    //
-    // ClampCircleInRect is the avatar's own bound (the screen limit it cannot leave), and its two
-    // interesting cases are both degenerate: a circle wider than the rect must resolve to the
-    // centre rather than to a negative bound, and a rotated rect must clamp along its OWN axes.
+    // The broadphase and the space conversions (LocalToGlobal is ColliderMappingTests'). GetAABB must cover
+    // SIZE, SCALE, PIVOT and ROTATION or bullets pass through the player; a circle wider than the rect clamps
+    // to the centre, not a negative bound.
 
     public class CollisionUtilsTests
     {
@@ -91,10 +81,8 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(4f, aabb.Extents.y, Tolerance);
         }
 
-        // `position` is the PIVOT point, not the centre - which is why an object with an off-centre
-        // pivot has its box hanging off its position rather than around it. The narrowphase makes
-        // the same assumption, and a broadphase that disagreed would reject hits the triangle test
-        // would have found.
+        // `position` is the PIVOT point, not the centre, as in the narrowphase: an off-centre pivot hangs the
+        // box off the position.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

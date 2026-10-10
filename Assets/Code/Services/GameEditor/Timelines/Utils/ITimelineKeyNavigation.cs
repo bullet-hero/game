@@ -2,12 +2,8 @@ using BH.Services.GameEditor.Models;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    /// <summary>
-    /// Shared by LocalTimelineView/EventsTimelineView so InspectorKeyView's keyframe-prev/
-    /// keyframe-next buttons can work uniformly across both, without branching on which one is
-    /// relevant to the currently bound KeyId (LocalTimelineView shows object/audio keys,
-    /// EventsTimelineView shows event keys - mutually exclusive per KeyIdType).
-    /// </summary>
+    /// <summary> Shared by LocalTimelineView/EventsTimelineView so InspectorKeyView's prev/next buttons work
+    /// across both (object/audio keys vs event keys, exclusive per KeyIdType). </summary>
     public interface ITimelineKeyNavigation
     {
         /// <summary> Finds the nearest existing keyframe sharing `current`'s lane, strictly before

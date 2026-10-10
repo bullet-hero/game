@@ -13,10 +13,8 @@ namespace BH.Core.Models.Scriptables
         [SerializeField] private SerializableGuid _guid = new();
         [SerializeField] private EffectState _state = EffectState.Default;
 
-        // Curves and the gradient left EffectState when CurveState/GradientState were removed, so a
-        // preset has to carry them itself - and as Unity's own types rather than the SDK's, since
-        // that is what makes them editable with the ordinary curve/gradient inspector instead of a
-        // hand-written drawer over a list of keys. They are converted once, at registration.
+        // A preset carries its curves itself, as Unity's own types (editable in the ordinary inspector),
+        // converted once at registration.
 
         /// <summary> Scale-over-life X, when State.scale.type is a curve type. </summary>
         [SerializeField] private AnimationCurve _scaleCurveX = new();
@@ -27,14 +25,9 @@ namespace BH.Core.Models.Scriptables
         /// <summary> Colour ramp, when State.color.type is a gradient type. </summary>
         [SerializeField] private Gradient _colorGradient = new();
 
-        // Beside the state for the same reason the curves are, and a different cause: a ShapeId is a
-        // Guid, which Unity serializes only through SerializableGuid - a managed class, so it cannot
-        // live inside a state struct that jobs read. The runtime field is filled at registration
-        // (EffectInstancesGroup.AddState), exactly like curvesHash.
-        //
-        // It defaults to the SAME value an authored effect does (the quad), not to Empty: Empty is
-        // ShapeId.Null, which means "draw no particles at all", so a preset created with it would
-        // come out invisible with nothing to point at.
+        // Beside the state because a ShapeId is a Guid (SerializableGuid is managed, not for a job's struct);
+        // filled at registration (EffectInstancesGroup.AddState). Defaults to the quad, not Empty: Empty
+        // draws nothing.
 
         /// <summary> Geometry each particle draws with. Null draws nothing. </summary>
         [SerializeField] private SerializableGuid _particleShapeGuid =

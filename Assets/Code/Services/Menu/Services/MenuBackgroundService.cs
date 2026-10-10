@@ -5,17 +5,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Menu.Services
 {
-    // RE-READ EVERY TICK, NOT RESOLVED ONCE WHEN THE SCOPE IS BUILT, and the reason is that Settings
-    // is opened FROM the menu: a mode picked in the dropdown has to land while the dropdown is still
-    // on screen, not on the next entry into this screen. That is the same shape SafeAreaService uses,
-    // and it costs one enum comparison a frame - the swap is what costs, and it only happens on a
-    // change.
-    //
-    // The backgrounds themselves are scope-lifetime singletons this service switches rather than
-    // instances it creates: see IMenuBackground for why. It disposes them on the way out even though
-    // VContainer would too, because a background that is currently live has content in the level
-    // state and Deactivate is what takes it out; BaseInframeService.Dispose is idempotent precisely
-    // so both owners can act without the second one corrupting the id pool.
+    // Re-read every tick, not resolved once: Settings opens FROM the menu, so a mode picked in the dropdown
+    // must land while it is still on screen. It disposes the backgrounds too (BaseInframeService.Dispose
+    // is idempotent, so both owners can act); a live one has content that Deactivate must take out.
 
     /// <summary>
     /// Keeps the live menu background in step with <see cref="InterfaceSettings.MenuBackground"/>.

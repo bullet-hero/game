@@ -4,15 +4,9 @@ using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Models
 {
-    // A TEMPLATE ALREADY ON THE STACK MAY NOT BE PUSHED AGAIN, and that is not a safety belt against
-    // a crash. A template that transitively places itself is illegal data (GraphRule.PrefabCycle),
-    // and on LEGAL data descending into a template that is already open is a navigation loop with no
-    // bottom: the author pushes A, B, A, B, and every pop returns to a scope they already have open
-    // further down. Refusing it is what makes Pop a RETURN rather than a guess.
-    //
-    // THE DEPTH BOUND IS THE FORMAT'S OWN, not a second one invented here. A stack of open templates
-    // IS a chain of placements, so anything PrefabMaterializer refuses to nest the editor must refuse
-    // to descend into - PrefabRules.MaxInheritanceLevel is the single answer for both.
+    // A template already on the stack may not be pushed again: on legal data that is a navigation loop
+    // with no bottom, and it is what makes Pop a RETURN. The depth bound is the format's own,
+    // PrefabRules.MaxInheritanceLevel. Both refusals: Docs/Editor/PREFAB_MODE.md.
 
     /// <summary> The open Prefab Mode sessions, innermost last. The pure half of PrefabModeService:
     /// no Unity types and no DI, so it is the part that can be unit-tested. </summary>

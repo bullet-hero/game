@@ -12,19 +12,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // ONE RENDERING OF A READINESS REPORT, for the two surfaces that grade content before it leaves the
-    // device (a collection in the Library tab, the open level in the Publication tab), so the two can
-    // never word a finding differently. A rule's title is localized through `editor_publish-rule_<kebab>`
-    // and falls back to the analyzer's own English message: the SDK is BCL-only and cannot reach a
-    // string table, and a rule added there without a key is still readable here.
-    //
-    // EVERY FINDING CARRIES A `?` WITH ITS FACTS. The title alone ("a resource states no license")
-    // left the author guessing which of forty resources it meant and what to do about it. The line
-    // now names the resource, and the `?` unfolds `editor_publish-rule-detail_<kebab>` filled with the
-    // issue's Args - the license it has, what the service takes instead, the sizes against the limit.
-    // An enum among the Args is named through its own `enum_` key, so the facts read in the language
-    // on screen. The detail folds open IN PLACE rather than in a floating tooltip: the text is built
-    // per finding, the hint system resolves keys only, and a folded block works the same on touch.
+    // One rendering of a readiness report. A rule title is `editor_publish-rule_<kebab>`, else the analyzer's
+    // English message (the SDK has no table). A finding's `?` unfolds `editor_publish-rule-detail_<kebab>`
+    // filled with the issue's Args, in place (hints resolve keys only).
 
     /// <summary> Builds the rows of a publish readiness report, and the line reporting a publish. </summary>
     public static class PublishReportRows
@@ -86,12 +76,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return finding;
         }
 
-        // A rule whose facts differ by case (the level's license: none at all, or one the service
-        // refuses) has a `-bare` detail for the case with no facts to name.
-        //
-        // PRESENCE IS ASKED WITH TryGetTemplate, NEVER TryGet: TryGet formats the entry with no
-        // arguments, and Smart Format throws on the first `{1}` it cannot fill - which aborted the whole
-        // report after its summary line.
+        // A rule whose facts differ by case has a `-bare` detail for the case with none. Presence is asked
+        // with TryGetTemplate, never TryGet: TryGet formats with no arguments and Smart Format throws on the
+        // first `{1}` it cannot fill, aborting the report.
         private static string Detail(PublishIssue issue, string rule, object[] args, ILocalizedText text)
         {
             var key = "editor_publish-rule-detail_" + rule;
@@ -118,10 +105,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
 
-        // HOW A PUBLISH ENDED IS A BLOCK, NOT A STATUS LINE. A success names the item and opens it; a
-        // failure names the reason in the author's language, shows what was sent and what Steam answered
-        // (the client's own data, English, quotable), and a `?` unfolds why Steam refuses that way and
-        // where to get help. A line of "InvalidParam" was all the author had to go on before.
+        // A publish outcome is a block: success names the item and opens it; failure names the reason, shows
+        // what was sent and Steam's answer (English, quotable), and a `?` explains why Steam refuses that
+        // way.
 
         /// <summary> Draws how a publish ended into <paramref name="into"/> and writes it to the log. </summary>
         public static void ShowOutcome(VisualElement host, WorkshopPublishResult result, ILocalizedText text,

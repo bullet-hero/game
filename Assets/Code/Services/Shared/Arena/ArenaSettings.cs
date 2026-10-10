@@ -3,30 +3,20 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Arena
 {
-    // ONE SET OF NUMBERS FOR EVERY ARENA. The menu's background and the sandbox play the same attacks,
-    // and a preset tuned in one place and re-typed in another is how the two would drift apart. The
-    // field names are the ones BackgroundBotService.Settings carried, which is what lets
-    // MenuScope.prefab keep its serialized values across the move - Unity matches a serialized class
-    // by field name, not by type.
+    // One set of numbers for every arena. Field names are the old BackgroundBotService.Settings ones:
+    // Unity matches a serialized class by field name, so MenuScope.prefab keeps its values.
 
     /// <summary> The numbers an arena is built from - its pool, pacing and every attack preset. </summary>
     [Serializable]
     public class ArenaSettings
     {
-        // The ceiling the whole arena is sized from, and the one number that has to be a hard cap
-        // rather than a tendency: the menu's bot is REACTIVE (its hazards are inframe, so it can
-        // see no future - see ReflexProfile.MenuArena), and a reactive dodger cannot thread a gap
-        // that needs timing. A moment where every route is covered is not a hard moment, it is an
-        // unfair one.
+        // A hard cap, not a tendency: a reactive dodger cannot thread a gap that needs timing.
         public int maxHazards = 128;
 
         /// <summary> Hazards that may be in the air at once. Bounded by the pool, not by it. </summary>
         public int maxConcurrentHazards = 24;
 
-        // Waves overlap by life/gap, so this is what decides how many patterns are on screen at
-        // once rather than any cap: at 1.3s against lives of two to five seconds, three or four
-        // are in the air together. maxConcurrentHazards is only the ceiling that stops a run of
-        // wide waves from filling the arena.
+        // Waves overlap by life/gap; this decides patterns on screen, maxConcurrentHazards only the ceiling.
 
         /// <summary> Seconds between one wave and the next. </summary>
         public float waveGapSeconds = 1.3f;
@@ -38,17 +28,8 @@ namespace BH.Services.Shared.Arena
         /// thinned until it fits, so on a 17.8-wide arena this is about five lanes. </summary>
         public float minGap = 2.5f;
 
-        // SPEEDS ARE ABSOLUTE, IN WORLD UNITS PER SECOND, and they differ per preset because the
-        // ESCAPE differs. The arena is 17.8 x 10 and the avatar walks at 15 a second:
-        //
-        //   - a volley and rain are left SIDEWAYS, so they may cross faster than the avatar walks
-        //     and still be trivially fair - stepping out of a line costs one avatar width;
-        //   - an aimed shot is a race against the shot itself, and it is the one preset that
-        //     chases, so it stays well under walking pace;
-        //   - both rings are races against a rim, so they are the slowest things in the arena.
-        //
-        // One shared duration could express none of this, which is how the aimed shot previously
-        // ended up travelling as fast as the volley.
+        // Speeds are absolute (world units/s) and per preset, by the direction of the escape. The arena is
+        // 17.8 x 10 and the avatar walks at AvatarRules.MoveSpeed; table: MENU_BACKGROUND_HISTORY.md
 
         /// <summary> Fastest thing here, and deliberately above walking pace. </summary>
         public float volleySpeed = 13f;
@@ -78,10 +59,7 @@ namespace BH.Services.Shared.Arena
         /// the slow ones. </summary>
         public float bloomRimSpeed = 3.5f;
 
-        // The one attack with no walking answer - see ClosingRingAttack. Deliberately the slowest
-        // rim in the arena: the trap is that the ring outgrows the ARENA, not that it outruns the
-        // avatar, and a faster rim would only take away the seconds a bot that decides late needs
-        // to see it coming.
+        // Deliberately the slowest rim: the trap is outgrowing the ARENA, not outrunning the avatar.
 
         /// <summary> How fast the closing ring's rim travels outward. </summary>
         public float closingRingRimSpeed = 3f;

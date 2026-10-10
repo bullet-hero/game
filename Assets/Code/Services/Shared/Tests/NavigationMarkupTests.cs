@@ -5,17 +5,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // WHICH BUTTON A SCREEN OPENS ON IS AUTHORED IN MARKUP AND ANSWERED IN CODE, and neither half
-    // can see the other. `NavigationScan.FindFirstTarget` prefers a marked element, then the first
-    // active Button, then anything - so the answer moves when somebody reorders two buttons in a
-    // `.uxml`, adds a header icon before them, or drops a `nav-first`. Nothing throws either way:
-    // the screen simply opens with the focus ring somewhere else, which is invisible to a mouse
-    // player and only shows up on a pad.
-    //
-    // So this reads the SHIPPED trees rather than a fixture's own, which is the same call
-    // `SettingsTabLayoutTests` makes about the settings screen's tab order for the same reason.
-    // The trees are instantiated rather than parsed as text, because what is being pinned is the
-    // resolved ANSWER over a real hierarchy, not the presence of an attribute.
+    // Reads the SHIPPED trees: the opening button moves when somebody reorders two buttons or drops a
+    // nav-first.
 
     /// <summary> That every navigable screen claims a layer, and opens on the button it should. </summary>
     public class NavigationMarkupTests

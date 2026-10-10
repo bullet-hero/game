@@ -6,14 +6,9 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Core.Models.Collections
 {
-    // WHERE COLLECTIONS COME FROM, on the shape ILevelSource already proved: a source yields entries,
-    // carries a stable id that doubles as the filter chip's localization suffix, and says whether the
-    // game may write into it. Only the player's own resources/collections/ is writable; a Workshop
-    // folder belongs to Steam and would be overwritten by the next update.
-    //
-    // AN ENTRY IS A FOLDER, never an address: every place a collection can live today is a directory
-    // on this device. A collection shipped inside StreamingAssets would need the address form
-    // LevelSourceEntry already has, and is out of scope until one ships.
+    // On the shape ILevelSource proved. Only the player's own resources/collections/ is writable (a Workshop
+    // folder belongs to Steam). An entry is a FOLDER, never an address: StreamingAssets would need the
+    // address form.
 
     /// <summary> One collection folder offered by an <see cref="ICollectionSource"/>. </summary>
     public readonly struct CollectionSourceEntry

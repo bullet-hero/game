@@ -6,17 +6,9 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // THE ONE BRANCH OF FORWARD COMPATIBILITY A PLAYER ACTUALLY MEETS, and nothing covered it: the
-    // level card's "Newer version" word and the confirmation before opening both come from this one
-    // comparison, answered off metadata.json alone so that neither costs a read of level.json.
-    //
-    // WHAT THESE CASES CAN AND CANNOT PIN. They pin the BOUNDARY - the claim this build stamps is
-    // never newer than itself, one above always is. What they cannot pin today is WHICH number the
-    // boundary is taken from: LevelGenerations.Required() and ModelGenerations.Current are equal
-    // while every domain sits at the same generation, so an implementation that reads the wrong one
-    // still passes. That is exactly why they are written against Required() symbolically rather than
-    // against a literal - the day a domain diverges, these fail instead of quietly measuring the
-    // maximum across settings.json and the statistics files.
+    // The forward-compatibility branch a player meets ("Newer version" word and open confirmation), from
+    // metadata.json alone. Written against LevelGenerations.Required() symbolically: Required() equals
+    // ModelGenerations.Current while all domains match, so only a divergence tells them apart.
 
     [TestFixture]
     public class LevelMetaInfoNewerTests

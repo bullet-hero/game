@@ -10,35 +10,14 @@ using UnityEngine.Localization.Tables;
 
 namespace BH.Services.Root.Services
 {
-    // The one path from a key NAME to localized text in C#. It lives in Services.Root because this
-    // is the layer that already reaches UnityEngine.Localization (SettingsApplier mirrors the
-    // language into it), it outlives every screen swap, and Menu/Game/GameEditor all reference the
-    // interface it implements. HintService was this path for hints alone and is now one caller
-    // among many.
-    //
-    // UXML binds by numeric entry id and needs nothing from here. Everything a screen builds in code
-    // does: a generator's NameKey, an operation's OperationNameKey, a validation rule's message, a
-    // dropdown whose choices are enum values - none of them can be an id written into markup,
-    // because the string chosen is decided at runtime.
-    //
-    // Nothing is cached. A cache would have to be invalidated on every SelectedLocale move, and a
-    // resolve is one dictionary lookup once the table is warm; what changes with a language is
-    // instead announced through LanguageChanged, so whoever already PUT text on screen re-resolves
-    // it. That announcement is the whole reason this is a service rather than a static helper.
+    // The one path from a key NAME to localized text in C# (UXML binds by id; code-built text cannot).
+    // Nothing is cached: LanguageChanged tells whoever already put text on screen to re-resolve.
 
     /// <summary> Resolves localization keys against the project's one string table. </summary>
     public class LocalizationTextService : ILocalizedText, IDisposable
     {
-        // The one string table collection in the project - the same GUID every UXML LocalizedString
-        // binding names.
-        //
-        // IT IS ADDRESSED BY Guid, AND PASSING THE STRING WOULD BE A SILENT BUG. TableReference's
-        // implicit conversion FROM STRING takes the whole string as a collection NAME; the "GUID:"
-        // prefix the uxml attribute carries is parsed by TableReferenceFromString, which is internal
-        // and reachable only from the serialization path. So the string form compiles, looks exactly
-        // like the markup, and then searches forever for a collection literally named "GUID:e8e0...".
-        // Every key returns null - which reads as "the table did not load", because that is what
-        // happened. The Guid overload is public and unambiguous.
+        // Addressed by Guid, never by the "GUID:" string: that converts to a collection NAME and every key
+        // returns null. Assets/Addressables/CLAUDE.md.
         public const string TableGuid = "e8e08775e57045841a1ff26de2b75100";
 
         private static readonly TableReference Table = new Guid(TableGuid);
@@ -48,19 +27,11 @@ namespace BH.Services.Root.Services
 
         private readonly Subject<Unit> _languageChanged = new();
 
-        // The build's own answers come FIRST, and only for the handful of keys a spec names. A key
-        // that belongs to the BUILD - a store's wording, a line one channel demands - cannot live in
-        // the string table and still be kept out of the other builds, since the table is Addressable
-        // and ships whole; so it lives in the spec asset and is consulted here, in the one place
-        // every code path already goes through.
+        // The build's own answers come first, for keys a spec names: the table ships whole to every build.
         private readonly BuildSpecService _build;
 
-        // THE ENGLISH TABLE IS THE ONE EXCEPTION TO "NOTHING HERE WAITS ON A LOAD" (TryGetTemplate).
-        // UserLogger writes every line to the Unity console and the log file in English whatever the
-        // player reads (UserLogger.Entry.ResolveEnglish), and with another language on screen that
-        // table is cold. It is loaded once, synchronously, on the first English miss: one table, once a
-        // session, against a log nobody can grep. The async load would need Unity.ResourceManager,
-        // which this assembly does not reference. Every other language keeps answering a miss.
+        // The English table is the one synchronous load (TryGetTemplate): UserLogger writes English whatever
+        // the player reads. The async load needs Unity.ResourceManager, which this assembly lacks.
         private const string LogLanguage = "en";
         private bool _logLanguageLoaded;
 
@@ -116,11 +87,7 @@ namespace BH.Services.Root.Services
                 : LocalizationSettings.AvailableLocales?.GetLocale(languageCode);
             if (locale == null) return false;
 
-            // Asking for an unselected locale can reach a table that is not loaded. GetTableEntry
-            // answers with a null Entry rather than throwing, and that is read as a miss - the
-            // caller falls back to the current language, which is always loaded. Nothing here waits
-            // on a load: blocking the main thread on an Addressables handle to suffix a name is a
-            // trade nobody would make.
+            // An unselected locale may be unloaded: a null Entry is a miss, never a wait on a handle.
             var result = LocalizationSettings.StringDatabase.GetTableEntry(Table, key, locale);
             if (result.Entry == null && languageCode == LogLanguage && TryLoadLogLanguage(key, locale))
                 result = LocalizationSettings.StringDatabase.GetTableEntry(Table, key, locale);
@@ -147,11 +114,8 @@ namespace BH.Services.Root.Services
 
             if (!TryGetEntry(key, out var entry)) return key;
 
-            // BOTH KINDS OF ENTRY SUBSTITUTE HERE, and that is the one way a caller gets it right. A
-            // Smart entry resolved WITHOUT its arguments formats every placeholder into nothing, so
-            // the old pattern - string.Format(Get(key), name) - showed `Удалить ""?` and a copy named
-            // " (копия)". A plain entry (a CSV import leaves IsSmart false) is String.Format'ed from
-            // its raw value instead, and one written with no placeholders comes back unchanged.
+            // Both kinds of entry substitute here: a Smart entry without its arguments formats every
+            // placeholder into nothing, and a plain entry is String.Format'ed from its raw value.
             string text;
             if (entry.IsSmart)
                 text = entry.GetLocalizedString(args);
@@ -215,11 +179,8 @@ namespace BH.Services.Root.Services
             return found;
         }
 
-        // Pushed rather than observed: Unity Localization raises SelectedLocaleChanged, but this
-        // project's language is owned by Core's LocalizationService and MIRRORED outwards by
-        // SettingsApplier.ApplyUnityLocale - so the moment both halves agree is the end of
-        // SettingsApplier.UpdateLanguage, not the moment SelectedLocale moved. Announcing on the
-        // Unity event would fire while level text was still on the previous language.
+        // Pushed, not observed: the moment both halves agree is the end of SettingsApplier.UpdateLanguage,
+        // not SelectedLocaleChanged, which fires while level text is still on the previous language.
 
         /// <summary> Announces that the language changed. Called by <c>SettingsApplier</c>, which
         /// owns the moment both localization systems agree. </summary>
@@ -236,10 +197,8 @@ namespace BH.Services.Root.Services
             // rather than returning nothing - the same guard ApplyUnityLocale makes.
             if (!LocalizationSettings.HasSettings) return false;
 
-            // GetTableEntry, NOT GetLocalizedString: it is the only call that can say "no such
-            // entry", and it is synchronous, returning a TableEntryResult rather than an
-            // AsyncOperationHandle. That is what keeps this compiling without a reference to
-            // Unity.ResourceManager, which this assembly deliberately does not have.
+            // GetTableEntry, not GetLocalizedString: the only call that can say "no such entry", and it is
+            // synchronous (no Unity.ResourceManager reference needed).
             var result = LocalizationSettings.StringDatabase.GetTableEntry(Table, key);
             if (result.Entry == null)
             {
@@ -251,11 +210,8 @@ namespace BH.Services.Root.Services
             return true;
         }
 
-        // The two ways a key comes back empty look identical from the outside and are fixed in
-        // completely different places, so the message has to say which one happened: a key that is
-        // genuinely absent is an authoring mistake, while a table that did not load is a loading or
-        // Addressables problem in which EVERY key fails. Reporting both as "no entry for X" once
-        // sent a whole session looking for the wrong thing.
+        // Says which empty it is: an absent key is an authoring mistake, a table that did not load fails
+        // EVERY key and is an Addressables problem.
         private void ReportMissing(string key)
         {
             if (!_reportedMissing.Add(key)) return;

@@ -4,15 +4,8 @@ using BH.SDK.Rules;
 
 namespace BH.Services.Shared.Statistics
 {
-    // WHAT ONE RUN AMOUNTED TO, as a value. Two consumers read it and they want the same numbers:
-    // the result screen, which shows them, and the statistics store, which folds them into the
-    // files. Handing both the same struct is what stops the screen and the file from disagreeing
-    // about the run the player has just finished.
-    //
-    // BestFrame is the FURTHEST frame reached, not the frame the run stopped on. With checkpoints
-    // on, the playhead jumps backwards on every death, so the frame at the end of a run is usually
-    // behind the best one - taking it would make progress fall as the player fought their way
-    // through.
+    // One struct for the result screen and the store, so they cannot disagree about the run. BestFrame is
+    // the FURTHEST frame reached, not the last: checkpoints rewind the playhead, so progress would fall.
 
     /// <summary> Everything one run produced. </summary>
     public readonly struct RunSnapshot

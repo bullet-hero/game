@@ -6,21 +6,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // The lock on a migration that took 780 attributes and 350 keys to finish: text authored back
-    // into markup, or a key invented in code, is caught here rather than by a player seeing English
-    // on a Russian screen.
-    //
-    // It reads FILES ONLY, and still should: what it checks is what a person AUTHORED, so the table
-    // has nothing to say about it and asking would only make the test slower and able to fail for a
-    // second reason. The other half of the contract - "every declared key has an entry", and the
-    // hint keys - is `LocalizationTableTests` beside this file, which does open the collection.
-    //
-    // `Services.Shared` itself still must not reference UnityEngine.Localization: it is this TEST
-    // assembly that carries that reference, and only so the other file can use it.
-    //
-    // Both tests carry a list of what is deliberately NOT localized. That list is the feature: every
-    // line on it is a decision recorded in docs/issues/LOCALIZATION_HISTORY.md, and a new line
-    // without one is how this test stops meaning anything.
+    // Reads FILES ONLY (what a person authored): unbound text and key literals that break the grammar. Every
+    // entry on a deliberately-not-localized list is recorded in Docs/Issues/LOCALIZATION_HISTORY.md.
 
     [TestFixture]
     public class LocalizationCoverageTests
@@ -40,10 +27,8 @@ namespace BH.Services.Shared.Tests
             ("placeholder-text", "placeholderText"),
         };
 
-        // An element whose text the VIEW fills at runtime keeps design-time dummy text ("Label",
-        // "id=12", "Track_10") and says so with this class, because binding it would repaint the
-        // dummy over the data - which is exactly what 76 bindings did until they were removed.
-        // Never matched by USS; read as a plain class-list entry, like `safe-area-bleed`.
+        // Design-time dummy text is marked with this class so a binding does not repaint it over runtime
+        // data.
         private const string RuntimeTextClass = "runtime-text";
 
         private static readonly Regex ClassAttribute = new(
@@ -108,11 +93,8 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Hard)]
         public void EveryKeyLiteralInCode_MatchesTheGrammar()
         {
-            // KEPT IDENTICAL TO LocalizationKeyAudit.Scopes AND .IsSkipped - two copies exist
-            // because this assembly cannot reference Services.Editor, and they drifted: this one
-            // was missing a whole scope of keys nobody grammar-checked, `editor-settings_`, the SDK
-            // root, and it still carried the old `/Interop/` skip that swallowed the SDK's own
-            // Generators/Interop. Change one, change the other.
+            // Kept identical to LocalizationKeyAudit.Scopes and IsSkipped (this assembly cannot reference
+            // it).
             var scopes = new[]
             {
                 "root_", "menu_", "game_", "settings_", "editor_", "editor-settings_", "level_",
@@ -133,11 +115,8 @@ namespace BH.Services.Shared.Tests
             {
                 var shown = file.Replace(Path.DirectorySeparatorChar, '/');
 
-                // A test's own fixture keys are not content, and neither are the examples quoted in
-                // the localization tooling's own comments. Another format's wire names are not ours
-                // to translate, and a tilde folder is not source at all - Unity hides `obj~` from
-                // its importer and System.IO does not, so the generated models' json names would be
-                // read as malformed keys of ours.
+                // Not content: fixture keys, tooling examples, another format's wire names, tilde folders
+                // (obj~).
                 if (shown.Contains("/Tests/") || shown.Contains("/Services/Editor/Localization/")) continue;
                 if (shown.Contains("/BH.SDK/Interop/")) continue;
                 if (shown.Contains("/BH.SDK/Versions/")) continue;

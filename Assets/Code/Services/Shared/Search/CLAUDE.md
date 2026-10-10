@@ -23,3 +23,5 @@ the `ISearchSource`/`ISearchProvider` contracts, the value types under `Models/`
 - **A provider stays with its host.** The eleven that read a level being edited are still in
   `Services.GameEditor`, and so is `SearchInvalidation`, which is the only thing that understands
   a `LevelEditorOperation`. What crosses the boundary is a domain mask and a list of ids.
+
+The reasons behind the engine's shapes (payload, index, ranking, matcher, cell): `Docs/Architecture/SEARCH.md`.

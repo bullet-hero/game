@@ -13,10 +13,8 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // The codec's claim is that EVERY value in the format is reachable as text - four shapes through a
-    // real control, everything else through the SDK's own serializer. Round trips are what makes that a
-    // claim rather than a hope, so they are driven against real model types (an id wrapper, a span, a
-    // polymorphic IFloat, a keyframe class) rather than against local stand-ins.
+    // Every value is reachable as text: round trips against real model types (id wrapper, span, polymorphic
+    // IFloat, keyframe class) make that a claim.
 
     [TestFixture]
     public class RawValueCodecTests
@@ -339,10 +337,8 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(33, summary.Length, "32 characters plus the ellipsis");
         }
 
-        // The one place in Raw that cuts a string by length, and the cut lands one code unit inside
-        // the astral character at index 31 - so the naive Substring here used to hand the row half a
-        // surrogate, which a label draws as a replacement box. Nothing is written from this path, so
-        // it is the kind of damage that would never have been reported.
+        // The one length cut in Raw: it lands inside an astral character (index 31); a naive Substring left
+        // half a surrogate.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

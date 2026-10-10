@@ -5,11 +5,8 @@ using UniRx;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Single source of truth for which viewport gizmo is active (the 7 mutually-exclusive
-    /// "gizmos-*" toolbar buttons, wired in EditorView) and whether snapping ("gizmos-magnet",
-    /// independent toggle, active by default) is currently on. GizmosOverlayService reads
-    /// ActiveMode to decide what to draw; GizmosInputService reads both to decide whether to
-    /// intercept a pointer-down and whether to snap a drag delta.
+    /// Which viewport gizmo is active (seven, exclusive) and whether snapping is on (independent, default
+    /// on). GizmosOverlayService draws from ActiveMode; GizmosInputService reads both to intercept and snap.
     /// </summary>
     public class GizmosModeService : IDisposable
     {

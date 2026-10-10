@@ -10,17 +10,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // THE FIELD IS A DIRECTION IN DISGUISE. Every consumer of CollisionResult.CollisionPoint
-    // subtracts it from the avatar's own position to get "away from what hit me", so the only
-    // property worth pinning is that the subtraction has something left in it. It used not to:
-    // TriangleUtils.GetClosestPointOnTriangle returns the query point ITSELF for anything inside
-    // the triangle, which is the whole interior of every collider rather than a corner case, and an
-    // avatar that got deep into a shape was therefore handed a zero-length direction and never
-    // shoved. CollisionCircleShapeJob resolves that to the object's own centre now.
-    //
-    // Written against the JOB rather than against AvatarController, because the job is where the
-    // transform is - the controller only ever sees the resolved point, and Services.Shared could not
-    // reproduce the geometry that produced it.
+    // CollisionPoint is a direction in disguise: consumers subtract it from the avatar position, so the
+    // subtraction must have something left (inside a triangle the closest point is the query point). Tested
+    // on the job, which owns the transform.
 
     /// <summary> That a hit always carries a direction to be shoved along, from inside a collider as
     /// well as from its edge. </summary>
@@ -79,11 +71,8 @@ namespace BH.GamePlayer.Tests
             Assert.Greater(direction.x, 0f, "the shove must push the avatar further out, not back in");
         }
 
-        // THE ONE RESIDUAL, STATED RATHER THAN HIDDEN. An avatar sitting exactly on the object's own
-        // centre has no "away" left, and it stays unshoved: inventing a direction here means drawing
-        // randomness on a path the bot corpus replays, which the project forbids (root CLAUDE.md,
-        // "Randomness is addressed, not drawn"). The damage window, the effect and the lost life all
-        // still happen - only the shove has nowhere to take the avatar.
+        // The one residual: an avatar exactly on the object's centre stays unshoved (no randomness on a path
+        // the bot corpus replays).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

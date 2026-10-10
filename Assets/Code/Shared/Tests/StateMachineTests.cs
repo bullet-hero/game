@@ -355,10 +355,8 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.Easy)]
         public void CurrentTypeIs_Generic_UsesExactTypeNotIsARelationship()
         {
-            // Edge case: CurrentTypeIs compares GetType() == typeof(TState) exactly, while
-            // Enter<TState>'s reentry guard uses "CurrentState is TState" (an is-a check).
-            // A DerivedStateA instance IS a StateA, but CurrentTypeIs<StateA>() still says no -
-            // don't assume the two checks agree if state classes ever get subclassed further.
+            // CurrentTypeIs is an exact type match while Enter's reentry guard is an is-a check, so a
+            // DerivedStateA IS a StateA yet CurrentTypeIs<StateA>() says no.
             var machine = new TestMachine();
             machine.Add(new DerivedStateA());
             machine.Enter<DerivedStateA>();

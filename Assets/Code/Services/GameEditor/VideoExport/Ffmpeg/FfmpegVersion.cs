@@ -3,17 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace BH.Services.GameEditor.VideoExport.Ffmpeg
 {
-    // WHAT A VERSION LINE LOOKS LIKE in the wild, and every shape below is one a real build prints:
-    //
-    //     ffmpeg version 7.1.1-full_build-www.gyan.dev       release, Windows builds
-    //     ffmpeg version n7.1                                release built from its git tag
-    //     ffmpeg version 6.1.1-3ubuntu5                      distribution package
-    //     ffmpeg version N-118215-g1234abcd-20250101         git master (BtbN, Homebrew --HEAD)
-    //     ffmpeg version 2025-01-01-git-1234abcd-full_build  git master (gyan.dev)
-    //
-    // A git build has no release number at all, so it cannot be compared - and it is newer than
-    // any release the minimum could name, which is why it is ACCEPTED as a dev build rather than
-    // refused for having no number.
+    // The version-line shapes this parses are listed in Docs/Architecture/VIDEO_EXPORT.md. A git build has no
+    // release number and is newer than any minimum, so it is ACCEPTED as a dev build.
 
     /// <summary> The first line of <c>ffmpeg -version</c>, parsed. </summary>
     public readonly struct FfmpegVersion

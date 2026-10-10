@@ -29,29 +29,12 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Timelines
 {
-    // THE TWELVE POST-PROCESSING LANE NAMES STAY ENGLISH - see GetTrackDisplayName. They name URP
-    // effects an author already knows under those names, in other editors and in every tutorial, and the
-    // lane is how they find the one they mean. The four GROUP headers above them are prose and are
-    // translated, as is every other lane.
+    // The twelve post-processing lane names stay ENGLISH (GetTrackDisplayName): they name URP effects
+    // authors know by those names; the group headers and every other lane are translated.
 
-    /// <summary>
-    /// Level-wide overview/editor of every non-object keyframe timeline: all of GameEvents (Markers -
-    /// read straight off the SDK Level, it's editor-only and never makes it into LevelState -
-    /// Checkpoints/ScreenLimits/Backgrounds/Themes), CameraEvents (Position/Rotation/Zoom/Pivot/
-    /// Shake), PostProcessingEvents (every key list) and PlayerEvents (Visible/Control/Collision).
-    /// Same point-marker visual language as LocalTimelineView (one narrow clip per keyframe,
-    /// PointWidthFrames wide), but frames here are always GLOBAL level frames (nothing is bound to
-    /// a single object) and there's no per-track value editing (that's InspectorKeyView's job for
-    /// object tracks - no level-global counterpart exists yet) - only structural Add/Remove/Move,
-    /// via the same ILevelKeyframeOperation family every LevelKeyOperationTypes entry implements
-    /// (horizontal drag only - see EditorSettings.Timeline.EventsItems).
-    ///
-    /// Rows are grouped (Game/Camera/PostProcessing/Player Events); each group gets one extra
-    /// "header" lane with no items - a spacer row showing just that group's name (ITimelineLaneSource
-    /// .IsHeaderLane), rendered via LaneTextDrawer's separate headerTemplate (bigger/brighter Label,
-    /// see EditorSettings.Timeline.EventsLaneText) and with no LaneLinesDrawer center line
-    /// through it (LaneLinesDrawer skips any lane IsHeaderLane reports true for). Purely a visual
-    /// grouping aid - no collapse/expand, every track lane is always shown.
+    /// <summary> Level-wide editor of every non-object keyframe track (GameEvents with editor-only Markers,
+    /// CameraEvents, PostProcessingEvents, PlayerEvents) and the Beat lane, in GLOBAL frames; structural
+    /// Add/Remove/Move only. Lanes sit under header lanes (IsHeaderLane), a grouping aid with no collapse.
     /// </summary>
     public class EventsTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource,
         ITimelineKeyNavigation
@@ -59,11 +42,8 @@ namespace BH.Services.GameEditor.Timelines
         // Visual width of a point marker, in frame-units - see LocalTimelineView.PointWidthFrames.
         private const float PointWidthFrames = 1f;
 
-        // Beat segments share one item space with 25 tracks' worth of keyframe points, so their ids
-        // come out of a band of their own instead of the shared counter: an id says which of the two
-        // kinds it stands for, and a segment's own start frame is recoverable from it without a
-        // second table. 2^24 sits far above any keyframe count a level can reach and far above
-        // FrameRules.MaxFrameDuration, so the two bands can never meet.
+        // Beat segments take an id band of their own: an id says which kind it is and carries the segment's
+        // start frame. 2^24 is far above any keyframe count and FrameRules.MaxFrameDuration.
         private const int BeatIdBase = 1 << 24;
 
         // Which of Groups the beat lane belongs to - the level's own annotations.
@@ -157,10 +137,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly List<LaneInfo> _lanes = new();
         private readonly List<int> _frameBuffer = new();
 
-        // Marker frame -> the color the author gave it, filled by CollectFrames' Marker case and
-        // read back by GetItemTint. The Marker lane is the only one here whose points aren't all
-        // the same color, since a marker carries one as authored data (Marker.Color4) rather than
-        // deriving it from what kind of key it is.
+        // Marker frame -> its authored colour (CollectFrames), read by GetItemTint: the one lane whose
+        // points differ in colour.
         private readonly Dictionary<int, Color> _markerColors = new();
 
         // Which lane the beat segments sit on, resolved once per rebuild - every beat item needs it,
@@ -328,10 +306,8 @@ namespace BH.Services.GameEditor.Timelines
             }
         }
 
-        // Beat segments, unlike every other item here, are CLIPS: a real span, drawn at its own
-        // width, trimmable and cuttable. The id carries the segment's start frame (see BeatIdBase),
-        // which is also its identity everywhere else - the operations, the selection service and the
-        // inspector all address a segment that way.
+        // Beat segments are CLIPS (real span, trimmable, cuttable); the id carries the start frame, a
+        // segment's identity everywhere (BeatIdBase).
         private void RebuildBeatItems()
         {
             if (_beatLane < 0 || _gameData.Level == null) return;
@@ -390,10 +366,8 @@ namespace BH.Services.GameEditor.Timelines
             switch (track)
             {
                 case KeyTrack.Marker:
-                    // Editor-only data (see GameEvents.Markers doc comment) - not converted into
-                    // LevelState, read straight off the SDK level. This is also the one track whose
-                    // points carry a per-item color, so the color table GetItemTint reads is filled
-                    // here rather than in a second pass over the same list.
+                    // Editor-only data (GameEvents.Markers): read straight off the SDK level, not
+                    // LevelState. This lane's per-item colours are filled here too.
                     _markerColors.Clear();
                     foreach (var marker in _gameData.Level.Game.Events.Markers)
                     {
@@ -453,11 +427,8 @@ namespace BH.Services.GameEditor.Timelines
             _keyIdToTimelineId[keyId] = id;
         }
 
-        // WHAT A TRACK IS CALLED IS HALF TRANSLATED ON PURPOSE. The post-processing lanes name URP
-        // effects an author already knows under those names - the same words other editors and every
-        // tutorial use - so translating "Lift Gamma Gain" would hide what it is. Everything else
-        // here is ordinary prose and takes a key; the English below is the fallback for a key the
-        // table has not got yet.
+        // Half translated on purpose: the post-processing lane names stay English, everything else takes a
+        // key with the English below as the fallback.
         private string GetTrackDisplayName(KeyTrack track)
             => _text.GetOr("editor_events-timeline_track_" + EnumKeys.ToKebabCase(track.ToString()),
                 TrackFallback(track));
@@ -507,11 +478,8 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
 
-        // TWO SELECTIONS ON ONE TIMELINE, AND THE BOX HAS TO PICK - the inspector shows one of
-        // them, so a box grazing both cannot fill both. Keys win (TimelineMarqueeMath
-        // .ResolveMixedTarget): 27 keyframe lanes against one beat lane means a wide box almost
-        // certainly caught the beat lane by accident. The loser is cleared, which is the same
-        // exclusivity OnPointClicked enforces one item at a time.
+        // Two selections on one timeline and the inspector shows one: keys win (ResolveMixedTarget) and the
+        // loser is cleared, as OnPointClicked does one item at a time.
         protected override void OnMarqueeSelected(IReadOnlyList<int> ids)
         {
             var anyKeys = false;
@@ -624,10 +592,8 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Arrow navigation (see BaseTimelineView) ====================
 
-        // Both of this tab's selections navigate through the same items, which is what makes an
-        // arrow able to cross from the Beat lane into the tracks above it and back: the exclusivity
-        // a click enforces (picking either drops the other) is applied by NavigateToItem below,
-        // exactly as OnPointClicked/SelectBeat do.
+        // Both selections navigate through the same items, so an arrow crosses from the Beat lane into the
+        // tracks and back; NavigateToItem applies the click's exclusivity.
         protected override void CollectNavigationItems(List<TimelineItem> buffer)
         {
             foreach (var pair in _items)
@@ -675,10 +641,8 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer.EmptyAreaClicked.Subscribe(OnEmptyLaneClicked).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
 
-            // Edges and Scissors came back to this tab with the beat lane, and they act on THAT lane
-            // alone: every other item here is a keyframe point, with no span to resize and nothing
-            // to cut in half. SpanToolsAllowed is what makes the two tools degrade to Selection on
-            // those, so the buttons stay honest instead of doing nothing on 25 of 26 lanes.
+            // Edges and Scissors act on the Beat lane alone (every other item is a keyframe point);
+            // SpanToolsAllowed degrades them to Selection elsewhere.
             _itemsDrawer.SpanToolsAllowed = IsBeatItem;
             _itemsDrawer.ItemClass = id => IsBeatItem(id) ? BeatItemClass : null;
             _itemsDrawer.IsPointItem = id => !IsBeatItem(id);
@@ -732,12 +696,8 @@ namespace BH.Services.GameEditor.Timelines
                 _keySelection.Select(keyId);
             }
 
-            // And picking a KEY opens its own inspector, for the reason SelectBeat below states for
-            // a segment. AFTER the selection, never before: the Keyframe tab is hidden while its own
-            // placeholder is up and EditorPanelsService moves the selection off a hidden tab, so
-            // asking first landed on whatever tab happened to be available - the first click of a
-            // session opened the panel on the wrong tab. Gated on the key actually being selected,
-            // so the click that toggles one OFF opens nothing.
+            // AFTER the selection, never before: EditorPanelsService moves the selection off a hidden tab
+            // and the Keyframe tab is hidden while its placeholder is up. Gated on the key being selected.
             if (_keySelection.IsSelected(keyId))
                 _panels.SetRightPanelTab(RightPanelTab.Keyframe);
         }
@@ -801,12 +761,8 @@ namespace BH.Services.GameEditor.Timelines
 
             if (_keyIdToTimelineId.ContainsKey(keyId)) return; // already a key there
 
-            // ExecuteAdd can refuse the add outright (e.g. Theme with no themes registered) - only
-            // select the new key if a keyframe was actually created, otherwise KeySelectionService/
-            // InspectorKeyView would bind to a KeyId with nothing behind it (InspectorKeyView.OnKeyAdd
-            // sets _boundKey unconditionally for event keys), and a subsequent Delete on that phantom
-            // selection would try to remove a frame that was never inserted - see
-            // LevelKeyframeOperation.RemoveKeyframe's list[index] with index == -1.
+            // ExecuteAdd can refuse (e.g. Theme with no themes): select only when a key was created, or a
+            // Delete on the phantom selection would remove a frame that was never inserted (list[-1]).
             if (!ExecuteAdd(track, frame)) return;
 
             _keySelection.DeselectAll();
@@ -862,10 +818,8 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Beat segments (the one lane whose items carry a span) ====================
 
-        // Creating one from a click needs a span, and the only span that is always legal is the gap
-        // the author clicked into - BeatSegmentUtils.TryBuildFreeSpan walks to the next segment or
-        // to the level's end. A default length would land inside a neighbour half the time, and an
-        // overlap is exactly what the operation would then refuse.
+        // A click needs a span, and the only always-legal one is the gap clicked into
+        // (BeatSegmentUtils.TryBuildFreeSpan); a default length would overlap a neighbour half the time.
         private void CreateBeatAt(float frame)
         {
             var settings = _gameData.Level.Settings;
@@ -1051,10 +1005,8 @@ namespace BH.Services.GameEditor.Timelines
         // it, which is exactly what that flag exists for (see TimelineItemsDrawer.Config).
         Color? ITimelineItemsSource.GetItemTint(int id)
         {
-            // A beat segment is deliberately NOT tinted, even though it carries an authored colour:
-            // the grid's own lines already draw in it, and an inline colour written here would
-            // outrank the :checked border rule in EditorStyle.uss - which is exactly what made a
-            // selected segment look identical to an unselected one.
+            // Not tinted: the grid's lines carry the colour, and an inline colour outranks the :checked
+            // border rule, making a selected segment look unselected.
             if (IsBeatItem(id)) return null;
 
             if (!_bindings.TryGet(id, out var keyId) || keyId.Track != (int)KeyTrack.Marker) return null;

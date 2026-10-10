@@ -55,17 +55,11 @@ namespace BH.Services.Game
         {
             _playerService.LevelStarted.Subscribe(_ => _levelService.Start()).AddTo(_disposables);
 
-            // A death used to stop playback here and nothing else could have a say. It is one call
-            // further out now because what a lost run does is a decision - the result window, or a
-            // rewind to the checkpoint it reached - and CheckpointService is what owns it. Stopping
-            // is still what happens on the first of those two branches.
+            // A death is a decision (result window or rewind to a checkpoint), and CheckpointService owns it.
             _levelService.GameDeath.Subscribe(_ => _checkpoints.OnDeath()).AddTo(_disposables);
 
-            // TWO TOKENS, LINKED, AND THEY MEAN DIFFERENT THINGS. VContainer's fires when this scope
-            // is destroyed, i.e. the app or the screen is going away and there is nobody left to show
-            // anything to. `ScopeManager.LoadToken` fires when the PLAYER pressed Cancel on the
-            // loading screen, which is a request to be somewhere else - and the somewhere is decided
-            // here, since this is the only thing that knows a level was being opened at all.
+            // Two linked tokens: the scope's fires when the app or screen is going away; LoadToken fires
+            // when the PLAYER pressed Cancel, a request to be elsewhere that only this method can honour.
             using var load = CancellationTokenSource.CreateLinkedTokenSource(token, _scopes.LoadToken);
             var levelToken = load.Token;
 
@@ -126,38 +120,18 @@ namespace BH.Services.Game
             _loading.EndScreenLoad();
         }
 
-        // THE ONLY PLACE A BOT IS GIVEN TIME BEFORE A RUN, and it sits here rather than inside
-        // PlayerService for one reason: PlayerService is shared with the editor, and the editor must
-        // not pay for this. Reaching it from the game screen's own entry point is what makes "the warm
-        // bot bakes in normal play only" a fact about the call graph rather than a flag somebody could
-        // forget to check - and it covers the Editor -> Game round trip too, which skips InitLevel but
-        // is still a run of the level.
-        //
-        // IT IS ITS OWN STAGE AND ITS OWN CANCEL. A bake is the one stage in this project that knows
-        // an honest fraction of itself, and it is long enough that the player must be able to say no -
-        // at which point the driver has no route, declines every frame, and they play the level with
-        // their own hands. Nothing else has to be told; that is what the bool on IBotDriver is for.
+        // The only place a bot is given time before a run, here rather than in PlayerService (shared with
+        // the editor, which must not pay): "warm bot bakes in normal play only" is a fact of the call graph.
+        // Its own stage and its own Cancel; a declined bake leaves the player steering. Docs/Bots/README.md
 
         private async UniTask PrepareBotAsync(CancellationToken token)
         {
             var kind = _gameData.PlayerInfo.Initialized ? _gameData.PlayerInfo.Bot : BotKind.None;
             if (kind == BotKind.None) return;
 
-            // THE LEVEL IS ALREADY RUNNING BY THE TIME WE GET HERE, and that is fine for a load that
-            // takes a frame and fatal for one that takes a minute: both InitLevel and
-            // ResumeExistingLevel end in Restart, which sets PlayData.playLevel, and PlayerService
-            // ticks whether or not a screen is drawn. A bake yields the frame back thousands of times,
-            // so without this the player would arrive thirty seconds into their own level.
-            //
-            // STOP RATHER THAN PAUSE, and the difference is who else can tell. Pause only clears
-            // playLevel, so PlayerService.IsStarted stays true and everything that asks "is the level
-            // being played" - the avatar service, and the corpus harness waiting for a run to begin -
-            // is told yes throughout a bake that has not started anything. Stop says what is actually
-            // true: nothing is being played yet.
-            //
-            // Restarting afterwards rather than merely resuming is what puts the playhead back on
-            // frame zero, and it is safe either way: ObserveStart/ObserveStop are guarded by
-            // IsStarted, and GameCycleService.Start only re-reads the life count.
+            // The level is already running here (both entry paths end in Restart) and a bake yields thousands
+            // of frames, so stop first. Stop, not Pause: Pause leaves IsStarted true, so everything asking
+            // "is the level being played" would be told yes. The restart puts the playhead back on frame one.
             _playerService.Stop();
 
             try
@@ -182,10 +156,8 @@ namespace BH.Services.Game
             }
         }
 
-        // GOING BACK RATHER THAN FORWARD, and the teardown is left to `Dispose`: the swap this
-        // starts unloads this scope, which is the same path every other exit from the game screen
-        // takes. Nothing is half-shown in between, because the loading screen is still up - the next
-        // `BeginScreenLoad` closes this load's session and opens the menu's own.
+        // Going back, with teardown left to Dispose: the swap unloads this scope like every other exit,
+        // and the loading screen is still up in between.
         private void AbandonLoad()
         {
             BHLogger.Log<GameEntryPoint>("Level load abandoned - returning to " + _scopes.BootKey);

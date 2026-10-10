@@ -5,16 +5,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // The house style over the VALUES, where `LocalizationTableTests` covers the keys.
-    // `Assets/Addressables/TEXT-STYLE.md` is the rule book and this is its lock - every rule here
-    // is one that shipped to a player at least once before it was written down.
-    //
-    // It reads the table rather than the YAML, because the table is what the game loads and the
-    // YAML is the authoring surface. A value that is only wrong in the file is a sync problem, and
-    // `StringsYamlParityTests` is what finds those.
-    //
-    // What is deliberately NOT asserted: wording, length, and whether a paragraph carries the right
-    // label. Those are editorial and belong to a reader.
+    // The house style over table VALUES (Assets/Addressables/TEXT-STYLE.md); editorial wording is not
+    // asserted.
 
     [TestFixture]
     public class LocalizationStyleTests

@@ -14,17 +14,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
         Right = 3,
     }
 
-    // The shape of the search is a circle around the selected item's centre, cut into four by its
-    // two diagonals: each arrow owns the 90 degree cone around its own axis, and the nearest centre
-    // inside that cone wins. A diagonal belongs to BOTH of the cones it separates - an item sitting
-    // exactly on one is reachable by either of the two presses rather than by neither, which is the
-    // only tie-break that never leaves an item unreachable.
-    //
-    // Distance is measured in UNZOOMED PIXELS, never in frames and lanes: those are different units
-    // (a level timeline is 20px per frame and 24px per lane), so comparing them raw would make "up"
-    // mean a different angle on every timeline and change with the lane height. Zoom multiplies both
-    // axes by the same scale, so it cancels out of every comparison here - the answer to "what is
-    // above this" is the same at any zoom, which is what keeps a held arrow key predictable.
+    // A circle around the selected centre cut by its diagonals: each arrow owns the 90 degree cone around
+    // its axis, nearest centre wins, a diagonal belongs to BOTH cones (never unreachable). Distance is in
+    // UNZOOMED PIXELS, as frames and lanes are different units (Docs/Editor/ARROW_NAVIGATION.md).
 
     /// <summary>
     /// Directional (arrow-key) navigation between timeline items: given what is selected and every
@@ -83,10 +75,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
                 (item.Lane + 0.5f) * laneHeight);
         }
 
-        // Navigating from a multi-selection walks from its LEADING edge - the selected item furthest
-        // along the pressed direction. Picking any other one would step INTO the selection the author
-        // can already see, and picking "the first" would depend on the order a HashSet happened to
-        // enumerate in.
+        // A multi-selection walks from its LEADING edge (the item furthest along the direction): any other
+        // would step INTO the selection, and "the first" would depend on HashSet order.
         private static float2 ResolveOriginCenter(IReadOnlyList<TimelineItem> origins, float2 axis,
             float pixelsPerFrame, float laneHeight)
         {
@@ -144,10 +134,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
             };
         }
 
-        // Nearest wins; the gap across the axis breaks a tie (the item more squarely in front of the
-        // press), and the id breaks that one - two items can genuinely share a centre (a keyframe on
-        // two stacked lanes at the same frame), and a navigation that picks a different one of them
-        // per press is worse than one that always picks the same.
+        // Nearest wins, then the gap across the axis, then the id: items can share a centre (stacked lanes,
+        // one frame), and a different pick per press is worse than a stable one.
         private static bool Better(float distance, float offset, int id,
             float bestDistance, float bestOffset, int bestId)
         {

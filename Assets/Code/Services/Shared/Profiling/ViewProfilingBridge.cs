@@ -11,18 +11,9 @@ using PluginViewStage = SimpleUITK.ViewStage;
 
 namespace BH.Services.Shared.Profiling
 {
-    // THE HALF THAT KNOWS BOTH SIDES. `SimpleUITK` cannot see `BH.Shared` (its asmdef references
-    // nothing, and a vendored UI plugin has no business depending on a game's layers), so `View`
-    // offers two callbacks and this fills them in - the same inversion `SteamWorkshopSourceProvider`
-    // and `NativeStorageProvider` make for the `Specifics` layer, and for the same reason.
-    //
-    // THE WHOLE TYPE IS BEHIND THE GATE. In a release build this file compiles to an empty class in
-    // an empty namespace, `View.Began`/`Ended` stay null, and the plugin's own cost is the one null
-    // check its StageScope makes. Nothing has to be unregistered or switched off.
-    //
-    // INSTALLED ON `BeforeSceneLoad`, before any scope builds a view, so the very first screen is
-    // measured like every later one. Assigning twice is harmless, which matters with Enter Play Mode's
-    // domain reload disabled - the statics survive a session and are simply overwritten by the next.
+    // The half that knows both sides: SimpleUITK cannot see BH.Shared, so `View` offers two callbacks filled
+    // here. The whole type is behind the gate (release: empty class, hooks stay null). Installed on
+    // BeforeSceneLoad; assigning twice is harmless with domain reload disabled.
 
     /// <summary> Points SimpleUITK's view instrumentation hooks at this project's profiler markers. </summary>
     public static class ViewProfilingBridge

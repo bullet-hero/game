@@ -15,27 +15,9 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // THE ACCEPTANCE TEST FOR EVERY CHANGE TO THE RULE WALK, written before any such change exists:
-    // the standard the serialization generators were held to is "the output must not change", and
-    // nothing in this project could state what the validation output IS.
-    //
-    // Two things about it are decisions rather than mechanics:
-    //
-    // - THE CORPUS IS MUTATED BEFORE IT IS ANALYZED. Measured 2026-09-03: all three corpus levels
-    //   report ZERO findings, so an unmutated baseline pins nothing at all - not the order, not the
-    //   traces, not even that the walk reached anything. The mutation breaks a rule on EVERY object
-    //   and on the first key of every non-empty track, which turns a real 19 341-object level into
-    //   an ordered report covering its whole tree. It never breaks a COLLECTION rule: a failing one
-    //   suppresses the descent into that collection (RuleAnalyzer's hasInvalidRule), which would
-    //   shrink the very coverage this is built for.
-    // - THE BASELINE IS A COUNT PLUS A DIGEST, not the text. Volcano mutated this way reports on the
-    //   order of a hundred thousand findings, and megabytes of generated fixture in git is how a
-    //   baseline stops being read. The first lines are kept verbatim so a mismatch can be read
-    //   rather than merely observed.
-    //
-    // The baselines live OUTSIDE Assets/ (Docs/validation-baselines/) on purpose: they are test
-    // data rather than content, and importing them would give each one a .meta file and a TextAsset
-    // nothing references.
+    // Acceptance test for any change to the rule walk: the validation OUTPUT must not change. The corpus is
+    // mutated before analysis and the baseline is a count plus a digest. Why both, and where the files live:
+    // Assets/Plugins/BH.SDK/Docs/VALIDATIONS.md
 
     [TestFixture]
     public class ValidationParityTests
@@ -59,12 +41,7 @@ namespace BH.Core.Tests
             }
         }
 
-        // READ AND MUTATED ONCE FOR THE WHOLE FIXTURE. Both tests below analyze exactly the same
-        // levels, the mutation is a fixed rewrite rather than anything drawn, and an analysis reads
-        // its level without writing to it - so parsing the corpus a second time bought nothing and
-        // cost more than either test's own work. What is shared is deliberately the MUTATED graph
-        // and not a serializer or an analyzer: those hold per-call caches and pools, and one test
-        // warming another one's is exactly the kind of shared state that makes a run order matter.
+        // Read and mutated ONCE per fixture; the serializer and analyzer are not shared (per-call caches).
         private readonly List<(string Name, Level Level)> _corpus = new();
         private bool _corpusRootExists;
 
@@ -85,11 +62,7 @@ namespace BH.Core.Tests
                 var level = serializer.DeserializeEnvelope<Level>(
                     File.ReadAllBytes(file.FullName), SerializationType.Json);
 
-                // EXPANDED BEFORE IT IS MUTATED, because validation never meets a level that is
-                // not. A placement's copies are rebuilt on read (LevelLoaderService does this
-                // between the deserializer and the analyzers, and for this reason), so analyzing
-                // the bytes alone would measure a level three quarters of which is not there -
-                // and the baseline would lock that in.
+                // Expanded BEFORE mutation: validation never meets an unexpanded level (LevelLoaderService).
                 PrefabVirtualizationUtils.Expand(level);
 
                 Mutate(level);
@@ -138,14 +111,7 @@ namespace BH.Core.Tests
             Assert.Greater(compared, 0, "the corpus holds no readable level.json");
         }
 
-        // THE OTHER HALF OF THE ACCEPTANCE, and the one that survives the baseline files being
-        // regenerated. Those were written by the reflective walk before a generated one existed, so
-        // them still matching IS the proof - but only as long as nobody regenerates them for an
-        // unrelated reason. This asks the same question without git history: the same level, the
-        // same settings, both walks, compared as text.
-        //
-        // useGeneratedWalk is what makes it expressible, and it is the same shape and the same
-        // reason as SerializationSettings.useGeneratedCodecs.
+        // The half that survives regenerated baselines: both walks (useGeneratedWalk), compared as text.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -180,11 +146,7 @@ namespace BH.Core.Tests
             Assert.Greater(compared, 0, "the corpus holds no readable level.json");
         }
 
-        // WHAT THE MUTATION MAY AND MAY NOT BREAK. Every rule reached here sits on a LEAF - a string
-        // or an int - so a failure suppresses no descent and the walk still reaches everything below
-        // it. Breaking a collection rule instead (a duplicate keyframe, an over-long list) sets
-        // hasInvalidRule on the property holding the collection, and the walk then skips the whole
-        // subtree under it, which is the opposite of what a coverage oracle wants.
+        // The mutation breaks LEAF rules only; a collection rule sets hasInvalidRule and skips its subtree.
 
         private static void Mutate(Level level)
         {
@@ -210,13 +172,8 @@ namespace BH.Core.Tests
                 obj.Name = name; // RuleStringMax
                 obj.Layer = ValueRules.MaxLayer + 1; // RuleInRange
 
-                // RuleLevelFrame on the first key of each track. One key rather than all of them:
-                // every key would multiply the report by the level's whole keyframe count, and the
-                // first one already proves the walk entered that list at index 0 with the right path.
-                //
-                // BELOW the timeline, not past its end: the rule bounds a frame on the left only,
-                // since a level's end is a number the author drags and content parked beyond it is
-                // legal. A frame of NoFrame is the one an authored level can never hold.
+                // First key of each track only, BELOW the timeline (the rule bounds a frame on the left
+                // only).
                 BreakFirst(obj.Positions, frame);
                 BreakFirst(obj.Rotations, frame);
                 BreakFirst(obj.Scales, frame);

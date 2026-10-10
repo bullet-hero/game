@@ -8,28 +8,9 @@ using UnityEngine;
 
 namespace BH.Services.Editor.Build
 {
-    // The producer half of the symbol system. BUILD_CLIENT.md has always said the three BH_BUILD_*
-    // symbols are "set by the Unity 6 Build Profile that produces the binary", and
-    // `BuildSpecCatalog.Symbols` has always read them back - but no profile existed, so every build
-    // compiled with none of them and `BuildSpecSceneProcessor` could only warn about it. This is
-    // what finally puts them there, and with them `BH_USE_BURST`, which had been renamed out of
-    // Player Settings by hand and therefore was absent from shipped builds too.
-    //
-    // TWO PROFILES PER PAIR, and the variant moves exactly two things - the Burst symbol and the
-    // Development Build flag. See BuildProfileVariant for why it is not a third data axis.
-    //
-    // THE PAIRS COME FROM THE SPEC ASSETS, not from a list of its own - see the settings asset's
-    // header.
-    //
-    // IT REUSES A PROFILE RATHER THAN RECREATING IT, and that is the whole of "safe to run twice".
-    // `CreateBuildProfile` goes through `AssetDatabase.GenerateUniqueAssetPath`, so a second run
-    // would leave `WIN_STEAM_Release 1.asset` beside the first; and deleting to make room would
-    // throw away every per-profile setting an author set by hand - compression, an Android
-    // keystore, the output path. Only the fields this generator OWNS are ever written, and the list
-    // is closed: the scripting defines and their `m_HasScriptingDefines` flag, Development Build,
-    // Autoconnect Profiler, Android's Profileable Shell, Android's Debug Symbol level and format,
-    // Windows' Copy PDB Files, and macOS' architecture. Everything the generator writes, `Audit`
-    // reports drift on; a field in one list and not the other is a bug.
+    // The producer of the BH_BUILD_* symbols (and BH_USE_BURST), two profiles per pair: the variant moves
+    // only the Burst symbol and Development Build. Pairs come from the spec assets. Re-running reuses a
+    // profile and writes only the closed list of fields it owns; Audit reports drift on the same list.
 
     /// <summary> Writes one Build Profile per platform-channel pair per variant. </summary>
     public static class BuildProfileGenerator
@@ -41,11 +22,8 @@ namespace BH.Services.Editor.Build
         /// <summary> Where Unity puts every build profile, and the only place they may live. </summary>
         public const string ProfileFolder = "Assets/Settings/Build Profiles";
 
-        // ADDRESSED BY GUID, never by `InstalledPlatformInfo.displayName` - Android's display name is
-        // "Android™", with a U+2122 in it, and a name is localized and re-spelled between versions
-        // while a platform id is not. A guid that is wrong or missing is caught two ways below: the
-        // module list must contain it, and the profile Unity builds from it must report the
-        // BuildTarget this table expects.
+        // Addressed by GUID, never by displayName ("Android" carries a U+2122, and names are re-spelled
+        // between versions). A wrong guid is caught twice: the module list and the built profile's target.
         private static readonly Dictionary<GamePlatform, string> PlatformGuids = new()
         {
             { GamePlatform.Windows, "4e3c793746204150860bf175a9a41a05" },
@@ -100,15 +78,8 @@ namespace BH.Services.Editor.Build
             if (variant == BuildProfileVariant.Release && !string.IsNullOrWhiteSpace(settings.NoChecksDefine))
                 defines.Add(settings.NoChecksDefine.Trim());
 
-            // THE ONE SYMBOL THAT GOES THE OTHER WAY, and the asymmetry is the point: the two above
-            // make a Release build faster, this one makes a Debug build measurable. Every profiler
-            // marker in the project sits behind it, so a release binary carries no instrumentation -
-            // which is what `BuildProfileAuditTests.DebugShipsProfiling_AndReleaseDoesNot` pins.
-            //
-            // It is deliberately NOT in Player Settings. The code asks for `UNITY_EDITOR ||
-            // BH_PROFILING`, so the Editor is covered on its own, and there is no project-wide symbol
-            // that could reach a release build through whatever Unity does with profile defines - see
-            // the note on SharedDefines about that being unknown.
+            // The one symbol that goes the other way: it makes a Debug build measurable, and every profiler
+            // marker sits behind it. Not in Player Settings (Docs/PROFILING.md, "The gate").
             if (variant == BuildProfileVariant.Debug && !string.IsNullOrWhiteSpace(settings.ProfilingDefine))
                 defines.Add(settings.ProfilingDefine.Trim());
 
@@ -180,10 +151,8 @@ namespace BH.Services.Editor.Build
 
             if (created)
             {
-                // onProfileReady is left null on purpose: it fires when a platform's REQUIRED
-                // PACKAGES finish installing, not when the asset exists - CreateAsset already ran
-                // by the time this returns. None of the platforms here needs a package, and a
-                // closure passed there would not survive the domain reload an install causes.
+                // onProfileReady stays null: it fires when REQUIRED PACKAGES finish installing (none needed
+                // here), and a closure would not survive the domain reload an install causes.
                 profile = BuildProfile.CreateBuildProfile(platformGuid, name);
 
                 if (profile == null)
@@ -197,10 +166,8 @@ namespace BH.Services.Editor.Build
 
             var serialized = new SerializedObject(profile);
 
-            // The public `scriptingDefines` setter writes the ARRAY and not this flag, and the only
-            // thing that reconciles the two runs in OnEnable - which, on a profile created a line
-            // ago, already ran before the array was there. Left alone it stays 0 on disk, and a
-            // profile whose defines are ignored builds a store binary with no BH_BUILD_* at all.
+            // The public `scriptingDefines` setter writes the array, not this flag, and the reconciling
+            // OnEnable already ran; left at 0 the defines are ignored and the build has no BH_BUILD_*.
             var hasDefines = serialized.FindProperty("m_HasScriptingDefines");
             if (hasDefines == null)
             {
@@ -210,10 +177,8 @@ namespace BH.Services.Editor.Build
 
             hasDefines.boolValue = true;
 
-            // Reached THROUGH the managed reference holding this platform's settings object. A named
-            // profile carries its own (WindowsPlatformSettings and friends), so this flag is its
-            // own - `SharedPlatformSettings`, which fans one toggle across every classic platform,
-            // is a sibling class these never use.
+            // Reached through the managed reference holding this platform's settings object; a named
+            // profile has its own flag, unlike `SharedPlatformSettings`, which fans one toggle out.
             var development = serialized.FindProperty("m_PlatformBuildProfile.m_Development");
             if (development == null)
             {
@@ -244,25 +209,9 @@ namespace BH.Services.Editor.Build
             return created;
         }
 
-        // BOTH VARIANTS SAY THE SAME THING - "this build can be profiled" - and they need two
-        // different fields to say it, because a development build and a shipping build are profiled
-        // by different machinery.
-        //
-        // Debug gets AUTOCONNECT PROFILER: it is already a development build, so the profiler can
-        // attach, and having it connect on launch is the difference between catching a startup or
-        // first-level frame and missing it while reaching for the Profiler window.
-        //
-        // Release gets PROFILEABLE SHELL, which is new in 6.6 and is the only way a NON-development
-        // Android build is profilable by Android's own system tools at all. That matters here more
-        // than it does in most projects: every performance figure this project has was taken in a
-        // development configuration with Burst off, which is not the game - see the root CLAUDE.md
-        // on BH_USE_BURST. The honest numbers can only come off a Release build, and this is what
-        // lets one be measured.
-        //
-        // ANDROID ALONE has `m_ProfileableShell` - it is an Android build setting and no other
-        // platform's settings object carries it - so it is guarded by platform and then required,
-        // rather than skipped when absent: a silent skip would hide Unity renaming the field.
-        // `m_ConnectProfiler` is on the shared base and must exist everywhere.
+        // Both variants say "this build can be profiled" through different fields: Debug autoconnects the
+        // profiler, Release gets Android's Profileable Shell (6.6; ANDROID ALONE, so required there, not
+        // skipped when absent). m_ConnectProfiler is on the shared base. BUILD_SPECIFICATIONS.md
         private static bool WriteProfiling(SerializedObject serialized, GamePlatform platform,
             BuildProfileVariant variant, string name, StringBuilder report)
         {
@@ -288,26 +237,9 @@ namespace BH.Services.Editor.Build
             return true;
         }
 
-        // RELEASE SHIPS THE SYMBOL TABLE, DEBUG SHIPS `Full`. Release used to ship `None`, to
-        // drop the 25.7 MB `il2cpp.usym` Unity packs whenever the level is not `None` - and
-        // paid with every crash report a shipped build could produce: Play Console symbolicates
-        // an IL2CPP crash only from the symbols that release carried, and nothing can be
-        // uploaded after the fact for a build already out there. Before 1.0.0 that trade
-        // reversed: a stack from a player is worth more than those megabytes, and `SymbolTable`
-        // carries the function names a stack needs without Debug's line-level `.dbg.so` info.
-        //
-        // DEBUG KEEPS `Full`: nobody downloads that build, it is the one being stepped
-        // through, and the line-level info is what a native frame in a local session needs.
-        //
-        // THE FORMAT FOLLOWS THE CONTAINER, not the variant, and is read off the profile's own
-        // `m_BuildAppBundle` rather than off the channel: an app bundle carries the symbols
-        // INSIDE it (`IncludeInBundle`), which is what a store console reads them from, while
-        // an APK has nowhere to put them and gets a zip beside it (`Zip`). `LegacyExtensions`
-        // in both. Which container a channel builds is the author's own setting on the profile;
-        // this only follows it.
-        //
-        // ANDROID ALONE, and required rather than skipped when absent - the same reasoning
-        // `m_ProfileableShell` carries above.
+        // Release ships SymbolTable, Debug ships Full; the format follows the CONTAINER (the profile's own
+        // m_BuildAppBundle), not the variant. Android alone, required rather than skipped when absent.
+        // Why Release stopped shipping None: Docs/Architecture/BUILD_SPECIFICATIONS.md
         private static bool WriteDebugSymbols(SerializedObject serialized, BuildProfileVariant variant,
             string name, StringBuilder report)
         {
@@ -337,15 +269,8 @@ namespace BH.Services.Editor.Build
             return true;
         }
 
-        // `Unity.Android.Types.DebugSymbolLevel` and its sibling `DebugSymbolFormat` live in a module
-        // assembly this one does not reference - every field here is reached by name through
-        // SerializedObject for exactly that reason - so their members are restated as ints, and
-        // `BuildProfileAuditTests` pins them.
-        //
-        // BOTH ARE BIT FLAGS, not ordinals, and ZERO IS A MEMBER OF NEITHER: the level is `None` 1,
-        // `SymbolTable` 2, `Full` 4; the format is `Zip` 1, `IncludeInBundle` 2, `LegacyExtensions` 4.
-        // Neither enum carries `[Flags]`, so the shape is read off the enum itself rather than
-        // assumed - and writing 0 to mean "off" writes a value neither can name.
+        // Unity.Android.Types lives in a module assembly this one does not reference, so the members are
+        // restated as ints (BuildProfileAuditTests pins them). BIT FLAGS, and zero is a member of neither.
 
         /// <summary> Android's `DebugSymbolLevel` as an int: `Full` for Debug, `SymbolTable` for
         /// Release. </summary>
@@ -366,17 +291,8 @@ namespace BH.Services.Editor.Build
         private const int DebugSymbolFormatIncludeInBundle = 2;
         private const int DebugSymbolFormatLegacyExtensions = 4;
 
-        // THE ONLY SYMBOL SWITCH A DESKTOP PROFILE HAS, so "which variants ship symbols" is
-        // spelled in exactly two places: here for Windows and in `WriteDebugSymbols` for
-        // Android. No other platform's settings object carries a symbol field at all - Linux'
-        // and macOS' have none, and iOS leaves dSYM to Xcode - so for the rest the sentence is
-        // not expressible, rather than deliberately unsaid.
-        //
-        // DEBUG ONLY, which is Android's decision said again rather than a second one. The
-        // PDBs sit BESIDE the binary instead of inside it, so what a Release gives up is not
-        // download size but readability: a crash from a player of a shipped Windows build is
-        // a list of addresses, and unlike Android's there is no store-side symbolication to
-        // make up for it afterwards.
+        // The only symbol switch a desktop profile has, and Debug-only: PDBs sit beside the binary, so a
+        // Release gives up readability, not size. Linux, macOS and iOS have no symbol field at all.
 
         /// <summary> Whether a variant's Windows profile keeps its PDBs beside the binary:
         /// Debug does, Release does not. </summary>
@@ -397,16 +313,8 @@ namespace BH.Services.Editor.Build
             return true;
         }
 
-        // APPLE SILICON ONLY. Unity creates a macOS profile as a UNIVERSAL build, and 6.6
-        // deprecated Intel (x86_64) macOS for the Editor and standalone Players alike - so a profile
-        // left at its default ships a doubled binary whose second half is already scheduled for
-        // removal. Mac is a shipping target here, so that is a decision rather than a default, and
-        // it is made once here instead of in twelve inspectors.
-        //
-        // MACOS ALONE, deliberately: Windows profiles carry the same `m_Architecture` property, and
-        // which of x64/ARM64 a Windows build targets is the author's call, exactly like compression
-        // and the Android keystore. A missing property is a hard failure rather than a skip, since
-        // silently leaving a Universal build is the one outcome this exists to prevent.
+        // Apple Silicon only: a macOS profile defaults to UNIVERSAL and 6.6 deprecated Intel macOS. MACOS
+        // ALONE (a Windows build's x64/ARM64 is the author's call); a missing property is a hard failure.
         private static bool WriteMacArchitecture(SerializedObject serialized, string name, StringBuilder report)
         {
             var architecture = serialized.FindProperty("m_PlatformBuildProfile.m_Architecture");

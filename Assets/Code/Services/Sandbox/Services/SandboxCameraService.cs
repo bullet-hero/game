@@ -9,19 +9,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Sandbox.Services
 {
-    // A FREE CAMERA THAT CANNOT FIGHT THE AVATAR, and every choice below follows from that. The Unity
-    // camera is only a way of LOOKING: the avatar is clamped to the LEVEL camera and the arena's
-    // hazards are parented to it (both simulation-side), and ControlService already reads the real
-    // Unity camera for the cursor (its ViewRect exists for the editor's free viewport) - so moving it
-    // moves nothing that plays. What could fight is a gesture, so the free camera takes only the
-    // gestures steering never uses: the wheel and the MIDDLE button on a mouse (left steers, right
-    // dashes), and two fingers on a touchscreen (one finger steers). A press over the panel is the
-    // panel's - the same allow-list ControlPointerGuard answers for steering.
-    //
-    // OFF IS THE DEFAULT and means exactly what the sandbox did before the mode existed: the camera
-    // sits on the level camera, which for this empty level is the default transform. Turning the mode
-    // off, and "back to the camera", both put it there again; leaving the screen does too, since the
-    // Unity camera belongs to the root and outlives this scope.
+    // A free camera that cannot fight the avatar: the Unity camera only looks (the avatar and hazards live
+    // on the level camera), and it takes only gestures steering never uses (wheel, middle button, two
+    // fingers), never over the panel. OFF restores the level camera; so does leaving the screen.
 
     /// <summary> The sandbox's optional free camera: pan and zoom over the arena, and back. </summary>
     public class SandboxCameraService : ITickable, IDisposable

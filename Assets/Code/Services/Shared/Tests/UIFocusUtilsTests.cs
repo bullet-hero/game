@@ -4,29 +4,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // WHAT IS TESTABLE HERE IS THE ANSWER WITH NO FOCUS AT ALL, and that is not the leftover case -
-    // it is the ordinary one and the one the guards were written around. A VisualElement is not
-    // focusable unless it asks to be, so clicking the editor's viewport focuses nothing whatsoever;
-    // an element that has never been attached to a panel is in the same state, which is why every
-    // one of these methods is written as `root?.panel?.focusController?` and answers rather than
-    // throws.
-    //
-    // Each of the four then has a SAFE direction, and it is not the same direction for all of them:
-    //
-    //   IsEditingText / IsUsingSlider false = the global shortcut fires. Nobody is typing, so it
-    //     must - a guard that answered true with no focus would disarm Delete and Space for good.
-    //   IsFocusInside false = this container does not hold the keyboard, which is exactly true.
-    //   IsFocusOutside false = focus is not somewhere ELSE, so the avatar keeps its input. This is
-    //     the one that is NOT the negation of IsFocusInside, and the file's own comment says why:
-    //     asked the other way round it would deny the avatar input for a whole session, until the
-    //     author happened to click something focusable.
-    //
-    // So "both are false at once" is the decision, stated here so inverting one of them fails.
-    //
-    // What is NOT reachable in EditMode is a real focused element: focus is a runtime panel's
-    // FocusController, and this project builds exactly one panel, inside RootScope, at run time.
-    // The per-type walk those methods do (a composite field focuses one of its inner sub-fields, so
-    // the answer has to come from walking up the parents) is therefore left to the screen.
+    // No focus at all, the ordinary case: every guard answers the SAFE way, and IsFocusOutside is not the
+    // negation of IsFocusInside. A real focused element needs the runtime panel. Docs/TESTING-LOCKS.md
 
     /// <summary> UIFocusUtils with nothing focused: every guard answers the safe way instead of
     /// throwing, and the two container questions are deliberately not complements. </summary>

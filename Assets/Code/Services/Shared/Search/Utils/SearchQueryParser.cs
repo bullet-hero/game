@@ -4,18 +4,8 @@ using BH.SDK.Rules;
 
 namespace BH.Services.Shared.Search.Utils
 {
-    // Typed text -> a SearchQuery, and nothing else: no collections are read, no services are
-    // touched, so every rule below is decidable from the string alone and pinned by a test.
-    //
-    // THE DOMAIN PREFIXES ARE GONE, and the surface is what removed them: which half of the editor is
-    // being searched is now which BUTTON was pressed, so ">" and "@" would have been a second way to
-    // say something already said - and one that could contradict it, since a ">" typed into content
-    // search meant "actually, commands". A prefix survives only where it says something the surface
-    // does not: ":123" is a jump rather than a filter, and no button expresses it.
-    //
-    // The rule that used to matter most still holds for the inline tokens: a LOCK ONLY NARROWS. A
-    // picker opens with its domain locked, and nothing an author types may widen it - the caller
-    // asked for a ShapeId and would otherwise be handed something else.
+    // Typed text -> SearchQuery, decidable from the string alone. No domain prefixes: the pressed BUTTON says
+    // which half is searched; only ":123" (a jump) survives. A lock ONLY NARROWS: nothing typed widens it.
 
     /// <summary> Parses the palette's input line into a SearchQuery. </summary>
     public static class SearchQueryParser

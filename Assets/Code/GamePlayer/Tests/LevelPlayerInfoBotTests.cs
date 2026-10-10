@@ -4,13 +4,9 @@ using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
 {
-    // A LAUNCH CARRIES THE WHOLE CHOICE, NOT AN ON/OFF. It replaced a bool, and the two assertions
-    // here are what the rest of the game reads as "nobody chose a bot": the struct's own default, and
-    // the one LevelPlayerInfo.Default hands to a screen that has not been opened yet.
-    //
-    // The second one is what a Game screen entered directly - with no launch screen behind it - falls
-    // back to, and it has to be None rather than any playing bot. A player who never asked for a bot
-    // must never find one holding their avatar.
+    // A launch carries WHICH bot. The default, and LevelPlayerInfo.Default (a Game screen entered with no
+    // launch screen), must be None: a player who did not ask for a bot must never find one holding their
+    // avatar.
 
     public class LevelPlayerInfoBotTests
     {

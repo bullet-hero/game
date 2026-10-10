@@ -19,15 +19,9 @@ namespace BH.Services.GameEditor.Utils
         EventKeys,
     }
 
-    // Everything a clipboard BUFFER holds: which content flags a domain occupies, whether it has
-    // anything pasteable in it, how much, and the label the modal draws for it. Which domain the
-    // author is currently in is a question about input, not about the buffer, and lives in
-    // EditorInputRoles.ResolveClipboardDomain instead - read its comment for why copy/paste is routed
-    // by the active timeline rather than by a Delete-style priority chain.
-    //
-    // Extracted from ClipboardService purely so it is testable at all: that service takes a
-    // KeybindingsService, which resolves InputSystem.actions in its field initializers and therefore
-    // cannot be constructed in EditMode (same reason MultiSelectModeServiceTests only covers transitions).
+    // Everything a clipboard BUFFER holds: content flags per domain, whether anything is pasteable, how much,
+    // the modal's label. The ACTIVE domain is an input question (EditorInputRoles.ResolveClipboardDomain).
+    // Extracted because ClipboardService takes a KeybindingsService and cannot be built in EditMode.
     public static class ClipboardDomainPolicy
     {
         // LocalKeys owns two flags because one timeline shows two kinds of track: LocalTimelineView

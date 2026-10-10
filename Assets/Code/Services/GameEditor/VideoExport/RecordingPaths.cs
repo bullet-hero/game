@@ -7,14 +7,9 @@ using BH.Services.GameEditor.VideoExport.Models;
 
 namespace BH.Services.GameEditor.VideoExport
 {
-    // recordings/<level id>/ IS A SIBLING OF levels/, never inside a level folder: a level folder is
-    // zipped, shared and deleted as a unit, and nobody shares a level to send three gigabytes of
-    // video along with it. Deleting a level does not touch its recordings - a video is the author's
-    // result and outlives the level it was rendered from.
-    //
-    // .tmp/ holds one folder per running job. Anything else in there is a crash's leftover, which is
-    // why an export starting clears every sibling but its own. The SDK owns the name, because the
-    // profile archive leaves it out (ProfileLayout.IsTransient).
+    // recordings/<level id>/ is a SIBLING of levels/, never inside a level folder, and survives deleting the
+    // level. .tmp/ holds one folder per job; an export clears the others (crash leftovers). The SDK owns the
+    // name: the profile archive skips it (ProfileLayout.IsTransient).
 
     /// <summary> Where an export's temp files and default output go. Pure over a root directory, so it
     /// is testable without <c>Application.persistentDataPath</c>. </summary>

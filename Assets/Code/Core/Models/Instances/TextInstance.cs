@@ -5,12 +5,9 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Models.Instances
 {
-    // Non-keyframed per-object text config, unmanaged so BuildInstancesJob can read it.
-    //
-    // Two text settings are NOT here. The appearing mask is a string, so it rides with the text
-    // itself in LevelState's TextsGroup. The fill direction and appearing mode live on their own
-    // KEYFRAMES rather than on the object, the way Ease does - so they are resolved per frame out of
-    // the track, not read from here.
+    // Non-keyframed per-object text config, unmanaged for BuildInstancesJob. The appearing mask rides with
+    // the text in TextsGroup; fill direction and appearing mode are KEYFRAMES, resolved per frame from the
+    // track.
 
     public struct TextInstance
     {
@@ -22,10 +19,6 @@ namespace BH.Core.Models.Instances
 
         public TextInstance(TextObject textObj)
         {
-            // textureId => (user-defined) -3, -2, -1 | 0, 1, 2, 3 (game-defined)
-            // shapeIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1
-            // FontResourceId = textObj.FontResourceId >= 0 ? textObj.FontResourceId
-            // : settings.FontPresets.Count - textObj.FontResourceId - 1;
             FontResourceId = textObj.FontResourceId;
 
             WordWrap = textObj.WordWrap;

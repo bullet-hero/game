@@ -15,11 +15,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views
 {
-    // Crash/error overlay, registered per-scope exactly like SettingsView (see root CLAUDE.md's
-    // Composition root / Services.Shared's SettingsView note) - one instance per screen, all fed
-    // by the single app-wide ErrorReportService living in RootScope. Shows the latest report and
-    // lets the player copy it or save it to disk to send to the developer (no backend/upload yet -
-    // no backend yet by decision, not by omission - this is the local-report MVP).
+    // Crash/error overlay, one app-wide instance fed by ErrorReportService. The player copies or saves the
+    // report locally; there is no upload backend, by decision.
     public class ErrorView : View
     {
         private readonly ErrorReportService _errorReportService;
@@ -97,13 +94,9 @@ namespace BH.Services.Root.Views
 
         private void OnErrorReported(ErrorReport report)
         {
-            // THE REPORT IS BUILT AND LOGGED EITHER WAY - what this setting decides is only
-            // whether the window is raised over whatever is on screen. Checked here rather than in
-            // ErrorReportService for exactly that reason: turning it off must not be able to hide an
-            // error from a bug report, only from a player who is mid-run.
-            //
-            // The settings object outlives every screen, but an exception raised before it is built
-            // has to be answerable too, so a missing one alerts - the default the model ships.
+            // The report is built and logged either way; the setting only decides whether the window is
+            // raised, so turning it off cannot hide an error from a bug report. A missing settings object
+            // alerts (the model's default).
             var settings = _gameData?.Settings?.Interface;
             if (settings != null && !settings.AlertOnException) return;
 
@@ -111,10 +104,9 @@ namespace BH.Services.Root.Views
             // buffer inside the report text already carries earlier log entries anyway.
             if (IsVisible) return;
 
-            // Reports arrive from a log callback, which keeps firing while the app is being torn down -
-            // and a screen whose panel has already released its elements throws on every write here,
-            // turning one logged exception into a second one raised inside the handler for the first.
-            // An element outside a panel is on nobody's screen, so there is nothing to show anyway.
+            // Reports keep arriving from the log callback during teardown, and a released panel throws on
+            // every write: a second exception inside the handler for the first. No panel means nobody's
+            // screen.
             if (HostPanel == null) return;
 
             _current = report;

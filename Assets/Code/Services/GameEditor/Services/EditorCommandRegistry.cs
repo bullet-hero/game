@@ -6,18 +6,9 @@ using BH.Services.Shared;
 
 namespace BH.Services.GameEditor.Services
 {
-    // The one list of argument-free editor actions. Filled by whoever owns the action - in practice
-    // EditorView, which already holds every service the toolbar drives - and read by the palette, the
-    // context menu and the toolbar itself.
-    //
-    // Registration is IMPERATIVE rather than reflective, unlike GeneratorRegistry next door. A
-    // generator is data whose whole point is that adding one costs no wiring; a command is a delegate
-    // over live services, so it has to be handed in by something holding them, and a reflective
-    // version would only be able to find commands that need nothing.
-    //
-    // Ids are asserted unique on registration. Two commands under one id is not a merge - the palette
-    // would show one of them and the toolbar would run the other, and which is which depends on
-    // registration order.
+    // The one list of argument-free editor actions (palette, context menu, toolbar). Registration is
+    // IMPERATIVE: a command is a delegate over live services. Ids are asserted unique: a duplicate would show
+    // in the palette what the toolbar runs.
 
     /// <summary> Every registered editor command, by id. </summary>
     public class EditorCommandRegistry
@@ -37,13 +28,9 @@ namespace BH.Services.GameEditor.Services
             _text = text;
         }
 
-        // RESOLVED HERE RATHER THAN AT REGISTRATION, for the reason the shortcut display is: a
-        // command is registered once when the screen comes up, and language - like a rebind -
-        // changes afterwards. Registration passes plain English and the ID, which is written in the
-        // localization key grammar (EditorCommandIds), is what the table is asked for; a missing
-        // entry falls back to that English rather than to the key, since this text is a BUTTON on
-        // three surfaces and "cmd_editor_add-rect" on one of them is worse than an untranslated
-        // word.
+        // RESOLVED HERE, not at registration: language changes afterwards, like a rebind. The ID
+        // (EditorCommandIds, in the localization key grammar) is what the table is asked for; a miss falls
+        // back to the English, not the raw key.
 
         /// <summary> What to draw for this command, in the language currently up. </summary>
         public string GetLabel(in EditorCommand command)

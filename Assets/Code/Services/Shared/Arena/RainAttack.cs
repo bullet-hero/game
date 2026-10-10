@@ -6,11 +6,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Arena
 {
-    // A scatter falling from the top edge. The stagger is in SPEED rather than in start time, and
-    // that is the inframe constraint showing through: a hazard's whole motion is written from the
-    // outside every frame, so there is no delayed start to author - a slower one simply arrives
-    // later. It also reads better, since every hazard is visible from the moment the wave begins
-    // instead of appearing out of nothing above the frame.
+    // The stagger is in SPEED, not start time: motion is written from outside every frame, so no delayed
+    // start.
 
     /// <summary> Hazards falling from the top of the arena, spread out and arriving at different times. </summary>
     public sealed class RainAttack : IArenaAttack

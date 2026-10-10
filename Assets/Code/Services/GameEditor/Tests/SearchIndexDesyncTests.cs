@@ -7,14 +7,8 @@ using BH.Services.Shared.Search.Models;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// The desync tests. An incrementally patched index must hold exactly what a rebuild from the same
-    /// model would hold - anything else is an index describing objects that moved, changed name or
-    /// stopped existing, which is the one failure mode this whole feature can have that looks like
-    /// working software.
-    ///
-    /// Written against SearchDomainIndex rather than SearchIndexService for reach: the service needs a
-    /// LevelEditor and a PlayerService to construct, while every decision that could actually desync -
-    /// the swap-remove, the id map it has to fix up, add-versus-replace - lives here.
+    /// A patched index must equal a rebuild; tested on SearchDomainIndex, since the service needs a
+    /// LevelEditor.
     /// </summary>
     public class SearchIndexDesyncTests
     {
@@ -215,10 +209,8 @@ namespace BH.Services.GameEditor.Tests
             AssertSameContents(index, Rebuild());
         }
 
-        // The property the whole design rests on, over a long randomised run: whatever sequence of
-        // creates, renames and deletes the author performs, the patched index and a fresh rebuild
-        // agree. The seed is fixed so a failure is reproducible - this is a regression net, not a
-        // fuzzer, and a test that fails on a different case every run cannot be acted on.
+        // Over a long run of creates, renames and deletes the patched index equals a rebuild; the seed is
+        // fixed.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

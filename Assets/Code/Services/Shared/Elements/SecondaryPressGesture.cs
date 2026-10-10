@@ -4,26 +4,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Elements
 {
-    // A click of the secondary (right) button on one element - the FAST way to "open the context menu
-    // here". LongPressGesture is the other way in, and it is no longer the touch-only one: a hold now
-    // opens the same menu on every pointer, so on a mouse the two are alternatives rather than one per
-    // device. Register per element, not per bind; the callbacks are permanent.
-    //
-    // WHO OWNS THE PRESS is still the editor's own question, answered by its EditorInputRoles table;
-    // this gesture only reports that one happened, which is what let it move down here beside
-    // LongHoverGesture when the level browser needed the same pair. The button number is a private
-    // const rather than a read of that table: the table lives above this assembly now, and a pointer
-    // button number is a fact about the engine rather than a rule about the editor.
-    //
-    // Right-click detection deliberately does NOT use ContextClickEvent (the MouseEventBase family):
-    // that event is unreliable and inconsistent across runtime UI Toolkit panels. PointerDownEvent/
-    // PointerUpEvent - the same family every other gesture in this folder is built on - fire reliably
-    // for every button, so button 1 is tracked exactly the way button 0 is tracked for a click: down
-    // starts tracking, up within a small distance is a click rather than a drag.
-    //
-    // The threshold is what keeps this off a drag that happened to use the secondary button, and it is
-    // measured in panel coordinates like every other gesture threshold here, so it means the same
-    // distance regardless of what the element itself is scrolled or scaled to.
+    // A secondary-button click: the fast way to open the context menu (LongPressGesture is the other).
+    // Register per element, not per bind. Who OWNS the press is EditorInputRoles' question. Button 1 is
+    // tracked via PointerDown/Up, not ContextClickEvent (unreliable across runtime panels).
 
     /// <summary>
     /// Fires <paramref name="onSecondaryPress"/> once per completed right-button click on an element.

@@ -27,11 +27,8 @@ namespace BH.GamePlayer.Jobs
             var controls = FrameMath.GetBool(Data.Frame, ref Player.Controls, PlayerFrameData.DefaultControls);
             var collision = FrameMath.GetBool(Data.Frame, ref Player.Collisions, PlayerFrameData.DefaultCollision);
 
-            // Clamped here rather than by a rule on the model: FloatKey is shared by every float
-            // track in the format, so a floor on its value would bind all of them - and a level
-            // read off a disk somebody else wrote is not required to be valid anyway. A negative
-            // scale mirrors the avatar and inverts its collision radius, which is not a thing this
-            // track is allowed to express.
+            // Clamped here, not by a model rule: FloatKey is shared by every float track and a disk file need
+            // not be valid. A negative scale would mirror the avatar and invert its collision radius.
             var src = RandomSource.Global(Settings.Seed);
             var size = math.max(ValueRules.MinPlayerSize, FrameMath.GetFloat(Data.Frame, Data.Time,
                 ref Player.Sizes, src, RandomTracks.Player_Size, PlayerFrameData.DefaultSize));

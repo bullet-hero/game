@@ -14,25 +14,9 @@ namespace BH.Shared.Utils
 #endif
     public static class FrameUtils
     {
-        // AN ASSERT HERE IS A DEVELOPMENT CONTRACT, NOT A CHECK ON AUTHORED DATA, and on this path
-        // that difference decides whether the editor survives its own bug. FrameRules.Assert* THROWS,
-        // which is right for a managed operation - the exception reaches ErrorReportService and the
-        // author gets a report screen with something to send. These helpers inline into Burst jobs
-        // instead, where the same throw takes down the whole batch mid-frame rather than one object,
-        // and in a Burst player build takes the process with it - so the one level that trips an
-        // assert is also the one that can report nothing at all. Every entry point below therefore
-        // DIAGNOSES AND CLAMPS: wrong-at-worst and bounded, the same trade
-        // BuildInstancesParentingJob makes for an over-deep parent chain.
-        //
-        // Both halves are load-bearing. UnityEngine.Assertions.Assert is [Conditional("UNITY_ASSERTIONS")],
-        // so in a Release player the check and its arguments are gone and the clamp is all that
-        // survives - one math.max, cheaper than the compare-and-throw it replaces. And the messages
-        // MUST stay literals, for the reason that job spells out: an interpolated one is rebuilt on
-        // every call, per object, per frame, and keeps the caller from Burst-compiling at all.
-        //
-        // The throwing originals are not gone and are not deprecated - FrameRules.Assert* stays the
-        // right call in a managed operation, a converter or a validator, where an exception is a
-        // report rather than a dead frame.
+        // An assert here is a development contract, not a check on authored data: these helpers inline
+        // into Burst jobs, where FrameRules.Assert* throwing would kill the whole batch. So every entry
+        // point diagnoses and clamps, and messages stay literals. Docs/Issues/FRAME_ORIGIN_HISTORY.md
 
         private const string FramerateMessage = "Framerate must be greater than 0";
         private const string TimeMessage = "Time can't be negative";
@@ -66,12 +50,8 @@ namespace BH.Shared.Utils
             return ClampFrame(frame);
         }
 
-        // FRAMES AND COUNTS TAKE DIFFERENT DOORS, and the pair below is why. A frame is a POSITION on
-        // a timeline that counts from FrameRules.MinFrame, so converting it to time subtracts the
-        // origin; a count is HOW MANY frames something lasts and has no origin to subtract. Before
-        // the timeline counted from one the two were numerically identical and several call sites
-        // used ToFrame to compute a duration - each of which would now silently gain a frame. Use
-        // ToFrameCount/ToSecondsCount there instead; nothing about them is interchangeable.
+        // Frames and counts take different doors: a frame is a position and subtracts the origin, a
+        // count has none. Use ToFrameCount/ToSecondsCount for a duration, never ToFrame.
 
         /// <summary> The instant a frame begins. Frame <see cref="FrameRules.MinFrame"/> begins at zero,
         /// which is what keeps audio in sync with the timeline's first frame. </summary>
@@ -168,24 +148,9 @@ namespace BH.Shared.Utils
             return CheckedFrame(frame - startFrame + FrameRules.MinFrame);
         }
 
-        // A RESOLVED SPAN CAN BEGIN BEFORE THE AUTHORED ONE, and exactly one thing makes that
-        // representable: an ANCHORED START. FrameSpanFitMath.Fit puts an anchored edge on the
-        // parent's edge, LevelState's Ids.Frame2Id takes that resolved span, while the instance's
-        // own startFrame stays AUTHORED because every keyframe is stored local to it. So an object
-        // whose parent starts earlier than its own authored start is legitimately DRAWN on frames
-        // before that start, and ToLocalFrame's assert - correct for every other caller - used to
-        // abort the whole Burst batch mid-frame instead of one object (see the level that first
-        // showed this: two BG tiles anchored on both edges, authored start 19 under a parent
-        // starting at 1, so frames 1..18 threw "Frame must be at least 1" on load).
-        //
-        // Clamping answers those frames with the first keyframe held, which IS what an anchor means
-        // - "this edge follows the parent's", i.e. the object stretches with it. The render path
-        // therefore takes this twin and nothing else.
-        //
-        // WHAT SEPARATES THE TWO IS NOW THE DIAGNOSTIC, not the failure: since neither throws, the
-        // twin exists because here a local frame below the first one is LEGAL and must pass in
-        // silence, where the same value through ToLocalFrame is a defect and gets reported. Losing
-        // that split makes every anchored object log an assertion on every frame it is drawn early.
+        // A resolved span can begin before the authored one (an anchored start), so a frame below the
+        // first local one is LEGAL on the render path and must pass silently, unlike ToLocalFrame.
+        // Clamping holds the first keyframe, which is what an anchor means. FRAME_ORIGIN_HISTORY.md
 
         /// <summary> <see cref="ToLocalFrame"/> for the render path: a frame before
         /// <paramref name="startFrame"/> resolves to <see cref="FrameRules.MinFrame"/> without a
@@ -233,11 +198,8 @@ namespace BH.Shared.Utils
         private static readonly StringBuilder TextBuilder = new(16);
 
         /// <summary>
-        /// Return frame in format MM:SS.FF, MM and FF are flexible, FF depends on framerate.
-        /// The inspector's frame captions read this shape, which is why it keeps its own frame
-        /// separator - what a timeline ruler and the playhead readout print is the author's
-        /// setting instead (see <see cref="TimeTextFormatter"/>, which this now delegates to so
-        /// there is one timecode implementation rather than two).
+        /// Return frame in format MM:SS.FF, MM and FF are flexible, FF depends on framerate; the
+        /// inspector's captions read this. Delegates to <see cref="TimeTextFormatter"/>.
         /// </summary>
         public static string ToTimeText(int frame, int framerate)
         {

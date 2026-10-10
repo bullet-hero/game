@@ -11,26 +11,9 @@ using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace BH.Services.Shared.Controls.Drivers
 {
-    // The phone's own motion sensor, and the only motion device that survived: a gamepad's gyro was
-    // modelled once and removed, since the Input System exposes it on no layout it ships and reaching it
-    // meant per-brand HID work. This one is readable through ordinary sensor devices.
-    //
-    // It reads GRAVITY and nothing else - GravitySensor, or the noisier Accelerometer where there is no
-    // fused sensor. Gravity is an ABSOLUTE orientation, so both modes (Absolute and Direction) read it
-    // against lying flat with no calibration at all; GyroTiltMath is the whole mapping. The angular-
-    // velocity Relative mode is gone: a rate has no absolute up and integrating it drifts. Gravity's one
-    // blind spot is yaw - a phone turned flat on a table has the same gravity throughout - which no tilt
-    // control needs.
-    //
-    // Sensors are disabled by default in the Input System and must be enabled explicitly, which is also
-    // why IsPresent is not simply "the device exists": an unenabled sensor reports zeroes forever, which
-    // looks exactly like a phone lying perfectly flat.
-    //
-    // Screen orientation is NOT compensated here, and must not be: the Input System already rotates
-    // every sensor's values into screen space for us (InputSettings.compensateForScreenOrientation,
-    // on by default, and this project ships no settings asset that turns it off). Doing it a second
-    // time rotates twice, which on a rotated device looks exactly like a miswired sensor - so a build
-    // that ever turns the setting off is warned about once rather than silently steering sideways.
+    // Gravity only (GravitySensor, else Accelerometer), read against lying flat; GyroTiltMath is the mapping.
+    // Sensors are disabled by default, so IsPresent must check enabled. The Input System already compensates
+    // screen orientation (a build that turns it off is warned about once). CONTROLS_HISTORY.md section 15
 
     /// <summary>
     /// The device's own motion sensor: tilt away from lying flat, as a position or a direction.
@@ -85,14 +68,8 @@ namespace BH.Services.Shared.Controls.Drivers
                 : ControlSample.FromDirection(value, dash);
         }
 
-        // Smoothing is applied BEFORE the dead zone, and this is the one device where the order is not
-        // arbitrary: a hand tremor is a real signal the sensor reports faithfully, so it has to be
-        // averaged away while it is still a whole value - a dead zone applied first only cuts the part
-        // of it that happens to sit near centre, and lets the rest through as jitter.
-        //
-        // This is also the only driver reading Smoothing at all. The other three leave a settable field
-        // doing nothing, which is worth fixing, but a stick and a mouse are held against a stop and do
-        // not shake - the fix would be cosmetic there and is load-bearing here.
+        // Smoothing runs BEFORE the dead zone (a tremor must be averaged while whole); only this driver reads
+        // it.
         private float2 Smooth(float2 value, DeviceGyroControlsSettings settings,
             in ControlContextData context)
         {

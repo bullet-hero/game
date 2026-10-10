@@ -2,14 +2,8 @@ using System.Collections.Generic;
 
 namespace BH.Services.GameEditor.Views.Brief
 {
-    // THE LINE IS KEYS, NEVER TEXT, and that is what makes the whole thing testable: BriefInfoFormatter
-    // builds one of these out of the model alone - no ILocalizedText, no Unity - and BriefInfoView is
-    // the only thing that resolves it. A test asserts which parts a selection produces without a
-    // string table, and a language change re-renders the line the view is already holding.
-    //
-    // A part is either a KEY (a sentence, translated) or a LITERAL (an identifier the author reads as
-    // a token - an id, a track name, a resource's own file name). Translating a literal would be a
-    // lie: it names something that exists under that name and nowhere else.
+    // Keys, never text: BriefInfoFormatter is testable without a string table. A LITERAL is an
+    // identifier read as a token (an id, a track name, a file name) and is never translated.
 
     /// <summary> How loudly a brief line's status reads. </summary>
     public enum BriefSeverity : byte

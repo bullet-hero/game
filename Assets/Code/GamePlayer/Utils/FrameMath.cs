@@ -20,15 +20,9 @@ namespace BH.GamePlayer.Utils
 #endif
     public static class FrameMath
     {
-        // Every resolver takes the (src, track) pair rather than a shared noise generator: src is
-        // what the object or track IS (seed, layer, start frame), track is which field is being
-        // read. Both are needed - drop the track and an object's position and its scale draw the
-        // same number whenever their ranges match; drop the source and every object on screen does.
-        //
-        // A random value is resolved at the KEYFRAME's frame, not at the frame being played, so it
-        // is drawn once and then interpolated like any other keyframe pair - a RandomMinMax reads
-        // as a value the author placed, not as per-frame noise. GetShake is the deliberate
-        // exception, being a vibration rather than a value.
+        // Resolvers take (src, track), not a shared generator: src is what the object IS, track the field
+        // read, and dropping either makes different fields or objects draw the same number. A random value
+        // resolves at the KEYFRAME's frame and is then interpolated like any key; GetShake is the exception.
 
 
         // --------------------------------------------------------------------------------------------------
@@ -377,11 +371,9 @@ namespace BH.GamePlayer.Utils
             return ThemeMatrix.lerp(startValue, endValue, t);
         }
 
-        // A ThemeKeyframe can end up referencing a ThemeId no longer in Matrices (its Theme
-        // resource was removed from the level while a keyframe still pointed at it - see
-        // OpLevelRemoveThemeResource, which intentionally doesn't touch/cascade-delete keyframes
-        // that reference it) - fall back to ThemeMatrix.Default instead of the NativeHashMap
-        // indexer throwing KeyNotPresent, without ever rewriting the keyframe data itself.
+        // A ThemeKeyframe may reference a ThemeId no longer in Matrices (OpLevelRemoveThemeResource does not
+        // cascade): fall back to ThemeMatrix.Default instead of the indexer throwing, never rewriting the
+        // key.
         private static ThemeMatrix GetMatrix(ref ThemesGroup themesGroup, ThemeId themeId) =>
             themesGroup.Matrices.TryGetValue(themeId, out var matrix) ? matrix : ThemeMatrix.Default;
 
@@ -526,19 +518,9 @@ namespace BH.GamePlayer.Utils
             return math.lerp(startValue, endValue, t);
         }
 
-        // A text's font size, which is the one track whose KEY CLASS is polymorphic: a key either
-        // names a size or names a band to fit the text into. Two decisions are worth stating here.
-        //
-        // WHICH MODE A FRAME BETWEEN TWO KEYS IS IN FOLLOWS THE LATER KEY, exactly as
-        // GetGlobalTextEffect resolves a fill direction below. A mode is not a number and cannot be
-        // interpolated, so one of the pair has to win outright, and taking the later one makes a key
-        // the point its own setting starts applying from.
-        //
-        // BOTH EDGES ARE ALWAYS LERPED, with no branch on the pair's modes at all. That works
-        // because FontSizeKeyState stores a plain key as a degenerate band (min == max == its value),
-        // so a plain key crossing into an auto one widens a band from zero rather than jumping, and
-        // an auto key crossing into a plain one collapses to its own ceiling - which is the size it
-        // was already being drawn at whenever the text fitted.
+        // The one track with a polymorphic key class: a size, or a band to fit into. The mode of a frame
+        // between two keys follows the LATER key (a mode cannot be interpolated). BOTH edges are always
+        // lerped: a plain key is a degenerate band (min == max), so crossing into or out of auto never jumps.
 
         /// <summary> The font-size band this frame, floor in x and ceiling in y; <paramref name="auto"/>
         /// says whether the renderer fits the text into it or just draws at the ceiling. </summary>
@@ -582,17 +564,9 @@ namespace BH.GamePlayer.Utils
             return math.lerp(startBand, endBand, lerpT);
         }
 
-        // The per-character text effects (FillmentKey/AppearingKey). Two things make this its own
-        // resolver rather than a GetGlobalFloat overload:
-        //
-        // The value is a plain float with no RandomSource at all - a fraction of a string has no
-        // business being drawn per keyframe, so there is no track id to key a draw against.
-        //
-        // And it resolves a MODE alongside the number, taken from the LATER of the two keys, exactly
-        // as ease already is (see Keyframe.Ease and the GetLerpT call below, which reads endState).
-        // A mode describes the segment arriving at its key, so a track can start writing forward and
-        // finish from the centre; taking the earlier one instead would make the last key's setting
-        // unreachable.
+        // Per-character text effects (FillmentKey/AppearingKey): a plain float with no RandomSource (no track
+        // id to draw against), and a MODE taken from the LATER key like ease, since a mode describes the
+        // segment arriving at its key.
 
         /// <summary> Resolves a text-effect track to its value this frame, plus the mode in force. </summary>
         public static float GetGlobalTextEffect<TInstance>(int frame, float time, ref TInstance instance,
@@ -830,11 +804,9 @@ namespace BH.GamePlayer.Utils
         internal static float GetLerpT(float time, float startTime,
             float startStateTime, float endStateTime, EaseType endEase)
         {
-            // math.max, not the bare conversion: a frame before the instance's authored start
-            // is legal on the render path (see FrameUtils.ToLocalFrameClamped), and the local
-            // time it produces is negative - which would EXTRAPOLATE the first segment backwards
-            // instead of holding it, whenever the first keyframe sits on local MinFrame and the
-            // clamped frame brackets it against the next one.
+            // math.max, not the bare conversion: a frame before the authored start is legal on the render
+            // path, and its negative local time would EXTRAPOLATE the first segment backwards instead of
+            // holding it.
             time = math.max(FrameUtils.ToLocalTime(time, startTime), 0f);
 
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps

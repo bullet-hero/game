@@ -26,28 +26,18 @@ namespace BH.Core.Models.Groups
 
         public NativeHashMap<ObjectId, TextureResourceId> Textures;
 
-        // Splittable into two maps - Color4KeyState (64 B) for tracks whose ColorType is Value or
-        // ThemeRef, Color4X4KeyState (160 B) only for per-corner and random ones, picked per object
-        // at build time. Measured on the 55k-object level: 93 626 colour keyframes, ALL of them the
-        // uniform variant, 14.3 MB against 5.7 MB. The win is disputed and it is not taken: the level's
-        // whole native footprint measured 17.6 MB, so this saves ~5 MB for a branch in BuildInstancesJob
-        // and a second path through every colour writer. Split by ColorType, never by "the four values
-        // look equal" - CornerStride gives one random colour four independent rolls.
+        // Splitting this into Color4KeyState and Color4X4KeyState maps was measured and NOT taken, and must
+        // be split by ColorType if ever: CornerStride gives one random colour four rolls. Numbers:
+        // LEVEL_PLAYBACK.md
         public NativeListedHashMap<ObjectId, Color4X4KeyState> ColorStates;
         public NativeListedHashMap<ObjectId, Float4KeyState> UVStates;
 
-        /// <summary> Per-object opaque verdict - see ShapeShaderResolver. Written here rather than
-        /// derived per frame because the pool an object lives in is fixed for its whole lifetime,
-        /// and the value cannot change without a level edit. An edit therefore has to say so:
-        /// ResolveShader is what every editor operation touching colour/UV/texture/ShaderType calls
-        /// to keep this current. </summary>
+        /// <summary> Per-object opaque verdict (ShapeShaderResolver). An edit of colour, UV, texture or
+        /// ShaderType must call ResolveShader: an object's pool is fixed for its lifetime. </summary>
         public NativeHashMap<ObjectId, bool> Shaders;
 
-        // Geometry is keyed by SHAPE and appearance by TEXTURE, and that separation is the point of
-        // the split: a triangle mesh painted with a user's PNG is now expressible, where before the
-        // mesh was implied by the texture and the two could never disagree. Both tiers (game
-        // presets, level resources) land in the same map, so nothing downstream knows which is
-        // which - and a shape with no registered mesh is simply not drawn.
+        // Geometry is keyed by SHAPE, appearance by TEXTURE; game presets and level resources land in one
+        // map, and a shape with no registered mesh is simply not drawn.
 
         /// <summary> Baked or runtime-built mesh per shape id. </summary>
         public NativeHashMap<ShapeId, int> ShapeId2MeshId;
@@ -56,19 +46,12 @@ namespace BH.Core.Models.Groups
         public NativeHashMap<TextureResourceId, int> ResourceId2MaterialIdOpaque;
         public NativeHashMap<TextureResourceId, float4> ResourceId2DefaultUV;
 
-        /// <summary> Is this texture's art fully opaque? Every texture here is a level's own now
-        /// (or the "no image" entry), and one answers yes only when its format carries no alpha
-        /// channel at all - the built-in atlas that used to answer from a bake is gone. A format that
-        /// HAS alpha is not scanned - that would mean a CPU read of every user texture at load -
-        /// so such an image is conservatively not opaque, which costs it early-Z and nothing else.
-        /// Lives here rather than being looked up from GameResources so the verdict is computable
-        /// from LevelState alone, which is all a LevelEditorOperation ever sees. </summary>
+        /// <summary> Is this texture's art fully opaque? Only when its format has no alpha; one that has
+        /// it is not scanned (a CPU read of every texture), so it is conservatively not opaque. </summary>
         public NativeHashMap<TextureResourceId, bool> ResourceId2TextureOpaque;
 
-        // Updates an EXISTING entry and adds none. An object living in a Prefab template has no
-        // LevelState entry of its own - only a placement's materialized copy does - and an editor
-        // resync reaches this with such an object routinely. Writing through the indexer regardless
-        // would mint a verdict for an id nothing renders, which nothing would ever remove.
+        // Updates an EXISTING entry and adds none: an object in a Prefab template has no LevelState entry,
+        // and an editor resync reaches this with such an object routinely.
 
         /// <summary> Recomputes an object's opaque verdict from its current authored data. No-op
         /// for an object this state knows nothing about. </summary>
@@ -101,14 +84,9 @@ namespace BH.Core.Models.Groups
             UVStates.AddRange(shapeObject.ObjectId, uvStates, shapeObject.UVs.Count);
         }
 
-        // An inframe object carries no ShapeObject to resolve a verdict from, so the caller states
-        // it. The default is transparent because that is what every editor overlay needs - gizmo
-        // handles, selection borders and marching ants are all drawn on alpha - and a caller that
-        // asks for opaque is asserting the same thing ShapeShaderResolver would have to prove:
-        // every alpha it draws with is 1. Nothing re-checks that here.
-        //
-        // colliderId has no default on purpose: an overlay that silently gained a hitbox kills the
-        // player with a gizmo handle, so every caller states it and every overlay says ShapeId.Null.
+        // An inframe object has no ShapeObject, so the caller states the verdict: transparent by default
+        // (overlays draw on alpha). colliderId has no default on purpose: an overlay with a hitbox would kill
+        // the player.
 
         /// <summary> Adds one inframe object with a single flat colour. </summary>
         public void AddInframe(ObjectId objectId, ShapeId shapeId, ShapeId colliderId,
@@ -153,11 +131,8 @@ namespace BH.Core.Models.Groups
             Colliders[objectId] = colliderId;
         }
 
-        // The third of the pair above, and it writes element ZERO rather than a range: an inframe
-        // object holds exactly one keyframe per field (see AddInframe), so there is nothing to
-        // interpolate and the single flat colour is the whole track. A caller that wants a colour to
-        // CHANGE over time drives it from the outside, one frame at a time - which is what the menu
-        // arena's fade in and out is.
+        // Writes element ZERO: an inframe object holds exactly one keyframe per field (see AddInframe). A
+        // colour that CHANGES over time is driven from outside, a frame at a time.
 
         /// <summary> Recolours an existing inframe object, leaving everything else alone. </summary>
         public void SetInframeColor(ObjectId objectId, float4 color)
@@ -189,11 +164,9 @@ namespace BH.Core.Models.Groups
         public void AddGameDefined(GameResources gameResources, TextureRegistry textureRegistry,
             ShapeMeshRegistry shapeMeshRegistry)
         {
-            // The "no texture" entry is registered like any other, so an object drawing a bare
-            // tinted shape - every editor overlay, most of the avatar - resolves its material
-            // through exactly the same lookup a textured object does. It is also the ONLY texture
-            // the game itself contributes now: the atlas presets that used to be added here were
-            // the built-in shapes, and those come through the shape library below as geometry.
+            // The "no texture" entry is registered like any other, so a bare tinted shape resolves its
+            // material through the same lookup as a textured one. It is the ONLY texture the game itself
+            // contributes.
             AddTexture(TextureResourceId.Null, textureRegistry);
 
             var presets = gameResources.ShapePresets;
@@ -247,10 +220,8 @@ namespace BH.Core.Models.Groups
             ResourceId2TextureOpaque.Add(textureResourceId, IsFormatOpaque(entry.Texture));
         }
 
-        // Updates an EXISTING entry and adds none, same rule as the opacity write above: a texture
-        // whose load failed has no entry here, and writing through the indexer would mint a default
-        // UV for an id nothing renders. Separate from AddTexture because the material pair has not
-        // moved - only the mapping did (see TextureRegistry.SetTextureUV).
+        // Updates an EXISTING entry and adds none, like the opacity write: a failed load has no entry and the
+        // indexer would mint a UV for an id nothing renders. Separate from AddTexture: the mapping moved.
         public void SetTextureUV(TextureResourceId textureResourceId, float4 uv)
         {
             if (!ResourceId2DefaultUV.ContainsKey(textureResourceId)) return;
@@ -266,10 +237,8 @@ namespace BH.Core.Models.Groups
             ResourceId2TextureOpaque.Remove(textureResourceId);
         }
 
-        // The shape counterparts of AddTexture/RemoveTexture, and what lets the in-game editor add
-        // or edit a shape on an already-open level: a mesh registered after load reaches the render
-        // path only through this map. Written through the indexer rather than Add, since a resync
-        // re-registers an id that is already present.
+        // What lets the editor add or edit a shape on an open level. Written through the indexer, not Add: a
+        // resync re-registers an id that is already present.
 
         public void AddShape(ShapeId shapeId, ShapeMeshRegistry shapeMeshRegistry)
         {
@@ -295,10 +264,8 @@ namespace BH.Core.Models.Groups
         private static bool IsFormatOpaque(Texture texture)
             => texture == null || !GraphicsFormatUtility.HasAlphaChannel(texture.graphicsFormat);
 
-        // textureCapacity used to be GameResources.TexturePresetsCount - the 80 atlas cells that were
-        // added at construction and made the real starting size of the four ResourceId2* maps. With
-        // the preset tier gone those maps start with one entry (Null) and grow with whatever textures
-        // the level itself brings, so the number now comes from ResourceSettings.InitialDefinedTextures.
+        // textureCapacity comes from ResourceSettings.InitialDefinedTextures: with the preset tier gone the
+        // maps start with one entry (Null) and grow with what the level brings.
         public ShapeInstancesGroup(int instancesCapacity, int keyframesCapacity, int textureCapacity,
             int shapeCapacity)
         {

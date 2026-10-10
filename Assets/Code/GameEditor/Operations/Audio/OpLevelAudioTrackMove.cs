@@ -7,12 +7,8 @@ using BH.SDK.Models.Primitives;
 namespace BH.GameEditor.Operations.Audio
 {
     /// <summary>
-    /// Drag-to-move on AudioTimelineView: shifts the track's whole span (duration is invariant) and
-    /// AudioLayer atomically in one undo step - same reasoning as OpLevelObjectMove
-    /// (Operations/Objects), its RectObject counterpart. Delta clamping (frame/layer bounds)
-    /// happens in the caller before Init, same convention as that operation. AudioLayer is
-    /// purely an SDK/editor-authoring field (no runtime state mirrors it, unlike RectObject.Layer
-    /// -> Instances.Layers), so Apply only needs to touch the frame range.
+    /// Drag-to-move on AudioTimelineView: shifts the span (duration invariant) and AudioLayer in one undo
+    /// step, like OpLevelObjectMove. Delta clamping is the caller's; AudioLayer has no runtime mirror.
     /// </summary>
     public class OpLevelAudioTrackMove : LevelEditorOperation
     {

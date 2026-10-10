@@ -11,20 +11,9 @@ using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace BH.Services.Shared.Controls.Drivers
 {
-    // The touchscreen, and the one device whose three modes are genuinely different gestures rather than
-    // three readings of the same axis:
-    //
-    //   Relative  - drag anywhere, the cursor moves by the drag. The default, because the thumb never
-    //               covers the avatar it is steering.
-    //   Absolute  - the finger IS the cursor, offset by FingerOffset so the avatar is still visible.
-    //   Direction - an on-screen stick, which this driver computes and OnScreenControlsView only draws.
-    //
-    // The stick lives here rather than in the view for the reason the deleted TouchJoystickView proves:
-    // that one wrote into a "virtual input" seam on KeybindingsService, so touch existed as a special
-    // case in a service every screen shares. A view that only draws cannot grow that seam back.
-    //
-    // Dash defaults to a second finger anywhere on screen: it needs no on-screen button, so it costs no
-    // play area, and it cannot be missed the way a small button can.
+    // Three gestures: Relative (drag anywhere; default, the thumb never covers the avatar), Absolute (finger
+    // IS the cursor, offset by FingerOffset), Direction (an on-screen stick computed HERE, drawn by the
+    // view). Dash defaults to a second finger anywhere: no play area spent.
 
     /// <summary>
     /// The device's own touchscreen: drag, finger-as-cursor, or an on-screen stick.
@@ -65,10 +54,8 @@ namespace BH.Services.Shared.Controls.Drivers
             _lastTapPosition = default;
         }
 
-        // Published rather than recomputed by the view, for the reason OnScreenControlsView's own header
-        // gives: a dynamic origin is the finger's down point, which only this driver sees, and a view
-        // that tracked the same gesture a second time would draw a stick centred somewhere the game is
-        // not measuring against.
+        // Published, not recomputed by the view: the dynamic origin is the finger's down point, only seen
+        // here.
 
         /// <summary> Where the stick is centred right now, in screen fractions, while one is held. </summary>
         public bool TryGetStickOrigin(out float2 originFraction)
@@ -142,16 +129,8 @@ namespace BH.Services.Shared.Controls.Drivers
                 return ControlSample.Idle(ControlMode.Direction, dash);
             }
 
-            // The origin is the finger's OWN down point, never wherever it happened to be on the first
-            // frame this driver sampled it: the two differ by however far the thumb travelled in
-            // between - a whole frame of a flick at 30 fps on a 120 Hz digitizer, and everything since
-            // the touch began if it started while another device was leading or before the driver was
-            // eligible. That difference does not decay; it is baked into the deflection for the whole
-            // gesture, so the stick reads as held over on the frame it is grabbed.
-            //
-            // Recomputed every frame rather than latched, since startScreenPosition does not move and a
-            // latch is one more thing that can outlive the finger that set it. The field exists to
-            // publish the answer to the view, not to remember it.
+            // The origin is the finger's OWN down point, never the first sampled position (the travel in
+            // between would be baked into the deflection). Recomputed every frame, not latched.
             _stickOrigin = settings.JoystickDynamicOrigin
                 ? ControlInputMath.ScreenToFraction((float2)touch.startScreenPosition)
                 : OnScreenLayout.Center(stickRect);
@@ -168,13 +147,7 @@ namespace BH.Services.Shared.Controls.Drivers
             return ControlSample.FromDirection(direction, dash);
         }
 
-        // THE UI IS ASKED ONCE PER GESTURE, at the point the finger came down, and the answer holds until
-        // it lifts - KeyboardMouseDriver.IsSteering's rule for a held mouse button, for the same reason.
-        // Asking at the finger's CURRENT position every frame made a drag that crossed the pause button
-        // drop steering for as long as the finger sat on it: mid-level, with the avatar parked, and in
-        // Relative mode the whole stretch of the drag over the glyph lost. A finger that began on the
-        // game stays a steer wherever it goes; one that began on the UI stays the UI's, even once it is
-        // dragged off onto the game.
+        // Asked ONCE per gesture, where the finger came down (KeyboardMouseDriver.IsSteering's rule).
         private bool MoveBeganOverUi(Touch touch, in ControlContextData context)
         {
             if (touch.touchId == _uiCheckedTouchId) return _moveBeganOverUi;
@@ -242,10 +215,7 @@ namespace BH.Services.Shared.Controls.Drivers
             return false;
         }
 
-        // The stick finger is remembered by id exactly as the move finger is, and here it is worth more
-        // than tidiness: a second finger landing on the same half of the screen would otherwise take the
-        // stick over mid-gesture while the origin stayed with the first one, deflecting the stick by the
-        // distance BETWEEN two thumbs. A dash tap is the commonest way to land one there.
+        // Remembered by id: a second finger on the same half must not take the stick over mid-gesture.
         private bool TryGetStickTouch(IReadOnlyList<Touch> touches, Rect stickRect,
             TouchscreenControlsSettings settings, out Touch result)
         {
@@ -334,13 +304,7 @@ namespace BH.Services.Shared.Controls.Drivers
             return dash;
         }
 
-        // A TAP IS A RELEASE, NEVER A PRESS, and that is the whole of the fix this shape carries. A
-        // tap used to be recorded and matched on TouchPhase.Began, which made every finger landing on
-        // the screen a candidate: the second stroke of "drag, lift, drag" begins near where the first
-        // one ended and within the double-tap window, so the moment a player reached for the avatar
-        // again they dashed instead - and the dash fired on the press, i.e. at the START of a gesture
-        // they had meant as movement. A release additionally KNOWS whether the finger moved, which a
-        // press cannot: the whole stroke is behind it.
+        // A tap is a RELEASE, never a press: a press made the second stroke of "drag, lift, drag" a dash.
         private static bool IsTapRelease(TouchscreenControlsSettings settings, Touch touch)
         {
             if (touch.phase != UnityEngine.InputSystem.TouchPhase.Ended) return false;

@@ -13,23 +13,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
 {
-    // The + half of Raw's collection editing, and the one place in the feature that builds a form
-    // rather than a tree row. Everything in it is generated per opening from the target slot: which
-    // concrete types may go in (RawTypeCatalog, by reflection - no hand-written variant table to drift
-    // from ObjectConverter's switch), whether a key is needed at all, and the new element's own leaf
-    // fields through the same RawFieldFactory the tree uses.
-    //
-    // Only LEAF fields are offered. Anything nested keeps its constructor's default and is edited in
-    // the tree afterwards - a modal that recursed would be the tree again, in a smaller box.
-    //
-    // A key is minted on opening, which bumps the level's id counter even if the author then cancels.
-    // That is deliberate and harmless: ids have to be unique, not dense, and the bump lands on the
-    // DRAFT - cancelling the whole session throws it away with everything else.
-    //
-    // Same Open(payload, callback) / confirm-once / cancel-does-nothing shape as every contextual
-    // picker in this assembly. It lives in LevelSettingsScreen.uxml rather than EditorScreen.uxml
-    // because the Level Settings screen is a sibling instance drawn OVER the editor screen - a modal
-    // declared on the other side would open underneath it and look like nothing happened.
+    // The + half of Raw: a form generated per opening (RawTypeCatalog, RawFieldFactory); nested fields keep
+    // constructor defaults. A key minted on opening bumps the id counter even on cancel, harmless on a DRAFT.
+    // Declared in LevelSettingsScreen.uxml, or the modal opens under it.
 
     /// <summary> Builds and inserts one new element into a Raw list or dictionary. </summary>
     public class RawAddView : View

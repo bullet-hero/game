@@ -4,10 +4,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.Shared.Utils
 {
     /// <summary>
-    /// Guards global keyboard shortcuts (Delete, Space, ...) that are bound as raw InputSystem
-    /// actions and therefore fire regardless of UI Toolkit focus - without this, e.g. Delete-ing a
-    /// character while renaming an object in a TextField also deletes the selected object/keyframe,
-    /// and Space typed into a text field also toggles play/pause.
+    /// Guards raw-InputSystem shortcuts (Delete, Space) while a TextField has focus: renaming would also
+    /// delete the selection, and Space would toggle play.
     /// </summary>
     public static class UIFocusUtils
     {
@@ -63,11 +61,9 @@ namespace BH.Services.Shared.Utils
             return false;
         }
 
-        // "Nothing is focused" is the ordinary state of this screen - a VisualElement is not focusable
-        // unless it asks to be, so clicking the viewport focuses nothing at all. That is why this
-        // asks whether focus is somewhere ELSE rather than whether it is here: a guard written the
-        // other way round would deny the avatar its input for the whole session until the author
-        // happened to click a focusable control.
+        // "Nothing is focused" is the ordinary state (clicking the viewport focuses nothing), so ask whether
+        // focus is somewhere ELSE: the other way round denies the avatar its input until a focusable is
+        // clicked.
 
         /// <summary> True if something is focused and it is NOT inside <paramref name="container"/>. </summary>
         public static bool IsFocusOutside(VisualElement container)
@@ -120,16 +116,9 @@ namespace BH.Services.Shared.Utils
             root.RegisterCallback<NavigationMoveEvent>(OnNavigationMove, TrickleDown.TrickleDown);
         }
 
-        // A MARKED SUBTREE IS THE ONE EXCEPTION, and it is what lets a screen inside the editor
-        // navigate while the editor around it stays deliberately dead. The editor kills navigation
-        // for a real reason - `RawView` and `FrameHierarchyView` handle all four arrows themselves,
-        // and letting the ring move as well would move a selection twice per press - but that
-        // reason does not extend to its two full-screen settings screens, which are ordinary
-        // button-and-field screens and hold the only way out of the editor for a player who arrived
-        // with a pad.
-        //
-        // `nav-layer` is read rather than a second class invented, because it already means exactly
-        // this: navigation happens here.
+        // A MARKED SUBTREE IS THE ONE EXCEPTION: the editor kills navigation (RawView and FrameHierarchyView
+        // handle all four arrows) but its two full-screen settings screens are ordinary and hold a pad
+        // player's only way out. `nav-layer` is read: it already means navigation happens here.
         private static void OnNavigationMove(NavigationMoveEvent e)
         {
             if (e.target is VisualElement target && IsInsideNavigationLayer(target)) return;

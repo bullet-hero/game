@@ -80,13 +80,9 @@ namespace BH.Core.Models.Groups
             AnchorsMax.SetElement(objectId, 0, new Float2KeyState(transform.anchorMax));
             Pivots.SetElement(objectId, 0, new Float2KeyState(transform.pivot));
         }
-        // RectInstance.startFrame/endFrame/startTime/endTime is a standalone cache, set once at
-        // AddDefault - FrameMath.GetGlobalFloat2 reads it (instance.GetStartFrame()) instead of
-        // RectObject.Span directly, so any operation that moves or resizes an object's span (drag on
-        // LevelTimelineView, the inspector's span field) must call this to keep the cache in sync -
-        // otherwise the simulation keeps evaluating keyframes against the OLD range, which can
-        // compute an out-of-range local frame (ToLocalFrame asserts >= FrameRules.MinFrame) the moment the object is
-        // dragged to start earlier than its stale cached startFrame.
+        // The span cache is set once at AddDefault and FrameMath reads it, not RectObject.Span: every
+        // operation that moves or resizes a span must call this, or keyframes evaluate against the OLD range
+        // and ToLocalFrame asserts (>= MinFrame) once the object is dragged earlier than its stale start.
         public void SetFrameRange(ObjectId objectId, in FrameSpan span, int framerate)
         {
             Instances[objectId] = new RectInstance(span.StartFrame, span.EndFrame,

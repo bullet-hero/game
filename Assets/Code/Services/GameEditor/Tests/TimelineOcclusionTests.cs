@@ -6,14 +6,8 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// TimelineOcclusion - which clips nothing would show, and the draw order that decides it.
-    ///
-    /// Two things are worth pinning beyond the arithmetic. The order puts a WIDER clip UNDER a
-    /// narrower one, so a single occluder can never cover a wider candidate: everything culled here
-    /// is either an exact-span duplicate or a clip paved over by several narrower ones above it.
-    /// And the cover test is deliberately conservative - CornerClearancePx of slack at each end,
-    /// because a clip's container is rounded - so several cases below assert that something is NOT
-    /// culled although a perfect test would have culled it.
+    /// TimelineOcclusion: a WIDER clip draws UNDER a narrower one, so only duplicates or clips paved over are
+    /// culled; the cover test is conservative (CornerClearancePx), so some cases assert NOT culled.
     /// </summary>
     [TestFixture]
     public class TimelineOcclusionTests

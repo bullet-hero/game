@@ -4,17 +4,9 @@ using BH.SDK.Rules;
 
 namespace BH.Services.Shared.Levels
 {
-    // ONE PREDICATE, NO UI, so every rule a player can combine in the Filters window is pinned by a
-    // test rather than by clicking (Tests/LevelFilterMathTests).
-    //
-    // A LEVEL WHOSE METADATA WAS NOT READ skips every metadata group. It carries a placeholder with its
-    // id and nothing else, so "no tags", "unrated" and "unknown length" would be claims about it that
-    // nobody made - and dropping it would make a folder the player can see on disk vanish from the list.
-    // Only the source and the newer-version switch, which are facts about it, apply.
-    //
-    // LENGTH IS COMPARED AS THE CARD SHOWS IT, floored to whole seconds. A level of 119.9 s reads 1:59,
-    // so a bound of 1:59 has to let it through - comparing the raw float would hide a level whose card
-    // says it is inside the range.
+    // ONE PREDICATE, NO UI (Tests/LevelFilterMathTests). A level whose metadata was NOT read skips every
+    // metadata group (its placeholder holds an id only; dropping it would hide a folder on disk). LENGTH IS
+    // COMPARED AS THE CARD SHOWS IT, floored: 119.9 s reads 1:59.
 
     /// <summary> Whether one level passes a LevelFilter. </summary>
     public static class LevelFilterMath

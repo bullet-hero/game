@@ -21,14 +21,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.Inspector
 {
     /// <summary>
-    /// Right-panel "Prefab" tab - the active Prefab template's own resource-level settings
-    /// (PrefabId, the root's Name and the root's own span length, see Prefab.cs) plus a
-    /// collapsed-by-default list of every object
-    /// living in it, each clickable to select it (delegates to PrefabTimelineView.SelectObject,
-    /// which is the ordinary scope-relative selection - a row REPLACES the selection rather than
-    /// adding to it, since the list is a jump-to rather than a picking surface). Shown only while
-    /// Prefab Mode is active (PrefabModeService.IsActive) - a placeholder covers it otherwise, same
-    /// pattern as every other "nothing to show yet" tab in this folder.
+    /// Right-panel "Prefab" tab: the active template's resource-level settings plus a collapsed list of its
+    /// objects. A row REPLACES the selection (a jump-to list). Shown only while PrefabModeService.IsActive.
     /// </summary>
     public class InspectorPrefabModeView : View
     {

@@ -11,12 +11,8 @@ using BH.Shared.Utils;
 namespace BH.GameEditor.Operations.Audio
 {
     /// <summary>
-    /// Creates a new blank LevelTrack (AudioResourceId.Null, no sound assigned yet - same
-    /// "structurally valid but content-empty" convention as CreateObjectOperation's leaves, e.g.
-    /// OpLevelCreateShapeObject leaves TextureResourceId to its own default). Not a
-    /// CreateObjectOperation&lt;TObject&gt; - LevelTrack isn't a RectObject (no ObjectId/parenting),
-    /// and its persisted storage is Level.Audio.Tracks (a Dictionary&lt;AudioId, LevelTrack&gt;),
-    /// so Redo/Undo add/remove by key like any other resource dictionary.
+    /// Creates a blank LevelTrack (AudioResourceId.Null). Not a CreateObjectOperation: a LevelTrack has no
+    /// ObjectId or parent, and Redo/Undo add/remove by key in Level.Audio.Tracks.
     /// </summary>
     public class OpLevelCreateAudioTrack : LevelEditorOperation
     {
@@ -78,19 +74,9 @@ namespace BH.GameEditor.Operations.Audio
             StateBuilder.RemoveAudioTrack(track.AudioId, ref levelState);
         }
 
-        // The audio half of CreateObjectOperation.FindFirstFreeLayer, and pass 1 is that rule
-        // verbatim: the first lane no track occupies AT ALL, frames ignored. What differs is that
-        // an object's Layer range is effectively unbounded, so the object search can always walk
-        // upward until it finds a gap; AudioLayer is a hard [0, 15] (AudioRules.MaxFrameCount
-        // concurrent tracks is a player-side limit, not a preference), so "keep going" is not
-        // available and the search has to WRAP and then, once all 16 lanes are taken, settle.
-        //
-        // Settling on "fewest overlapping frames" rather than "fewest tracks": a lane holding six
-        // tracks that all sit elsewhere on the timeline is genuinely free where the new one lands,
-        // while a lane holding one track directly underneath it is not. Overlap is what the author
-        // actually hears, and a zero-overlap lane is indistinguishable from an empty one to them.
-        // Ties break on track count, then on whichever lane the scan reached first from the
-        // requested one - so the result never depends on Dictionary iteration order.
+        // Audio half of CreateObjectOperation.FindFirstFreeLayer. AudioLayer is a hard [0, 15], so the search
+        // wraps and, with all lanes taken, settles on the least overlap
+        // (Docs/Architecture/LEVEL_OPERATIONS.md).
 
         /// <summary> The lane a new track spanning <paramref name="span"/> should take: the first
         /// completely empty one at or after <paramref name="requestedLayer"/> (wrapping), or - when

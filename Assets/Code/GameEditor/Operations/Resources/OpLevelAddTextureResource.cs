@@ -36,21 +36,14 @@ namespace BH.GameEditor.Operations.Resources
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            // The runtime load/registration already happened via RegistryManager.AddUserTexture
-            // BEFORE this operation was created (see LevelResourcesService.AddTexture) - loading
-            // is async and this must stay synchronous, so the first Redo only records it in the
-            // persisted list and mirrors it into levelState.ShapeInstances (material/UV lookup
-            // used by BuildInstancesJob - without this, assigning the new texture to an object
-            // throws a NativeHashMap KeyNotPresent on the next frame). A Redo after an Undo
-            // (re-adding) does NOT reload it into memory - use the Reimport button to recover if
-            // that specific sequence happens.
+            // Registration (RegistryManager.AddUserTexture) ran BEFORE this operation, loading being async;
+            // the first Redo only records the list and mirrors ShapeInstances. A Redo after Undo does NOT
+            // reload: Reimport recovers (Docs/Architecture/LEVEL_OPERATIONS.md).
             level.Resources.Textures.Add(_resource.TextureResourceId, _resource);
             levelState.ShapeInstances.AddTexture(_resource.TextureResourceId, _registryManager.Textures);
 
-            // A texture's own opacity feeds the Auto shader verdict, and this pair adds/removes the
-            // entry that answers it. Redo's walk is very nearly a no-op - nothing references a
-            // brand-new resource yet - but Undo's is not, and keeping the two symmetric is what
-            // stops a redo-after-undo from leaving half the objects on the wrong render path.
+            // A texture's opacity feeds the Auto verdict; the walk keeps Redo and Undo symmetric, or a
+            // redo-after-undo leaves half the objects on the wrong render path.
             ShapeVerdictResync.ResyncAll(level.Game, ref levelState);
 
             var record = ResourceMetaSync.Ensure(meta, ResourceType.Texture,

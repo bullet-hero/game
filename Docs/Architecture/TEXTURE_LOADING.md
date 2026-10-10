@@ -94,7 +94,7 @@ author a device's memory budget; a player must never be asked what a picture dep
 - **`ImageHeaderReader` answers "can this file be transparent" from 33 bytes**, without decoding.
   Content is deliberately never scanned: reading every pixel of every user image at load is the cost
   `Core`'s CLAUDE.md already rejected, while the header is free and correct for the case that
-  matters.
+  matters. Two questions are asked of those bytes, and both decide HOW the image loads: its size, because the cap has to apply while decoding (an 8192 image decoded first and scaled second still costs its full 256 MB in between, the moment a phone dies), and whether it can be transparent, because `ImageConversion.LoadImage` picks the format from the container (every PNG becomes ARGB32) and an alpha channel is what puts a shape on the transparent path (`ShapeInstancesGroup.IsFormatOpaque` reads the format alone). Anything unrecognised reads as an invalid header, which every caller treats as "no information". `ReadFormat` answers from the signature alone, weaker than `Read` on purpose: a JPEG whose frame header never arrives is still a JPEG as far as its NAME goes.
 - **Nothing keeps a CPU copy any more.** Every path ends at `Apply(false, true)`, which halves what
   an image costs on its own, and no consumer needed one: the generators' pixel input goes through a
   blit and a readback instead.

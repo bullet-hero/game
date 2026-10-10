@@ -1,12 +1,7 @@
 namespace BH.Services.Shared.Search.Models
 {
-    // Two arrangements, chosen by what the domain's entries ARE rather than by taste. A grid is right
-    // for things recognised by their picture (a shape, a texture, a theme's colours) and wrong for
-    // things recognised by their name (an object out of a level holding hundreds of thousands of
-    // them, which additionally has to virtualise).
-    //
-    // Nine hand-written pickers had made the same split already - six built wrapping grids of cells,
-    // three built vertical lists of rows - so this only names a distinction that was already there.
+    // Chosen by what the entries ARE: a grid for things recognised by picture, a list for things recognised
+    // by name (an object domain also has to virtualise).
 
     /// <summary> How one domain's results are arranged. </summary>
     public enum SearchCellLayout : byte

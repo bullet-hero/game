@@ -9,10 +9,8 @@ using BH.SDK.Rules;
 namespace BH.GameEditor.Operations.LevelKeyframeValues
 {
     /// <summary>
-    /// In-place value edit for GameEvents.Markers - the one EventsTimelineView track that doesn't
-    /// fit LevelKeyframeValueOperation&lt;,&gt;, because Markers never make it into LevelState at all
-    /// (editor-only data, see GameEvents.Markers' own doc comment and OpGameKeyMarker's structural
-    /// counterpart). Just swaps the list entry at Frame - no LevelState/TKeyState side at all.
+    /// In-place value edit for GameEvents.Markers, the track outside LevelKeyframeValueOperation: Markers are
+    /// editor-only (never in LevelState), so it only swaps the list entry at Frame.
     /// </summary>
     public class OpGameKeyMarkerValue : LevelEditorOperation, ILevelKeyframeValueOperation
     {

@@ -6,13 +6,8 @@ using BH.SDK.Models.Primitives.Resources;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // A sibling of OpLevelTextureResourceKind, and everything that file's header says applies here
-    // unchanged - the reimport is the caller's job, and an undo restores the field while the texture
-    // in memory keeps the format the redone value loaded it in.
-    //
-    // This is the one field on the list whose reload genuinely cannot be skipped: a texture's format
-    // is decided when its pixels are uploaded, so nothing short of decoding the file again can undo or
-    // apply a compression decision.
+    // Sibling of OpLevelTextureResourceKind (the reimport is the caller's job). The one field whose reload
+    // cannot be skipped: the format is decided at pixel upload, so only a re-decode applies or undoes it.
 
     /// <summary> Sets a texture resource's <see cref="TextureCompressionKind"/> - whether a device may
     /// pack the image into a lossy format. </summary>

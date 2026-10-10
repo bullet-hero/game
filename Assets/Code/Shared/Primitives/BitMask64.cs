@@ -30,11 +30,8 @@ namespace BH.Shared.Primitives
         public const ulong ConstFlagMask = ~ConstValueMask;                  // 0xC000000000000000
         
         /// <summary>
-        /// Прямой доступ к сырым 64 битам (значение + флаги) БЕЗ какой-либо валидации
-        /// или авто-коррекции (в отличие от Value/конструкторов). Используется, например,
-        /// внутри GetDisableMask/GetEnableMask для построения diff-масок, которые не обязаны
-        /// подчиняться инвариантам allowMultiple/allowEmpty. При прямом использовании извне
-        /// ответственность за консистентность состояния лежит на вызывающем коде.
+        /// The raw 64 bits (value + flags) with NO validation or auto-correction, unlike Value and the
+        /// constructors; used for diff masks, which need not obey allowMultiple/allowEmpty.
         /// </summary>
         public ulong RawData
         {
@@ -161,10 +158,8 @@ namespace BH.Shared.Primitives
         }
         
         /// <summary>
-        /// Возвращает маску битов, которые были включены в prev, но выключены в next.
-        /// Это diff-маска, а не состояние выбора: она НЕ обязана подчиняться
-        /// allowMultiple/allowEmpty prev - иначе легитимный "пустой" или
-        /// многобитовый diff мог бы быть искажён валидацией состояния выбора.
+        /// Bits enabled in prev but disabled in next. A diff mask, not a selection state, so it is built
+        /// around the allowMultiple/allowEmpty auto-correction on purpose.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static BitMask64 GetDisableMask(BitMask64 prev, BitMask64 next)
@@ -175,9 +170,8 @@ namespace BH.Shared.Primitives
             return result;
         }
         /// <summary>
-        /// Возвращает маску битов, которые были выключены в prev, но включены в next.
-        /// См. примечание к GetDisableMask - результат намеренно строится в обход
-        /// авто-коррекции конструктора, чтобы не терять и не подменять биты diff'а.
+        /// Bits disabled in prev but enabled in next; built around the constructor's auto-correction,
+        /// like <see cref="GetDisableMask"/>.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static BitMask64 GetEnableMask(BitMask64 prev, BitMask64 next)

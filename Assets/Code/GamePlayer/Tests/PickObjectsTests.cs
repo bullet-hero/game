@@ -13,15 +13,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // The editor's picker, driven the way ShapeCollisionRangeTests drives the collision passes:
-    // Execute per index rather than scheduled, which is what an EditMode test can do and is also
-    // exactly what the scheduler does - every decision lives in the job's own body.
-    //
-    // What is pinned here is the three-way rule and the fact that each branch fails SILENTLY. An
-    // inactive object picked out of a click hands the author something they cannot see on screen; a
-    // shape picked by its whole rect steals clicks meant for whatever sits behind its padding; and
-    // an object with no geometry at all that is NOT picked by its rect simply cannot be selected,
-    // which reads as the click not registering rather than as a rule.
+    // Execute per index, as ShapeCollisionRangeTests does. Pins the three-way rule; each branch fails
+    // silently (an inactive object picked, a shape picked by its padding, a no-geometry object not picked by
+    // its rect).
 
     public class PickObjectsTests
     {
@@ -297,11 +291,8 @@ namespace BH.GamePlayer.Tests
             finally { fixture.Dispose(); }
         }
 
-        // The effect branch, which is the one rule here that is not a function of the level: the box
-        // comes from the live pool and REPLACES the rect rather than widening it. All three cases
-        // matter - an effect with no rect at all is unreachable without it, an effect whose particles
-        // have drifted off its rect must be clicked where they are and not where it sits, and one the
-        // pool could not answer for must fall back rather than be picked out of a stale box.
+        // The effect branch: the live pool's box REPLACES the rect. Pinned: no rect at all, particles drifted
+        // off the rect, and an unanswerable effect falls back.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

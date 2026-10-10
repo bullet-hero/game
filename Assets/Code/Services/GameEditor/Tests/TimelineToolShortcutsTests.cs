@@ -5,12 +5,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // THE PRESS THAT DOES NOTHING IS THE FEATURE. The tool is one session-long choice shared by
-    // every timeline (TimelineToolModeService), and the Local tab draws keyframe POINTS - nothing
-    // there has a span to trim or cut. A shortcut that "helpfully" fell back to Selection would let
-    // one press on that tab throw away the tool the author picked for the Level tab, which is the
-    // only state this service keeps; the drawing-time fallback (Resolve) is a different question and
-    // writes nothing back.
+    // The press that does nothing is the feature: a shortcut must not fall back to Selection and discard the
+    // shared tool.
     public class TimelineToolShortcutsTests
     {
         [Test]

@@ -3,11 +3,9 @@ using UnityEngine;
 
 namespace BH.Specifics.Steam.Discord
 {
-    // THE DISCORD HALF OF `DiscordPresence`, installed into it rather than called from it - the same
-    // arrangement as `SteamWorkshopInstaller`, for the same reason: this assembly exists in the Steam
-    // builds alone, so it is the one that reaches up. `BeforeSceneLoad` because `RootScope` builds
-    // `DiscordPresenceService` on the first scene, and the service checks the seam in `Initialize`.
-    // Assigned unconditionally, which is the reset a disabled domain reload asks for.
+    // Installed INTO `DiscordPresence` (this assembly exists in Steam builds alone), as
+    // SteamWorkshopInstaller does. BeforeSceneLoad because RootScope builds DiscordPresenceService on the
+    // first scene. Assigned unconditionally: the reset a disabled domain reload asks for.
 
     /// <summary> Makes Discord Rich Presence available to the game. </summary>
     public static class DiscordPresenceInstaller

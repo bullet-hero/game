@@ -9,35 +9,9 @@ using UnityEngine;
 
 namespace BH.Services.Editor.Build
 {
-    // The second half of the Steam plugin gate: what `SteamPluginGate` promised, checked against the
-    // artifact that actually shipped.
-    //
-    // IT EXISTS BECAUSE THE FIRST HALF IS UNVERIFIABLE FROM INSIDE. `SetIncludeInBuildDelegate` is
-    // consulted by native code and reports nothing, its registrations are wiped by every domain
-    // reload, and a plugin imported after the last one was never registered at all - so every way it
-    // can stop working looks exactly like it working. The output folder is the only place the
-    // question has a factual answer, and asking there costs one directory walk.
-    //
-    // IT CHECKS BOTH DIRECTIONS, and the second one is not symmetry for its own sake. A Steam build
-    // that ships WITHOUT `steam_api64.dll` is the worse of the two failures: the store build is the
-    // one nobody test-runs from the Editor, and its symptom is a `DllNotFoundException` in front of
-    // a player rather than a byte of dead weight in front of a reviewer. An inverted predicate or a
-    // channel that stopped resolving produces exactly that, and produces it silently.
-    //
-    // THE PRESENCE CHECK IS "AT LEAST ONE", never "every one". Which files Unity copies is its own
-    // decision - architecture, scripting backend and the `.lib` import stubs that exist only at link
-    // time all move it - so demanding a particular set would fail correct builds. One native present
-    // is enough to prove the gate opened; zero is the failure worth refusing a build over.
-    //
-    // REMOVAL IS A WARNING, NOT A FAILURE. By the time this runs the file is deleted and the player
-    // is correct, so refusing the build would discard a good artifact over a defect that has already
-    // been repaired. What it must not do is stay quiet: a non-zero removal count means the in-editor
-    // gate did not cover those plugins, and that is a thing to go and fix. A file that could not be
-    // removed IS a failure - the build then contains what it claims not to.
-    //
-    // ON macOS IT RUNS BEFORE ANY EXTERNAL SIGNING and must keep doing so: removing a file from a
-    // signed `.app` invalidates the signature, so a codesign/notarize step has to stay downstream of
-    // Unity's own post-processing.
+    // The second half of the Steam plugin gate: checks the finished output against what SteamPluginGate
+    // promised, both directions; presence is "at least one" native. On macOS it must run before any
+    // external signing. Docs/Architecture/BUILD_SPECIFICATIONS.md, "The Steam plugin gate"
 
     /// <summary> Checks a finished build against the Steam plugin gate's promise. </summary>
     public class SteamPluginBuildVerifier : IPostprocessBuildWithReport

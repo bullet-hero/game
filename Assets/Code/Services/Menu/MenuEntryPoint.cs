@@ -47,17 +47,13 @@ namespace BH.Services.Menu
             CameraMath.DefaultCameraTransform.ApplyTo(_camera);
             _viewManager.Show<StartMenuView>();
 
-            // THE START MENU IS SHOWN FIRST EVEN WHEN A LEVEL WAS NAMED, and that is what makes Back
-            // work: the browser is a screen the player is dropped INTO, not one they were teleported
-            // to, so leaving it has to land somewhere. The browser itself is what turns `--level` into
-            // a level - it is the thing that scans the sources - so all that happens here is opening it.
+            // The start menu is shown first even when a level was named, so Back has somewhere to land; the
+            // browser itself turns `--level` into a level.
             var launchedSomewhere = _launchArgs.HasPendingLevel;
             if (_launchArgs.HasPendingLevel) _viewManager.Show<LevelsView>();
 
-            // BACK TO OPTIONS FROM A RUN: the level screen again, over the browser for the same reason
-            // the browser goes over the start menu - Back has to land somewhere. LevelView consumes
-            // the request and seeds its controls from the run's PlayerInfo. A request whose level
-            // is gone is dropped here rather than left to reopen some later visit.
+            // Back to Options from a run: the level screen over the browser, so Back lands somewhere. A
+            // request whose level is gone is dropped here rather than left to reopen on a later visit.
             if (_gameData.ReturnToLaunchOptions)
             {
                 if (_gameData.MetaInfo.IsValid() && _gameData.PlayerInfo.Initialized)
@@ -91,10 +87,8 @@ namespace BH.Services.Menu
             if (!launchedSomewhere) FirstLaunchAsync().Forget();
         }
 
-        // QUICK SETUP FIRST, THEN THE TUTORIAL, and never both at once: two modals stacked on a first
-        // launch is a wall, and the order is the order a player needs them in - how the game runs
-        // and steers decides what the tutorial feels like. Quick Setup is shown once, on the session
-        // that wrote the settings file; the tutorial offer keeps its own rule below.
+        // Quick Setup first, then the tutorial, never both at once: two stacked modals on a first launch
+        // are a wall, and how the game runs and steers decides what the tutorial feels like.
         private async UniTaskVoid FirstLaunchAsync()
         {
             if (_gameData.FirstLaunch && !_gameData.QuickSetupShown)
@@ -110,10 +104,8 @@ namespace BH.Services.Menu
             await OfferTutorialAsync();
         }
 
-        // THE OFFER IS ASKED ONCE A SESSION and remembered only when ANSWERED NO or when the tutorial is
-        // finished (the sandbox writes that half). A yes leaves the flag unset on purpose: a player who
-        // leaves the sandbox before the last step is offered it again on the next launch, and the
-        // sandbox opens on its Tutorial tab for exactly as long as the flag is unset.
+        // Asked once a session; remembered only on NO or when the tutorial is finished (the sandbox writes
+        // that half). A yes leaves the flag unset, so leaving the sandbox early offers it again.
         private async UniTask OfferTutorialAsync()
         {
             if (_gameData.Settings.TutorialCompleted || _gameData.TutorialOfferShown) return;

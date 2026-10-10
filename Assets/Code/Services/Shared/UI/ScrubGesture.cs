@@ -2,22 +2,9 @@ using UnityEngine;
 
 namespace BH.Services.Shared.UI
 {
-    // THE AXIS DECIDES, not the distance, and that is the whole reason this type exists apart from
-    // the service that drives it.
-    //
-    // A numeric field on a phone lives inside a ScrollView (the inspector is one, the level settings
-    // are one), so the same finger stroke has to mean two different things: sideways it edits the
-    // value, downwards it scrolls the panel. Resolving that with a plain distance threshold gets a
-    // diagonal wrong in the only way that matters - a stroke of 6 px right and 6 px down measures
-    // 8.5 px, crosses the threshold, and steals a scroll the author was clearly starting.
-    //
-    // So the FIRST AXIS TO CROSS THE THRESHOLD wins the gesture outright, and a tie goes to the
-    // scroll. Losing an edit costs one more stroke; losing a scroll costs the author their place on
-    // a panel taller than the screen.
-    //
-    // Rejection is TERMINAL for the life of the stroke. A finger that started downwards and then
-    // curved sideways is still a scroll in progress - re-arming there would hand the value a jump
-    // the size of however far the panel had already travelled.
+    // THE AXIS DECIDES, not the distance: the first axis to cross the threshold wins, a tie goes to the
+    // scroll (a diagonal 6+6 px measures 8.5 and would steal one). Rejection is TERMINAL for the stroke.
+    // Docs/Issues/TEXT_INPUT_HISTORY.md
 
     /// <summary> What a stroke has been decided to be. </summary>
     public enum ScrubPhase : byte

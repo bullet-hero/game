@@ -156,10 +156,7 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.Normal)]
         public void CreateComponentToggleGoAndDestroy_Dispose_DoesNotThrow()
         {
-            // NOTE: the pool's onDestroy calls UnityEngine.Object.Destroy, which only actually
-            // destroys objects in Play mode - in EditMode tests it just warns and no-ops, so we
-            // can only verify Dispose runs the destroy path without throwing here, not that the
-            // GameObject is actually gone.
+            // Destroy only acts in Play mode, so this verifies only that Dispose runs the path.
             var prefab = TrackPrefab<Transform>();
             var pool = ObjectPoolFactory.CreateComponentToggleGoAndDestroy(prefab);
 

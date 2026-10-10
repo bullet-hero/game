@@ -8,13 +8,8 @@ using UniRx;
 
 namespace BH.GameEditor.Services
 {
-    // A FACADE OVER `OperationGraph` SINCE THE TREE LANDED, and deliberately still called a buffer:
-    // every consumer (EditorView's undo/redo buttons, LevelDirtyService, AutosaveService) asks it the
-    // same four questions it always did, and none of them has any business knowing there are branches
-    // now. `Graph` is the one new door, for the history tab and for the jump driver.
-    //
-    // The two CircularBuffers this replaced could not keep a branch at all - `Add` released the whole
-    // redo tail into OperationPool, which Reset()s it. See OperationGraph's own header.
+    // A facade over OperationGraph, still called a buffer: consumers ask the same four questions and need not
+    // know about branches. `Graph` is the one new door, for the History tab and the jump driver.
 
     /// <summary> Undo/redo over the session's operation tree, plus the save-point bookkeeping every
     /// unsaved-changes indicator reads. </summary>
@@ -62,11 +57,8 @@ namespace BH.GameEditor.Services
         public bool CanUndo => _graph.CanUndo;
         public bool CanRedo => _graph.CanRedo;
 
-        // BufferUpdated FIRES ONCE THE OPERATION HAS RUN, NOT WHEN THE POINTER MOVES. The pointer has
-        // to move first - Undo cannot know which operation to revert until it does - and firing there
-        // handed every listener the level as it was BEFORE the edit: LevelDurationSyncService
-        // mirrored the previous length, one edit behind. So Add/TryUndo/TryRedo/TryStepToward only
-        // move the pointer, and whoever applies the operation (LevelEditor) calls NotifyApplied after.
+        // BufferUpdated fires once the operation HAS RUN, not when the pointer moves: callers (LevelEditor)
+        // call NotifyApplied after applying (Docs/Architecture/OPERATION_GRAPH.md).
 
         /// <summary> Fires after every applied change of the tree or of the position in it, and on
         /// Clear. The level already reflects the change. </summary>
@@ -78,16 +70,9 @@ namespace BH.GameEditor.Services
 
         public bool IsDirty => _graph.IsDirty;
 
-        // BOTH capacities are the AUTHOR's (UserSettings.GameEditor.Savings, HistoryLength beside
-        // HistoryObjects), read here and not again: a SESSION's history is one tree, and resizing it
-        // mid-session would have to decide which branch to drop, which is a content decision nothing
-        // here is entitled to make. A change therefore reaches the next time the editor opens, which
-        // is also when the tree it would resize is empty.
-        //
-        // The object one is resolved against the DEVICE on the way in - a negative HistoryObjects
-        // means "let the device decide" - and the platform is a parameter rather than a read off the
-        // engine, so this class stays constructible in a test with no player. Core's
-        // HistoryBudgetPlanner is where that decision actually lives.
+        // Both capacities are the author's (UserSettings.GameEditor.Savings), read once: resizing a live tree
+        // is a content decision. The object one is resolved against the device (HistoryBudgetPlanner); the
+        // platform is a parameter, so this is testable. Docs/Architecture/OPERATION_GRAPH.md
         public OperationBuffer(OperationPool operationPool, GameEditorSettings editorSettings,
             PlatformKind platform)
         {

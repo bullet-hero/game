@@ -10,18 +10,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Shared.Tutorial
 {
-    // ASKED ONCE, and the flag is the CALLER's (Services.Menu's MenuEntryPoint writes
-    // UserSettings.TutorialCompleted), exactly like StorageConsentView: a view that remembered whether
-    // it had been shown would be persistence in a UI class. Declining is an answer, not a dismissal -
-    // the cross and the Cancel button both mean "not now", and the caller records it the same way,
-    // since the sandbox stays one button away in the menu.
-    //
-    // ONLY A BUTTON ANSWERS. A No is written to settings.json and the offer is never asked again, so a
-    // stray tap on the backdrop or an accidental Back (an Android edge swipe) must not be one: the
-    // backdrop has no close handler, and Back is claimed as the topmost window and swallowed - leaving
-    // it unclaimed would hand the press to whatever screen lies underneath.
-    //
-    // `AskAsync` rather than `Open(callback)`, the shape StorageConsentView and UnsavedChangesView use.
+    // Asked once, and the flag is the CALLER's (MenuEntryPoint), as with StorageConsentView. Only a BUTTON
+    // answers: a No is persisted for good, so the backdrop has no close handler and Back is claimed as the
+    // topmost window and swallowed. `AskAsync`, the shape StorageConsentView uses.
 
     /// <summary> Offers the tutorial on a first launch. </summary>
     public class TutorialOfferView : View, IInitializable

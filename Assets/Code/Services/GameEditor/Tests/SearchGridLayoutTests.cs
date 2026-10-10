@@ -3,11 +3,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // The two numbers the search picker's grid is virtualized by. What they have to guarantee is a
-    // pair: a row never asks for more width than it was given (the cells do not shrink - they are
-    // `flex-shrink: 0` at a fixed 180px - so one column too many overflows the viewport instead of
-    // wrapping), and the rows always cover every cell (one row too few silently drops the tail of
-    // the catalogue, which reads as a shape simply not existing).
+    // Columns never exceed the width (cells are fixed 180px, flex-shrink 0) and rows cover every cell (no
+    // dropped tail).
 
     /// <summary> Columns per viewport and rows per cell count. </summary>
     public class SearchGridLayoutTests

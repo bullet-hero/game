@@ -7,16 +7,9 @@ using BH.Shared.Logging;
 
 namespace BH.Services.Root.Services
 {
-    // THE ARGUMENTS ARE READ ONCE, AT THE TOP OF THE APP, AND CONSUMED ONCE EACH. Both halves
-    // matter. Reading once means a screen cannot see a different command line than the boot did;
-    // consuming once is what keeps a deep link from firing again every time the player walks back
-    // into the browser it landed them in - `--game --level x` must play that level on launch and
-    // then leave the player alone with a menu that behaves normally.
-    //
-    // RESOLVING THE TARGET IS THE SCREEN'S JOB, NOT THE BOOT'S. Turning `--level <something>` into a
-    // level means scanning every source, reading metadata and possibly asking for a passphrase, and
-    // the two level browsers already do all three. So this holds the string and offers to match it
-    // against whatever a browser has found so far; nothing here opens a file.
+    // Read once at the top of the app and consumed once each: a deep link must not refire when the player
+    // walks back into the browser. Resolving the target is the screen's job (scanning, passphrase), so
+    // this only holds the string and matches it against what a browser has found.
 
     /// <summary> What the command line asked for, and whether it has been acted on yet. </summary>
     public class LaunchArgsService
@@ -43,10 +36,8 @@ namespace BH.Services.Root.Services
             Report();
         }
 
-        // BHLogger rather than UserLogger, and that is not an oversight about visibility: this runs
-        // while the container is still being built, before any screen exists, and the console a
-        // player could read it in belongs to the editor. The player log is where a command line
-        // that did nothing is diagnosed from.
+        // BHLogger, not UserLogger: this runs before any screen exists, and the player log is where a
+        // command line that did nothing is diagnosed.
         private void Report()
         {
             foreach (var line in Args.Diagnostics)
@@ -97,10 +88,7 @@ namespace BH.Services.Root.Services
             return false;
         }
 
-        // SPENT LIKE EVERY OTHER REQUEST, for the reason the level target is: the menu is a screen
-        // the player walks back INTO - out of the editor, out of a run - and a settings screen that
-        // reopened itself every time would be a launch argument the player cannot get out from
-        // under without quitting.
+        // Spent like every other request: the menu is walked back INTO and must not reopen settings.
 
         /// <summary> Whether the menu should open the settings screen over itself, and on which page
         /// - null being the one it was last left on. Spends the request. </summary>

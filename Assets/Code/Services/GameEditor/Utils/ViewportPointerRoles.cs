@@ -1,9 +1,8 @@
 namespace BH.Services.GameEditor.Utils
 {
-    // Result of one row of EditorInputRoles' table, kept as its own type because the viewport assigns
-    // all three of these to a pointer entry at once and carries them for the gesture's whole life.
-    // The rule that produces it - and the reasoning behind every branch of it - lives in
-    // EditorInputRoles.ResolveViewportRoles; nothing here decides anything.
+    // Result of one row of EditorInputRoles' table: the viewport assigns all three to a pointer entry at once
+    // and carries them for the gesture's life. The rule and its reasoning:
+    // EditorInputRoles.ResolveViewportRoles.
 
     /// <summary>
     /// Which of the viewport's three jobs one pointer press may do.

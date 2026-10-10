@@ -9,15 +9,8 @@ using UnityEngine.TestTools;
 
 namespace BH.Core.Tests
 {
-    // A TEMPLATE THAT TRANSITIVELY PLACES ITSELF CAN BE MATERIALIZED BY NOBODY: the subtree has no
-    // bottom, so Resync and the load-time expander both walk into their depth backstop and stop,
-    // leaving a level that draws part of what it says it holds. WouldCreateCycle is what keeps that
-    // edge out of the data, and it sat written but called from nowhere for long enough that the
-    // comment naming its call site pointed at a view that no longer exists.
-    //
-    // This fixture pins both altitudes: the predicate itself, and the materializer's refusal - the
-    // backstop that catches an edge arriving by paste or by import rather than by assignment.
-    // GameEditor's OpLevelObjectPrefabId refusal is the third and is tested with the operations.
+    // A template that transitively places itself cannot be materialized. Pins the predicate
+    // (WouldCreateCycle) and the materializer's refusal, the backstop for an edge arriving by paste/import.
     public class PrefabCycleRefusalTests
     {
         private static PrefabMaterializer Materializer()

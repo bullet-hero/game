@@ -5,19 +5,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.Shared.Levels
 {
-    // WHAT A LEVEL CARD OFFERS, as a value rather than as UI. It is a static of its own for the
-    // reason ShapeMeshGraph and PanelLayoutMath are: UI Toolkit dispatches events only for a control
-    // attached to a live panel, so anything decided inside a VisualElement is untestable in EditMode
-    // by construction - and what this decides is which row deletes files.
-    //
-    // ONE BUILDER FOR BOTH BROWSERS, which is the whole point of the browser being one view. The
-    // menu and the editor pass different answers for canDelete and hand over different actions; what
-    // they may not do is offer a different SET of rows, or name them differently.
-    //
-    // A LEVEL THAT MAY NOT BE DELETED KEEPS THE ROW, greyed. That is the rule ContextMenuItem's own
-    // header states - which actions exist on a surface is part of learning it - and here it is also
-    // the honest answer: "this level cannot be deleted" is information, while a menu that silently
-    // shrinks to one row reads as the menu being broken.
+    // What a level card offers, as a value (UI Toolkit dispatches nothing off a live panel, and this decides
+    // which row deletes files). ONE BUILDER FOR BOTH BROWSERS: they may differ in canDelete and actions,
+    // never in the SET of rows or their names. An undeletable level KEEPS the row, greyed.
 
     /// <summary> The rows a level card's context menu offers. </summary>
     public static class LevelCardMenuItems

@@ -14,9 +14,8 @@ namespace BH.GameEditor.Base
     public enum KeyframeAction : byte { Add, Remove, Move }
 
     /// <summary>
-    /// Non-generic surface of KeyframeOperation&lt;,,&gt; - lets callers (LocalTimelineView) Init
-    /// whichever concrete OpKeyXxx a track maps to without needing its exact closed generic type,
-    /// only its System.Type (for OperationPool.Get(Type)) and this interface.
+    /// Non-generic surface of KeyframeOperation&lt;,,&gt; for callers holding only a System.Type
+    /// (LocalTimelineView).
     /// </summary>
     public interface IKeyframeOperation
     {
@@ -30,15 +29,8 @@ namespace BH.GameEditor.Base
     }
 
     /// <summary>
-    /// Shared Add/Remove/Move logic for a single keyframe on one track of one object. Leaf
-    /// classes (Assets/Code/GameEditor/Operations/Keyframes/*.cs) only wire the 4 abstract
-    /// accessors below - everything else (sorted insert/remove on both the SDK's List&lt;TKeyframe&gt;
-    /// and the runtime NativeListedHashMap&lt;ObjectId,TKeyState&gt;, nearest-neighbor search, Undo
-    /// caching) lives here once.
-    ///
-    /// TKeyframe is constrained to IKeyframe (not the Keyframe base class) because
-    /// ShapeObject.Colors is List&lt;IColor4X4Key&gt; - an interface list, not a List of a
-    /// concrete Keyframe subclass.
+    /// Shared Add/Remove/Move of one keyframe on one track of one object; leaves wire the 4 abstract
+    /// accessors. TKeyframe is IKeyframe, not Keyframe: ShapeObject.Colors is a List&lt;IColor4X4Key&gt;.
     /// </summary>
     public abstract class KeyframeOperation<TObject, TKeyframe, TKeyState> : LevelEditorOperation, IKeyframeOperation
         where TObject : RectObject
@@ -53,30 +45,19 @@ namespace BH.GameEditor.Base
         public int SourceFrame;
 
         private TKeyframe _removedCache; // Remove: the removed keyframe, needed to re-insert on Undo.
-        // Move only: true when Redo found Frame already occupied by a DIFFERENT keyframe and skipped
-        // the move entirely (tracks must keep unique frames - RuleCollectionUnique) - Undo mirrors
-        // this no-op so Redo/Undo stay symmetric instead of Undo trying to move something that
-        // Redo never actually touched.
+        // Move only: Redo found Frame held by a DIFFERENT keyframe and skipped (frames are unique); Undo
+        // mirrors the no-op so the pair stays symmetric.
         private bool _moveSkipped;
         public bool MoveSkipped => _moveSkipped;
 
-        // The track's own ModificationFields id (Positions/Rotations/...) - see
-        // EditObjectOperation's own doc comment on ModificationField/RecordModification for the
-        // full reasoning. Unlike EditObjectOperation's scalar fields, the recorded Value here is
-        // the WHOLE current keyframe list (a track-level override, not a per-keyframe one) - see
-        // this class's own RecordModification. The key CAN address one keyframe now; a structural
-        // edit still records the track whole, because Add/Remove/Move changes which elements exist.
+        // The track's ModificationFields id. The recorded value is the WHOLE keyframe list (a track-level
+        // override): Add/Remove/Move change which elements exist. The key CAN address one keyframe; none
+        // does.
         protected virtual int ModificationField => ModificationFields.None;
 
-        // Opt-in exactly like ModificationField above: a track whose keyframes can move a
-        // ShapeObject's Auto shader verdict says so here. Structural edits matter as much as value
-        // edits do - a UV track flips the verdict by merely becoming non-empty, so adding the first
-        // key or removing the last one is the whole change. See ShapeVerdictResync.
-        //
-        // Honoured only under syncLevelState, i.e. never for an edit pinned to a Prefab template:
-        // ObjectId numbering is scope-relative, so a template-inner id can collide with an unrelated
-        // level object's, and resyncing then overwrites that object's verdict from the wrong source.
-        // PrefabMaterializer.Resync is what carries a template edit to the canvas.
+        // Opt-in like ModificationField; structural edits count too (a UV track flips the verdict by merely
+        // becoming non-empty). Honoured only under syncLevelState: a template-inner id can collide with a
+        // level one.
         protected virtual bool ResyncsShaderVerdict => false;
 
         private PrefabObject _modifiedPlacement;
@@ -154,11 +135,8 @@ namespace BH.GameEditor.Base
                     break;
                 case KeyframeAction.Move:
                 {
-                    // Target frame already holds a different keyframe - moving here would leave
-                    // two keyframes at the same Frame, which corrupts every index-based lookup
-                    // downstream (FindIndexByFrame's binary search assumes strict ordering/uniqueness,
-                    // and the native NativeFlattenedList slice ends up with two entries no read path
-                    // can tell apart), eventually reading a garbage/never-written TKeyState. No-op instead.
+                    // The target frame holds a DIFFERENT keyframe: two at one Frame break FindIndexByFrame's
+                    // binary search and leave two indistinguishable native entries. No-op instead.
                     _moveSkipped = SourceFrame != Frame && FindIndexByFrame(GetKeyframes(obj), Frame) >= 0;
                     if (_moveSkipped) break;
 
@@ -202,10 +180,8 @@ namespace BH.GameEditor.Base
             if (ResyncsShaderVerdict && syncLevelState) ShapeVerdictResync.Resync(level.Game, ObjectId, ref levelState);
         }
 
-        // A whole-track override, not per-keyframe (see this class's own ModificationField doc
-        // comment) - always records the FULL current list post-edit, mirroring
-        // EditObjectOperation.RecordModification's "capture what was there right before this
-        // specific application" semantics but at track granularity.
+        // Whole-track override, not per-keyframe: records the FULL list after the edit (see
+        // ModificationField).
         private void RecordModification(Level level, TObject obj)
         {
             if (ModificationField == ModificationFields.None)
@@ -237,19 +213,9 @@ namespace BH.GameEditor.Base
             return removed;
         }
 
-        // NativeListedHashMap has no "insert at index" - append (grows the sublist by one,
-        // unsorted) then, unless the appended element already landed at the end, shift the
-        // in-between elements right by one slot via per-element SetElement writes.
-        //
-        // NOTE: this deliberately does NOT use group.SetSlice/SetRange to write the shifted
-        // result back - NativeFlattenedList.SetRange's Resize(listIndex, oldLength + span.Length)
-        // GROWS the sublist by the written span's length on top of its CURRENT length (append
-        // semantics), it does not overwrite the existing length in place. Since group.Add just
-        // above already grew the sublist to its correct final length, calling SetSlice with a
-        // same-length span here would silently double the sublist's Length again and leave the
-        // new tail half as uninitialized/garbage TKeyState data - exactly the kind of corruption
-        // that surfaced later as a garbage `type` field / ArgumentOutOfRangeException in
-        // StateValuesExtensions.GetFloat2 once a later Remove exposed the bogus trailing entries.
+        // NativeListedHashMap has no "insert at index": append, then shift the elements in between with
+        // SetElement. Never SetSlice/SetRange: SetRange APPENDS its span, doubling Length and leaving a
+        // garbage tail. Docs/Architecture/LEVEL_OPERATIONS.md
         private void InsertState(ref LevelState levelState, int index, TKeyState state)
         {
             var group = GetGroup(ref levelState);

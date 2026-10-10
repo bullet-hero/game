@@ -292,16 +292,17 @@ depth tie-break) - see its CLAUDE.md.
   type; needed anywhere a `*State` is dirty-checked or used as a key (undo/redo diffing, inspector
   change detection).
 - `Utils/ShapeShaderResolver.cs` - 100 lines deciding one `bool`, and every one of its branches is
-  the "Auto never changes how a level looks" contract; read the comment block on top before adding
-  a case, since the default for anything it hasn't been taught is deliberately transparent.
+  the "Auto never changes how a level looks" contract, stated under "`ShaderType` (SDK) is authored"
+  above; read that before adding a case, since the default for anything it hasn't been taught is
+  deliberately transparent.
 - `Utils/ShapeMeshUtils.cs` - the only converter between the authored indexed geometry, the render
   mesh, and the collision soup; the winding flip in here is what keeps every shape visible to a
   consumer that culls back faces (a plain `MeshRenderer`, a VFX mesh output).
 - `Services/RegistryManager.cs` - resource lifecycle for every registry plus the incremental
-  single-resource add/remove API the in-game editor's `LevelResourcesService` depends on; read the
-  comment above `LoadUserDefined` before touching level-open/close resource flow.
+  single-resource add/remove API the in-game editor's `LevelResourcesService` depends on; read
+  `Docs/Architecture/RESOURCES.md` before touching level-open/close resource flow.
 - `Services/PrefabMaterializer.cs` - the edit-time prefab placement/sync engine (materialize, destroy,
-  recursive resync, cycle check); read its own doc comment before extending.
+  recursive resync, cycle check); read `Docs/Editor/PREFAB_MODE.md` ("`PrefabMaterializer`") before extending.
 - `Utils/EffectGameStatic.cs` / `Utils/AudioGameStatic.cs` - the shader-property-ID / mixer-parameter
   index tables that `Models/States/Effects/*` and `Models/States/Audio/*` must stay in lockstep with.
   **`EffectGameStatic` is main-thread only, and `Utils/EffectDefaults.cs` exists because of it**:

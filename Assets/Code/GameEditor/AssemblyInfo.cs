@@ -1,8 +1,5 @@
 using System.Runtime.CompilerServices;
 
-// The same seam Core, Shared, Services.Root and Services.Shared already open: an operation's
-// collaborators (StateBuilder, PrefabMaterializer, Settings) are injected through an INTERNAL
-// setter, because production code hands them over through OperationPool and nothing else has any
-// business writing them. A test driving one operation directly needs exactly that, and the
-// alternative - making the setters public - would widen a seam for everybody to narrow it for one.
+// Operations get StateBuilder, PrefabMaterializer and Settings through INTERNAL setters (OperationPool is the
+// only production writer); tests need the same seam, and public setters would widen it for everybody.
 [assembly: InternalsVisibleTo("GameEditor.Tests")]

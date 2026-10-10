@@ -9,33 +9,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // A SCREEN THAT HIDES THE WORLD STOPS IT BEING DRAWN, and on a phone that is the difference
-    // between 60 fps and 45 in Settings. Settings and the editor's settings screens are opaque and
-    // cover the whole screen, yet the camera behind them went on rendering the level, running
-    // post-processing and blitting the result - measured on a Xiaomi 2209116AG as the bulk of the
-    // ~4 ms of GPU Settings cost over the menu (`Docs/Issues/UI_FILL_HISTORY.md`).
-    //
-    // WHAT STOPS IS RENDERING, NEVER SIMULATION. `PlayerService` ticks the level whether or not a
-    // camera draws it - the editor keeps playing under its settings screens, and the game keeps its
-    // pause - and effect graphs are advanced only by the level's own clock (`EffectsProvider`: paused,
-    // `CullNone`, stepped by `Simulate`), so nothing falls behind while unseen. The camera component
-    // is disabled and nothing else is touched: its transform, aspect, target and colour keep being
-    // written every frame by whoever owns them, so the first frame after the cover lifts is current.
-    //
-    // AN ELEMENT DECLARES IT, with the USS class `covers-world`. Only an OPAQUE, FULL-SCREEN element
-    // may carry it - anything the world shows through would show a frozen or cleared world instead.
-    // It is found in the TREE rather than in the ViewManager stack, because half the covers are
-    // unmanaged views (the editor's generator and beat windows) that never enter the stack. The walk
-    // for candidates runs once per screen, not per frame: the covers are authored in markup, so the
-    // set only changes when a screen's layer comes or goes. Each frame then asks the few candidates
-    // whether they are displayed.
-    //
-    // THE SCREEN STILL NEEDS A FRAME. The UI reaches the screen through `OverlayUICompositeFeature`,
-    // which runs on a camera's frame; with the only camera off, nothing would present the UI at all.
-    // In the game that is already solved - `GameCameraService`'s presenter composites whatever
-    // `LevelFrame` last held, plus the UI - so only the level camera goes off. Elsewhere this owns a
-    // presenter of its own that clears to the camera's colour and composites the UI; the safe-area
-    // margins around a cover would otherwise show whatever the backbuffer held.
+    // Disables the world camera while an opaque full-screen covers-world element is displayed: rendering
+    // stops, simulation never does. The UI still needs a frame, so a presenter outside the game screen
+    // clears and composites it. Docs/Architecture/UI_LAYOUT.md, Docs/Issues/UI_FILL_HISTORY.md
 
     /// <summary> Turns the world camera off while an opaque full-screen element covers it. </summary>
     public class WorldCoverService : ITickable, IDisposable
@@ -130,10 +106,8 @@ namespace BH.Services.Root.Services
             return false;
         }
 
-        // DISPLAYED ALL THE WAY UP TO THE ROOT, and reaching the root at all is part of the answer: a
-        // view that detaches when hidden (`View.DetachWhenHidden`) keeps `display: flex` on its own
-        // element, so only the broken parent chain says it is gone. Inline style and resolved style
-        // are both read - views hide through the inline one, which resolves a frame later.
+        // Displayed all the way up to the root: a DetachWhenHidden view keeps display:flex itself. Inline and
+        // resolved style are both read (views hide through the inline one).
         private static bool IsDisplayedUnder(VisualElement element, VisualElement root)
         {
             for (var e = element; e != null; e = e.hierarchy.parent)

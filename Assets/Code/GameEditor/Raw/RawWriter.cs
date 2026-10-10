@@ -2,14 +2,9 @@ using Newtonsoft.Json;
 
 namespace BH.GameEditor.Raw
 {
-    // The single place a Raw edit lands, for the reason GeneratorForm.Write exists next door: UI
-    // Toolkit dispatches ChangeEvent only for a control attached to a live panel, so a write path
-    // living inside a VisualElement is untestable in EditMode by construction. Parse and write are
-    // here; reporting the failure and recording the path are the caller's, since only it knows which
-    // row to put the message on.
-    //
-    // The only refusal is a parse failure, and it is not a judgement about the value - there is
-    // physically nothing to write. Raw checks no rule, clamps no range and rejects no number.
+    // The single place a Raw edit lands (as GeneratorForm.Write): UIElements dispatches ChangeEvent only on a
+    // live panel, so a write inside a VisualElement is untestable. Reporting is the caller's. Only a parse
+    // failure refuses: Raw checks no rule and clamps no range.
 
     /// <summary> Parses text into a Raw slot's declared type and writes it. </summary>
     public static class RawWriter

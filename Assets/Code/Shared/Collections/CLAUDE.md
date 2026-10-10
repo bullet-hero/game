@@ -1,7 +1,8 @@
 # CLAUDE.md - Assets/Code/Shared/Collections
 
 Read `Assets/Code/Shared/CLAUDE.md` first - it carries the mental model, the folder index and the
-layer-wide conventions. This file is folder-local.
+layer-wide conventions. This file is folder-local. Measurements and rejected alternatives for the native
+collections: `Docs/Architecture/NATIVE_COLLECTIONS.md`.
 
 
 ## `Collections/`

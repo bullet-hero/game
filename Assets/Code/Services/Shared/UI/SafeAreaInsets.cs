@@ -3,34 +3,16 @@ using UnityEngine;
 
 namespace BH.Services.Shared.UI
 {
-    // The conversion is done in FRACTIONS OF THE SCREEN rather than in pixels, and that is what makes
-    // it independent of the panel's scale mode. `PanelSettings` here is `ScaleWithScreenSize` against a
-    // 1920x1080 reference, so a panel point is not a screen pixel and the ratio moves with the device;
-    // reimplementing Unity's own scale formula would mean keeping a copy of it in lockstep forever.
-    // A fraction of the screen is a fraction of the panel whatever the scale, so multiplying by the
-    // root's own layout size lands in panel points with no scale term anywhere.
-    //
-    // The Y axis is flipped on purpose: `Screen.safeArea` is bottom-up like the rest of `Screen`, while
-    // every UI Toolkit inset is top-down.
-    //
-    // It sits in `Services.Shared` rather than next to `Services.Root`'s `SafeAreaService`, which owns
-    // it, because it is screen-independent math with no dependency of its own, and the camera framing
-    // and HUD work that will want the same numbers lives in other `Services.*` assemblies.
+    // FRACTIONS OF THE SCREEN, not pixels: independent of the panel's scale mode, no copy of Unity's formula.
+    // Y is flipped on purpose (Screen.safeArea is bottom-up). Why the rest: Docs/Architecture/UI_LAYOUT.md
 
     /// <summary> How far each edge of a panel must move inward to clear the device's cutouts. </summary>
     public readonly struct SafeAreaInsets : IEquatable<SafeAreaInsets>
     {
         public static readonly SafeAreaInsets None = new(0f, 0f, 0f, 0f);
 
-        // A FLOOR, not a term: an edge already cleared by a cutout is not pushed in twice, so a phone
-        // keeps exactly the inset its notch asks for and every edge that reports nothing - which on a
-        // desktop monitor is all four of them - still gets this much. It is what makes one number
-        // serve both platforms, and it is why the whole system is worth running on PC at all.
-        //
-        // It is in PANEL POINTS, like every number in a stylesheet here, so it scales with the panel
-        // exactly as the UI it is holding off the edge does. 12 is `--radius-panel`: a docked panel's
-        // own corner radius is the smallest gap at which the rounding reads as a corner rather than as
-        // a clipped edge, and against this UI's scale (a field is 54 points tall) it is a hairline.
+        // A FLOOR, not a term: an edge a cutout already clears is not pushed in twice. Panel points; 12 =
+        // --radius-panel.
 
         /// <summary> The inset every edge gets even where the device reports no cutout, in panel points. </summary>
         public const float MinInset = 12f;

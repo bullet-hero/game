@@ -14,12 +14,8 @@ namespace BH.GamePlayer.Models.Groups
         public NativeArray<FixedBitArray64> EffectUpdateMasks;
         public NativeArray<EffectProperties> EffectProperties;
 
-        // EffectProperties is ~800 bytes and NativeArray's indexer returns it BY VALUE, so reading
-        // one bool out of it per slot per frame copied the whole struct - 160 KB a frame at 200
-        // effects, for 200 bits. Render is the only field a provider needs before it knows whether
-        // the slot is worth touching at all, so it is mirrored here as its own array.
-
-        /// <summary> Mirror of EffectProperties.Core_Render - whether the slot draws at all this
+        // Render is mirrored as its own array: EffectProperties is ~800 bytes and the indexer returns it by
+        // value, so reading one bool per slot per frame copied the whole struct (160 KB at 200 effects).
         /// frame. See EffectsProvider.SyncRender. </summary>
         public NativeArray<bool> EffectRenders;
 

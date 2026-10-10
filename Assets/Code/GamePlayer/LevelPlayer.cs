@@ -83,12 +83,8 @@ namespace BH.GamePlayer
             _postProcessingProvider = new PostProcessingProvider(volume, camera);
             OverlapDetectionProvider = new OverlapDetectionProvider();
         }
-        // EVERY PROVIDER READS LevelFrameState, SO EVERY PROVIDER GOES FIRST. It was the other way
-        // round, and for ShapesProvider that was not merely untidy: the frame state's native buffers
-        // were freed while RenderInstancesSystem still held them by value and still had _initialized
-        // true, so the presentation group went on scheduling a job over released memory. Disposing
-        // the readers before the thing they read is the general rule; the by-value cache is what made
-        // breaking it visible.
+        // EVERY PROVIDER READS LevelFrameState, SO EVERY PROVIDER GOES FIRST: RenderInstancesSystem
+        // holds its buffers by value and keeps scheduling jobs over them once they are freed.
 
         public void Dispose()
         {
@@ -107,12 +103,8 @@ namespace BH.GamePlayer
             LevelFrameState.Dispose();
         }
 
-        // Deliberately NOT done in the constructor: the fallback quad is registered by
-        // RegistryManager.RegisterGameDefined, and this player is constructed by DI before anything
-        // calls it, so reading the id there always yielded 0 (an invalid BatchMeshID). The failure
-        // was silent because ShapeMeshRegistry.GetMeshId hands out the same fallback itself, which
-        // covers every built-in shape - only a texture with no mesh entry at all reached the job's
-        // copy of it.
+        // Not in the constructor: the fallback quad is registered by RegistryManager.RegisterGameDefined,
+        // after DI constructs this player, so reading the id there yields 0 (an invalid BatchMeshID).
 
         /// <summary>
         /// Grows every per-frame buffer family that <paramref name="requested"/> doesn't fit into,
@@ -137,9 +129,8 @@ namespace BH.GamePlayer
         }
 
         /// <summary>
-        /// Drops every buffer back to the recommended size. Growth is one-way while a level is
-        /// running (a frame that needed the room once will need it again), so this is the level
-        /// unload path only - see PlayerService.DisposeLevel.
+        /// Drops every buffer back to the recommended size. Growth is one-way while a level runs, so
+        /// this is the level unload path only (PlayerService.DisposeLevel).
         /// </summary>
         public void ResetCapacity()
         {
@@ -208,12 +199,8 @@ namespace BH.GamePlayer
 
         public void ForceRefreshEffects() => _effectsProvider.ForceRefreshAll();
 
-        // Read straight out of the pool rather than pushed through a method of its own, the way
-        // OverlapDetectionProvider above already is: what the editor needs from it is a QUESTION
-        // (where are this effect's particles, asked once per click - see EffectsProvider
-        // .CollectBounds), and a forwarding method per question would be this class restating the
-        // provider's surface. Everything else here pushes rather than asks, which is why the other
-        // five stay private.
+        // Read straight out of the pool, like OverlapDetectionProvider above: the editor asks a QUESTION
+        // (EffectsProvider.CollectBounds), and a forwarding method per question restates the surface.
 
         /// <summary> The VFX pool, for the editor's own reads. Nothing may drive it from outside -
         /// Simulate owns when it runs. </summary>
@@ -318,22 +305,9 @@ namespace BH.GamePlayer
             set => _postProcessingProvider.RequireCameraPass = value;
         }
 
-        // THE AUDIO CLOCK: A SECOND TIMELINE, FOR THE SOUND ALONE. Normally a track plays at the time
-        // of the frame being simulated. While this clock runs, the audio half of the frame - which
-        // tracks are alive (BuildIdsJob's audio query), their volume, pan, effects and position
-        // (BuildAudioJob), and the sources themselves (AudioProvider) - follows real time from the
-        // moment it started instead, read off AudioSettings.dspTime, playing at speed 1, while the
-        // visuals keep following whatever time the caller simulates. It exists for an offline video
-        // export: the frames step at the speed of the GPU, the mixer only runs at the speed of the
-        // audio device, and this is what lets both run at once and still be recorded with every
-        // effect. Sound never depends on the simulation (no job above reads an object, the avatar or
-        // a collision), which is the whole reason the split is sound.
-        //
-        // What it costs, both measured in frames of the CALLER: the clock is sampled once per
-        // Simulate, so keyframed volume, pan and effect parameters move at the simulation's own
-        // frame rate, and a track entering its span starts up to one simulated frame late (its
-        // position is right, its first moments are missing). The sources play on regardless - the
-        // audio thread never waits for this one.
+        // THE AUDIO CLOCK: a second timeline for the sound alone (video export), see
+        // Assets/Code/GamePlayer/CLAUDE.md "Per-frame pipeline" for what follows it and what it costs.
+        // Sound never depends on the simulation, which is why the split is sound.
 
         /// <summary> Whether the sound follows <see cref="StartAudioClock"/> rather than the
         /// simulated frame. </summary>
@@ -364,11 +338,8 @@ namespace BH.GamePlayer
             _audioForceApply = true;
         }
 
-        // PROFILED STAGE BY STAGE, and the stages are the ones the comments below already name. The
-        // scope form rather than Begin/End pairs because this method is full of conditional work: a
-        // pair would have to be balanced along every path, and one missed End leaves the profiler's
-        // marker stack corrupted for the rest of the session. Every scope here compiles to nothing
-        // outside the Editor and development builds - see BH.Shared.Profiling.ProfileScope.
+        // Scope form, not Begin/End pairs: this method has conditional work, and one missed End corrupts
+        // the profiler's marker stack. Compiles to nothing outside the Editor and development builds.
         public void Simulate(ref LevelState state, FrameData data)
         {
             using var _ = Profile.Simulate();
@@ -383,13 +354,8 @@ namespace BH.GamePlayer
             using (Profile.BuildFrame())
                 _frameStateBuilder.Build(ref LevelFrameState, ref state, data, audio);
 
-            // Step 1.5 - the frame didn't fit into the current buffers: grow them and build it once
-            // more, so the frame still renders in full. Costs one reallocation plus one extra Build,
-            // and only on the frame where the demand actually grew. Safe to reallocate here - Build
-            // completes every job it schedules before returning.
-            //
-            // Its own marker rather than folding into BuildFrame: this is the frame that costs
-            // double, and it should read as a named event rather than as an unexplained spike.
+            // Step 1.5 - the frame didn't fit: grow the buffers and Build once more (Build completes
+            // every job it schedules, so reallocating here is safe). Own marker: this frame costs double.
             if (LevelFrameState.FrameIds.HasOverflow && TryGrowForFrame())
                 using (Profile.Regrow())
                     _frameStateBuilder.Build(ref LevelFrameState, ref state, data, audio);
@@ -425,13 +391,9 @@ namespace BH.GamePlayer
             _audioProvider.Clear();
         }
 
-        // Force every transient per-frame provider (audio/effects/textures/texts) to its empty
-        // state immediately, without tearing down TextCharacterCache or LevelState/registries (see
-        // ClearLevel) - used by the Editor <-> Game round trip fast path
-        // (GameData.IsEditorRoundTrip), where PlayerService.Stop() alone only flips playLevel/
-        // playInframe and waits for the next Simulate to catch up, letting whatever was
-        // playing/rendering bleed a frame or more into the new scope. The next Simulate/Apply
-        // repopulates everything from the real current frame as usual.
+        // Forces every transient per-frame provider to its empty state at once, without tearing down
+        // TextCharacterCache or LevelState (see ClearLevel). The Editor <-> Game round trip fast path
+        // (GameData.IsEditorRoundTrip) needs it: Stop() alone lets the old frame bleed into the new scope.
         public void ClearFrame()
         {
             _audioProvider.Clear();

@@ -7,10 +7,8 @@ using UniRx;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// TimelineToolModeService - the per-timeline tool and the two global snap toggles every
-    /// button row renders. Resolve is the part with real logic: a timeline that cannot honour its
-    /// own stored tool (a keyframe point has no span to trim) has to fall back rather than act on
-    /// it, and must not lose the tool while doing so.
+    /// TimelineToolModeService.Resolve: a timeline that cannot honour its stored tool falls back without
+    /// losing it.
     /// </summary>
     [TestFixture]
     public class TimelineToolModeServiceTests

@@ -58,9 +58,8 @@ namespace BH.Shared.Collections
     }
 
     /// <summary>
-    /// High‑performance dynamic index for timeline items (height=1, Y = lane).
-    /// Uses a flattened list of lists (NativeFlattenedList) to avoid nested containers.
-    /// Supports fast add, remove and viewport query. All NativeCollections, Burst‑ready.
+    /// Dynamic index for timeline items (height 1, Y = lane) over a NativeFlattenedList, with fast
+    /// add, remove and viewport query. Burst-ready.
     /// </summary>
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
@@ -80,10 +79,8 @@ namespace BH.Shared.Collections
         // Item Id → lane number (for O(1) removal lookup)
         internal NativeHashMap<int, int> IdToLane;
 
-        // Lane number → the widest item that lane holds. It is what lets Query start its scan
-        // somewhere other than index 0: nothing starting before (xMin - maxWidth) can reach xMin.
-        // It is only ever RAISED - a removal leaves it alone rather than recomputing the maximum -
-        // so it can over-estimate and widen a scan, never under-estimate and miss an item.
+        // Lane -> widest item it holds, so Query can start its scan at (xMin - maxWidth). Only ever
+        // raised: it may over-estimate and widen a scan, never under-estimate and miss an item.
         internal NativeHashMap<int, float> LaneMaxWidth;
         
         private readonly int _initialLaneCapacity;
@@ -128,13 +125,8 @@ namespace BH.Shared.Collections
             LaneMaxWidth.Clear();
         }
 
-        // ONE SORTED INSERT PER ITEM IS QUADRATIC, and a rebuild is the one place that shows it:
-        // inserting into a lane's sorted sublist shifts its tail, and outgrowing that sublist's
-        // capacity shifts every lane after it as well. A level whose objects share a handful of
-        // layers - an imported level's usual shape - puts the whole level into a few lanes, so the
-        // shifts are over the whole level, once per object. Sorting the input instead is one
-        // List.Sort, after which each lane is filled in order into a sublist allocated at exactly
-        // its final size: no shift, no growth.
+        // Sorted once, then each lane is filled in order at its final size: a sorted insert per item is
+        // quadratic (tail shifts, and capacity growth shifts every later lane). See NATIVE_COLLECTIONS.md.
 
         /// <summary>
         /// Replaces the whole index in one pass. <paramref name="items"/> is SORTED IN PLACE
@@ -200,11 +192,8 @@ namespace BH.Shared.Collections
                 Lanes.Add(item.Lane);
             }
 
-            // Insert into the sorted sublist (by StartX).
-            // Переиспользуем тот же самый, уже проверенный в Query() алгоритм upper_bound,
-            // вместо отдельного внешнего slice.BinarySearch(...) с 3-значным компаратором -
-            // это устраняет риск расхождения tie-break/edge-case поведения между двумя
-            // независимыми реализациями бинарного поиска по одному и тому же инварианту сортировки.
+            // Insert into the sorted sublist (by StartX), reusing Query's upper_bound so the two cannot
+            // disagree on ties.
             var newItem = new ItemRef(item);
             var slice = Items.GetSlice(sublistIdx);
             var insertPos = BinarySearchFirstGreater(slice, item.StartX);
@@ -277,10 +266,8 @@ namespace BH.Shared.Collections
             var yMin = viewport.StartY;
             var yMax = viewport.EndY - 1; // lanes fully inside (height=1)
 
-            // Ask for the lanes wanted, or walk the ones that exist - whichever is the shorter
-            // loop. A viewport asks for as many lanes as fit on screen (tens), while Lanes holds
-            // every lane the level uses, so walking the set and discarding most of it was the
-            // ordinary case rather than the exception.
+            // Ask for the lanes wanted or walk the existing ones, whichever loop is shorter: a viewport
+            // wants tens, Lanes holds every lane the level uses.
             if (yMax - yMin + 1 <= Lanes.Count)
             {
                 for (var lane = yMin; lane <= yMax; lane++)
@@ -306,11 +293,7 @@ namespace BH.Shared.Collections
             var slice = Items.GetSlice(sublistIdx);
             if (slice.Length == 0) return;
 
-            // The scan used to start at index 0, i.e. it walked every item in the lane that begins
-            // before the right edge of the viewport - the whole lane, once the author has scrolled
-            // to the end of a long level. Nothing starting before (xMin - the widest item this lane
-            // holds) can reach xMin, so that is where it starts instead. See LaneMaxWidth for why
-            // over-estimating it is safe and under-estimating it is impossible.
+            // Nothing starting before (xMin - the lane's widest item) can reach xMin; see LaneMaxWidth.
             LaneMaxWidth.TryGetValue(lane, out var maxWidth);
             var startIdx = BinarySearchFirstAtLeast(slice, xMin - maxWidth);
             var endIdx = BinarySearchFirstGreater(slice, xMax);

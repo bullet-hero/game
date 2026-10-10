@@ -114,10 +114,8 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(1, localLayer);
         }
 
-        // A LAYER IS ONLY TAKEN WHERE SOMETHING IS ON IT. Asked against the whole level, a level
-        // whose highest layer was 11 put every new object on 12 no matter where the playhead was -
-        // so the number grew forever as the level was authored, and an empty stretch of timeline
-        // could not be started from zero.
+        // A layer is only taken where something is on it; asked against the whole level, new objects climbed
+        // forever.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

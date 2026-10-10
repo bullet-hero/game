@@ -7,12 +7,8 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // WHAT SCISSORS MAY REACH, and the two answers differ. A MATERIALIZED CHILD is refused: it is
-    // rebuilt from its template on the next Resync and an override is keyed by the TEMPLATE-inner
-    // id, which a brand-new second half can never have. A PLACEMENT is allowed - its two halves are
-    // one template read from two in-points (PrefabObject.PlacementOffset), so the cut needs no
-    // template edit at all; PlacementSplitTests is where that half is pinned. The rule is asked
-    // BEFORE the gesture is offered, so a refusal never becomes an undo step that does nothing.
+    // What Scissors may reach: a materialized child is refused, a placement allowed (PlacementSplitTests).
+    // The rule is asked BEFORE the gesture is offered.
     public class OpLevelObjectSplitTests
     {
         private sealed class TestScope : IObjectScope

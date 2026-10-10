@@ -6,21 +6,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // WHICH SCREEN THE REFLEX BOT IS TUNING FOR, ASKED WITHOUT A LEVEL BEHIND IT. The mapping is a
-    // static on the driver for exactly that reason - a driver that could answer this only while
-    // ticking would need a PlayerService, a LevelPlayer, a camera and a volume, which is the same
-    // wall BotDispatchTests' own header records.
-    //
-    // WHAT MAKES IT WORTH PINNING RATHER THAN OBVIOUS. BotService keeps one driver per kind for the
-    // whole session, and the driver used to resolve this ONCE, on the tick it built its ring. With
-    // the menu's arena background on by default the ordinary session is menu then level, so the RUN
-    // inherited MenuArena - RingSlots forced to 1 and a 24x14 grid, i.e. a bot with no lookahead at
-    // all - and nothing said so, because one slot fills on the tick it is asked for and the horizon
-    // therefore reported WARM on every tick. A corpus run of maze took 87 hits that way.
-    //
-    // The rebuild itself lives in EnsureLookahead and only the corpus can exercise it end to end;
-    // what this file locks is the half that can be checked cheaply - that the three launches really
-    // do resolve to three different profiles, so a driver comparing them can tell them apart.
+    // The three launches resolve to three distinct profiles; why: Docs/Bots/REFLEX_BOT.md (MenuArena).
 
     /// <summary>
     /// <see cref="ReflexBotDriver.ProfileFor"/> - the launch a reflex bot reads its tunables from.

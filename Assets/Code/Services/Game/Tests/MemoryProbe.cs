@@ -3,28 +3,8 @@ using UnityEngine.Profiling;
 
 namespace BH.Services.Game.Tests
 {
-    // WHAT A LEVEL COSTS TO HOLD, split the only ways that lead anywhere.
-    //
-    // The editor already prints one memory number - "Memory consumption went from X GB to Y GB",
-    // emitted by UnloadUnusedAssets - and it is the wrong number three times over: it is a single
-    // total, it is sampled whenever the asset pipeline felt like it rather than when the level
-    // loaded, and it cannot tell a transient spike from a residue. A corpus session was measured
-    // sitting at 26 GB against a 4 GB baseline on exactly that line, and it says nothing about which
-    // half of the process is holding it or whether unloading the level gives it back.
-    //
-    // So four numbers, and each answers a different question:
-    //
-    //   NATIVE    what Unity's own allocators have handed out - meshes, textures, entity chunks, and
-    //             every NativeArray this project takes. A GC will never touch it; only a Dispose will.
-    //   RESERVED  what those allocators have taken from the OS. This is the number an out-of-memory
-    //             is actually about, and it never comes back down within a session.
-    //   MANAGED   the mono heap in use.
-    //   HEAP      what mono has RESERVED. Managed rising while heap does not is churn inside what is
-    //             already taken; heap rising is the session's floor moving up for good, because
-    //             Boehm is non-moving and returns nothing to the OS.
-    //
-    // Editor-only by construction: Profiler's counters are compiled out of a non-development player,
-    // which is fine because every consumer of this is a test.
+    // Four counters, each a different question (native, reserved, managed, heap); their meaning is in
+    // Docs/Bots/README.md section 5. Editor-only: the Profiler counters are compiled out of players.
 
     /// <summary>
     /// One reading of what the process is holding, and the arithmetic to compare two of them.

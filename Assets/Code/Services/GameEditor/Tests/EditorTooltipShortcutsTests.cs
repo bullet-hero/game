@@ -9,9 +9,7 @@ using UnityEngine.TestTools;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// The control-name to shortcut-id table TooltipRouter reads. Both halves of a row can rot
-    /// silently - a renamed element, a retired shortcut - and the failure is a tooltip that quietly
-    /// stops printing its shortcut, which nothing else would ever report.
+    /// The control-name to shortcut-id table TooltipRouter reads; both halves can rot silently.
     /// </summary>
     public class EditorTooltipShortcutsTests
     {

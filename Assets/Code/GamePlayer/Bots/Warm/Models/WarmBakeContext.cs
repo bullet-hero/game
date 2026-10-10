@@ -4,19 +4,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Warm.Models
 {
-    // EVERYTHING ABOUT THE RUN THAT IS NOT THE LEVEL. It used to carry the avatar's whole tuning as
-    // fifteen flattened numbers, because that tuning lived on a ScriptableObject in Services.Shared,
-    // three layers above this assembly, and nothing here could reach it. It is AvatarRules now - SDK
-    // constants this assembly reads directly - so the flattening had no purpose left and nine of the
-    // fifteen are gone.
-    //
-    // NOTHING ABOUT THE AVATAR ARRIVES HERE ANY MORE - not its speeds, not its windows, not its
-    // hitbox, and not the damage timeout, which was the last one to go when GameSettings was deleted.
-    // What is left is what this RUN is: its clock, its length, its seed and where the avatar starts.
-    //
-    // WHAT THE LEVEL'S OWN Player TRACKS DO changes per frame and is read out of each slot (see
-    // WarmSlot); folding that in here would make a level that speeds the player up halfway through
-    // unplannable.
+    // Everything about the run that is not the level: clock, length, seed, avatar start. Avatar tuning
+    // is AvatarRules (SDK constants) and the level's Player tracks change per frame, so they are read
+    // out of each WarmSlot; folding them in here would make a level that speeds the player up unplannable.
 
     /// <summary> What one bake is planning for. </summary>
     public readonly struct WarmBakeContext

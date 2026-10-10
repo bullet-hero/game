@@ -5,38 +5,21 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    // ONE MESH RATHER THAN FOUR ELEMENTS OR A Painter2D STROKE. The box is axis-aligned, so a dash
-    // IS a rectangle and needs no tessellator; UI Toolkit has no dash pattern of its own, so a
-    // stroked path would have to generate the same dashes by hand and pay for the stroking on top.
-    // Four border elements cannot express dashes at all.
-    //
-    // The dashes are TWO COLOURS BUTTED TOGETHER, not ink and holes, which is how the world's own
-    // selection border is drawn (MarchingLinesPool + MarchingDashesJob) and what makes the crawl
-    // readable over content of any colour - a gap would show the clip underneath and the motion
-    // would disappear against a busy lane. The two colours here are the softer pair on purpose: an
-    // overlay covering half a timeline must not read as loudly as a border around one object.
-    //
-    // The phase carries ACROSS the corners: each side starts where the previous one left off, so a
-    // dash walking the perimeter keeps its colour round the turn. Restarting the pattern per side
-    // made all four corners flicker in step, which reads as the box flashing rather than crawling.
+    // One mesh: the box is axis-aligned, so a dash IS a rectangle and UI Toolkit has no dash pattern. Two
+    // colours butted together (as MarchingLinesPool), softer than the world border's pair; the phase carries
+    // ACROSS corners (Drawers/CLAUDE.md, "The marquee box").
 
-    /// <summary>
-    /// The marquee box: an optional fill plus a marching dashed border, drawn in one mesh in the
-    /// content-pixel space of its own layer. Geometry is rebuilt per repaint, which is cheap enough
-    /// for one box - see <see cref="TimelineMarqueeDrawer"/> for the ticker that drives the crawl.
+    /// <summary> The marquee box: an optional fill plus a marching dashed border in one mesh, in the
+    /// content-pixel space of its layer; rebuilt per repaint (TimelineMarqueeDrawer drives the crawl).
     /// </summary>
     public sealed class TimelineMarqueeMesh : VisualElement
     {
-        // The cap the world border carries for the same reason (SelectionBorderMath
-        // .MaxDashesPerStrip): a box spanning a whole zoomed-in level would otherwise ask for a dash
-        // per few pixels of a several-thousand-pixel perimeter, and the pattern stops being
-        // legible long before it stops being expensive. Over the cap the step grows instead.
+        // Capped like the world border (SelectionBorderMath.MaxDashesPerStrip): over the cap the step grows
+        // instead of the pattern turning illegible.
         private const int MaxDashesPerSide = 128;
 
-        // MeshGenerationContext.Allocate is capped at 65535 vertices - the same cap TimelineItemsMesh
-        // and AudioWaveformElement record. One box cannot reach it (four capped sides plus the fill),
-        // so this is a single allocation with no batching loop. The two spare dashes per side are
-        // DashLayout's own offset-independent overshoot, which it documents.
+        // One box cannot reach Allocate's 65535-vertex cap (four capped sides plus the fill): a single
+        // allocation. The two spare dashes per side are DashLayout's offset-independent overshoot.
         private const int MaxQuads = (MaxDashesPerSide + 2) * 4 + 1;
 
         private Rect _box;
@@ -141,10 +124,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             return math.min(total, MaxQuads);
         }
 
-        // Returns the perimeter length consumed, so the next side continues the same pattern rather
-        // than restarting it. Both the continuous offset (where inside a cell the pattern sits) and
-        // the whole-cell count (which colour a cell starts on) come out of one travelled length -
-        // the same split the world border's phase/offset pair makes.
+        // Returns the perimeter length consumed so the next side continues the same pattern; offset and
+        // whole-cell count both come out of one travelled length, as in the world border's phase/offset
+        // pair.
         private float WriteSide(ref QuadWriter writer, float2 from, float2 to, float thickness,
             float step, float travelled, bool horizontal)
         {

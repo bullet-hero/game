@@ -2,27 +2,9 @@ using BH.SDK.Models.Enums.Controls.Modes;
 
 namespace BH.Services.Shared.Controls
 {
-    // Taking damage is three stages (see AvatarController's own header), and the cursor has to answer
-    // all three, because the one thing the player cannot do during the middle one is steer: the avatar
-    // is being shoved away and ignores every input until the window closes. A cursor left drawn there
-    // is a target the avatar is visibly refusing to chase.
-    //
-    //   1. the hit          - a cursor the player is HOLDING is left alone (they are still pointing at
-    //                         where they want to be, and will get there once control returns); one they
-    //                         are not holding is hidden, since it is only sitting wherever it was left.
-    //   2. the knockback    - grabbing the cursor at any point ends the suppression immediately: an
-    //                         explicit gesture always outranks a state this type inferred.
-    //   3. control returns  - a cursor hidden by stage 1 comes back under the avatar, wherever the
-    //                         knockback carried it, rather than back where the hit found it.
-    //
-    // Only POINTER devices take part. A mouse and a finger have a real "let go" state, so the question
-    // "is the player holding the cursor" has an answer; a stick and a tilt report a position every frame
-    // forever, and there is no letting go of one - on those the stick IS the cursor, so hiding it would
-    // mean lying about where the avatar is being steered rather than tidying an abandoned target away.
-    //
-    // Split out of ControlService rather than living in it because everything here is decidable from
-    // four bools, while the service itself needs a camera, a panel and a loaded level to exist at all -
-    // this is the half that can be tested (Services.Shared.Tests/CursorDamageGateTests).
+    // The cursor answers all three damage stages (AvatarController): a held cursor is left alone, a released
+    // one hidden and returned UNDER the avatar, and a grab ends the suppression. Pointer devices only. Split
+    // from ControlService because it is decidable from four bools. CONTROLS_HISTORY.md section 15
 
     /// <summary>
     /// Decides whether the in-world cursor is suppressed while the avatar is taking damage.

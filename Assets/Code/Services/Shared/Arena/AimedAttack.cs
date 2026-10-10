@@ -6,15 +6,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Arena
 {
-    // THE ONLY PRESET THAT AIMS, AND THEREFORE THE SLOWEST ONE. Every other attack is fired at the
-    // arena and the bot happens to be in it; this one is fired at the bot. A predictive dodger would
-    // simply step off the line early, but the arena's is REACTIVE (its hazards are inframe, so no
-    // built future frame shows them moving - see ReflexProfile.MenuArena), which means it only starts
-    // leaving once the thing is genuinely near. The extra travel time is what turns that from a hit
-    // into a dodge, and it is not a number to tighten without watching the result.
-    //
-    // It also aims at where the avatar IS, never at where it will be. Leading a target that cannot
-    // see the shot coming is not difficulty, it is a scripted hit.
+    // The only preset that aims, so the slowest: the arena's bot is REACTIVE (ReflexProfile.MenuArena) and
+    // needs travel time to dodge. Aims at where the avatar IS, never leads it. MENU_BACKGROUND_HISTORY.md
 
     /// <summary> A small burst fired from the arena's edge toward the avatar. </summary>
     public sealed class AimedAttack : IArenaAttack

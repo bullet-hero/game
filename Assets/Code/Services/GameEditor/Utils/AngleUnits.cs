@@ -8,24 +8,16 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Utils
 {
-    /// <summary>
-    /// Converts an IFloat between radians (how AngleKey.Angle is stored/processed everywhere -
-    /// jobs, SDK) and the author's own EditorInterfaceSettings.RotationDisplayUnit (what
-    /// InspectorKeyRotationView shows/accepts) - the only place this conversion happens, nothing
-    /// else needs to know the display unit exists. Scales every numeric field of whichever IFloat
-    /// variant is bound (Value/RandomMinMax/RandomMinMaxStep), including MinMaxStep's Step, since
-    /// that's a granularity in the same unit as Min/Max.
-    /// </summary>
+    /// <summary> Converts an IFloat between radians (storage, jobs, SDK) and the author's RotationDisplayUnit
+    /// (what InspectorKeyRotationView shows) - the only place it happens. Scales every numeric field of the
+    /// bound variant, MinMaxStep's Step included (same unit as Min/Max). </summary>
     public static class AngleUnits
     {
         private const string DegreesSuffix = "deg";
         private const string RadiansSuffix = "rad";
 
-        // The scalar pair below is for a READOUT rather than for a field: the inspector's Resolved
-        // foldout spells an already-resolved angle, which is a plain float off the frame's own
-        // RectTransform2D and never an IFloat. It lives here rather than beside that view for the
-        // reason this whole type exists - one place knows the display unit, and a second one would
-        // eventually disagree with it.
+        // The scalar pair is for a READOUT: the Resolved foldout spells an already-resolved angle, a plain
+        // float off RectTransform2D and never an IFloat. It lives here because one place must know the unit.
 
         /// <summary> A resolved angle in radians, in whatever unit the inspector currently shows. </summary>
         public static float ToDisplay(float radians, EditorInterfaceSettings settings)
@@ -45,10 +37,8 @@ namespace BH.Services.GameEditor.Utils
         public static IFloat ToRadians(IFloat display, EditorInterfaceSettings settings)
             => settings.RotationDisplayUnit == AngleDisplayUnit.Degrees ? Scale(display, Mathf.Deg2Rad) : display;
 
-        // The rotation field holds DISPLAY units, so the bound it clamps against has to be
-        // converted too - a degrees field checked against a radian range would refuse everything
-        // past ~57. Built here for the same reason the two conversions above are: this is the one
-        // place that knows the display unit exists.
+        // The field holds DISPLAY units, so the bound it clamps against is converted too: a degrees field
+        // checked against a radian range would refuse everything past ~57.
         /// <summary> ValueRules' rotation bound, in whatever unit the inspector currently shows. </summary>
         public static ValueRange DisplayRange(EditorInterfaceSettings settings) =>
             settings.RotationDisplayUnit == AngleDisplayUnit.Degrees

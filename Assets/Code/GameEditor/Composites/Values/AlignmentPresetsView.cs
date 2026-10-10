@@ -11,25 +11,13 @@ using UnityEngine.UIElements;
 namespace BH.GameEditor.Composites.Values
 {
     /// <summary>
-    /// Standalone preset-picker grid for alignment-shaped IVector2 fields (Pivot/AnchorMin/
-    /// AnchorMax/CameraPivot) - the 9 rectangular anchor points (BH.Shared.alignment.left_top...
-    /// right_bottom), plus a column of "centre of mass" presets for the built-in forms whose centre
-    /// of mass is not their box centre (see <see cref="ShapePivotPreset"/>). Extracted out of
-    /// AlignmentValueView (which composes this instead of building the grid inline) so the preset
-    /// grid itself can be reused/tested/laid out independently of the Vector2 numeric fields above it.
-    ///
-    /// Deliberately compact, NOT stretched to fill its parent's width (see AlignmentPresetsView.uxml's
-    /// own comment) - unlike a plain IValueView&lt;IVector2&gt; this only ever emits one of its fixed
-    /// preset points (never an arbitrary value), so it exposes SetCurrent/Picked (mirrors
-    /// Services.GameEditor.Inspector.TextAlignmentGridWrapper's shape) rather than Bind/Unbind/ValueChanged.
+    /// Preset grid for alignment-shaped IVector2 fields: nine anchors plus centre-of-mass presets (<see
+    /// cref="ShapePivotPreset"/>). Emits only preset points (SetCurrent/Picked).
     /// </summary>
     public class AlignmentPresetsView : VisualElement, IDisposable
     {
-        // THE ANCHOR GRID IS FIXED AND THE SHAPE COLUMN IS NOT, which is why only one of them is
-        // spelled out in the template. Nine rectangular anchors is what a rectangle HAS; the shape
-        // column is whatever the built-in library currently contains, and it grew from four entries
-        // to six the first time a form was added. Building it from data is what stops that from
-        // being an edit in three files - the view, the template, and a hand-kept array.
+        // The anchor grid is fixed (nine anchors a rectangle HAS); the shape column is built from data, as
+        // the built-in forms grew from four to six.
         private static readonly float2[] AnchorPresets =
         {
             alignment.left_top, alignment.center_top, alignment.right_top,
@@ -78,10 +66,8 @@ namespace BH.GameEditor.Composites.Values
             SetShapePresets(shapePresets);
         }
 
-        // THE SHAPE COLUMN IS NOT FIXED FOR THE SESSION, which the constructor's own list could not
-        // express. The built-in forms are the same on every selection, but a level's OWN shape is
-        // only worth a button while an object using it is selected - a column carrying every shape
-        // in the level would grow without bound and answer a question nobody asked.
+        // The shape column is not fixed for the session: a level's OWN shape gets a button only while an
+        // object using it is selected.
 
         /// <summary> Replaces the shape column. Null or empty leaves the anchor grid alone with no
         /// column beside it, which is what a selection using only built-in shapes gets. </summary>

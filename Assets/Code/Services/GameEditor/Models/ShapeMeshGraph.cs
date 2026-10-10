@@ -7,18 +7,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Models
 {
-    // The shape editor's working model, deliberately outside the canvas that draws it. UI Toolkit
-    // dispatches ChangeEvent only for a control attached to a live panel, so anything living inside
-    // a VisualElement is untestable in EditMode by construction - the same reason GeneratorFormBuilder
-    // routes every write through GeneratorForm.Write. Everything here is plain math over plain lists.
-    //
-    // The author edits POINTS and EDGES; triangles are derived, never edited. That is what makes a
-    // corner shared by three triangles one thing to drag instead of three that quietly come apart -
-    // the failure mode of the triangle-at-a-time editor this replaced. A triangle appears exactly
-    // when three edges close a loop, so "draw the outline and it fills" needs no separate action.
-    //
-    // Edges themselves are editor-only state: the format stores triangles. An edge that never joins
-    // a loop is therefore dropped on Save, with the count reported rather than silently swallowed.
+    // The shape editor's working model, outside the canvas: UI Toolkit raises ChangeEvent only on a live
+    // panel. The author edits POINTS and EDGES, triangles are derived. Edges are editor-only: one that
+    // closes no loop is dropped on Save, with the count reported.
 
     /// <summary> Points, the edges between them, and the triangles those edges close. </summary>
     public class ShapeMeshGraph
@@ -212,14 +203,9 @@ namespace BH.Services.GameEditor.Models
 
         #region Triangles
 
-        // Every 3-cycle in the edge graph is a triangle, found once each by only ever looking
-        // "upwards": for the edge (a,b) with a<b, a third point c>b closes it when both (a,c) and
-        // (b,c) exist. A quad with a diagonal therefore yields both of its triangles, which is what
-        // an author drawing that diagonal is asking for.
-        //
-        // O(E*V) with a hash lookup per candidate, over a graph capped at 192 points. Rebuilt whole
-        // on every edge edit rather than patched, because a single edge can create or destroy several
-        // triangles at once and an incremental version would have to enumerate them anyway.
+        // Every 3-cycle is a triangle, found once by looking "upwards": edge (a,b), a<b, third c>b with
+        // (a,c) and (b,c). Rebuilt whole per edge edit: one edge can create or destroy several triangles.
+        // O(E*V) over a graph capped at 192 points.
 
         private void RebuildTriangles()
         {
@@ -273,11 +259,8 @@ namespace BH.Services.GameEditor.Models
             RebuildTriangles();
         }
 
-        /// <summary>
-        /// Produces the geometry to store, and reports everything it had to repair on the way.
-        /// The repair itself is ShapeGeometryUtils.Sanitize - the same call validation makes - so a
-        /// shape this editor accepts is by construction a shape the format accepts.
-        /// </summary>
+        /// <summary> Produces the geometry to store and reports every repair. The repair is
+        /// ShapeGeometryUtils.Sanitize, the call validation makes: an accepted shape is storable. </summary>
         public ShapeGeometryReport Build(out List<Vector2Value> vertices, out List<int> indices)
         {
             vertices = new List<Vector2Value>(_points.Count);

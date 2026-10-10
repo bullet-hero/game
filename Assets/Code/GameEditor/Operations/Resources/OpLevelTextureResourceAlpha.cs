@@ -6,16 +6,9 @@ using BH.SDK.Models.Primitives.Resources;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // The sibling of OpLevelTextureResourceKind, and everything that file's header says applies here
-    // unchanged: the field is an input to LOADING, so reimporting is the caller's job
-    // (LevelResourcesService.SetTextureAlpha) and not this operation's, and an undo therefore leaves
-    // the texture in memory as the redone value loaded it until the next reimport.
-    //
-    // One thing is this field's own: an Opaque claim reaches the RENDER PATH as well as the pixels.
-    // Dropping the alpha channel makes ShapeInstancesGroup.IsFormatOpaque answer true, which flips
-    // every Auto shader verdict resolved against this image. Nothing here does that - the reimport
-    // ends in ShapeVerdictResync.ResyncAll, which is what already covers every other reason a
-    // texture's opacity can move.
+    // Sibling of OpLevelTextureResourceKind (the reimport is the caller's job). An Opaque claim reaches the
+    // RENDER PATH too (IsFormatOpaque flips Auto verdicts); the reimport ends in
+    // ShapeVerdictResync.ResyncAll.
 
     /// <summary> Sets a texture resource's <see cref="TextureAlpha"/> - the author's claim about
     /// whether the image uses the alpha channel its file carries. </summary>

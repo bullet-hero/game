@@ -4,14 +4,9 @@ using UniRx;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    /// <summary>
-    /// Universal binding timelineId -> domain object (objectId, reference, key - anything).
-    /// The timeline internally operates only with its int-Ids; everything needed about the real object
-    /// (text, color, icon) is obtained by the owner through this binder in its ITimelineItemsSource implementation.
-    ///
-    /// Each binding change increments Version and fires Changed - subscribe to it
-    /// and call MarkDirty so that already visible elements reread their data.
-    /// </summary>
+    /// <summary> Binding timelineId -> domain object. The timeline works only with int ids; the owner
+    /// resolves text/colour/icon through this in its ITimelineItemsSource. Each change bumps Version and
+    /// fires Changed (call MarkDirty). </summary>
     public sealed class TimelineBindings<TObject> : IDisposable
     {
         private readonly Dictionary<int, TObject> _map = new();

@@ -6,10 +6,7 @@ using BH.Services.GameEditor.Utils;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Audio (LevelTrack) counterpart of IInspectorKeyTrackView - lets InspectorKeyView hold the
-    /// Volume/StereoPan track views in their own Dictionary alongside the RectObject one, routed
-    /// by KeyId.IsAudioKey instead of a separate tab/view. Binds a SET, since a selection can hold
-    /// several keys on this track across several tracks.
+    /// Audio (LevelTrack) counterpart of IInspectorKeyTrackView, routed by KeyId.IsAudioKey. Binds a SET.
     /// </summary>
     public interface IInspectorAudioKeyTrackView : IDisposable
     {

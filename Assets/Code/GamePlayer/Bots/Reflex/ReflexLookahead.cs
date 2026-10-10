@@ -17,23 +17,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Reflex
 {
-    // THE REFLEX BOT's whole view of the future, and the one piece of it that costs anything.
-    //
-    // It is a ring of GRIDS, not of frame states, and that distinction is the design. A
-    // LevelFrameState is every per-frame buffer at the level's own capacity, so K of them is K times
-    // the working set of the entire simulation; K clearance grids is a few hundred kilobytes. One
-    // scratch frame state is unavoidable - a Build has to write somewhere - and K is not.
-    //
-    // Nothing in the simulation core knows this type exists. LevelPlayer.Simulate is untouched, the
-    // scratch is built into with a builder of this class's own, and the whole feature is removed by
-    // deleting the Bots/Reflex folder plus ReflexBotDriver. That separability is a requirement, not a
-    // nicety: the editor simulates while paused, so a lookahead folded into Simulate would cost a
-    // Build per frame for a bot that is switched off.
-    //
-    // MEMORY IS TAKEN LAZILY AND NEVER GIVEN BACK. Once a session has switched the bot on, the ring
-    // and the scratch live until this object is disposed - a level stop only invalidates. Paying the
-    // allocation again on the next toggle, the next level or an Editor -> Game round trip is the
-    // thing being avoided; the session's peak footprint is the accepted price.
+    // The reflex bot's whole view of the future, a ring of GRIDS (not frame states) plus one scratch
+    // frame state. A passenger: LevelPlayer.Simulate is untouched, because the editor simulates while
+    // paused. Memory is taken lazily and never given back (Invalidate marks, Dispose releases).
 
     /// <summary>
     /// A rolling window of future clearance grids, and the decision made out of it.
@@ -49,11 +35,8 @@ namespace BH.GamePlayer.Bots.Reflex
         private NativeArray<int> _ring;
         private NativeArray<ReflexSlotMap> _slots;
 
-        // THE CAMERA EACH PHYSICAL SLOT WAS RASTERIZED IN, and it is indexed PHYSICALLY on purpose -
-        // that is the only index a roll does not move. A grid stays in the cell range it was written
-        // to; what changes is which logical slot points at it, so a camera kept per logical slot goes
-        // stale the moment the ring rotates. Managed rather than native: nothing but this class ever
-        // reads it, and no job does.
+        // The camera each PHYSICAL slot was rasterized in: the only index a roll does not move, so a
+        // camera kept per logical slot goes stale when the ring rotates. Managed: no job reads it.
         private readonly RectTransform2D[] _slotCameras;
         private NativeArray<float> _collapsed;
         private NativeArray<int> _firstHit;
@@ -75,11 +58,8 @@ namespace BH.GamePlayer.Bots.Reflex
         private NativeArray<bool> _probeBlocked;
         private double _probeMs;
 
-        // A DEFLECTION IS HELD, and that is not a nicety - it is what stops it oscillating. The grid
-        // keeps pointing the same way every tick, so a one-tick override is re-applied every tick and
-        // alternates between whichever two headings tie; measured on weathergirl as the bot crabbing
-        // sideways forever, 56% down to 13%. Held for a few ticks it becomes a commitment the bot can
-        // actually get somewhere with, and the grid resumes as soon as the way is clear again.
+        // A deflection is HELD: the grid keeps pointing the same way, so a one-tick override is
+        // re-applied every tick and alternates between two tying headings. REFLEX_BOT.md section 2.
         private float2 _deflected;
         private int _deflectTicks;
         private NativeReference<ReflexDecision> _decision;
@@ -145,10 +125,8 @@ namespace BH.GamePlayer.Bots.Reflex
         /// <summary> The level is paused, so the head slot is the only slot there is. </summary>
         public bool IsFrozen => _key.IsFrozen;
 
-        // Frozen counts as WARM, and that is the whole reason the two are separate questions. The
-        // horizon is full - there is simply none of it, because a stopped level has no future
-        // distinct from its present. Answering "cold" here would forbid the bot from ever dashing on
-        // a paused level, which is exactly the case where a dash is provably safe to plan.
+        // Frozen counts as WARM: a stopped level has no future distinct from its present, and "cold"
+        // would forbid ever dashing on a paused level, where a dash is provably safe to plan.
 
         /// <summary> Is the horizon behind the current decision full? </summary>
         public bool IsHorizonFull => IsFrozen ? ValidSlots >= 1 : ValidSlots >= _settings.RingSlots;
@@ -246,12 +224,8 @@ namespace BH.GamePlayer.Bots.Reflex
             if (!TryRoll(stride, tick)) Reanchor(stride, tick);
 
             _headCamera = live.FrameInstances.CameraTransform;
-            // THE LEVEL'S OWN CLOCK, never the session's. GameData.PlayerTime accumulates from the
-            // moment the root booted, so it carries however long the level took to LOAD - and the
-            // drift's phase carried it too, which made two runs of the same build on the same level
-            // drift differently and diverge within two seconds. Read off the level frame it is
-            // exactly what every other random draw in this project is: addressed by content rather
-            // than drawn from a sequence, and the same at the same frame forever.
+            // THE LEVEL'S OWN CLOCK, never the session's: GameData.PlayerTime carries however long the level
+            // took to LOAD, which made two runs of one build drift differently (REFLEX_BOT.md section 2).
             _wander = ReflexMath.WanderDirection(tick.Seed,
                 FrameUtils.ToTime(tick.Frame, tick.Framerate), _settings.WanderPeriod);
             _secondsPerSlot = ReflexMath.SlotAheadSeconds(1, _key.Stride, tick.Framerate, tick.Speed);
@@ -392,19 +366,9 @@ namespace BH.GamePlayer.Bots.Reflex
         }
 
 
-        // THE ONE PLACE THE BOT LOOKS AT SOMETHING OTHER THAN ITS OWN GRID, and the reason it lives
-        // here rather than inside PickReflexTargetJob is simply that a job cannot schedule another one.
-        //
-        // The grid decides WHERE to go. This decides only whether the very next step of getting there
-        // is physically free, and it decides it against the same geometry the collision pass will use
-        // a moment later. Where the two disagree the grid is wrong by construction: its cell is
-        // several times wider than the avatar, so it can call a gap safe that is not, or lethal one
-        // the avatar would have fitted through. Only the first is worth acting on - the field is
-        // deliberately optimistic and the whole bot depends on it staying that way - so this pass may
-        // only ever DEFLECT a heading. It never vetoes a destination and never widens the avatar,
-        // which is exactly what four measured attempts at sharpening the field all did.
-        //
-        // A dash with i-frames is exempt: crossing something is what it is for.
+        // The one place the bot looks at something other than its own grid (a job cannot schedule
+        // another). It may only DEFLECT a heading: never veto a destination, never widen the avatar.
+        // A dash with i-frames is exempt. REFLEX_BOT.md section 2.
 
         /// <summary> Replaces the decision's heading when the exact geometry says the grid's is not
         /// walkable, taking the smallest deflection that is. </summary>
@@ -462,12 +426,8 @@ namespace BH.GamePlayer.Bots.Reflex
                 _deflectTicks = 0;
             }
 
-            // ALREADY INSIDE SOMETHING MEANS THIS PASS HAS NOTHING TO SAY. Every heading out of a cell
-            // the avatar is standing in is blocked at its first step, so the fan degenerates into ties
-            // and the winner is decided by whichever alignment rounds higher this tick - it flipped
-            // direction on almost every frame and took weathergirl from 56% back to 13%. The grid's
-            // answer accounts for the route and the future; a local probe of a position that is
-            // already lost accounts for neither.
+            // Already inside something: every heading is blocked at its first step, the fan degenerates
+            // into ties and flips direction each frame. The grid accounts for route and future; leave it.
             if (_probeBlocked[0]) return decision;
 
             // How far each heading survives, nearest point first: one that clears every probed step is
@@ -500,16 +460,9 @@ namespace BH.GamePlayer.Bots.Reflex
                 bestAlignment = alignment;
             }
 
-            // AND IT IS A VETO, NOT AN OPINION. Index 0 is the heading the bot already chose, so it
-            // winning changes nothing - and it only LOSES when something along it is actually blocked,
-            // because a heading that survives every probed step ties at the top on the first rung and
-            // then wins the alignment rung against everything else. Letting "better" rather than
-            // "impossible" decide is the over-reach that took weathergirl from 56% to 13%: the grid
-            // stopped steering and this started, on evidence covering an eighth of a second.
-            //
-            // Nothing clear anywhere leaves the decision alone too. A deflection that is equally
-            // blocked is not an improvement, it is a different way to be hit, and the grid's answer at
-            // least accounts for the future.
+            // A VETO, not an opinion: heading 0 is the one already chosen and loses only when something along
+            // it is blocked. Nothing clear anywhere leaves the decision alone too: an equally blocked
+            // deflection is a different way to be hit. REFLEX_BOT.md section 2.
             if (bestDirection <= 0 || bestClear <= 0) return decision;
 
             _deflected = ReflexMath.ProbeDirection(intended, bestDirection, directions);
@@ -519,11 +472,8 @@ namespace BH.GamePlayer.Bots.Reflex
             return decision.Deflect(_deflected * speed);
         }
 
-        // ANSWERED OFF THE GRID, NOT OFF THE PROBE, and this doc said the opposite for a while. A held
-        // deflection is not in general a fan index: the fan is rooted at the heading the bot chose
-        // THIS tick, and the whole reason a deflection is held is that the grid keeps choosing a
-        // different one - so the direction being re-checked is usually not one the job tested. The
-        // collapsed field is the answer that exists for any heading, and it is the pessimistic one.
+        // Answered off the GRID, not the probe: a held deflection is usually not a fan index, since the fan
+        // is rooted at THIS tick's heading. The collapsed field exists for any heading, and is pessimistic.
 
         /// <summary> Is anything along this heading, within the probe's reach, occupied? </summary>
         private bool IsHeadingBlocked(in ReflexFrameContext frame, float2 heading)
@@ -598,11 +548,8 @@ namespace BH.GamePlayer.Bots.Reflex
             return true;
         }
 
-        // A discontinuity does NOT rebuild the window here, and that is deliberate rather than lazy.
-        // Rebuilding K slots in one tick is K Builds, i.e. a guaranteed hitch on every scrub - and
-        // the editor scrubs continuously. The window refills over the following ticks instead, and
-        // the bot steers on the horizon it has; a cold ring also refuses to dash, so a short horizon
-        // degrades the bot's play without ever making it commit to something it cannot see.
+        // A discontinuity does NOT rebuild the window: K Builds in one tick is a hitch on every scrub.
+        // The ring refills over the next ticks, and a cold ring refuses to dash.
 
         private void Reanchor(int stride, in ReflexTickContext tick)
         {
@@ -746,28 +693,9 @@ namespace BH.GamePlayer.Bots.Reflex
             for (var i = slotBase; i < end; i++) _ring[i] = clear;
         }
 
-        // REBUILT WHOLE, EVERY TICK, AND NOT ONE ENTRY OF IT MAY BE CARRIED OVER. All three fields of
-        // a ReflexSlotMap are answers about a slot's relationship to THIS tick, and a roll or a
-        // camera move invalidates every one of them:
-        //
-        //   Base is the slot's physical cell range, and rolling changes which physical slot a logical
-        //   one names - Wrap(_head + slot) moves under every entry when _head does.
-        //   M/T map the LIVE head camera's uv into the slot's own, so they go stale the moment the
-        //   head camera moves, which on a panning level is every frame.
-        //   Slack is how far ahead the slot now sits, and a slot the ring rolled onto is nearer than
-        //   it was.
-        //
-        // Written per slot as the slot was BUILT, none of that held: only the head and the tail are
-        // rewritten in a full ring - the tail is the only slot BuildTail ever reaches once ValidSlots
-        // has caught up with RingSlots - so every interior entry kept the base, the map and the slack
-        // it was given during the cold fill. The window then read the same two grids over and over
-        // through transforms belonging to an earlier second, rotating one place per roll, and only
-        // came back into phase once every RingSlots rolls. The head slot is rasterized from the live
-        // frame, so what was on screen stayed right and only the FUTURE was scrambled - which is
-        // exactly the shape of a bot that dodges what it can see and walks into what it cannot.
-        // GamePlayer.Tests' ReflexRingRollTests is what fails if a slot goes back to keeping any of
-        // this. Cost is RingSlots affine compositions a tick, against a rasterizer that walks
-        // thousands of cells.
+        // REBUILT WHOLE, EVERY TICK, no entry carried over: Base, M/T and Slack are all answers about a
+        // slot's relationship to THIS tick, and a roll or camera move invalidates each. In a full ring only
+        // the head and tail are rewritten. Why and the test that guards it: REFLEX_BOT.md sections 2 and 4.
 
         /// <summary> Re-resolves every live slot against the current head, camera and phase. </summary>
         private void RefreshSlotMaps()

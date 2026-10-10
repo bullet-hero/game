@@ -6,15 +6,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Warm
 {
-    // EVERY PURE FUNCTION THE BAKE AND ITS JOBS SHARE, the same role ReflexMath plays for the other
-    // bot - and this file deliberately does NOT restate anything that one already answers. Cell
-    // indexing, world/uv mapping, the clearance encoding, the sampling margin and the edge term are
-    // all read straight out of ReflexMath: the two bots plan against the SAME field, produced by the
-    // same rasterizer, and a second copy of that arithmetic would let them disagree about what a
-    // clearance of 3 means while both calling it clearance.
-    //
-    // What is here is what only a whole-level plan needs: how the level is cut into slots, how much
-    // that costs, and what one cell is worth to a plan that must not be hit.
+    // Every pure function the bake and its jobs share. It does NOT restate ReflexMath: cell indexing, uv
+    // mapping, the clearance encoding, the sampling margin and the edge term are read from there, so both
+    // bots plan against the SAME field. Here: how the level is cut into slots, and what a cell is worth.
 
     /// <summary> Pure math for the warm bot's bake. </summary>
 #if BH_NO_CHECKS
@@ -35,22 +29,16 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Slots
 
-        // A SLOT IS FRAMES, NOT SECONDS, and that is not the choice the reflex bot made. Its horizon
-        // is fixed in REAL seconds because it reacts in real time and its window has to mean the same
-        // thing at every playback speed. A bake has no playback speed: it plans the LEVEL, which is a
-        // fixed number of frames whatever anyone later plays it at, and a route in level frames is
-        // exactly what survives a speed change at runtime.
+        // A slot is FRAMES, not seconds: a bake plans the LEVEL, and a route in level frames is what
+        // survives a speed change at runtime (the reflex horizon is real seconds). WARM_BOT.md section 3.
 
         /// <summary> How many planning slots a level of this length needs at this stride. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int SlotCount(int frameDuration, int stride)
             => frameDuration <= 0 || stride <= 0 ? 0 : (frameDuration + stride - 1) / stride;
 
-        // THE LATTICE IS ANCHORED ON THE LEVEL'S FIRST FRAME, not on zero, and it is the one place
-        // in the project where a frame really does become an array index. Slot 0 plans for
-        // FrameRules.MinFrame; leaving the anchor at zero would put every slot boundary one frame
-        // early and, since SlotCount sizes the arrays off a frame COUNT, leave the last legal frame
-        // one slot past the end of them.
+        // Anchored on the level's FIRST frame (FrameRules.MinFrame), where a frame becomes an array index:
+        // anchoring at zero would leave the last legal frame one slot past the end of the arrays.
 
         /// <summary> The level frame a slot plans for. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -76,21 +64,8 @@ namespace BH.GamePlayer.Bots.Warm
         public static long BakeBytes(int slots, int cellCount)
             => (long)slots * cellCount * BytesPerCell;
 
-        // A SLOT HAS TO BE LONG ENOUGH TO CROSS A CELL, AND GETTING THIS WRONG FREEZES THE BOT
-        // COMPLETELY. The layer transition can only ever step to a cell the avatar could actually
-        // reach inside one slot; if the walk covers less than one cell, the ONLY reachable cell is
-        // the one it is standing in, every layer, all level. The plan is then perfectly correct and
-        // perfectly useless - a route of identical waypoints - and on screen it reads as the bot
-        // standing still rather than as a bug.
-        //
-        // The numbers are not marginal. Levels here play on cameras tens of world units across -
-        // weathergirl's frame is 107 - so a 64-cell grid has cells of 1.67 units, while a move speed
-        // of 10 at 60 fps covers 0.33 in a two-frame slot. Five times too short, and it gets worse
-        // the wider the camera.
-        //
-        // THE DIAGONAL RATHER THAN THE SIDE, because a plan that can only step along the axes moves
-        // like a rook and reads as jerky. Requiring the diagonal makes all eight neighbours reachable
-        // and costs a factor of root two in stride.
+        // A slot must be long enough to cross a cell, or the bot freezes (the only reachable cell is the one
+        // it stands in). One cell DIAGONAL, so all eight neighbours are reachable. WARM_BOT.md section 3.
 
         /// <summary> Frames one slot must span before the avatar can reach a neighbouring cell at
         /// all. Below this the plan can only ever stand still. </summary>
@@ -105,20 +80,8 @@ namespace BH.GamePlayer.Bots.Warm
             return math.clamp((int)math.ceil(diagonal / perFrame), 1, MaxResolvedStride);
         }
 
-        // THE CAP IS A CEILING, NOT AN INTENTION, and the stride is what gives way to it. The
-        // alternative - refusing to bake a level that does not fit - would make the bot silently
-        // unavailable on exactly the long levels a baked route is most worth having on, and the
-        // alternative to THAT, dropping the grids and rebuilding them for the plan, doubles a sweep
-        // that is already the whole cost.
-        //
-        // THREE FLOORS, AND THE LARGEST WINS: what the author asked for, what the geometry needs
-        // before the plan can move at all, and what the memory allows. The geometry one is not a
-        // preference - a stride below it produces a route of identical waypoints - so it is a floor
-        // rather than a suggestion, and it usually MAKES the bake cheaper: a coarser slot means
-        // fewer of them.
-        //
-        // The number it lands on is reported rather than hidden: a coarse plan on a long level is a
-        // weaker promise, and the bake says so instead of quietly making one it cannot keep.
+        // The cap is a ceiling the stride gives way to; the largest of THREE floors wins (author, geometry,
+        // memory). The result is reported: a coarse plan is a weaker promise. WARM_BOT.md section 3.
 
         /// <summary> The finest stride this level can actually be planned at: the author's own, raised
         /// to what the grid and the memory budget each demand. </summary>
@@ -131,10 +94,7 @@ namespace BH.GamePlayer.Bots.Warm
             var budget = (long)math.max(maxMemoryMb, 1) * 1024L * 1024L;
             var perSlot = (long)cellCount * BytesPerCell;
 
-            // How many slots the budget affords, and therefore how far apart they have to be. Solved
-            // rather than stepped: a loop doubling the stride would overshoot by up to a factor of
-            // two, which on a device that only just fits is the difference between a plan and a much
-            // worse one.
+            // Solved, not stepped by doubling, which would overshoot the stride by up to a factor of two.
             var affordable = (int)math.min(budget / math.max(perSlot, 1L), int.MaxValue);
             if (affordable <= 0) return MaxResolvedStride;
 
@@ -146,24 +106,12 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Cost
 
-        // WHAT A PLAN IS WILLING TO TRADE, and the whole promise rides on this one comparison. A hit
-        // costs HitPenalty; everything else costs a clearance DEFICIT, which is bounded above by the
-        // influence radius. So as long as HitPenalty exceeds what a whole level of maximum discomfort
-        // can add up to, no route can ever buy one hit with any amount of comfort - which is what
-        // "zero damage is the objective, not a preference" has to mean arithmetically.
-        //
-        // Above the comfort ceiling a cell costs NOTHING rather than a little less. Without the
-        // ceiling the plan spends the level migrating towards whatever the roomiest corner happens to
-        // be, and oscillates on the boundary wherever the migration is blocked - the reflex bot found
-        // that one by playing badly for a week.
+        // What a plan trades: a hit costs HitPenalty, anything else a clearance DEFICIT bounded by the
+        // influence radius, so HitPenalty above a whole level of maximum discomfort means no route buys a hit
+        // with comfort. Above the comfort ceiling a cell costs NOTHING (else the plan migrates forever).
 
-        // TWO CLEARANCES GO IN, AND CONFLATING THEM IS A REAL BUG THE REFLEX BOT ALREADY HIT. Only a
-        // COLLIDER can damage the avatar; the camera's own border cannot, because the avatar is
-        // clamped back inside the frame every simulated frame. So the border decides how COMFORTABLE
-        // a cell is - it costs mobility, and a plan that hugs it has nowhere to go when something
-        // arrives - while only the obstacle decides whether the cell is a hit. Charging a hit for the
-        // border would make the bot flee it like a bullet, and every level with a moving camera would
-        // read as unplannable.
+        // TWO clearances go in: only a COLLIDER can damage the avatar, the camera border cannot (it is
+        // clamped back inside). The border decides COMFORT only; charging a hit for it makes the bot flee it.
 
         /// <summary> What standing in a cell costs the plan for one slot. </summary>
         /// <param name="obstacle"> Clearance to the nearest COLLIDER, avatar radius already
@@ -184,25 +132,9 @@ namespace BH.GamePlayer.Bots.Warm
             return math.max(comfort - clearance, 0f);
         }
 
-        // GRACE IS A TIE-BREAK, AND IT HAS TO STAY ONE. Comfort is a CEILING - above it a cell is
-        // not a better place to stand, only a different one - so in any open stretch every reachable
-        // cell costs exactly the same, and a plan with nothing to choose between them picks whichever
-        // the scan reached first. That is not a stalemate the player sees as calm; it is the bot
-        // sitting in whichever corner the loop order favours, for as long as the stretch lasts.
-        //
-        // So three continuous terms shape the flat regions, and every one of them is scaled to be
-        // SMALLER THAN THE SMALLEST REAL DISCOMFORT. They decide between cells that are equally safe
-        // and can never decide between one that is safe and one that is not:
-        //
-        //   OPENNESS - prefer room, uncapped by comfort. What makes the route drift away from a wall
-        //              that is not yet dangerous rather than waiting until it is.
-        //   CAMERA   - prefer a place in the frame worth idling at. The same term the reflex bot has,
-        //              for the same reason: the middle of the frame has the most ways out of it.
-        //   WANDER   - a slow drift hashed from the level's own seed, which is what turns "nothing is
-        //              happening" from a freeze into movement. Deterministic, so it replays.
-        //
-        // The whole of it is bounded by GraceCeiling below, and that bound is the contract: a plan can
-        // never buy a hit, or even a tight cell, with any amount of grace.
+        // Grace is a TIE-BREAK and must stay one: three continuous terms (openness, camera, wander) scaled
+        // below the smallest real discomfort, bounded by GraceCeiling, so no amount of grace buys a hit or
+        // even a tight cell. Why open stretches need it: WARM_BOT.md section 3, "Plan".
 
         /// <summary> The most the three grace terms can move one cell's cost, in world units. </summary>
         public static float GraceCeiling(float opennessWeight, float influenceRadius,
@@ -231,15 +163,9 @@ namespace BH.GamePlayer.Bots.Warm
             return openness + camera + wander;
         }
 
-        // WHY MOVING COSTS ANYTHING AT ALL, when the whole previous round of work was about making
-        // the bot stop standing still. It is not a reluctance to move - it is a TIE-BREAK, and the tie
-        // is real: above the comfort ceiling every reachable cell costs exactly the same, so the scan
-        // picks whichever it reached first, which is a corner of the kernel. Two slots whose fields
-        // differ in the last decimal then pick opposite corners and the route shivers between them.
-        //
-        // It is bounded by a fraction of ONE SLOT'S REACH rather than by a world distance, so it means
-        // the same thing on a camera 20 units across and one 107 across; and it is an order of
-        // magnitude under the grace terms, so a genuine reason to drift still wins.
+        // Moving costs something only as a TIE-BREAK: above the comfort ceiling every reachable cell ties and
+        // two slots differing in the last decimal would pick opposite corners. Bounded by a fraction of ONE
+        // SLOT'S REACH (zoom-independent) and an order under the grace terms, so a real reason to drift wins.
 
         /// <summary> What travelling <paramref name="distance"/> of a slot's <paramref name="reach"/>
         /// adds to a cell's cost. </summary>
@@ -253,11 +179,8 @@ namespace BH.GamePlayer.Bots.Warm
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsHit(float cost, float hitPenalty) => cost >= hitPenalty;
 
-        // CLAMPED AT ZERO, and the reason is the grace terms rather than caution. Grace is
-        // SUBTRACTED from a cell's cost, so a route that is clear for its whole length accumulates a
-        // small NEGATIVE total - and floor() of a small negative is -1, which is how a perfectly
-        // clean plan came to report "hits plan -1" in the bake line. A negative count is not a
-        // rounding detail there; it is the one number a reader checks first.
+        // Clamped at zero: grace is SUBTRACTED, so a clean route totals slightly negative and floor() of it
+        // gave "hits plan -1" in the bake line.
 
         /// <summary> How many hits a total cost carries, which is what the plan's own answer says
         /// before anything has been verified against real geometry. </summary>
@@ -269,16 +192,9 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Sweep
 
-        // A SLOT IS AN INTERVAL AND ONE SAMPLE IS A SNAPSHOT OF ITS FIRST FRAME. Everything that moves
-        // inside a slot - which is everything a bullet-hell is made of, and every track carrying a
-        // randomized value - is invisible to a plan built that way, and the failure is not a route
-        // that looks wrong: it is a route the per-frame verifier keeps rejecting while the re-planner
-        // keeps proposing it again, because both read the same blind grid.
-        //
-        // The samples are spread across the slot INCLUSIVE OF BOTH ENDS, so two samples are its first
-        // and last frame rather than its first and middle - the boundary between two slots is where
-        // the plan hands over, and leaving it unsampled is the one gap that cannot be covered by the
-        // neighbour either.
+        // A slot is an INTERVAL and one sample is a snapshot of its first frame: a bullet crossing a cell
+        // inside one is invisible, and the verifier keeps rejecting what the planner keeps proposing. Samples
+        // span the slot INCLUSIVE of both ends: the hand-over boundary is the gap no neighbour covers.
 
         /// <summary> The level frame one sub-sample of a slot lands on. </summary>
         public static int SubSampleFrame(int slot, int stride, int sample, int samples)
@@ -297,24 +213,9 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Sub-cell
 
-        // THE GRID IS A DISTANCE FIELD, SO IT KNOWS MORE THAN THE CELL IT IS STORED IN, and on a wide
-        // camera that difference is the whole playable space. The plan reads cell CENTRES and inflates
-        // the avatar by half a cell diagonal so a centre may stand for its cell (ReflexMath
-        // .SamplingMargin) - which is right, and on volcano's 178-unit camera means a 2.78-unit cell
-        // and, at the twelve sampling radii that setting once carried, an effective radius of 2.17
-        // against the 0.2 hitbox that shipped beside them. Ten times too fat: every gap narrower than
-        // about four units reads as solid, which is why the plan reported twelve hits on a level a
-        // human clears. Both halves have moved since - the hitbox is 0.15 and the radii are down to
-        // where the half-cell cap no longer binds - so read those two numbers as the MEASUREMENT that
-        // produced this pass, not as what the plan inflates by today.
-        //
-        // The answer is NOT a finer grid - that costs cubically, and was measured and reverted. It is
-        // to keep the coarse decision and then place the actual waypoint CONTINUOUSLY, reading the
-        // field between its samples. A rasterized distance field interpolates honestly: where two
-        // obstacles leave a corridor, both cell centres read low and the interpolated field has a
-        // ridge down the middle of it, which is exactly the line a player takes.
-        //
-        // This never overrules the plan. It moves a waypoint INSIDE what the plan already chose.
+        // The grid is a distance field, so it knows more than its cell: keep the coarse decision, then place
+        // the waypoint CONTINUOUSLY (a corridor between obstacles has a ridge down the middle). A finer grid
+        // costs cubically and was reverted. Never overrules the plan: it moves a waypoint INSIDE its choice.
 
         /// <summary> Where a uv falls in the grid's cell-CENTRE lattice: the lower-left of the four
         /// cells around it, and how far between them it sits. </summary>
@@ -336,23 +237,9 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Dash
 
-        // A DASH IS TWO THINGS AND THE PLAN ONLY EVER USED ONE OF THEM. Reach is the obvious half -
-        // on the shipped avatar a dash covers five times what a slot of walking does. The half that
-        // matters in the hard places is the i-frames: for dashInvulnerabilityTime the avatar cannot be
-        // hit at all, so a stretch the plan calls lethal costs the route NOTHING to cross. The
-        // verifier has honoured that from the first version; the planner never asked for it, so the
-        // bot went through whole corpus levels without dashing once.
-        //
-        // ROUNDED DOWN, and the launch slot is not counted. The dash starts somewhere inside its own
-        // slot, so only whole slots after it are certainly covered - claiming the partial one would
-        // let the plan walk into something on the strength of protection that had already lapsed. The
-        // plan may only ever under-claim this window.
-        //
-        // THE WINDOW IS NOT A CONSTANT ANY MORE, which is why it stays a parameter rather than being
-        // read from AvatarRules here. A dash is one shape scaled by AvatarMovement.DashFraction and
-        // the i-frames scale with it, so the caller passes DashInvulnerabilityTime times the fraction
-        // of the dash IT PLANNED - a planner that asked for the full constant while the game launched
-        // a third of a dash would cross a lethal stretch on protection that was never granted.
+        // A dash is reach AND i-frames; the i-frames are what make a lethal stretch free to cross. Rounded
+        // DOWN, launch slot not counted: the plan may only under-claim. The window is a PARAMETER (constant
+        // times the planned dash fraction), never read from AvatarRules here. WARM_BOT.md section 3.
 
         /// <summary> How many whole planning slots after the launch a dash is certainly untouchable
         /// for. <paramref name="invulnerabilityTime"/> is THIS dash's window, already scaled by its
@@ -362,14 +249,8 @@ namespace BH.GamePlayer.Bots.Warm
                 ? 0
                 : (int)math.floor(invulnerabilityTime / slotSeconds);
 
-        // STRICTLY PAST THE COOLDOWN, WHICH IS WHY THIS IS floor + 1 RATHER THAN ceil. The two agree
-        // everywhere except where the cooldown divides the slot exactly, and there ceil lands ON it -
-        // which used to be enough and no longer is: a dash now also waits for a frame to have been
-        // SAMPLED while touchable since the last one (AvatarMovement.ExposedSinceDash), so the
-        // earliest legal dash is one verified frame past the cooldown rather than on it. A plan that
-        // asked for the exact boundary would have that dash swallowed by the verifier, and a route
-        // that assumed a dash it does not get walks into what it meant to cross. This pass may only
-        // ever under-claim.
+        // Strictly PAST the cooldown, so floor + 1 rather than ceil: a dash also waits for a frame SAMPLED
+        // while touchable (AvatarMovement.ExposedSinceDash), and the plan may only ever under-claim.
 
         /// <summary> How many slots must pass before another dash is taken rather than swallowed.
         /// Rounded UP, and past an exact boundary rather than onto it. </summary>
@@ -382,16 +263,8 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Repair
 
-        // HOW FAR BACK A FAILED STRETCH IS RE-PLANNED FROM, AND WHY IT WIDENS. A hit is usually the
-        // consequence of a decision taken well before it - the route committed to the wrong side of
-        // something a second earlier - so a hypothesis confined to the slots immediately in front of
-        // the hit is rearranging deck chairs against a wall it cannot avoid. Each attempt therefore
-        // reaches one whole RepairSlotsBefore further back than the last, which is what makes it a
-        // different question rather than the same one asked twice.
-        //
-        // AND IT IS BOUNDED, twice over: by the author's own ceiling and by the start of the level.
-        // Without a bound one stubborn hit would re-plan an ever larger prefix of the level, and every
-        // flight of it costs a rebuild of every frame it covers.
+        // A failed stretch is re-planned from further back each attempt (the cause is usually a decision well
+        // before the hit), bounded by the author's ceiling and the level's start (every flight is a rebuild).
 
         /// <summary> The furthest back any hypothesis for a hit at <paramref name="hitSlot"/> will
         /// reach. Exactly as deep as the last attempt needs and no deeper - it is the range the base
@@ -415,12 +288,8 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Reach
 
-        // HOW FAR ONE SLOT GETS YOU, in world units, and the COST FIELD is relaxed over the walk
-        // alone. A cooldown is a state dimension and multiplying every layer of a whole-level DP by
-        // it is exactly the memory this design cannot afford - so the backward relaxation assumes no
-        // dash, and the forward walk spends one only where it lands on a cell that field already
-        // calls cheaper. Assuming a dash in the field and not getting it would be the dangerous
-        // direction; this is the safe one.
+        // How far one slot gets you, in world units. The COST FIELD is relaxed over the walk alone: the dash
+        // is spent only by the forward walk, never assumed in the field (WARM_BOT.md section 3, "Plan").
 
         /// <summary> How far the avatar can walk in one slot. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -446,10 +315,8 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Mapping
 
-        // THE CAMERA MOVES BETWEEN SLOTS, so a cell index means a different world point in each of
-        // them. Every conversion therefore names the slot's OWN camera, and a plan that carried cell
-        // indices from one slot into another without going through world space would drift with the
-        // camera - which reads on screen as the bot walking off a route that was correct.
+        // The camera moves between slots, so every conversion names the slot's OWN camera and goes through
+        // world space; carrying cell indices across slots drifts with the camera.
 
         /// <summary> Where a slot's cell sits in the world. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -466,18 +333,9 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Following
 
-        // WHERE THE FOLLOWER AIMS, AND IT IS ONE FUNCTION BECAUSE THERE ARE TWO FOLLOWERS. The bake's
-        // own verifier and the runtime driver read the same route through different containers, and a
-        // verifier aiming anywhere other than where the driver aims certifies a run nobody makes.
-        //
-        // A WALKED LEG IS PACED, A DASHED LEG IS NOT, and that difference is forced by the dash the
-        // game actually grants. A cursor dash is scaled to the distance it is asked for
-        // (AvatarMovement.ResolveDashFraction), and a target lerped along the leg sits a fraction of a
-        // walk away at the moment the dash would launch - a sliver of a dash, or at the leg's first
-        // instant (zero away, under AvatarRules.MinDashFraction) NO DASH AT ALL. Aiming at the leg's far end for the whole of a dashing slot
-        // is what makes the dash the plan spent the one the game launches, and it costs nothing when the
-        // dash is swallowed: the far end lies on the same straight line the pacing walked along, so a
-        // refused dash simply walks that line at walking speed.
+        // Where the follower aims, as ONE function because there are two followers (the bake's verifier and
+        // the runtime driver). A walked leg is PACED, a DASHED leg aims at its far end for the whole slot,
+        // since a paced target would launch a sliver of a dash or none. WARM_BOT.md section 3, "Trace".
 
         /// <summary> Where the avatar should be aimed on <paramref name="frame"/>, travelling the leg
         /// that leaves <paramref name="from"/>. </summary>

@@ -288,8 +288,7 @@ About 10% overall, all of it in `Resources`, and **nothing at all on `Objects`**
 prediction of 425 ms. The prediction came from a micro-benchmark that timed the call through
 `MethodInfo.Invoke` and outside any surrounding serialization, and it was wrong: an enum takes a fast
 path on the way in, so the tag entry was never the expensive one. **Recorded because the number is
-still quoted in `JsonConverterCustomType`'s own header** - it is honest about the micro-benchmark and
-should not be read as a claim about whole-tree time.
+easy to over-read** - it is the micro-benchmark's, not a claim about whole-tree time.
 
 ### The second entry was tried too, and it is not the cost either
 

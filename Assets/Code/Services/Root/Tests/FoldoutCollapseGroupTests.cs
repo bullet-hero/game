@@ -5,14 +5,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Tests
 {
-    // WHAT A PRESS COSTS IS THE PROPERTY WORTH PINNING: one press writes every section and forgets
-    // every exception, so the page after a press is in ONE state rather than in whatever mixture
-    // the author left behind. A group that folded only what it had not itself unfolded would look
-    // right on the first press and would then be unrepeatable.
-    //
-    // The elements here sit on no panel, so nothing they are given raises an event - which is why
-    // the author's own edit arrives through NoteSectionChanged rather than through a foldout being
-    // clicked. The wiring that connects the two is one line and belongs to a live UI.
+    // One press writes every section and forgets every exception; elements sit on no panel, so no events.
     public class FoldoutCollapseGroupTests
     {
         private static FoldoutCollapseGroup Build(out List<Foldout> sections, out Button button, int count = 3)

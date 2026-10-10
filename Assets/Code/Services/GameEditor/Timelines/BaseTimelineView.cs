@@ -54,10 +54,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly Button _toolSnap;
         private readonly Button _toolBeatSnap;
 
-        // The frame readout doubles as the "go to the playhead" control the toolbar used to carry as
-        // its own button: a number is the one thing on this timeline that already MEANS the
-        // playhead, so pressing it to jump there needs no icon to explain it, and the button's whole
-        // width goes back to the timeline.
+        // The frame readout doubles as the "go to the playhead" control: a number needs no icon to say so.
         private readonly VisualElement _timeArea;
         private readonly Label _timeLabel;
         private int _shownTimeLabelFrame;
@@ -131,13 +128,8 @@ namespace BH.Services.GameEditor.Timelines
             // below describe, and null-checked for the same reason.
             _add = Toolbar.Q<Button>("timeline-add");
 
-            // A TAB CARRIES ONLY THE TOOLS IT CAN HONOUR, and the rest are absent ENTIRELY: the
-            // points timeline has no span to resize and nothing to cut in half, and the Prefab one
-            // highlights a single object, so a box has no result to report there. That is what makes
-            // Local's row two buttons (Selection and Marquee - a radio group of one explained
-            // nothing, which is why it used to carry none) and Prefab's three. Every lookup below is
-            // therefore null-checked: which buttons a tab carries is authored in UXML and must not be
-            // able to take the whole timeline down with it.
+            // Which buttons a tab carries is authored in UXML (absent ENTIRELY when unsupported, see
+            // Timelines/CLAUDE.md), so every lookup below is null-checked.
             _toolSelection = Toolbar.Q<Button>("timeline-tool-selection");
             _toolEdges = Toolbar.Q<Button>("timeline-tool-edges");
             _toolScissors = Toolbar.Q<Button>("timeline-tool-scissors");
@@ -163,24 +155,13 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void InitializeImpl()
         {
-            // A WHEEL NOTCH IS A FIXED NUMBER OF PIXELS AND A LANE IS NOT, so the timelines with the
-            // shortest lanes travel further per notch measured in ROWS than any other - the gesture
-            // that steps a few rows on the Level tab runs past a whole track group on Events.
-            // WheelScrollScale is what those narrow, and it MULTIPLIES UI Toolkit's own default
-            // rather than replacing it, so one notch stays whatever the engine says it is.
-            //
-            // Here rather than in the constructor, and that is not tidiness: the property is virtual,
-            // and a base constructor reading one runs against a subclass whose own fields are still
-            // unassigned.
+            // WheelScrollScale multiplies the engine's notch (Timelines/CLAUDE.md). Set here, not in the
+            // constructor: it is virtual, and a base constructor runs before subclass fields are assigned.
             _view.mouseWheelScrollSize *= WheelScrollScale;
 
-            // The pinch is tracked in TRICKLE-DOWN, one phase above everything the timeline draws
-            // inside itself, and that is what makes it work over content at all: a clip's own drag
-            // calls StopPropagation on pointer-down (TimelineItemsDrawer.OnItemPointerDown), so a
-            // finger resting on a clip never reached a bubble-phase handler here - a two-finger zoom
-            // that started over a clip simply never began, and the drag it did start ended as a click.
-            // Panning stays on the bubble phase, where that same StopPropagation is exactly what keeps
-            // a clip drag from also panning the view underneath it.
+            // Pinch is TrickleDown: a clip's drag StopPropagations pointer-down, so a bubble handler never
+            // saw a finger resting on a clip. Panning stays on bubble, where that StopPropagation protects
+            // it.
             _view.SubscribeCallback<PointerDownEvent>(TrackPinchDown, TrickleDown.TrickleDown).AddTo(Disposables);
             _view.SubscribeCallback<PointerMoveEvent>(TrackPinchMove, TrickleDown.TrickleDown).AddTo(Disposables);
             _view.SubscribeCallback<PointerUpEvent>(TrackPinchUp, TrickleDown.TrickleDown).AddTo(Disposables);
@@ -204,12 +185,8 @@ namespace BH.Services.GameEditor.Timelines
                 .AddTo(Disposables);
             _viewVertical.verticalScroller.SubscribeValueChanged(ViewVertical_OnScrollerVertical).AddTo(Disposables);
 
-            // TrickleDown, and that is load-bearing. ScrollView registers its own wheel handler on
-            // its contentViewport - a DESCENDANT of the ScrollView we subscribe to - so on the
-            // bubble-up phase the built-in scroll has already happened by the time we get the
-            // event, and StopPropagation lands too late to undo it. Trickling down puts us above
-            // contentViewport in the propagation order, which is the only place a modifier chord
-            // can claim the wheel outright.
+            // TrickleDown is load-bearing: ScrollView's own wheel handler sits on its contentViewport (a
+            // descendant), so on bubble the built-in scroll has already run and StopPropagation is too late.
             _view.SubscribeCallback<WheelEvent>(View_OnWheelEvent, TrickleDown.TrickleDown).AddTo(Disposables);
             _viewHorizontal.SubscribeCallback<WheelEvent>(ViewHorizontal_OnWheelEvent, TrickleDown.TrickleDown)
                 .AddTo(Disposables);
@@ -218,10 +195,9 @@ namespace BH.Services.GameEditor.Timelines
 
             _view.contentViewport.SubscribeCallback<GeometryChangedEvent>(OnViewportGeometryChanged).AddTo(Disposables);
 
-            // The frame readout is a plain Label in a plain container, not a Button, so there is no
-            // Clickable behind it and no ClickEvent to subscribe to - the tap is resolved from the
-            // pointer pair itself. Capturing is what guarantees the up half arrives even if the
-            // finger drifts off the 125px box mid-hold.
+            // The readout is a plain Label (no Clickable, no ClickEvent): the tap is resolved from the
+            // pointer pair, captured so the up half arrives even when the finger drifts off the box
+            // mid-hold.
             if (_timeArea != null)
             {
                 _timeArea.SubscribeCallback<PointerDownEvent>(OnTimeAreaPointerDown).AddTo(Disposables);
@@ -323,13 +299,8 @@ namespace BH.Services.GameEditor.Timelines
             Vertical = 3,
         }
 
-        /// <summary>
-        /// Разрешённый клик (PointerDown+PointerUp примерно в одной точке, без драга) в одной
-        /// из трёх скролл-областей таймлайна. ContentPosition уже в CONTENT-пиксельном
-        /// пространстве (смещение скроллера + локальная позиция) - том же, что использует
-        /// TimelineDrawContext.ViewportPosition - поэтому дровер конвертирует её в свои
-        /// доменные единицы (кадры/лейны) тем же кодом, что и во время Draw, без лишней
-        /// бухгалтерии на своей стороне.
+        /// <summary> A resolved click (down and up in one place, no drag) in one of the three scroll areas.
+        /// ContentPosition is in CONTENT pixels, the space TimelineDrawContext.ViewportPosition uses.
         /// </summary>
         public readonly struct TimelineClickEvent
         {
@@ -343,11 +314,8 @@ namespace BH.Services.GameEditor.Timelines
             }
         }
 
-        // A gesture belongs to ONE pointer, and the area alone could not say so: a second finger
-        // tapping the same scroll view ended the first one's gesture on ITS release, comparing ITS
-        // position against the first finger's start - which on the horizontal ruler (where no pinch
-        // is tracked at all) raised a scrub-click the author never made, and left the finger that was
-        // actually scrubbing dead for the rest of the press.
+        // A gesture belongs to ONE pointer: a second finger's release used to end the first one's gesture
+        // and raise a scrub-click the author never made (the ruler tracks no pinch).
         private TimelineArea _activeArea = TimelineArea.None;
         private int _activePointerId = -1;
 
@@ -497,13 +465,8 @@ namespace BH.Services.GameEditor.Timelines
 
         private readonly List<ContextMenuItem> _contextMenuItems = new(8);
 
-        /// <summary>
-        /// Content-pixel position (same space as TimelineClickEvent.ContentPosition, Main area only)
-        /// of the press that opened the menu currently being acted on - so an item can create
-        /// something exactly where the author pressed, however far the timeline scrolled while the
-        /// menu was up. BaseTimelineView itself doesn't know pixelsPerFrame/laneHeight (that's
-        /// TimelineItemsDrawer.Config, per concrete view), so concrete views convert this into a
-        /// frame/lane themselves via TimelineItemsDrawer.TryContentToFrameLane.
+        /// <summary> Content-pixel position (as TimelineClickEvent.ContentPosition, Main area) of the press
+        /// that opened the current menu; views convert it via TimelineItemsDrawer.TryContentToFrameLane.
         /// </summary>
         protected float2 ContextMenuClickPosition => ContextMenu.Anchor.SurfacePosition;
 
@@ -526,11 +489,8 @@ namespace BH.Services.GameEditor.Timelines
             OpenContextMenu(e.localPosition.ToFloat2(), e.position);
         }
 
-        // A timeline's menu belongs to EMPTY SPACE only, and a press landing on a clip or a keyframe
-        // opens nothing at all. Items here are drag targets first - moved, trimmed, slipped, cut -
-        // so a menu competing for the same press competes with the gesture the author actually came
-        // for. Whatever an item's menu would have offered is reachable from the inspector, the
-        // toolbar or a shortcut, none of which are in the way of a drag.
+        // The menu belongs to EMPTY SPACE only: items are drag targets first (move, trim, slip, cut), and
+        // whatever an item's menu would offer is reachable from the inspector, toolbar or a shortcut.
 
         /// <summary>
         /// Opens this timeline's empty-space menu for a press at <paramref name="viewLocalPosition"/>
@@ -569,14 +529,9 @@ namespace BH.Services.GameEditor.Timelines
 
         #region Add button ("+")
 
-        // THE "+" IS THE TAB'S OWN, and the right-click menu is not a substitute for it. A timeline
-        // creates at the position that was pressed, which is exactly why it cannot be found: nothing
-        // on screen says a press on empty space offers anything, and the Audio tab - the one with no
-        // menu at all - could only be filled from a button three panels away. The "+" answers
-        // "create something here" without a position, so it always creates at the playhead.
-        //
-        // Which tabs carry one is authored in UXML (Level/Audio/Prefab); a tab whose row has no
-        // "timeline-add" never reaches this at all.
+        // THE "+" IS THE TAB'S OWN: a right-click creates at the pressed position, but nothing on screen
+        // says it offers anything. "+" has no position, so it creates at the playhead. UXML decides which
+        // tabs have it.
 
         /// <summary> The tab's "+" was pressed. Default does nothing - the base class deliberately
         /// knows nothing about what any timeline creates. </summary>
@@ -592,11 +547,9 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_add == null || items.Count == 0) return;
 
-            // Anchored at the button's TOP edge, unlike the toolbar's own add menu
-            // (EditorView.OnAddObject), which uses the bottom one. This row sits at the bottom of the
-            // screen, so the menu always flips above the anchor (AnchoredPopupLayoutMath) - and
-            // flipping from the bottom edge would land the menu ON the button, leaving the pointer
-            // over its last row and one twitch from invoking it.
+            // Anchored at the button's TOP edge, unlike EditorView.OnAddObject: this row is at the screen
+            // bottom, the menu flips above the anchor, and flipping from the bottom edge would land it ON
+            // the button.
             var bound = _add.worldBound;
             var anchor = new float2(bound.xMin, bound.yMin);
             ContextMenu.Open(new ContextMenuAnchor(anchor, anchor), items);
@@ -629,10 +582,8 @@ namespace BH.Services.GameEditor.Timelines
         {
         }
 
-        // Panel space, not e.localPosition: the two fingers land on whatever content element is
-        // under each of them, so two localPositions are measured against two different origins -
-        // their distance is then meaningless. Panel coordinates share one origin by construction,
-        // and are also what the zoom anchor needs (it converts into the viewport itself).
+        // Panel space, not e.localPosition: two fingers land on different content elements, so two
+        // localPositions have two origins and their distance is meaningless.
         private void TrackPinchDown(PointerDownEvent e)
         {
             _pinchPointers[e.pointerId] = new float2(e.position.x, e.position.y);
@@ -654,16 +605,12 @@ namespace BH.Services.GameEditor.Timelines
             _activePointerId = -1;
             _gesturePinched = true;
 
-            // ...and everything a finger had already grabbed INSIDE the view. A pinch commits
-            // nothing: without this, a zoom begun with one finger resting on a clip reselected that
-            // clip when the finger left - or, in Scissors mode, CUT it - because the drag never moved
-            // and therefore still read as a click.
+            // ...and cancel what a finger already grabbed INSIDE the view: a pinch commits nothing, and a
+            // drag that never moved would read as a click (reselect, or CUT in Scissors mode).
             CancelPointerGestures();
 
-            // Both fingers are captured, and that is what keeps the pinch from getting stuck: an
-            // uncaptured finger lifted outside the timeline sends its up to whatever is under it
-            // instead, this dictionary keeps that entry forever, and from then on every single-finger
-            // pan and tap is suppressed by a pinch that is not happening.
+            // Capture both fingers: an uncaptured one lifted outside sends its up elsewhere, this dictionary
+            // keeps the entry forever, and every later single-finger pan and tap is suppressed.
             CapturePinchPointers();
 
             _pinchStartDistance = math.max(GetPinchDistance(), 1e-3f);
@@ -712,11 +659,8 @@ namespace BH.Services.GameEditor.Timelines
                 return;
             }
 
-            // The survivor of a two-finger zoom goes on panning from wherever it now stands, rather
-            // than doing nothing until it is lifted too - the same handover the viewport does
-            // (EditorInputCameraView's UpdateStart). _gesturePinched is what keeps its own release
-            // from then reading as a tap, since restarting here zeroes the travel a click is measured
-            // by. Only the main area pans this way; the two scrollbars track no pinch at all.
+            // The survivor keeps panning from where it stands (as EditorInputCameraView's UpdateStart);
+            // _gesturePinched stops its release reading as a tap. Only the main area pans this way.
             if (_pinchPointers.Count != 1) return;
 
             using var enumerator = _pinchPointers.GetEnumerator();
@@ -783,11 +727,8 @@ namespace BH.Services.GameEditor.Timelines
 
             if (ctrlHeld)
             {
-                // NEGATED: wheel UP moves the timeline FORWARD in time. WheelEvent.delta.y is
-                // positive when the wheel turns towards the author, so adding it drove the playhead
-                // BACK on a push and forward on a pull - the opposite of every other surface here,
-                // where a push moves the content away from you. One sign, every horizontal timeline,
-                // since all six share this handler.
+                // NEGATED: wheel up moves the timeline FORWARD in time (delta.y is positive towards the
+                // author). One sign for all six horizontal timelines, as on every other surface here.
                 SetHorizontal(_view.horizontalScroller.value - e.delta.y * ConfigData.panWheelSensitivity);
 
                 e.StopPropagation();
@@ -838,28 +779,14 @@ namespace BH.Services.GameEditor.Timelines
             SetVertical(_viewVertical.verticalScroller.value);
         }
 
-        // Guards against a feedback loop: _viewHorizontal/_viewVertical are hidden-scrollbar
-        // ScrollViews whose own [lowValue, highValue] range isn't guaranteed to match _view's
-        // exactly (see SyncGutters - _viewVertical gets an extra paddingBottom reservation _view
-        // doesn't have, shifting its effective viewport height). Assigning the SAME raw value to
-        // both can get silently re-clamped by the side view's own (slightly different) range,
-        // which fires its valueChanged callback (View{Horizontal,Vertical}_OnScroller*) right back
-        // into SetHorizontal/SetVertical with that re-clamped value - corrupting _view's own,
-        // correctly-clamped value with it. Reproduced specifically by dragging THROUGH the
-        // vertical-only view (its own valueChanged round-trips into _view's scroller). One flag per
-        // axis so a diagonal drag (both axes updating in the same OnMove) doesn't block itself.
+        // Feedback-loop guard: the side views' scroller ranges differ slightly from _view's (SyncGutters),
+        // so a written value can be re-clamped and fire valueChanged back, corrupting _view's value. One
+        // flag per axis.
         private bool _updatingHorizontal;
         private bool _updatingVertical;
 
-        // THE MAIN VIEW CLAMPS AND THE SIDE VIEW COPIES WHAT CAME OUT, never the value that went in.
-        // The three ScrollViews are meant to share one offset, but they do not share one RANGE: a
-        // scroller's high value is its content minus its own viewport, and the main view's viewport
-        // is narrower by whatever its visible vertical scrollbar takes (taller by its horizontal
-        // one). SyncGutters mirrors that reservation with padding and gets the two close, but
-        // "close" is not the same number - so scrolling to the far end wrote a value the main view
-        // clamped and the ruler did not, and the ruler stood a scrollbar's width further right than
-        // the content it labels. Reading the scroller back makes the main view the only thing that
-        // decides where the end is, whatever either range says.
+        // The main view clamps and the side views COPY WHAT CAME OUT, never the value that went in: reading
+        // the scroller back is what decides where the end is (Timelines/CLAUDE.md, "The main view CLAMPS").
         private void SetHorizontal(float value)
         {
             if (_updatingHorizontal) return;
@@ -929,10 +856,8 @@ namespace BH.Services.GameEditor.Timelines
 
         #region Focus / Reset (buttons)
 
-        // Отдельная ссылка на маркер, НЕ связанная с RegisterDrawer/порядком слоёв - тот
-        // по-прежнему отвечает только за z-порядок отрисовки. Эта ссылка нужна ТОЛЬКО для
-        // того, чтобы Focus() мог перевести кадр в пиксели (через PixelsPerFrame маркера)
-        // и чтобы кнопка "камера" знала, на какой именно кадр наводиться (CurrentFrame).
+        // Separate from RegisterDrawer, which is z-order only: Focus() needs the arrow's PixelsPerFrame to
+        // turn a frame into pixels.
         private TimeArrowDrawer _timeArrow;
 
         /// <summary>
@@ -945,12 +870,9 @@ namespace BH.Services.GameEditor.Timelines
             RefreshTimeLabel();
         }
 
-        // The label mirrors the playhead, so it is driven off the same redraw MarkArrowDirty
-        // schedules rather than off TimeArrowDrawer.CurrentFrameChanged: that one is the USER-edit
-        // channel and deliberately stays silent for SetFrameWithoutNotify, which is the playback
-        // path - subscribing to it would freeze the number exactly while the level is running. The
-        // mirror never writes back; see the CLAUDE.md note on the 11-15% clock drift that
-        // reporting a mirrored playhead as an edit once caused.
+        // Driven off the MarkArrowDirty redraw, not TimeArrowDrawer.CurrentFrameChanged: that is the
+        // user-edit channel and stays silent on the playback path (Timelines/CLAUDE.md, "timeline-time
+        // label").
 
         /// <summary> Writes the playhead's frame into "timeline-time-label", if this timeline has
         /// both. A timeline with no playhead of its own (the Prefab one) shows an em dash. </summary>
@@ -959,10 +881,8 @@ namespace BH.Services.GameEditor.Timelines
             if (_timeLabel == null) return;
 
             var frame = _timeArrow?.CurrentFrame ?? FrameRules.NoFrame;
-            // The written flag is what makes the FIRST write happen at all - the label's authored
-            // text and the arrow's starting frame usually already agree, and a plain equality guard
-            // would then leave a Prefab timeline (which has no arrow) showing the authored text
-            // forever.
+            // The written flag forces the FIRST write: a plain equality guard would leave a Prefab timeline
+            // (no arrow) showing its authored text forever.
             if (_timeLabelWritten && frame == _shownTimeLabelFrame) return; // a text write is layout plus text shaping
 
             _shownTimeLabelFrame = frame;
@@ -987,20 +907,15 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> What language this timeline's own playhead readout counts in. </summary>
         protected virtual ITimelineTimeFormatSource TimeFormat => null;
 
-        /// <summary>
-        /// Shows/hides everything around the timeline that is NOT inside its body - the button row,
-        /// and whatever else a concrete view passes in (the Prefab breadcrumb). Those used to live
-        /// inside the body and hid with it; they are siblings now, so a view swapping the body for
-        /// a placeholder has to hide them explicitly or they float over the placeholder.
-        /// </summary>
+        /// <summary> Shows/hides the button row and whatever else a view passes (the Prefab breadcrumb).
+        /// They are siblings of the body, so a view swapping the body for a placeholder must hide them
+        /// explicitly. </summary>
         protected void SetChromeVisible(bool visible, params VisualElement[] extra)
         {
             var display = visible ? DisplayStyle.Flex : DisplayStyle.None;
 
-            // THE HINT IS THE ONE THING THAT OUTLIVES HIDDEN CHROME. A timeline hides its tools when
-            // it has nothing to work on and shows a placeholder instead - which is precisely the
-            // moment someone needs to be told what this timeline is and how to get content onto it.
-            // So the strip itself stays, and every child of it hides EXCEPT the hint.
+            // The hint outlives hidden chrome: a placeholder is exactly when the author needs to be told
+            // what this timeline is, so every child of the strip hides EXCEPT the hint.
             if (Toolbar != null)
             {
                 Toolbar.style.display = DisplayStyle.Flex;
@@ -1014,11 +929,8 @@ namespace BH.Services.GameEditor.Timelines
                     extra[i].style.display = display;
         }
 
-        /// <summary>
-        /// Прокручивает главный вьюпорт так, чтобы указанный кадр оказался в его центре.
-        /// Требует зарегистрированного через SetTimeArrow маркера (для конверсии кадр -> пиксели
-        /// через его PixelsPerFrame) - без него это no-op.
-        /// </summary>
+        /// <summary> Scrolls the main viewport to centre the frame. Needs the arrow set via SetTimeArrow
+        /// (for PixelsPerFrame); a no-op without it. </summary>
         public void Focus(int frame)
         {
             if (_timeArrow == null) return;
@@ -1030,11 +942,8 @@ namespace BH.Services.GameEditor.Timelines
             SetHorizontal(contentX - viewportWidth * 0.5f);
         }
 
-        /// <summary>
-        /// Scrolls the main viewport so the given lane is vertically centered (the lane's own
-        /// middle, not its top edge) - the vertical counterpart to Focus(frame). Doesn't need a
-        /// TimeArrow (a lane isn't tied to the time cursor), only ConfigData.laneHeight.
-        /// </summary>
+        /// <summary> Scrolls the main viewport to centre the lane's middle; the vertical twin of
+        /// Focus(frame). </summary>
         public void FocusLane(int lane)
         {
             var laneHeight = ConfigData.laneHeight;
@@ -1062,14 +971,8 @@ namespace BH.Services.GameEditor.Timelines
             Focus(_timeArrow.CurrentFrame);
         }
 
-        /// <summary>
-        /// Holding the frame readout (instead of a plain click/tap) keeps the view centered on the
-        /// arrow every frame - e.g. scrubbing/playing while held keeps the playhead in view
-        /// without repeated clicking. StartingIn(delay) means the FIRST FollowMarker call only
-        /// fires after ConfigData.focusMarkerHoldDelay - a short tap never engages this at all,
-        /// it just centres once when the pointer comes back up.
-        /// Every(1) then repeats as fast as the panel itself updates (effectively every frame)
-        /// until StopFocusMarkerFollow pauses it.
+        /// <summary> Holding the frame readout keeps the view centred on the arrow every frame. The first
+        /// follow fires after ConfigData.focusMarkerHoldDelay, so a short tap only centres once on release.
         /// </summary>
         private void StartFocusMarkerFollow()
         {
@@ -1093,21 +996,9 @@ namespace BH.Services.GameEditor.Timelines
             Focus(_timeArrow.CurrentFrame);
         }
 
-        // DRAGGING PAST THE EDGE MOVES THE VIEW, and the ticker lives here rather than in the
-        // gesture that needs it because the SCROLL does: SetHorizontal/SetVertical are this
-        // view's, they clamp against this view's own ranges, and two gestures (a clip drag,
-        // owned by TimelineItemsDrawer, and a selection box, owned by this view) need the same
-        // behaviour out of them. Each hands over its own REFRESH instead, since only the
-        // gesture knows what has to be recomputed once the content has moved under the
-        // pointer - and something must, or the dragged clip stays where it was drawn while the
-        // view slides away from it.
-        //
-        // The pointer is remembered in WORLD space and converted per tick: a viewport-local
-        // position would be correct on the frame it was taken and wrong on the next one, the
-        // viewport being exactly the thing that is moving.
-        //
-        // Scheduled on Root for StartFocusMarkerFollow's reason - a scheduled item on a hidden
-        // element stops ticking, and the body a placeholder swaps out is hidden.
+        // The ticker lives here because the scroll does (SetHorizontal/SetVertical clamp against this view's
+        // ranges); each gesture hands over its own refresh. The pointer is kept in WORLD space, since the
+        // viewport is what moves. Scheduled on Root: a scheduled item on a hidden element stops ticking.
 
         private IVisualElementScheduledItem _edgeScroll;
         private Action _edgeScrollRefresh;
@@ -1166,15 +1057,9 @@ namespace BH.Services.GameEditor.Timelines
             _edgeScrollRefresh?.Invoke();
         }
 
-        // ZOOM AND SCROLL, which is what the button's own tooltip has always promised ("zoom and
-        // scroll back to the whole timeline") and what it did not do: it moved the scale and left
-        // the view wherever it was, so a reset pressed after scrolling to the end of a long level
-        // showed the far end at the default zoom rather than the beginning.
-        //
-        // It reaches THIS timeline and no other, by construction rather than by a guard - the
-        // scale is a field of this view and the scroll lives in this tab's own three ScrollViews.
-        // Deferred, because the scroller's range has not caught up with the new scale on the frame
-        // it is written (the same layout lag SetHorizontalDeferred exists for).
+        // Resets ZOOM AND SCROLL (the tooltip's promise), this timeline only: scale and scrollers are its
+        // own. Deferred, since the scroller's range lags the new scale by a frame (as
+        // SetHorizontalDeferred).
 
         /// <summary> The reset button: this timeline back to its default zoom, scrolled to its
         /// own start. Virtual so a concrete view can add to it through base.Reset(). </summary>
@@ -1197,13 +1082,9 @@ namespace BH.Services.GameEditor.Timelines
         private readonly List<TimelineItem> _navigationItems = new(128);
         private readonly List<TimelineItem> _navigationOrigins = new(8);
 
-        // HOW MUCH OF A CLIP COUNTS AS REVEALED, and it is a width for TEXT rather than a number of
-        // frames: the label slides to the left edge of whatever is visible, so what decides whether
-        // a selection is readable is how many PIXELS of the clip that leaves it, at any zoom. Four
-        // times TimelineItemsDrawer's own MinLabelWidthPx, which is the width below which it stops
-        // drawing the label at all - that one is "is a label worth a text mesh", this one is "can a
-        // name be read". An item narrower than this is revealed whole instead (see
-        // TimelineItemGeometry.TryResolveRevealScrollX), which is every point item.
+        // A width for TEXT, not frames: the label slides to the visible left edge, so what matters is the
+        // pixels left to read a name at any zoom. 4x MinLabelWidthPx, below which no label is drawn at all.
+        // A narrower item is revealed whole (TimelineItemGeometry.TryResolveRevealScrollX).
         private const float RevealWidthPx = 96f;
 
         private TimelineItem _pendingReveal;
@@ -1228,16 +1109,9 @@ namespace BH.Services.GameEditor.Timelines
         {
         }
 
-        // A KeyDownEvent goes to whatever holds UI Toolkit FOCUS, and nothing in a timeline is
-        // focusable on its own: the clips are pooled elements, and a collection view here does not
-        // take focus from a click either (the raw editor's tree makes its own rows focusable for
-        // exactly this reason - see RawView.MakeRow). So the BODY is made focusable and a press
-        // inside it lands focus there, which is also what decides ownership: the surface the author
-        // last clicked owns the arrows, and the hierarchy keeps its own while it is the focused one.
-        //
-        // The handler sits on Root rather than on the scroll view, so a press works from wherever
-        // focus landed inside this tab, and in the capture phase so nothing swallows it first - the
-        // same wiring RawView and FrameHierarchyView carry.
+        // KeyDown goes to the UI Toolkit FOCUS holder and nothing here is focusable, so the BODY is made
+        // focusable; that also decides who owns the arrows against the hierarchy. The handler sits on Root
+        // in the capture phase so nothing swallows it first (same wiring as RawView and FrameHierarchyView).
         private void RegisterKeyboardNavigation()
         {
             _view.focusable = true;
@@ -1254,10 +1128,9 @@ namespace BH.Services.GameEditor.Timelines
             _view.Focus();
         }
 
-        // The BODY rather than Root, and that is the whole guard: whether an unselected Tab hides
-        // itself or only its content container is UI Toolkit's business, and the scroll view is
-        // inside both. It also answers correctly for the two timelines that swap their body for a
-        // placeholder (Local, Prefab) - with nothing bound there is nothing to navigate either.
+        // The BODY rather than Root is the whole guard: whether an unselected Tab hides itself or only its
+        // content is UI Toolkit's business. It also covers the timelines that swap the body for a
+        // placeholder.
         private void OnNavigationKeyDown(KeyDownEvent evt)
         {
             if (!_view.IsDisplayedInHierarchy()) return; // an unselected tab, or a closed bottom panel
@@ -1292,12 +1165,8 @@ namespace BH.Services.GameEditor.Timelines
             evt.StopPropagation();
         }
 
-        // A selection made on another surface has to be brought into view HERE too (see
-        // SelectionRevealService), and this timeline is very often not the tab on screen when that
-        // happens - a hidden subtree's layout is frozen, so its viewport size reads as NaN and any
-        // scroll computed from it would be nonsense. The request is therefore remembered and carried
-        // out when the tab comes back, which is also what makes switching to it show the object
-        // already in view instead of wherever it was left.
+        // A reveal from another surface (SelectionRevealService) is remembered and carried out when the tab
+        // returns: a hidden subtree's layout is frozen and its viewport reads NaN.
 
         /// <summary> Brings an item into view now if this timeline is on screen, and on its next
         /// appearance if it is not. Never touches which tab is up - that is the author's. </summary>
@@ -1314,20 +1183,12 @@ namespace BH.Services.GameEditor.Timelines
             _hasPendingReveal = true;
         }
 
-        // HORIZONTALLY THIS REVEALS A READABLE EDGE RATHER THAN THE ITEM'S START, and the reason is
-        // in TimelineItemGeometry's own header: an object longer than the viewport used to send the
-        // author to its first frame, away from the part of the level they were reading, to show them
-        // a name that slides into view from a fraction of the clip anyway. Vertically it is still
-        // "bring the lane inside": a lane is one row tall, so there is no partial-visibility case to
-        // be clever about.
+        // Horizontally this reveals a READABLE EDGE, not the item's start: an object longer than the
+        // viewport would otherwise drag the author to its first frame. Vertically it is just the lane.
 
-        /// <summary>
-        /// Scrolls the main viewport by the least it takes to make an item readable - enough of it
-        /// horizontally for its name, the whole lane vertically - and not at all while it already
-        /// is, unlike Focus/FocusLane, which always centre. One arrow press moves one item, and
-        /// re-centring on each would drag the whole timeline out from under the author while they
-        /// step through neighbours they can already see.
-        /// </summary>
+        /// <summary> Scrolls by the least it takes to make an item readable (its name horizontally, the
+        /// whole lane vertically), and not at all if it already is - unlike Focus/FocusLane, which always
+        /// centre. </summary>
         protected void ScrollIntoView(in TimelineItem item)
         {
             var frameWidth = FrameWidth;
@@ -1362,12 +1223,9 @@ namespace BH.Services.GameEditor.Timelines
 
         #region Marquee (box selection)
 
-        // THE ONLY GESTURE HERE THAT READS THE SEGMENT TREE WITHOUT DRAWING ANYTHING FROM IT. It
-        // lives on the bubble phase alongside the pan it replaces rather than in TrickleDown beside
-        // the pinch, and what makes that possible is the items drawer standing down: with the
-        // Marquee tool active its OnItemPointerDown returns before capturing the pointer, so a box
-        // started on top of a clip still reaches this view. Registering a second TrickleDown
-        // listener instead would mean two gesture state machines racing over one press.
+        // Bubble phase, beside the pan it replaces: the items drawer stands down under the Marquee tool, so
+        // a box started over a clip still reaches this view. A second TrickleDown listener would race two
+        // state machines over one press.
 
         private TimelineMarqueeDrawer _marqueeDrawer;
 
@@ -1434,10 +1292,8 @@ namespace BH.Services.GameEditor.Timelines
             OnMarqueeSelected(_marqueeIds);
         }
 
-        // The press is a LADDER rather than one action: the first Escape drops a box being drawn,
-        // the second clears what earlier boxes collected. SubscribeCancel (not ...Window) appends to
-        // a list and consumes nothing, so every other Escape handler still runs, and the
-        // focused-text-field guard is inside the service.
+        // A LADDER: the first Escape drops a box being drawn, the second clears what earlier boxes
+        // collected. SubscribeCancel consumes nothing, so every other Escape handler still runs.
         private void OnMarqueeCancelPressed()
         {
             if (!IsOnScreen) return;
@@ -1507,10 +1363,8 @@ namespace BH.Services.GameEditor.Timelines
                 _toolMode.OnSnapChanged.Subscribe(_toolSnap.SetCheckedPseudoState).AddTo(Disposables);
             }
 
-            // The beat grid's own pair, deliberately separate from the magnet above: that one lines
-            // content up with other CONTENT, this one with the MUSIC, and one button meaning both
-            // would let the nearer of two unrelated answers win a drag. Both are null on a tab that
-            // carries neither, same as every other lookup here.
+            // Separate from the magnet above (content vs MUSIC): one button for both would let the nearer of
+            // two unrelated answers win a drag. Null on a tab that carries neither.
             if (_toolBeatSnap != null)
             {
                 _toolBeatSnap.SetCheckedPseudoState(_toolMode.BeatSnapEnabled);
@@ -1522,19 +1376,15 @@ namespace BH.Services.GameEditor.Timelines
             // gets told, since one of them (Local) has to re-collect what it draws in its own space.
             _toolMode.OnBeatSnapChanged.Subscribe(_ => OnBeatGridChanged()).AddTo(Disposables);
 
-            // The three-rung fold button, which is ONE write plus a Clear rather than one per
-            // object - see HierarchyExpansion on why the state is a mode plus its exceptions.
-            // Both halves are null on a timeline that folds nothing: the button is absent from
-            // its UXML and Expansions answers null.
+            // One write plus a Clear, not one per object (HierarchyExpansion). Null on a timeline that folds
+            // nothing.
             if (_toolExpansionCycle != null && Expansions != null)
             {
                 RefreshExpansionButton();
                 _toolExpansionCycle.SubscribeCallback<ClickEvent>(_ => OnExpansionCycleClicked())
                     .AddTo(Disposables);
-                // Pushed as well as written, since the mode also moves when the OTHER surface
-                // presses its own fold button and the two are synced - and when the author edits
-                // the partial mask in the settings screen, which moves no mode at all but does
-                // change what this timeline draws.
+                // Pushed as well as written: the mode also moves from the OTHER synced surface, and the
+                // settings screen's partial mask moves no mode but changes what this timeline draws.
                 Expansions.Changed.Subscribe(_ => RefreshExpansionButton()).AddTo(Disposables);
 
                 // Captured once rather than read per gesture, unlike the hierarchy's per-row
@@ -1559,12 +1409,8 @@ namespace BH.Services.GameEditor.Timelines
             }
         }
 
-        // LEAVING THE BOX DOES NOT CLEAR WHAT IT CAUGHT any more, and the removal is the point
-        // rather than a simplification: a box selects, and the obvious next gesture is to act on
-        // what it caught with another tool. The clearing ladder is two rungs now - a click on
-        // empty space and Escape - which are the two that are ASKED for. A `_wasMarqueeTool`
-        // latch and an IsDisplayedInHierarchy guard existed only to keep the third rung from
-        // reaching every timeline at once, and went with it.
+        // Leaving the Marquee tool clears nothing: a box selects, and the next gesture acts on what it
+        // caught.
         private void OnToolModeChanged(TimelineToolScope scope)
         {
             if (scope != ToolScope) return;
@@ -1601,12 +1447,9 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> The accessibility pair the hold above is timed by. </summary>
         protected virtual EditorSelectionSettings SelectionSettings => null;
 
-        // WHICH INSTANCE THIS TIMELINE FOLDS BY, asked once instead of at four call sites.
-        // ExpansionService.Timeline resolves the scope off GameData.ActivePrefabId ON READ,
-        // which is right for a timeline whose CONTENT follows the active scope - the Prefab
-        // one - and wrong for the LEVEL timeline, which goes on drawing Level.Game while a
-        // template is open and therefore has to fold by the level's own state whatever scope
-        // is active. That view overrides this; nothing else needs to.
+        // Which Expansions instance this timeline folds by. ExpansionService.Timeline resolves off
+        // ActivePrefabId on read: right for the Prefab timeline, wrong for the Level one, which keeps
+        // drawing Level.Game while a template is open. That view overrides this.
 
         /// <summary> The fold state this timeline's own rows answer to. </summary>
         protected virtual HierarchyExpansion Expansion => Expansions?.Timeline;
@@ -1648,11 +1491,8 @@ namespace BH.Services.GameEditor.Timelines
         {
         }
 
-        /// <summary>
-        /// Frames a drag on this timeline may snap onto. The base contributes the playhead (when
-        /// this timeline has one) and the scope's own two bounds; concrete views add clip edges and
-        /// markers. Rebuilt once per gesture, never per pointer-move.
-        /// </summary>
+        /// <summary> Frames a drag may snap onto: the playhead (if any) and the scope's two bounds; views
+        /// add clip edges and markers. Rebuilt once per gesture, never per pointer-move. </summary>
         protected virtual void CollectSnapFrames(List<int> buffer)
         {
             if (_timeArrow != null) TimelineSnapMath.AddCandidate(buffer, _timeArrow.CurrentFrame);
@@ -1695,23 +1535,15 @@ namespace BH.Services.GameEditor.Timelines
         private float2 _sizeDelta;
         private float _scale;
 
-        // WHAT THE AUTHOR ASKED FOR, kept beside what the floor currently allows. The enforced
-        // minimum is "the whole timeline fits the viewport", so it MOVES whenever the content
-        // does - and the Local timeline collapses its content to one frame every time it is
-        // unbound (ClearBoundTracks). Re-clamping _scale itself meant that collapse pinned the
-        // zoom at maxScale and binding the next object only brought it back down to the new
-        // FLOOR, never to the number the author had set: the zoom "reset on its own" every time
-        // the selection was cleared. Re-clamping the REQUEST instead makes a temporary collapse
-        // lossless, and costs one float.
+        // What the author ASKED for, beside what the floor allows: the floor moves with the content (Local
+        // collapses to one frame on unbind), so re-clamping _scale itself reset the zoom whenever the
+        // selection cleared. Clamping the REQUEST makes a temporary collapse lossless.
         private float _requestedScale;
 
         public float2 SizeDelta => _sizeDelta;
 
-        // The zoom is HORIZONTAL ONLY, and that is a decision, not an omission. Scaling the lanes
-        // too meant zooming out to see a whole level also shrank every lane label out of
-        // legibility - the axis carrying the object's layer/track name has nothing to gain from a
-        // zoom whose subject is time. So Scale multiplies X and X alone; laneHeight is what a lane
-        // measures at any zoom, and every drawer reads it raw (no `* Scale` anywhere on Y).
+        // Zoom is HORIZONTAL ONLY by decision: scaling lanes shrank the layer/track labels out of
+        // legibility. laneHeight is what a lane measures at any zoom; no drawer multiplies Y by Scale.
 
         /// <summary> Multiplier on the ScrollView's own per-notch wheel step. 1 is the engine's
         /// default; a timeline whose lanes are shorter than everyone else's narrows it. </summary>
@@ -1729,23 +1561,14 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> Exclusive upper bound of the currently shown lane range (last real lane is MaxLane - 1). </summary>
         public int MaxLane { get; private set; }
 
-        /// <summary>
-        /// Extra scrollable frames reserved BEFORE the timeline's first frame - grid lines/labels/
-        /// the time-arrow handle are drawn into this space same as the (pre-existing, per-view)
-        /// padding after the last real frame, but nothing can actually be added there (concrete
-        /// views still clamp their own click-to-add frame math to [FrameRules.MinFrame, ...]).
-        /// Exists so a point/handle centered exactly ON the first frame isn't half-clipped by the
-        /// ScrollView's own left edge, and so "fit all frames" zoom doesn't need a sliver of
-        /// horizontal scrollbar just to reveal that overhang.
-        /// </summary>
+        /// <summary> Extra scrollable frames BEFORE the first frame, so a handle centred on it is not
+        /// half-clipped and "fit all" needs no scrollbar sliver for the overhang. Nothing can be added
+        /// there. </summary>
         public int StartPadFrames { get; private set; }
 
-        // THE PAD IS NOT THE WHOLE CONVERSION, and keeping the two apart is what stopped the origin
-        // move from touching a dozen formulas. Content-local pixel space starts at the padded region
-        // and real frame space starts at FrameRules.MinFrame, so what a frame->pixel conversion adds
-        // is the DIFFERENCE - the pad minus the origin - not the pad on its own. Every drawer and
-        // every hit test reads this one rather than StartPadFrames; the pad itself is only ever the
-        // author-facing "how much slack is reserved" number.
+        // The pad is not the whole conversion: content pixels start at the padded region, frames at
+        // FrameRules.MinFrame, so frame->pixel adds the DIFFERENCE. Drawers and hit tests read this one,
+        // never StartPadFrames.
 
         /// <summary> What every frame-&gt;pixel conversion adds and every pixel-&gt;frame conversion
         /// subtracts: the reserved pad, measured from the timeline's own first frame. </summary>
@@ -1757,17 +1580,9 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> The timeline's own last frame, which is what a ruler may label. </summary>
         public int LastFrame => FrameRules.LastFrameOf(FrameCount);
 
-        // RESERVED IN PIXELS BECAUSE A LABEL IS MEASURED IN PIXELS. Both pads above are frames, and
-        // a frame shrinks with the zoom while a label does not - so no number of padding frames
-        // keeps the first and last labels whole at every zoom. The ruler asks for exactly the room
-        // its own two overhangs need, once per redraw; what it asks for depends on the step and the
-        // frame width and never on this, so there is no loop to settle.
-        //
-        // The START reserve moves the drawing, not just the scroll range: it is applied as padding
-        // on the two content containers, so every absolutely-positioned layer inside them shifts
-        // with it and no drawer needs to know it exists. What DOES need to know is the inverse -
-        // every conversion from a scroller offset back into content space - which is why
-        // ToContentX/FromContentX are the only sanctioned crossings.
+        // In pixels, because a label is measured in pixels while a frame shrinks with zoom. Applied as
+        // padding on the content containers, so drawers need not know; scroller<->content conversions go
+        // through ToContentX/FromContentX, the only sanctioned crossings.
 
         /// <summary> On-screen pixels of room reserved BEFORE the first frame, for the overhang of
         /// a mark centred on it. </summary>
@@ -1808,16 +1623,9 @@ namespace BH.Services.GameEditor.Timelines
             UpdateContainers();
         }
 
-        /// <summary>
-        /// === (new, real-data lanes) === Sets the vertical range shown by the timeline in
-        /// terms of an ACTUAL [minLane, maxLane) range rather than a 0-based count. Unlike
-        /// frame count, lanes now map 1:1 to the level's object Layer values, which can be
-        /// negative (see ValueRules.MinLayer/MaxLayer, roughly [-1000, 1000]) - content
-        /// height and every lane&lt;-&gt;pixel conversion in the drawers (TimelineItemsDrawer,
-        /// LaneTextDrawer) is relative to MinLane, NOT to 0. SetSizeVertical/SetSize(int2)
-        /// below are kept for callers that genuinely want simple 0-based lane counts (e.g.
-        /// FillTestData) - don't mix the two on the same view.
-        /// </summary>
+        /// <summary> Sets the vertical range to an ACTUAL [minLane, maxLane), which maps 1:1 to object Layer
+        /// and can be negative; lane-to-pixel conversions are relative to MinLane, not 0. Do not mix with
+        /// SetSizeVertical. </summary>
         public void SetLaneRange(int minLane, int maxLane)
         {
             MinLane = minLane;
@@ -1847,13 +1655,9 @@ namespace BH.Services.GameEditor.Timelines
             UpdateContainers();
         }
 
-        // Zooming out past "the whole timeline fits" shows nothing but empty space to either side of
-        // a level that is already fully on screen, and a FIXED floor cannot express that: at 20px a
-        // frame, a 10k-frame level needs ~0.006 to fit and a 200-frame one needs ~0.3, so one number
-        // either strands the long level permanently un-surveyable or lets the short one shrink into
-        // a sliver. So the floor is the fit itself, recomputed from the content and the viewport;
-        // ConfigData.minScale survives as the ABSOLUTE floor, guarding the degenerate cases (no
-        // layout yet, no content) and nothing else.
+        // The floor is the fit itself, recomputed from content and viewport: a fixed one strands a long
+        // level or shrinks a short one to a sliver. ConfigData.minScale is the ABSOLUTE floor for the
+        // degenerate cases (no layout yet, no content).
 
         /// <summary> Smallest zoom currently allowed: the one at which the whole timeline exactly
         /// fills the viewport. </summary>
@@ -1895,10 +1699,9 @@ namespace BH.Services.GameEditor.Timelines
             return float.IsNaN(local.x) ? 0f : math.clamp(local.x, 0f, ViewportWidth);
         }
 
-        // Zooming about the viewport's left edge (which is what a bare SetScale does) makes the
-        // content slide out from under the cursor, so a zoom aimed at one bar walks away from it.
-        // Content pixels scale linearly with Scale, so the frame under the anchor is held by
-        // scaling the scroll offset by the same ratio - no frame math, no PixelsPerFrame.
+        // Content pixels scale linearly with Scale, so scaling the scroll offset by the same ratio holds the
+        // frame under the anchor; a bare SetScale zooms about the left edge and slides content from the
+        // cursor.
 
         /// <summary> Sets the zoom while keeping whatever sits at anchorX (px from the viewport's
         /// left edge) exactly there. </summary>
@@ -1912,10 +1715,8 @@ namespace BH.Services.GameEditor.Timelines
             SetHorizontalAnchorDeferred(contentX * (_scale / before), anchorX);
         }
 
-        // A Scroller clamps to its highValue, and that highValue only catches up with the widened
-        // content on the next layout pass - so zooming IN and writing the offset in the same call
-        // silently truncates it to the OLD maximum. Written twice on purpose: once now (correct
-        // whenever the content shrank) and once on the following tick, by when the layout ran.
+        // A Scroller clamps to a highValue that catches up on the next layout, so zooming IN and writing the
+        // offset at once truncates it. Written twice: now (right when content shrank) and on the next tick.
 
         /// <summary> Horizontal scroll that survives the content resize the same frame caused. </summary>
         private void SetHorizontalDeferred(float value)
@@ -1929,15 +1730,9 @@ namespace BH.Services.GameEditor.Timelines
             Root.schedule.Execute(ApplyPendingHorizontal);
         }
 
-        // A ZOOM DEFERS THE ANCHOR, NEVER THE SCROLLER VALUE, and that is the whole of why there
-        // are two of these. Translating between content pixels and the scroller reads
-        // StartReservePx - and the zoom itself MOVES that reserve: the ruler remeasures its widest
-        // label during the redraw the same zoom schedules (FrameTextDrawer.ReserveEdges ->
-        // SetEdgeReservePx -> UpdateContainers rewrites the containers' padding). The redraw is
-        // queued before this replay, so a number computed against the old reserve was written back
-        // over the new geometry one tick later: the view rendered one correct frame at the new
-        // scale and then jumped. What does not go stale is the CONTENT position the author zoomed
-        // at, so that is what is kept and converted at the moment of the write.
+        // The anchor is deferred, never the scroller value: the zoom MOVES StartReservePx (the ruler
+        // remeasures in the redraw the zoom schedules), so a number computed against the old reserve is
+        // written over the new geometry. The CONTENT position the author zoomed at does not go stale.
 
         /// <summary> Deferred horizontal scroll expressed as "hold this content x at anchorX". </summary>
         private void SetHorizontalAnchorDeferred(float contentX, float anchorX)
@@ -2018,11 +1813,8 @@ namespace BH.Services.GameEditor.Timelines
         /// see PollVisibility. Only walks the parent chain: no layout, no drawing. </summary>
         private const long HiddenRetryIntervalMs = 200;
 
-        /// <summary>
-        /// Регистрирует отрисовщик. Инициализация происходит сразу (drawer создаёт
-        /// и прогревает свой пул), первая отрисовка - на ближайшем тике UI.
-        /// Порядок регистрации = порядок вызова Draw (нижние слои регистрируй первыми).
-        /// </summary>
+        /// <summary> Registers a drawer: it initializes at once (creates and warms its pool), the first draw
+        /// is on the next UI tick. Registration order is Draw order, lowest layers first. </summary>
         public void RegisterDrawer(ITimelineDrawer drawer)
         {
             _drawers.Add(drawer);
@@ -2031,11 +1823,8 @@ namespace BH.Services.GameEditor.Timelines
             MarkDirty();
         }
 
-        /// <summary>
-        /// Инвалидация. Любое число вызовов в пределах одного кадра схлопывается
-        /// в ОДИН Redraw на ближайшем тике планировщика UI Toolkit - драг мыши,
-        /// колесо и программный скролл могут дёргать это сколько угодно раз.
-        /// </summary>
+        /// <summary> Invalidates. Any number of calls within a frame collapse into ONE Redraw on the next
+        /// tick. </summary>
         public void MarkDirty()
         {
             _redrawArrowOnly = false; // повышаем уже запланированную отрисовку маркера до полной
@@ -2044,17 +1833,10 @@ namespace BH.Services.GameEditor.Timelines
             Root.schedule.Execute(ExecuteScheduledRedraw);
         }
 
-        // Отделено от MarkDirty не ради микрооптимизации: курсор двигается на КАЖДОМ изменении
-        // кадра (драг маркера, проигрывание), а полный Redraw - это Query по дереву отрезков плюс
-        // проход пулов ВСЕХ дроверов, включая перевод элементов в display:none/flex, который
-        // инвалидирует layout всей таймлайны. Ни один дровер, кроме самого маркера, от текущего
-        // кадра не зависит, поэтому такая перерисовка была чистой потерей.
+        // Why a separate path from MarkDirty: Timelines/CLAUDE.md, "Moving the playhead is MarkArrowDirty".
 
-        /// <summary>
-        /// Инвалидация ТОЛЬКО курсора времени. Схлопывается с полной инвалидацией так же, как
-        /// MarkDirty схлопывается сама с собой: пришедший следом MarkDirty повышает запланированную
-        /// отрисовку до полной, обратное повышение невозможно.
-        /// </summary>
+        /// <summary> Invalidates the time cursor ONLY. A MarkDirty arriving afterwards upgrades the
+        /// scheduled pass to a full one, never the reverse. </summary>
         public void MarkArrowDirty()
         {
             if (_redrawScheduled) return; // полная (или такая же) отрисовка уже запланирована - она нарисует и маркер
@@ -2078,12 +1860,9 @@ namespace BH.Services.GameEditor.Timelines
         {
             using var _ = Profile.TimelineRedraw();
 
-            // A collapsed panel / unselected tab keeps ticking this view's scheduled items, and a
-            // hidden subtree's own layout values stay frozen at whatever they were - so the work
-            // would be done against stale geometry and thrown away. Nothing tells a VisualElement
-            // "an ancestor became visible again", hence the cheap parent-chain poll below rather
-            // than a GeometryChangedEvent (which does not fire when the restored layout matches
-            // the frozen one).
+            // A hidden subtree's layout is frozen and nothing tells an element an ancestor became visible
+            // again (a restored identical layout fires no GeometryChangedEvent), hence the parent-chain poll
+            // below.
             if (!Root.IsDisplayedInHierarchy())
             {
                 _redrawMissed = true;
@@ -2118,15 +1897,9 @@ namespace BH.Services.GameEditor.Timelines
                 _drawers[i].Draw(in context);
         }
 
-        // A HIDDEN TIMELINE DOES NOT REBUILD ON AN EDIT, IT OWES ONE. Every AnyApplied used to rebuild
-        // all six timelines' data synchronously whether or not they were on screen - only the DRAW was
-        // skipped (Redraw's own check) - and on a large level that rebuild is several full passes over
-        // it. A subclass routes its AnyApplied rebuild through RebuildOrDefer instead; while the view
-        // is hidden or detached that only records the debt, and PollVisibility repays it once, before
-        // anything is drawn or revealed. Anything an OUTSIDE caller may reach while the view is hidden
-        // and that reads the rebuilt data starts with EnsureDataFresh. A visible view still rebuilds
-        // synchronously, exactly as before - deferring it too would reorder it against the other
-        // AnyApplied listeners, several of which read timeline data in the same dispatch.
+        // A HIDDEN TIMELINE OWES A REBUILD INSTEAD OF DOING ONE: subclasses route AnyApplied through
+        // RebuildOrDefer, PollVisibility repays the debt, outside callers start with EnsureDataFresh. A
+        // visible view rebuilds synchronously, or it would reorder against the other AnyApplied listeners.
 
         /// <summary> Set while an AnyApplied rebuild is owed and not yet run. </summary>
         private bool _dataStale;
@@ -2177,14 +1950,8 @@ namespace BH.Services.GameEditor.Timelines
             _visibilityPoll = null;
         }
 
-        // IT LATCHES BOTH DIRECTIONS, and the second one is why it runs unconditionally rather than
-        // only after a missed redraw. Nothing tells a VisualElement that an ancestor hid it either:
-        // a tab switch and a collapsed panel write `display` on an ancestor, fire no event here, and
-        // leave this timeline holding every element its last Draw rented - which UI Toolkit's panel
-        // walk goes on visiting every frame (Docs/Plans/UI_PANEL_COST_PLAN.md). Waiting for a
-        // MarkDirty to notice would never happen with the editor paused, which is exactly the state
-        // the cost was reported in. One parent-chain walk five times a second, per timeline, buys
-        // both halves.
+        // Latches BOTH directions, so it runs unconditionally: hiding fires no event either, and a hidden
+        // timeline keeps its rented elements. Waiting for a MarkDirty never ends with the editor paused.
         private void PollVisibility()
         {
             var visible = Root.IsDisplayedInHierarchy();
@@ -2231,21 +1998,10 @@ namespace BH.Services.GameEditor.Timelines
             MarkDirty();
         }
 
-        /// <summary>
-        /// Keeps _viewHorizontal's (frame ruler) and _viewVertical's (lane labels) own content
-        /// viewport width/height in lockstep with _view's (the only one of the three ScrollViews
-        /// that actually shows scrollers - see EditorScreen.uxml's horizontal-scroller-visibility=
-        /// "Hidden"/vertical-scroller-visibility="Hidden" on the other two). A Hidden scroller
-        /// reserves ZERO layout space, so without this, _viewHorizontal ends up exactly
-        /// _view.verticalScroller's width WIDER than _view's real content viewport whenever that
-        /// scroller is showing (content taller than the main viewport), and _viewVertical ends up
-        /// exactly _view.horizontalScroller's height TALLER whenever that one is showing - frame
-        /// ticks/lane labels drift out of alignment with the actual timeline content the further
-        /// you scroll/zoom. Mirrors the reservation with real padding on the two side views
-        /// instead, measured directly off _view's own scroller elements so it stays correct
-        /// regardless of scrollbar width/theme/DPI, and self-corrects to 0 the moment a scroller
-        /// hides again (Auto visibility).
-        /// </summary>
+        /// <summary> Keeps the ruler's and lane labels' ScrollViews as wide/tall as _view's real viewport: a
+        /// Hidden scroller reserves zero layout space, so they would run a scrollbar over and drift out of
+        /// alignment. Mirrors the reservation as padding measured off _view's own scrollers; self-corrects
+        /// when they hide. </summary>
         private void SyncGutters()
         {
             var verticalGutter = _view.verticalScroller.resolvedStyle.display == DisplayStyle.Flex
@@ -2262,25 +2018,14 @@ namespace BH.Services.GameEditor.Timelines
             _viewVertical.style.paddingBottom = horizontalGutter;
         }
 
-        /// <summary>
-        /// Создаёт слой внутри главного контейнера (_container). Слой растянут на весь
-        /// контейнер, прозрачен для указателя и не участвует в layout соседей.
-        ///
-        /// Зачем: z-порядок детей в UI Toolkit = порядок добавления, а пулы отрисовщиков
-        /// досоздают элементы ЛЕНИВО - без слоёв новый элемент "нижнего" отрисовщика,
-        /// созданный во время скролла, добавился бы в конец _container и оказался ПОВЕРХ
-        /// всех. Слои фиксируют z-порядок раз и навсегда порядком их создания
-        /// (= порядком регистрации отрисовщиков), независимо от ленивого пополнения пулов.
-        /// Каждый drawer главного контейнера обязан класть элементы только в свой слой.
+        /// <summary> Creates a stretched, pointer-transparent layer in the main container. Layers fix
+        /// z-order by creation order (= drawer registration order), since pools add elements lazily and
+        /// would land on top. Every main-container drawer must put its elements only in its own layer.
         /// </summary>
         public VisualElement CreateContentLayer(string layerName = null) => CreateLayer(_container, layerName);
 
-        /// <summary>
-        /// То же самое, но для _containerHorizontal (линейка кадров). Нужно для того,
-        /// чтобы, например, ручка курсора времени гарантированно рисовалась поверх
-        /// подписей кадров независимо от того, когда пул FrameTextDrawer лениво
-        /// дозадаст очередной Label.
-        /// </summary>
+        /// <summary> The same for _containerHorizontal (the ruler), so the arrow handle draws over frame
+        /// labels. </summary>
         public VisualElement CreateHorizontalLayer(string layerName = null) =>
             CreateLayer(_containerHorizontal, layerName);
 
@@ -2311,12 +2056,8 @@ namespace BH.Services.GameEditor.Timelines
 
         #region TimelineTree API
 
-        // Фасад над TimelineSegmentTree для наследников и отрисовщиков.
-        // ВАЖНО (соглашение): элементы хранятся в дереве в КАДРАХ и ЛЕЙНАХ,
-        // а не в пикселях (StartX = кадр, Width = длительность в кадрах, Lane = дорожка).
-        // Конверсия в пиксели - на стороне отрисовщиков через их конфиг
-        // (PixelsPerFrame * Scale по X, LaneHeight как есть по Y). Благодаря этому зум не требует
-        // перестройки индекса на сотни тысяч элементов.
+        // Facade over TimelineSegmentTree. Items live in FRAMES and LANES, not pixels (StartX = frame, Width
+        // = frames, Lane = track); drawers convert via their config, so zoom never rebuilds a huge index.
 
         public void AddTimelineItem(in TimelineItem item)
         {
@@ -2340,10 +2081,8 @@ namespace BH.Services.GameEditor.Timelines
             MarkDirty();
         }
 
-        // A rebuild is what every timeline here does after every applied operation, and every one
-        // of them already holds its own `_items` dictionary of exactly what belongs in the index -
-        // so the index is REPLACED FROM IT in one pass rather than filled an item at a time. See
-        // TimelineSegmentTree.Build for why one sorted insert per item was the wrong shape.
+        // Every timeline rebuilds after each applied op and holds its own `_items`, so the index is REPLACED
+        // FROM IT in one pass (why not an insert per item: TimelineSegmentTree.Build).
 
         /// <summary> Replaces the whole spatial index with these items. </summary>
         protected void RebuildTimeline(ICollection<TimelineItem> items)
@@ -2448,11 +2187,8 @@ namespace BH.Services.GameEditor.Timelines
             /// <summary> Height of one lane in pixels. Never scaled - see BaseTimelineView.ContentSize. </summary>
             public float laneHeight;
 
-            /// <summary>
-            /// === (new) === Default minimum lane (Layer value) shown even when no object on
-            /// the level currently uses a layer this low. Actual range still expands to fit
-            /// real data - see LevelTimelineView.RebuildFromLevelState - this is just the floor.
-            /// </summary>
+            /// <summary> Floor of the lane range shown even when no object uses a layer this low; the range
+            /// still expands to fit real data (LevelTimelineView.RebuildFromLevelState). </summary>
             public int defaultMinLane;
 
             /// <summary> === (new) === Same as defaultMinLane, but the ceiling. </summary>

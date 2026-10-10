@@ -2,21 +2,9 @@ using System;
 
 namespace BH.Services.Shared.Search.Models
 {
-    // A domain is "what kind of thing this result is", and it is deliberately NOT the same axis as
-    // ObjectType: every Rect/Shape/Text/Effect/Prefab object lives in Object, because the picker that
-    // asks for one asks for an object, not for a subtype. What separates the domains is which
-    // COLLECTION the entry was collected from, since that is what a locked picker fixes. The question
-    // ObjectType would have answered is SearchContentKind, a separate axis - see that file.
-    //
-    // The enum and the mask are kept as two types rather than one [Flags] enum used for both: an
-    // entry belongs to exactly one domain (a value), a query accepts several (a set), and collapsing
-    // them makes "SearchDomain.Shape | SearchDomain.Theme" assignable to an entry's own field.
-    //
-    // THREE DOMAINS WERE REMOVED AND SHOULD NOT COME BACK AS DOMAINS. Marker and Beat were reachable
-    // only from the mixed palette that no longer exists, and both are already navigable on the ruler
-    // they live on. Keyframe never had a source at all: a keyframe's identity is a track plus a frame,
-    // which SearchPayload's one int or one Guid cannot carry - a real gap, and one that has to be
-    // solved in the payload before a domain for it means anything.
+    // Which COLLECTION an entry came from (a locked picker fixes it), not ObjectType: every object is Object
+    // Two types, enum and mask: an entry has exactly one domain, a query accepts a set.
+    // Marker, Beat, Keyframe are not domains: see Docs/Architecture/SEARCH.md before adding one back.
 
     /// <summary> Which collection a search result came from. Exactly one per entry. </summary>
     public enum SearchDomain : byte
@@ -64,10 +52,8 @@ namespace BH.Services.Shared.Search.Models
         ShareDestination = 1 << 11,
 
         /// <summary>
-        /// What content search looks through: the things an author placed on the timeline. The eight
-        /// resource domains are NOT here - a resource is picked through the field that needs it, by a
-        /// picker that knows what it is filling, and "find a shape" answered with "here is the Level
-        /// Settings tab it lives on" was never what the author asked for.
+        /// What content search looks through: Object and AudioTrack. The resource domains are not here - a
+        /// resource is picked through the field that needs it.
         /// </summary>
         Content = Object | AudioTrack,
 

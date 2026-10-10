@@ -5,11 +5,7 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Tests
 {
-    // The arithmetic half of gamepad navigation, and the half that can be pinned exactly: plain
-    // rectangles, no panel, no layout, no device. Every case here is a shape that actually appears
-    // on a screen in this game, because the two failures this replaced were both shape-specific -
-    // a filter ROW where Down walked sideways, and a settings COLUMN where Down found nothing and a
-    // ScrollView paged instead.
+    // Plain rectangles in real screen shapes: a filter ROW, and a settings COLUMN where Down found nothing.
 
     /// <summary> That a directional move lands where a player expects it to. </summary>
     public class NavigationGeometryTests

@@ -297,7 +297,7 @@ So the generated writer learnt to omit a null sub-model **whole, name included**
 sentinel it was meant to replace. Three decisions shape it:
 
 - **Only sub-models are skipped, never collections.** An empty list and a missing one are different
-  states the blob codec keeps apart (`BlobFormat`'s own header says so), and dropping a null list
+  states the blob codec keeps apart (the blob codec writes a `-1` length prefix for null), and dropping a null list
   would make JSON the one format that cannot say which it had.
 - **The reflective path had to learn the same rule**, or `JsonParityTests` - which compares the two
   writers byte for byte - would have failed. The test is "the member's type is an `IModel<T>`",

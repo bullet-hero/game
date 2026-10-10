@@ -9,25 +9,9 @@ using UniRx;
 
 namespace BH.Services.Shared.Controls
 {
-    // Who is driving. Every active driver is sampled every frame - that is what makes
-    // "switch on the first press" possible without a menu - but exactly ONE of them steers the avatar
-    // at a time, because two devices in two different modes would be two cursors fighting over one
-    // avatar, and because Absolute and Direction are not values that can be meaningfully summed.
-    //
-    // RECENCY decides who leads: the device that last reported real input. The platform's own order
-    // (InputPlatformRules.GetDefaultPriority) answers only what recency cannot - the first frame, and a
-    // tie. It is not a setting any more: a player-ordered priority list plus a manual pin was the part of
-    // the Controls tab players found hardest, and recency alone already follows whatever they pick up.
-    // A switch takes effect on the very frame a device reports real input - recency is measured on
-    // ControlSample.HasInput, so an untouched pad reporting zeroes never counts as used and there is
-    // nothing left for a debounce to protect against.
-    //
-    // Three conditions gate a candidate, and all three are needed: Active (the player's own checkbox),
-    // Permitted (this platform) and Present (the hardware, right now). A device failing any of them is not
-    // a candidate - and if
-    // NOTHING is a candidate, the resolver deliberately falls back to the first permitted and present
-    // device rather than reporting "no control at all", since a player who cannot move also cannot open
-    // the menu that would fix it.
+    // Every active driver is sampled, exactly ONE steers (Absolute and Direction cannot be summed). Recency
+    // decides (ControlSample.HasInput); the platform order only the first frame and a tie. A candidate is
+    // Active, Permitted and Present; with none, fall back to the first permitted and present device.
 
     /// <summary>
     /// Picks the leading <see cref="ControlDevice"/> for a scene: the most recently used among the

@@ -5,11 +5,8 @@ using BH.Services.GameEditor.Models;
 
 namespace BH.Services.GameEditor.Utils
 {
-    /// <summary>
-    /// Audio (LevelTrack) counterpart of KeyOperationTypes - maps a KeyTrack to its structural
-    /// OpKeyXxx (Add/Remove/Move) Type for OperationPool.Get(Type). No object-type branching
-    /// needed (unlike KeyOperationTypes.Color) - LevelTrack has only one shape.
-    /// </summary>
+    /// <summary> Audio (LevelTrack) counterpart of KeyOperationTypes: maps a KeyTrack to its structural
+    /// OpKeyXxx (Add/Remove/Move) Type. No object-type branching, LevelTrack has one shape. </summary>
     public static class AudioKeyOperationTypes
     {
         public static Type GetStructural(KeyTrack track) => track switch

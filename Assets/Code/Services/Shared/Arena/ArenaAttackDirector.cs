@@ -2,14 +2,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Arena
 {
-    // The pacing, and nothing else. It owns no hazards, reads no camera and never touches UnityEngine
-    // - deltaTime arrives as an argument, which is exactly what makes it testable: ten thousand ticks
-    // of the real decision run in a plain EditMode test with no level, no scope and no clock.
-    //
-    // THE CONCURRENCY CAP IS HARD, NOT A TENDENCY. The arena's bot is reactive (see
-    // ReflexProfile.MenuArena), so it cannot thread a gap that needs timing; a moment where every
-    // route is covered is not a hard moment, it is an unfair one. The gap between waves is the same
-    // argument in time rather than in space.
+    // Pacing only, no UnityEngine: deltaTime is an argument so the real decision is testable.
+    // The concurrency cap is HARD: a reactive bot cannot thread a gap that needs timing.
 
     /// <summary> Decides when the next wave fires and which attack it is. </summary>
     public sealed class ArenaAttackDirector

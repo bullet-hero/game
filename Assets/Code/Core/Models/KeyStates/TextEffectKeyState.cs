@@ -9,15 +9,9 @@ using BH.Shared.Utils;
 
 namespace BH.Core.Models.KeyStates
 {
-    // The runtime half of FillmentKey/AppearingKey. One struct serves both because they are the same
-    // shape - a bounded fraction plus a one-byte mode - and the mode's MEANING is the track's, not
-    // the state's: the text job casts it back to whichever enum it is reading. Two structs would be
-    // two copies of the same resolver in FrameMath for no gain.
-    //
-    // Deliberately NOT a FloatKeyState with an extra byte. That struct carries the whole polymorphic
-    // value machinery (value2/additional/FloatType) for RandomMinMax draws, and a fraction of a
-    // string has no business being random per keyframe - the text would write itself to a different
-    // length every key rather than animating. Hence a plain float and no random track.
+    // Runtime half of FillmentKey/AppearingKey: one struct for both (a bounded fraction plus a one-byte mode
+    // whose meaning is the track's). Not a FloatKeyState: a random fraction would write the text to a
+    // different length every key rather than animating.
 
     /// <summary>
     /// One keyframe of a per-character text effect: how much of the effect applies, and the mode it

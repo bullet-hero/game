@@ -6,9 +6,8 @@ using UnityEngine;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// The bar ruler: numbering a beat grid, and thinning it down to what fits. The cases that matter
-    /// are the ones a level with a real tempo map produces - a stretch the map does not cover, and a
-    /// zoom coarse enough that beats stop being labelled at all.
+    /// The bar ruler: numbering a beat grid, thinning it to what fits, an uncovered stretch, labels off at
+    /// coarse zoom.
     /// </summary>
     public class TimelineBarRulerTests
     {

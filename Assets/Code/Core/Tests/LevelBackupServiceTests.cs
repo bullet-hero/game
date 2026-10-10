@@ -14,10 +14,8 @@ using UnityEngine.TestTools;
 
 namespace BH.Core.Tests
 {
-    // These run against the REAL save root rather than a temp folder, because the id -> path mapping
-    // is half of what is under test: a backup that lands anywhere other than
-    // `backups/<level id>/` is unfindable by the one person who ever goes looking for it. Every
-    // fixture uses a fresh `LevelId`, so it owns its whole folder and takes it with it on the way out.
+    // Runs against the REAL save root: the id -> backups/<level id>/ mapping is half of what is tested.
+    // A fresh LevelId per fixture owns its whole folder.
     public class LevelBackupServiceTests
     {
         private static readonly DateTime Timestamp = new(2026, 8, 24, 18, 5, 3);

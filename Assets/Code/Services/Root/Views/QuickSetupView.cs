@@ -20,28 +20,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views
 {
-    // THE SHORT ROUTE INTO SETTINGS, AND IT OWNS NOTHING. Every answer writes fields Settings already
-    // has, through QuickSetupPresets, and every lit answer is recomputed from the settings on each
-    // push - so this and the full screen can never disagree, and changing a row in Settings shows here
-    // as no answer lit, without anything having been stored to say so.
-    //
-    // A QUESTIONNAIRE, ONE CATEGORY PER PAGE: language and sound first (a player who cannot read the
-    // language cannot answer anything after it), then graphics, then controls - which asks nothing
-    // and points at the tutorial, since a scheme is chosen by trying it. Pages are free to visit in
-    // any order; Next only suggests one.
-    //
-    // CHANGES APPLY LIVE and are saved the way SettingsView saves: one debounced write, then
-    // GameData.SettingsChanged, which is what SettingsApplier listens to. Picking Minimal effects over
-    // a running menu background turns them off under the player's eyes, which is the preview.
-    //
-    // A modal (ManagedMode.View) rather than a screen: what it was opened over stays visible around
-    // it, which is what says "this is a shortcut", not a second settings screen.
-    //
-    // ONLY A BUTTON CLOSES IT - the cross, or Done on the last page. On a first launch closing it is
-    // what hands over to the tutorial offer, so a stray tap on the backdrop or an accidental Back (an
-    // Android edge swipe) must not skip the questionnaire: the backdrop has no close handler, and Back
-    // is claimed as the topmost window and swallowed - leaving it unclaimed would hand the press to
-    // the Settings screen or whatever else lies underneath.
+    // The short route into Settings, and it OWNS NOTHING: answers write existing fields via QuickSetupPresets
+    // and lit cards are recomputed on each push. A modal; ONLY A BUTTON CLOSES IT: no backdrop close, Back is
+    // swallowed.
 
     /// <summary> The Quick Setup questionnaire: language, volume, performance, effects, and the way
     /// to the tutorial. </summary>
@@ -162,10 +143,8 @@ namespace BH.Services.Root.Views
         /// <summary> Fires every time this closes, by any route. </summary>
         public IObservable<Unit> Closed => _closedSubject;
 
-        // Closing must be awaitable for exactly one caller - the first launch, which shows the
-        // tutorial offer only after this is gone. A completion source rather than the Subject above,
-        // because that caller awaits it once and a close that happened before the await must still
-        // count.
+        // Awaitable for one caller, the first launch (tutorial offer only after close): a completion source,
+        // so a close that happened before the await still counts.
 
         /// <summary> Shows this and waits until it closes, by any route. </summary>
         public UniTask ShowAndWaitAsync(CancellationToken token = default)
@@ -381,10 +360,9 @@ namespace BH.Services.Root.Views
         //  Controls - a pointer to the tutorial
         // ============================================================
 
-        // THE TUTORIAL IS A SCREEN SWAP, so it is offered only where a swap loses nothing: the menu,
-        // and the sandbox itself (which it restarts). Over a run or the editor it would throw away the
-        // run or an unsaved level, and Settings is reachable from both - there the button stays and
-        // says where to find it instead.
+        // The tutorial is a screen swap, offered only where that loses nothing: the menu and the sandbox.
+        // Over a run or the editor it would drop the run or an unsaved level; there the button says where to
+        // find it.
         private bool CanOpenTutorial
         {
             get
@@ -431,10 +409,8 @@ namespace BH.Services.Root.Views
         //  Question
         // ============================================================
 
-        // ONE QUESTION: its title, a warning line shown only when no answer is lit, and the answers as
-        // cards - caption, an optional "default" badge, and one line of description. The cards are
-        // built once, their text is pushed on every change, and a press reports the INDEX; the owner
-        // decides what an index means, which is what lets languages and presets share this.
+        // One question: title, a warning line when no answer is lit, and cards. Built once, text pushed on
+        // every change; a press reports the INDEX and the owner decides what it means.
         private sealed class Question
         {
             private readonly VisualElement _root;

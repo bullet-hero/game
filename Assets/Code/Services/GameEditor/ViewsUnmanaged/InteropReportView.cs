@@ -12,30 +12,9 @@ using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // A conversion between this format and another game's is lossy in both directions, and the whole
-    // point of InteropReport is that the losses are said out loud rather than discovered later by
-    // looking at the level. Saying them into the log one line at a time did not achieve that: an
-    // import of a real level produces a dozen notes, the log is where routine chatter also goes, and
-    // the lines are the converter's own English rather than anything localizable.
-    //
-    // So the log gets ONE line - a count and the worst severity - and this window gets the rest.
-    //
-    // IT IS A LISTVIEW OVER A SORTED SOURCE, not a hand-built stack inside a ScrollView, and the
-    // difference is what a real level's report costs: a five-level workshop import produces a dozen
-    // findings, each of which now carries up to thirty-two places it was hit, so the window builds
-    // rows for content it is not showing. A ListView pools and virtualizes; the old code pooled by
-    // hand and virtualized nothing. Sorting the SOURCE rather than looping the severities in
-    // descending order is the other half - the loop ran five times over every issue to produce the
-    // order a comparison produces once.
-    //
-    // Rows are still built in makeItem rather than from a UXML template. A row here is three labels
-    // in a column; the Rules tab uses a template because its row has a button, a fixed-width key
-    // column and a value line, which is an arrangement worth laying out. Severity is a class swap on
-    // the row, exactly as .rule-row--* is, and every class comes off before the new one goes on
-    // because the ListView REUSES the element.
-    //
-    // Generic on purpose: it holds no reference to any one format, archive or otherwise. A caller
-    // hands it a report and a name for what produced it.
+    // A lossy conversion says its losses out loud: the log gets ONE line (count, worst severity), this window
+    // the rest. A ListView over a SORTED SOURCE (pooled rows; severity is a class swap, removed first since
+    // elements are reused). Generic: a caller hands it a report and the producer's name.
 
     /// <summary> Everything a conversion had to give up, in one window. </summary>
     public class InteropReportView : View
@@ -120,10 +99,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _summary.text = InteropTextService.Summary(report, what);
             _plainText = InteropTextService.ToPlainText(report);
 
-            // Worst first: an author reading three lines of a twelve-line report has to be reading
-            // the three that cost them something. Ties keep the order the conversion hit them in,
-            // which is the order the source document is laid out in - so a stable sort, not any
-            // sort. List<T>.Sort is NOT stable, hence the index tie-break.
+            // Worst first, ties in conversion order (the source document's): List<T>.Sort is not stable,
+            // hence the index tie-break.
             _issues.Clear();
             _issues.AddRange(report.Issues);
             _issues.Sort(CompareWorstFirst(report));

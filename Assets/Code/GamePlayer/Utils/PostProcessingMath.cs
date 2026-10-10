@@ -7,12 +7,10 @@ using BH.Shared.Collections;
 
 namespace BH.GamePlayer.Utils
 {
-    /// <summary> Find-two-bound-keyframes-and-lerp algorithms for every PostProcessing effect - the
-    /// GamePlayer-side counterpart of FrameMath, specialized for PostProcessingGroup's NativeSortedList
-    /// timelines. Concrete per-keyframe resolution (tag dispatch through I*State) lives in
-    /// Core.Extensions.PostProcessingStateValuesExtensions; the lerp between the two resolved keyframes
-    /// lives on each *FrameData struct itself (see Models/PostProcessing/PostProcessingFrameData.cs) -
-    /// this class only finds the bounds and calls into both. </summary>
+    /// <summary>
+    /// Find-two-bound-keyframes-and-lerp for every PostProcessing effect, the counterpart of FrameMath.
+    /// Per-keyframe resolution is in Core's PostProcessingStateValuesExtensions, the lerp on each *FrameData.
+    /// </summary>
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]

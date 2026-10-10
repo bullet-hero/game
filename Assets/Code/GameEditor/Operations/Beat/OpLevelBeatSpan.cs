@@ -8,15 +8,9 @@ using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations.Beat
 {
-    // One operation for both gestures the timeline offers - dragging the clip and dragging its edge -
-    // and for the two numbers in the inspector, exactly like OpLevelAudioTrackSpan. A move and a
-    // resize differ only in which edges of the new span moved, and splitting them would make a drag
-    // and a typed number two different edits in the undo history.
-    //
-    // The phase is deliberately NOT compensated when the start moves: Offset is measured from the
-    // segment's own start, so moving the segment carries its grid along, which is what "move this
-    // section of the song" means. Trimming the start edge does slide the grid against the audio - the
-    // author fixes that with a slip, which is the gesture that exists for it.
+    // One operation for dragging the clip, its edge and the inspector numbers, as OpLevelAudioTrackSpan. The
+    // phase is NOT compensated when the start moves: Offset is measured from the segment's own start, so the
+    // grid travels with it; trimming the start slides it against the audio (a slip fixes that).
 
     /// <summary> Moves and/or resizes one beat segment. Refuses a span that would overlap another. </summary>
     public class OpLevelBeatSpan : LevelEditorOperation

@@ -6,12 +6,9 @@ using BH.Core.Utils;
 
 namespace BH.Core
 {
-    // Deliberately NOT unmanaged, and nothing needs it to be: LevelState is a field on GameData that
-    // everything takes as `ref LevelState`, and no job ever receives it. The individual *Group
-    // structs are what jobs take (BuildInstancesJob's RectInstancesGroup/ShapeInstancesGroup/
-    // EffectInstancesGroup/TextInstancesGroup, BuildAudioJob's AudioGroup, ...), so THOSE stay
-    // unmanaged - which is why the level's managed data (Texts, Curves) lives in groups of its own
-    // beside them rather than as fields on the groups it belongs to.
+    // Deliberately NOT unmanaged: it is a `ref LevelState` field on GameData and no job receives it. The
+    // *Group structs are what jobs take and stay unmanaged, so managed data (Texts, Curves) gets groups of
+    // its own.
 
     public struct LevelState : IDisposable
     {
@@ -69,25 +66,9 @@ namespace BH.Core
             CompositeShapes = new CompositeShapeGroup(settings.CompositeShapeCapacity, settings.ShapeKeysCapacity);
             Initialized = true;
         }
-        // THE ONE PLACE A CLOSED LEVEL'S MEMORY GOES BACK, and it is a lifetime boundary rather than
-        // a cleanup: RemoveLevel empties the collections, and a native collection that empties keeps
-        // every byte it reserved, so without this the session's floor is the heaviest level it ever
-        // opened. It is the same call LevelPlayer.ResetCapacity already makes for the per-frame
-        // buffers, one layer down - see Utils/LevelStateShrinkPolicy for when it is worth making, and
-        // Bots/CLAUDE.md for the "allocate once, never give back" rule this does NOT contradict: that
-        // one is about GamePlayer's per-tick buffers, which have no boundary to do this at.
-        //
-        // CALL IT ONLY WITH THE LEVEL ALREADY REMOVED. Every TrimExcess below compacts and renumbers,
-        // which invalidates live enumerators and is meaningless while anything is still being read.
-        //
-        // The groups NOT listed are the level-global ones - Camera, Player, Themes, PostProcessing,
-        // Audio, CompositeShapes, Settings - whose collections are keyed by track or by resource and
-        // bounded by LevelRules/ValueRules rather than by object count. They do not grow with a level
-        // and trimming them would cost the next one a rehash for kilobytes.
-        // CALLED BEFORE THE BUILD, not after it, and that ordering is the whole point: the sweep
-        // appends one object at a time, so anything reserved afterwards is reserved too late. The
-        // groups left out are the ones Shrink leaves out too - level-global, keyed by track or by
-        // resource, and no bigger for a heavy level than for a light one.
+        // Reserved BEFORE the build (the sweep appends one at a time, so later is too late), for the groups
+        // Shrink also leaves out: the level-global ones, bounded by LevelRules/ValueRules rather than by
+        // object count.
 
         /// <summary> Reserves room for one level's objects, so the build sweep does not grow these
         /// collections by doubling. Never shrinks anything - see Utils/LevelCapacityEstimate. </summary>
@@ -102,6 +83,8 @@ namespace BH.Core
             TextInstances.EnsureCapacity(estimate);
         }
 
+        // A closed level's memory goes back HERE: an emptied native collection keeps every byte it reserved.
+        // Call it ONLY with the level already removed (TrimExcess renumbers). When: LevelStateShrinkPolicy.
         public void Shrink()
         {
             if (!Initialized) return;

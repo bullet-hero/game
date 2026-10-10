@@ -73,6 +73,218 @@ rebuilds, and the ring refills at `MaxBuildsPerTick` per tick - so a scrub costs
 the price of playing worse for a moment afterwards. Once a session has switched the bot on, the ring
 and the scratch live until the driver is disposed.
 
+**How `RasterizeClearanceGridJob` is built** - every item below was a measured defect or a measured
+saving:
+
+- **It SCATTERS over shapes, it does not gather over cells.** Gathering is O(cells x shapes) with a
+  triangle loop inside (576 cells over 500 shapes is 288k tests for one slot of one tick); scattering
+  is bounded by the influence radius, a shape touching (2R / cellSize)^2 cells whatever else is on
+  screen. Per-triangle scattering was rejected: each triangle would re-inflate by R, so a 128-triangle
+  collider costs 128 discs instead of one.
+- **The iteration is `CollisionCircleShapeJob`'s four guards**, copied, because a loop over a plain
+  count sees the opaque pool only (`ShapeIndexSpace`) and a bot that cannot see transparent objects
+  walks into them with nothing in a log to explain it.
+- **The footprint is the world AABB of the collider's rotated box, grown by the influence radius,
+  mapped through FOUR corners into the slot's uv** - a rotated camera turns a world-aligned box into a
+  rotated quad, and two corners would clip the footprint on the diagonal.
+- **The two sides of the box ask different questions, and only one is optional.** Outside, the box is
+  merely pessimistic (a sliced shape reads nearer than it is - costs room, never a life); refining it
+  is `UseTriangleDistance`, off by default because it is nearly all the cost (weathergirl: 28 ms worst
+  tick, 4 ms mean, against 1 ms without). Inside, the box is WRONG: weathergirl frames its stage with a
+  148x90 "Custom 4-gon Outline" filling 45% of its bounding box, so every cell of the room read as
+  several units deep in a lethal object, the field saturated onto its floor across the screen with
+  every cell tied, and the bot stood still inside a phantom. So the inside test is never optional; it
+  is also cheap (stops at the first containing triangle). Zero back means the box's depth stands (the
+  triangle metric has no depth, and flattening the interior to zero would be wrong); positive means a
+  HOLE, and that distance is the truth. An EMPTY triangle slice disables both: a soup with no triangles
+  is infinitely far from everything, which would erase the collider from the field - the box is the
+  fallback and is never wrong in the dangerous direction.
+- **The walk is cheap only when a triangle contains the point.** A hollow collider leaves every cell
+  of the room uncontained, so each walked the whole soup at full price: hundreds of cells x 64
+  closest-point solves, 30-66 ms in a tick against under 2 ms mean. `RejectedByBounds` is four compares
+  against the true distance to the triangle's bounding box, which no point of the triangle can beat -
+  exact.
+- **The soup is transformed ONCE per shape** into a stack buffer (`MaxCachedTriangles`, sized for the
+  built-in catalogue): it is authored in local space, and a 32-gon outline is 64 triangles for a
+  collider covering a handful of cells, i.e. several hundred transforms for 64 distinct results. A
+  larger soup falls back to per-cell transforms - a level-authored composite has no bound and a job has
+  no allocator.
+- **`SkipSettledCells`** rests on the grid being an atomic MIN: a shape can only lower a cell, so a
+  cell whose stored value already beats the shape's lower bound (the box distance, which the refinement
+  only ever grows) is skipped. The bit-exactness caveat is in section 5.
+- **The cell write is lock-free**: over non-negative floats the signed-int order IS the float order, so
+  one `CompareExchange` is a min. `ReflexMath.EncodeClearance` folds every value that is not a positive
+  float onto +0 (the sign bit is the whole trap).
+- **`Work`** is `[0]` cells entered, `[1]` closest-point solves, `[2]` shapes that survived the four
+  guards, `[3]` CAS retries lost. The last two exist because the first two could not explain the
+  milliseconds (7686 cell visits took 22 ms, 2.8 us a cell, which cannot be arithmetic): they separate
+  SCHEDULING (many dead indices) from CONTENTION (many shapes fighting over 576 cells). One
+  `Interlocked.Add` per shape, so the counting cannot distort what it measures.
+
+**How `ReflexLookahead` is built.**
+
+- **The exact check (`Deflect`) is the one place the bot looks at something other than its own grid**,
+  and lives in the lookahead only because a job cannot schedule another one. The grid decides WHERE to
+  go; this decides whether the next step is physically free, against the geometry the collision pass
+  uses a moment later. The field is deliberately optimistic (a cell is several avatars wide, so it can
+  call a gap safe that is not) and the whole bot depends on that, so the pass may only DEFLECT a heading:
+  it never vetoes a destination and never widens the avatar, which is what four measured attempts at
+  sharpening the field all did. A dash with i-frames is exempt.
+- **It is a veto, not an opinion.** Index 0 is the heading already chosen and loses only when something
+  along it is actually blocked; letting "better" rather than "impossible" decide is the over-reach that
+  took weathergirl from 56% to 13% (the grid stopped steering and the probe started, on evidence covering
+  an eighth of a second). Nothing clear anywhere leaves the decision alone: an equally blocked deflection
+  is a different way to be hit. Already standing inside something also leaves it alone: every heading is
+  blocked at its first step, the fan degenerates into ties, the winner flipped direction on almost every
+  frame and took weathergirl from 56% back to 13%.
+- **A deflection is HELD** for a few ticks. The grid keeps pointing the same way, so a one-tick override
+  is re-applied every tick and alternates between the two headings that tie (the bot crabbing sideways
+  forever, 56% -> 13%). The held direction is re-checked against the collapsed GRID, not the probe: the
+  fan is rooted at the heading chosen THIS tick, so a held direction is usually not one the job tested.
+- **Frozen counts as WARM.** The horizon is full (a stopped level has no future distinct from its
+  present); answering "cold" would forbid ever dashing on a paused level, where a dash is provably safe.
+  A discontinuity does NOT rebuild the window: K Builds in one tick is a guaranteed hitch on every scrub
+  and the editor scrubs continuously. The window refills over the following ticks, and a cold ring also
+  refuses to dash, so a short horizon degrades play without making the bot commit to what it cannot see.
+- **The camera each slot was rasterized in is indexed PHYSICALLY** - the only index a roll does not
+  move (a grid stays in its cell range; only which logical slot points at it changes). It is managed,
+  not native: nothing but the lookahead reads it.
+- **`RefreshSlotMaps` rewrites every entry every tick** (§4 says why): `Base` is the slot's physical cell
+  range and `Wrap(_head + slot)` moves under every entry when `_head` does; `M`/`T` map the LIVE head
+  camera's uv into the slot's and go stale whenever it moves; `Slack` is how far ahead the slot now sits.
+  In a full ring only the head and the tail are rewritten (the tail is the only slot `BuildTail` reaches
+  once `ValidSlots` has caught up with `RingSlots`), so an interior entry kept the values of the cold
+  fill. `GamePlayer.Tests`' `ReflexRingRollTests` fails if a slot goes back to keeping any of it. Cost is
+  `RingSlots` affine compositions a tick against a rasterizer that walks thousands of cells.
+- **The wander's phase is read off the LEVEL's own clock, never the session's.** `GameData.PlayerTime`
+  accumulates from the moment the root booted, so it carries however long the level took to LOAD, and
+  two runs of the same build on the same level drifted differently and diverged within two seconds. Read
+  off the level frame it is addressed by content, like every other random draw here.
+
+**How `ReflexMath` is built** (every formula, no state, no native collections - all of it reachable from
+an EditMode test; the jobs hold only arrays and a settings struct).
+
+- **A grid lives in its own camera's NORMALISED space** (uv in [0,1]^2) and every slot has its own camera,
+  so a cached slot stays correct while the level pans and rotates: it is sampled through the transform
+  it was rasterized against, never the current one. **Distances are always WORLD units** - uv is
+  anisotropic, a circular test there is an ellipse, and a clearance measured there would mean two things
+  on two axes.
+- **Slot-to-slot is one affine map**, not a world transform per (cell, slot) pair (tens of thousands a
+  tick): with `c` the centre, `f` the full size, `R` a rotation, `M = diag(1/fTo) * R(rotFrom - rotTo) *
+  diag(fFrom)` and `T = 0.5 - M*0.5 + R(-rotTo) * (cFrom - cTo) / fTo`, composed once per slot.
+- **The default metric is the collider's ORIENTED BOX**, which contains the shape and so UNDERESTIMATES
+  clearance - the correct direction for something dodging, at one rotation and a length instead of a
+  loop over up to 128 triangles per cell. `UseTriangleDistance` refines it, using the box as an exact
+  lower bound to skip the loop. **Inside a collider the depth is SIGNED**: an unsigned distance of 0
+  everywhere reads "equally bad" and a bot inside a collider WIDER than its reach sees a flat field,
+  breaks the tie on distance and stays put (the "lives inside big colliders" failure); negative depth
+  gives a gradient to the nearest edge.
+- **The camera edge: the weight may soften a preference, never flip a verdict's sign.** The avatar is
+  clamped back into the camera every frame, so a point beyond the border is somewhere it CANNOT BE. At
+  weight 0.6 a point one unit outside read +0.79 of room, and a moving camera walked over the bot (the
+  future border was resolved per slot, then erased by the interpolation). It is also FLOORED at `-R`,
+  which makes it commensurable with the obstacle field (that cannot go below `-InfluenceRadius`; the raw
+  signed distance to a rectangle is unbounded, and the collapse takes a MIN, so one huge negative
+  decides every cell it touches). A long horizon makes that a dead bot: weathergirl's camera pans about
+  69 world units a second on a 100-tall frame, so at 1.5 s the LAST slot's rectangle does not overlap the
+  first, every cell on screen is tens of units outside it, and unfloored the grid collapsed to about -40
+  with `safe 0` for hundreds of ticks and cost six hits. How FAR outside a future frame a point is means
+  nothing; THAT it is outside is the whole of the information (the same shape as `Forgive`).
+- **Clearance rides the ring as an int** so a parallel rasterizer can min into it with one
+  `CompareExchange`. For non-negative IEEE-754 floats the bit pattern read as a signed int is monotonic;
+  negative zero and every negative map to a negative int and would win every comparison, and a NaN maps
+  to whatever its payload says. So it is stored OFFSET by the influence radius (range [0, 2R], all
+  non-negative); deeper than `-R` saturates onto 0 ("as bad as it gets") and a NaN lands there too
+  (`math.max` returns the non-NaN operand), i.e. pessimistically.
+- **The field is only as true as its sample spacing.** A cell holds the clearance at its CENTRE, so the
+  real clearance inside it can be worse by up to half the diagonal: the corpus levels both failed on
+  exactly that (the field said 1.8-2.3 units of room, about one cell, while a small fast bullet passed
+  between two sample points). The margin is added to the AVATAR'S RADIUS rather than subtracted from
+  every cell - the same number, one computation per tick instead of one per cell - and it is the one
+  correction that makes the field PESSIMISTIC. A finer grid or a shorter stride would multiply the
+  rasterization cost. At weathergirl's 107-unit frame the 32x18 grid has 3.33-unit cells, eight avatar
+  radii; the bot clears that level by threading gaps far smaller than a cell, and can only because the
+  field is optimistic about them, so at this cell size a large margin is blindness, not caution. The
+  cap ships at one radius (§3, §7): inflation is `2r` whatever the resolution, so the grid and the margin
+  are separable (raising the grid to 48x27 bought nothing on top, 4 hits against 2, and doubled the
+  raster cost), and the sampling error is now uncorrected rather than absorbed. The deeper fix is to
+  price sampling uncertainty as a term of its own instead of a radius.
+- **`Forgive` may never turn a HIT into clearance**, the one rule that makes a horizon work at all. Adding
+  `(1 - w) * R` unconditionally lifted a cell the bot was about to die in from nothing to +3 of +4 at a
+  quarter-second of decay, so the bot ignored every laser until one or two frames from impact. A lethal
+  cell is forgiven at most up to 0 ("touching"). The flattening onto zero is DELIBERATE and measured: in a
+  section dense enough that every cell is lethal in some slot every cell collapses onto 0 (`safe 0`,
+  `best 0.0` for fifty consecutive ticks of volcano), but scaling towards zero instead of clamping onto
+  it was worse, eleven hits against five on the same level. THE MAGNITUDE OF A FUTURE HIT MEANS NOTHING;
+  ONLY ITS DATE DOES. A cell six units inside a wall in a second and a half is not more dangerous than one
+  that barely touches it then; what matters is `FirstHit`, which `IsBetter` consults first and which
+  carries the date exactly. Given the depth back, the bot flees ground that is fine now.
+- **Decay is ADDITIVE.** Dividing the clearance by the weight has the right shape everywhere except at
+  clearance 0, where `0/w` is 0 for every weight: a collider the bot only grazes at the far end of the
+  horizon would read as alarming as one it stands inside now, the single case decay exists to separate.
+  Adding back `(1 - w) * radius` credits a fully decayed slot with a whole radius ("ignore this") and is
+  bounded by construction.
+- **The stride is derived so the COST is flat across playback speeds.** Level frames per real second is
+  `framerate * |speed|`; pinning the horizon in real seconds makes the stride float with speed, and slots
+  consumed per tick is `RingSlots / (HorizonSeconds * displayFps)` with the speed cancelling (a level at
+  2x eats the ring no faster, it samples twice as coarsely, which is honest). A stride is a whole number
+  of frames, so the flatness is a CEILING, not an equality. Below roughly half speed the ideal stride
+  drops under one frame and the floor takes over: the ring reaches FURTHER than the horizon and is
+  consumed more slowly (a slow level is cheap and long-sighted; decay keeps the extra reach from also
+  making it timid). The peak sits just under speed 1.5, ideal stride about 1.5 frames and taken 1, about
+  1.5 builds in a tick - the number the budget has to survive, and `ReflexMathTests` sweeps the legal
+  speed range against it.
+- **A stride change below one frame is noise.** `speedModifier` comes off a drag-to-scrub label quantized
+  to `FrameRules.SpeedStep`, so comparing raw strides rebuilds the ring on a slider wobble; the SIGN and
+  the crossing into or out of frozen never are noise - they are different MODES. **The window's phase
+  belongs to the level**: anchoring the ring on whatever frame the bot woke up on gave a stride of 3
+  three possible sets of sampled frames, chosen by how many frames the level took to load, and two runs
+  of one build played differently (weathergirl 54.6% against 13.2%, traces disagreeing within the first
+  second). The anchor is snapped down to a multiple of the stride, so the sampled frames are a function
+  of the level's own timeline; the first tick still advances zero slots.
+- **A reach filter compared against cell centres cannot mean less than a cell** (`AtLeastCells`): below
+  that it stops saying "you cannot get there in time" and says "you may not leave this cell", biting
+  hardest on a wide camera where a cell is largest and the level busiest. The floor is in CELLS so it
+  follows the zoom. **`ReachWindow`** draws the box of cells that can matter before the scan, so it does
+  not pay for the other two thirds of the grid; a cell is measured on its SMALLER axis plus one, so
+  rounding can only make the box too big.
+- **Three separate causes of a twitching bot, each needing its own fix.** (1) The output was BANG-BANG, a
+  unit vector or nothing: the avatar ran at full speed into the target, overshot and flipped back.
+  `AvatarController` does not normalize, so a SHORT vector is a slower step, which `ArrivalMagnitude`
+  uses to land (devices normalize because a stick has a dead zone; the bot need not). (2) The target
+  SNAPPED a whole cell at a time (`RefineTarget`). (3) Nothing smoothed the turn: `SmoothingAlpha` turns a
+  step change in direction into a rate of change. **Smoothing is a steering limit, not a brake**, and
+  lerping the whole vector made it both: the decision's own length is the throttle, so folding a turn
+  into it slowed the bot in proportion to how sharply it turned (volcano: sixty consecutive ticks emitting
+  vectors 0.35 long, crawling through a bullet storm at 3.5 world units a second with 10 available). So a
+  UNIT HEADING carries across ticks and the length comes from the decision every tick, unsmoothed; keeping
+  the heading also survives a tick spent in the deadband. The angle turn is the same response time for
+  small corrections (the two agree to first order), so 0.04 still means 0.04; only large turns move.
+- **The wander** gives a settled bot (tolerance makes it stand perfectly still, which reads as broken)
+  somewhere to be going, and only breaks ties BETWEEN CELLS THAT ARE ALREADY COMFORTABLE, so it can never
+  talk the bot into danger. It is deterministic (`HashRandom`, like every random in the project) and
+  smooth (a coarse angle grid, smoothstepped, so it turns like something with momentum; a per-frame draw
+  is the twitch this file removes). **The camera bias** is a tie-break-tier term beside it, never in the
+  clearance field (a preference about where to idle may not outvote how much room a cell has), measured
+  in uv so "halfway to the border" means the same on both axes of a 16:9 frame: capping the edge term only
+  made the middle NEUTRAL, and neutral plus a distance tie-break plus a centroid refinement parks the bot
+  mid-frame on every level that leaves it room.
+- **The probe fan** (`ProbeDirections` > 0): index 0 is the heading the bot already meant, so a clear way
+  costs nothing extra and the comparison has a natural incumbent; the rest sweep the circle evenly (at
+  16 the neighbours sit 22.5 degrees apart, finer than the grid could ever be). The comparison is
+  lexicographic and the first rung is what makes it a SAFETY check: how many probed steps along the
+  heading are free; only between headings that survive equally far does the field get a say, and only
+  then "closest to where I was going", so the bot deflects by the smallest angle that works.
+- **`IsBetter` is lexicographic and its first rung applies only when something is lethal**: more clearance
+  is better; between two cells that both end in a hit, the one hit LATER is better - the whole of
+  "minimise the damage", no second mode - and distance breaks the remaining ties so the bot does not
+  cross the screen for an identical cell. **ZERO IS LETHAL**: testing `< 0` instead of `<= 0` disabled
+  the first rung exactly where it was the only thing left, since `Forgive` caps a lethal cell AT zero and
+  wherever the forgiveness exceeds the depth every cell collapses onto 0.000 and compares EQUAL
+  (weathergirl: thirty-five consecutive ticks at 0.000, the bot taking the nearest by the distance
+  tie-break while "which buys the most time" went unasked). Zero means touching, and touching is not a
+  place to stand.
+
 ---
 
 ## 3. The shipped configuration
@@ -220,7 +432,14 @@ shape most of the rules below share.
   the fraction of full speed comes from the decision every tick. Smoothing them together made the
   smoothing double as a brake.
 - **Anchors on the ring are exact.** The ring rolls by whole slots and a stride change invalidates
-  it, which is what stops a window silently mixing two cadences.
+  it, which is what stops a window silently mixing two cadences. The remainder of the playhead is
+  ignored (`ReflexRingKey`): demanding an exact slot boundary destroys the ring on two ticks of three at
+  stride 3, so the window never grows past a slot or two, the bot sees only what is on screen and never
+  dashes. Ignoring it is sound because the head slot is always re-rasterized from the live frame.
+- **The reach floor exists because the filter compares against cell CENTRES.** On volcano the reach is
+  five world units and a cell on the widest camera is 5.57, so every neighbouring centre is out of
+  reach by construction. `MinReachCells` widens only the set of competing cells; `WalkRadius` keeps its
+  physical meaning (seconds-to-impact, route step length, escape vector).
 - **A slot's cell base, its camera map and its decay slack are answers about THIS tick, so the whole
   table is rebuilt every tick** (`ReflexLookahead.RefreshSlotMaps`). All three move under a slot that
   did not: rolling changes which physical grid a logical slot names, the head camera it is mapped
@@ -229,6 +448,133 @@ shape most of the rules below share.
   correct on the tick it filled, and the failure is invisible: the head slot comes off the live frame
   and stays exact, so the bot goes on dodging what is on screen while its future is noise. That is
   the most expensive bug this bot has had, and it is what §5's warning is about.
+
+**What `PickReflexTargetJob` decides, and the measurements behind each rule.** The pick is one serial
+reduction (a couple of thousand cells, a lexicographic comparison that is not a plain max, and less
+work than the scheduling of a parallel one). Reachability is a HARD filter - a cell the avatar cannot
+get to inside the horizon is not a worse answer, it is no answer - and the dash disc is the same
+question with the dash spent. Every distance is in WORLD units (a radius in uv is an ellipse in the
+world). The reach filter is separate from the walk radius: candidates are cell CENTRES, so a filter
+narrower than a cell admits only the avatar's own cell.
+
+- **The veto is real, and lifted the moment the bot's OWN ground is threatened (`cornered`).** Both
+  halves cost 43 points of weathergirl when wrong: no veto, so blocked cells compete on clearance
+  alone and the bot walks through things it had a clean way round, 56% -> 13%; veto lifted only while
+  literally INSIDE something, so at 3.3 world units a cell (eight avatar radii) cells get marked lethal
+  that the avatar fits through, refusing all of them leaves nowhere to go, 56% -> 3%. A veto exists to
+  stop the bot spending safety it HAS, and it has none once its own ground is going. The route's COST
+  still shapes the way either way; the veto controls only whether a blocked destination may be WANTED.
+  `cornered` is read off `FirstHit`, never the collapsed clearance: `FirstHit` is the obstacle term
+  alone while the clearance folds the border in, so on any fast scroller the avatar's own cell scores
+  negative and the test would be true on every frame. A `desperate` candidate (the only one that
+  ignores the veto) covers every route crossing something lethal while the bot's ground is still
+  clear: "which of these is hit LATEST" still means something there, accumulated in the same pass.
+- **Erosion.** Above `ComfortRadii` every score saturates, so among cells safe for the whole window
+  only DISTANCE decides, and the nearest safe cell is the one pressed against the danger - the bot
+  lived on the boundary of its room and a sweep eating the boundary caught it in transit. Folding the
+  4-neighbourhood into the SCORE (not the eight: a diagonal touches at a corner and erodes a cell and a
+  half in the diagonals for no reason) is a morphological erosion; the raw clearance, `FirstHit` and
+  everything reported stay as measured. Off the grid is NEUTRAL, not lethal: it is outside the camera,
+  where the view clamp pulls the avatar back, and "lethal" would forbid every dash aimed near the
+  border of a scroller.
+- **The incumbent's bonus FADES with distance** (`HoldRadius`) rather than hitting one cell: two
+  neighbouring cells trading the argmax flicker across their shared boundary, and a single-cell bonus
+  sits on whichever holds it.
+- **The wander and the camera bias apply to COMFORTABLE cells only, and only within the honest walk
+  radius.** Above `ComfortRadii` every cell ties, so these two bonuses are the entire decision in an
+  empty field. Reaching two cells out made the bot travel 14.4 world units a second instead of 8.4 and
+  cost volcano 45 points, in a field where 567 of 576 cells were already safe. A cell past the walk may
+  still win, but only by being CLEARER, never nicer.
+- **Walking follows the route, a DASH is measured straight.** A cell ten units behind a wall is not ten
+  away; but a dash is a straight burst, and measuring it along a detour removes the "jump through it
+  with i-frames" move levels are built around. The path check runs only on a candidate that would
+  otherwise win (near free: after the first few cells nothing improves on the incumbent), and a dash is
+  exempt from it while it grants i-frames. The route is cell-quantised, so within one cell it cannot
+  tell which of two neighbours is nearer: the larger of straight and route distance is taken.
+- **After a hit the dash is cheaper, not the bot braver** (`RecoverySeconds`). The knockback window
+  ignores every input including the dash, so the bot is RELOCATED (`AvatarRules.KnockoutSpeed` over
+  `DamageTime`, three quarters of a screen height at the default zoom) in a direction it did not choose,
+  often hard against the camera edge; walking back is half of `DamageTimeout`, and that same timeout
+  makes the next collision free. So the urgency test stops discounting, the reach dash stops waiting
+  for a quiet moment, and a dash no longer has to be worth half its own travel.
+- **A dash is not a lunge, and it always travels the full `DashSpeed * DashTime`.** `AvatarController`
+  reads `direction` every frame of it and falls back to the idle angle only with NO input, and reads it
+  as a THROTTLE too. So the bot must never emit an empty or tapered vector mid-dash (the arrival taper
+  shrinking under the deadband would fly it off along the angle it was facing - "flying dumbly
+  forward"; a tapered dash covers a fraction of its distance), the chosen cell is only the BEARING, and
+  the landing point is somewhere else entirely. The landing check probes `AvatarPosition + unit *
+  DashTravel`, which is not where the dash lands (it steers) but the furthest the commitment can carry
+  it along the bearing it holds now; the part it cannot take back is the SPEED. The window is a MIN over
+  the horizon. Measured on volcano: of eighteen hits in a run, the repeated shape was a dash whose
+  invulnerability expired with the bot still inside something. Waiving the check when cornered was tried
+  and was wrong: at dash speed a corridor narrower than the burst is crossed whole, so a segment that is
+  standing still between two lasers sees the bot dash out of the gap and into one. Relaxing it keeps
+  the floor: `landing < standing` is right while standing is SAFE, but while standing is lethal it
+  degrades into "anywhere no worse than here", so a dash out of somewhere lethal has to buy
+  `DashGainThreshold`. (Making that bar universal was refuted, §5.)
+- **A reach dash waits for a quiet moment** (`settledGround`: nothing due at the avatar's cell or its
+  ring inside the horizon): it buys a better place to stand and spends the cooldown the escape dash
+  needs. Volcano frame 6810: the bot dashed for reach at 6796, the killer arrived eleven ticks later with
+  four ticks of cooldown left, and eleven of that run's twenty-two dashes were for reach.
+- **The escape dash asks about the cell the bot STANDS IN, at the LAST moment.** Asking about the
+  destination was dead by construction - the destination is selected to be hit as late as possible, so
+  the question was put to the one cell chosen for the answer to be no (22 dashes in a volcano run, none
+  of them this). The i-frames last a fixed time from the moment of dashing, so spending them early
+  covers an earlier window and leaves the real hit uncovered while the cooldown blocks a retry: "inside
+  the window" is true continuously in a dense pattern, and volcano spent fifteen escape dashes that way.
+  One slot is the last tick at which a dash still arrives in time; the window test stays for slow
+  playback, where a slot can be most of a second. With `DashInvulnerability` 0 it is never true.
+- **A time dash is not for a gap shorter than the dash.** The burst overshooting a near target is NOT
+  the reason (the dash steers); the reason is that a dash cannot STOP: it arrives three units away
+  carrying dash speed for the rest of `DashTime`, so the arrival taper is disabled exactly where it was
+  needed (volcano frame 6798, hit fourteen ticks later).
+- **Never stand still inside something.** Deep inside a collider the field saturates onto its own floor
+  everywhere, every reachable cell ties and the nearest wins - the cell the bot is already in - which
+  lands inside the deadband and emits nothing (weathergirl: sixty consecutive ticks at one position, at
+  -4.40 clearance, waiting to be killed). With no information to steer BY it steers by the drift: any
+  motion beats the one choice guaranteed not to leave.
+- **A target it cannot stop at is CIRCLED, never bounced between.** A dash has no taper, so aiming at a
+  point closer than one dash step guarantees an overshoot and a sharp turn then aims straight back
+  (volcano frame 7032: four ticks alternating between two positions, a full 180 degrees each). The
+  tangent to the heading keeps speed and converges when the dash ends; the side is the perpendicular
+  that still points at the target. It is a RAMP, not a switch: taking the tangent outright put a 90
+  degree step at a boundary the bot wanders across, and the side, `cross(Heading, unit)`, crosses zero
+  exactly when the target is straight ahead (a 90 degree swing over a correction not needed) or behind
+  (180, alternating per frame) - the "jerks in place like mad". Two multiplied continuous factors:
+  CLOSENESS (quadratic over `ArriveRadius`: zero AT the boundary, three quarters in by half the radius)
+  and OVERSHOOT (how far the target is behind the heading; at zero circling is a swerve over nothing,
+  and that is also where the side is undecidable, so one term removes both jitter and ambiguity).
+- **The deadband is an animation decision, paid only out of safety the bot has.** `AvatarController`
+  calls the avatar travelling at a fifth of walking speed, so a target hopping by less than a cell plays
+  a whole walk cycle over a step nobody sees. It costs everything the moment something is due, so it is
+  dropped when `settledGround` is false. The arena profile ships a whole world unit (`MenuTargetDeadband`)
+  against a reach of one cell and no future, and a party corpus run under it stood still for 21 ticks.
+- **A stroll is "nothing to run from" about where the bot IS**: asking only the target made it amble at
+  35% speed away from a cell fifty milliseconds from lethal, because the roomy cell it was walking to
+  cleared the comfort bar.
+- **The alarm reads the NEIGHBOURHOOD, all nine cells, not the cell.** A sample at a cell centre can be
+  four world units from the avatar (ten radii) on a wide camera, so a small object arrives on the bot
+  without touching the point the field asked about (volcano frame 6807: a `Hitbox` object alive seven
+  frames, the avatar's cell reporting nothing until it was inside). Taking the earliest hit makes the
+  ALARM conservative and leaves the FIELD alone - every attempt to make the field pessimistic (inflating
+  the avatar, flooring comfort, halving the cell) removed gaps the bot threads. Restricting to the
+  quadrant the body overlaps cost volcano eleven points, 59.7% -> 48%: the alarm says the region is about
+  to stop being somewhere to stand.
+- **The field is read at the NEAREST cell; interpolating was measured and reverted.** Bilinear reads plus
+  a sub-cell target search (a discrete argmax, then a centroid over sub-cell samples) are more correct on
+  their face, and measured volcano 4 -> 7 hits, weathergirl unchanged: what kills this bot is not what
+  it can see. The refinement toward clearer REACHABLE neighbours (unreachable ones would undo the
+  filter; a convex combination of points in a disc needs no clamp) slides continuously where the
+  nearest-cell target used to jump a whole cell, and is SKIPPED once the winner is comfortable: the top
+  of the field is a plateau, and chasing a point on it is fidgeting. The candidates are cell centres many
+  avatar radii apart, so the bot can ask for a REGION and never a POINT; a clearance-weighted centroid
+  lands inside the convex hull of what it averaged and can never sit BETWEEN two things.
+- **Length is meaningful.** `AvatarController` integrates `direction * moveSpeed * dt` without
+  normalizing, so a short vector is a slow step - how the bot lands on a target; a device normalizes
+  because a stick has its own dead zone, and the bot does not. A dash is never tapered, for its WHOLE
+  duration (`InDash`): the avatar cannot slow down anyway and an empty vector costs the steering. The
+  route's first step is what the bot can act on: walked back from the destination until the remaining
+  distance is one step, so a straight route returns the destination and a bent one the bend.
 
 ---
 
@@ -277,9 +623,46 @@ shape most of the rules below share.
   millisecond maximum moved by one. With Burst on the same job costs **0.6 ms against 22 ms** with
   the define off - so the 4 ms budget was never in danger in a shipped build, and was violated only
   in a configuration where nothing else in the game meets a frame budget either.
+- **A superseded sampling-margin measurement.** At the grid shipped then (a cell about eleven avatars
+  across), any allowance for the field's half-cell-diagonal sampling error removed gaps the bot depends
+  on: weathergirl cleared 46% with it off and 13% with it on, applied whole or capped at one radius. The
+  shipped cap is 1 after the 2026-09-17 re-measurement (§7), so this describes a configuration that no
+  longer exists; it is kept as the reason the knob is a ceiling in avatar radii at all.
 - **The bot's jobs stay behind `BH_USE_BURST` like every other job here.** Exempting them produced
   the right number and was the wrong shape: the define is a debugging switch, and a job that ignores
-  it cannot be stepped into.
+  it cannot be stepped into. The define is absent from Player Settings because Burst-compiled code is
+  what a debugger cannot step into. Managed, the rasterizer costs 2.8 us per cell - `raster max 22.20
+  ms` against `0.56` compiled on the same 7500-cell weathergirl tick - so a frame budget argued from a
+  define-off measurement is off by a factor of forty; a shipped build has Burst on.
+- **`FirstHit` is answered with the PADDED radius, and splitting that off was measured and reverted.**
+  `AvatarRadius` carries the sampling margin because a cell is sampled at its centre; that reads as the
+  wrong pessimism for "when does this become lethal", yet answering the date with the real body cost
+  volcano five hits and weathergirl one. `FirstHit` is also what `cornered` is made of, and `cornered`
+  arms the escape dash and lifts the route's veto: narrowing it made the bot far less alarmed (escape
+  dashes over a volcano run 48 -> 19, `impact` infinite through stretches that killed it). What the
+  tight-space problem needed was the other half, which stands: `cornered` RELAXES the dash's landing
+  check rather than waiving it.
+- **Bounding the route's wave to the scan window was measured and reverted.** It saves initialising and
+  flooding cells the reach filter discards unread, and cost weathergirl two hits (5 -> 7), volcano none:
+  the detour that leaves the box and comes back is how the bot gets out of the sections it still dies
+  in. The wave stays global (32x18 cells x 8 neighbours is about 4600 relaxations, microseconds).
+- **The grid cannot answer the last two metres, which is why `ProbeExactCollisionJob` exists (off by
+  default, `ProbeDirections` 0).** One cell is 5.6 world units, fourteen avatar radii - fine for "which
+  way is there room", useless for "is this exact circle touching that triangle". Four attempts to
+  answer it with the grid all made the bot WORSE (it clears as much as it does because the field is
+  optimistic about gaps under one sample, and every conservatism removes those without seeing what hit
+  it); halving the cell leaves it six times the avatar and doubles the cost. So the job is a second,
+  exact source of truth for a handful of points, the broadphase/narrowphase split the collision system
+  uses, with the recipe of `CollisionCircleShapeJob` so the two cannot disagree on "hit". It is ONE job
+  for M points (about thirty-five), not a call per point: `OverlapDetectionProvider.CollideShapes`
+  allocates two TempJob references and dispatches per call, which is why it is wrong for thousands of
+  queries and irrelevant for thirty-five, and batching makes the point count a tunable.
+- **The camera edge is resolved in `CollapseClearanceWindowJob`, not baked into the ring**, so it stays
+  exact (analytic in uv, no quantisation). A cell leaving the frame at slot k is a negative EDGE, never
+  a hit: being pushed off screen is not damage, and firing `FirstHit` would make the bot flee the
+  border like a bullet. `ReflexMath.EdgeClearance` saturates inside and keeps the raw negative branch
+  outside: uncapped it is a pyramid with its apex at the centre (an attractor), and the raw branch is
+  what makes a border the camera is about to sweep the bot with count as the wall it is.
 
 ---
 
@@ -455,11 +838,13 @@ reasoning is not re-run.
   WORSE: maze's longest unbroken lethal run went 180 → 778 ticks and its lethal ticks doubled. The
   leak is that `IsBetter` compares a SCORE, and the score comes from `Eroded()`, a minimum over the
   neighbourhood - so a safe cell beside a thick collider scored far below zero and the "either is
-  lethal" rung began firing between two safe cells. Recorded in `ReflexMath.EncodeClearance`.
+  lethal" rung began firing between two safe cells. The symptom that motivated it was `BotRunTrace`
+  showing runs of 121-180 consecutive ticks with the chosen cell lethal; the result across the corpus at
+  seed 1234 was 25 -> 26 hits and maze's lethal ticks 4.4% -> 8.8%.
 - **Requiring a dash to BUY clearance when its own ground is lethal.** Flat (always) cost maze
   15 → 22 hits; conditional on `bestAnywhere > 0` cost maze 15 → 20 AND took the collider time the
   wrong way, 180 → 329 ticks. In a tight section the way out is THROUGH and the i-frames are what
-  make it survivable. Recorded in `PickReflexTargetJob`.
+  make it survivable.
 - **Gating the hysteresis bonus on the cell being worth holding.** `hold` is the one comfort in
   this job that is NOT gated on anything, while the wander and the camera bias both are - and the
   arithmetic says it should be: `Forgive` puts a lethal cell at exactly zero, `IsBetter`'s first
@@ -468,7 +853,7 @@ reasoning is not re-run.
   doomed cells the rung is skipped and the incumbent beats a neighbour that lasts longer. That is
   the same defect a survival-time term was retired for, shipped since the beginning. Gating it
   measured 16 -> 22, maze 12 -> 15, with the collider time unchanged: the target flicker the
-  hysteresis suppresses costs more than the rung buys. Recorded in `PickReflexTargetJob`.
+  hysteresis suppresses costs more than the rung buys.
 - **A survival-time field.** `S[c] = min(Own[c], step + max over neighbours S[n])`, relaxed over the
   grid - how long the bot lasts if it LEAVES from a cell, as against `FirstHit`, which says when the
   cell dies if it STANDS there. The gap between those two is what "the escape was too slow" means,
@@ -479,7 +864,8 @@ reasoning is not re-run.
   the lethality rung - `Forgive` puts a lethal cell at exactly 0 and any positive term lifts it
   above, so `IsBetter` stopped comparing `FirstHit` for every cell whose hit was not immediate.
   The reason it had nothing to say: in open space survival saturates at the horizon for nearly every
-  cell, so the plateau it was meant to break is a plateau in it too. Recorded in `ReflexMath.IsBetter`.
+  cell, so the plateau it was meant to break is a plateau in it too. As a rung in `IsBetter` it left
+  four corpus levels of five bit-identical; as a score term it fired and did not help (25 hits against 24).
 - **Gating the arrival taper on settled ground.** Every other comfort in `PickReflexTargetJob` is
   gated on nothing arriving - the deadband, the reach dash, the stroll - and the taper was not,
   though it is the same kind of thing. And it is paid for at the worst moment: when everything in
@@ -494,7 +880,7 @@ reasoning is not re-run.
   back down the route until `RouteDistance <= lookahead`, and it was handed `WalkRadius` - the same
   number the candidate filter had just used to admit the cell, so the very first test passed and it
   returned the destination unchanged. Two mechanisms were dead behind it: steering along the route
-  rather than at the destination (which its own header requires), and `RefineTarget`'s sub-cell
+  rather than at the destination (which `PickReflexTargetJob` requires), and `RefineTarget`'s sub-cell
   point, which never reached the emitted vector at all. Handing it one cell diagonal instead - a
   real step - turned both on, and the bot played WORSE: 24 → 30 with two other fixes in the same
   run, and 30 → 25 when this one alone was reverted, volcano 5 → 3. **The finding stands and the fix
@@ -527,7 +913,8 @@ reasoning is not re-run.
 - **`SmoothHeading` turns by an ANGLE, and lerping the vector had a fixed point at the one angle
   that matters.** The blend `current + (goal - current) * a` is, at 180 degrees, exactly
   `(1 - 2a) * current` - collinear with the old heading, so normalising it hands the old heading
-  back and the achieved turn is ZERO. Worse, the turn rate peaked around 100-120 degrees and
+  back and the achieved turn is ZERO (the angle one step actually achieves is
+  `atan2(a*sin(t), (1-a) + a*cos(t))`, which is 0 at `t` = 180 degrees). Worse, the turn rate peaked around 100-120 degrees and
   collapsed towards 180, so the bot turned slowest when the threat came from the direction it was
   already walking. Over a 170-degree reversal the vector lerp nets 0.045 world units of progress
   across nine frames against 0.72 for the angle turn. The response time is unchanged for small

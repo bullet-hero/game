@@ -72,13 +72,8 @@ namespace BH.Core.Utils
             return new DirectoryInfo(directoryPath);
         }
 
-        // A SIBLING OF levels/ AND backups/, never a child of a level folder, and for the reason
-        // backups already are: what is in here describes the PLAYER, and a level folder is a
-        // portable document that gets zipped, shared and deleted. Progress that travelled with a
-        // level would arrive already won; progress kept inside one would die with it.
-        //
-        // The file is named by the LevelId, exactly as the level folder and the backups folder are.
-        // A title is edited, translated and duplicated; an id is not.
+        // A SIBLING of levels/ and backups/, never inside a level folder: it describes the PLAYER, and a
+        // level folder is a portable document (zipped, shared, deleted). Named by LevelId, not the title.
 
         /// <summary> Where the player's own statistics live. </summary>
         public static DirectoryInfo GetStatisticsDirectoryInfo()
@@ -136,15 +131,8 @@ namespace BH.Core.Utils
             return new DirectoryInfo(path);
         }
 
-        // Resolves a base file name (no extension, e.g. "level"/"metadata"/a GUID) to whichever
-        // serialized variant actually exists on disk - this is the "resolved at load time, not stored
-        // in the model" format-detection this project uses for level/metadata/theme/effect files
-        // instead of a persisted format field.
-        //
-        // WHICH FORMAT WINS WHEN TWO EXIST is SerializationTypeExtensions.ProbeOrder's answer and not
-        // this file's. It was two hand-written branches here and two more below, plus a third pair in
-        // the SDK's archive reader, so a format added to the enum resolved to "no file" until all
-        // three were found.
+        // Resolved at load time, not stored in the model. Which format wins when two exist is
+        // SerializationTypeExtensions.ProbeOrder's answer: a new format must not need edits here.
         public static (FileInfo File, SerializationType Format)? FindDataFile(DirectoryInfo directory,
             string baseFileName)
         {
@@ -160,16 +148,9 @@ namespace BH.Core.Utils
             return null;
         }
 
-        // A SEPARATE PROBE RATHER THAN A THIRD BRANCH ABOVE, and what decides that is which
-        // documents may be encrypted: only a LEVEL's. Themes, effects, shapes and prefabs are
-        // library files shared across levels, and a protected one would be a file the library cannot
-        // list - folding ".gpg" into FindDataFile would offer all twelve of its callers a state that
-        // eleven of them can never be in.
-        //
-        // The INNER extension is what answers "which SerializationType is this": level.json.gpg is
-        // json, level.blob.gpg is blob. That is exactly why the encrypted name keeps it (see
-        // FileNames.EncryptedExtension) - a level.gpg would have thrown the answer away and needed a
-        // header byte to get it back.
+        // A separate probe: only a LEVEL document may be encrypted, so ".gpg" in FindDataFile would offer
+        // eleven of twelve callers a state they cannot be in. The INNER extension names the format
+        // (level.json.gpg is json) - see FileNames.EncryptedExtension.
 
         /// <summary> Finds the encrypted twin of a document, if there is one. </summary>
         public static (FileInfo File, SerializationType Format)? FindProtectedDataFile(
@@ -194,11 +175,8 @@ namespace BH.Core.Utils
 
         /// <summary> Whether this level's own document is protected. One file probe, so a level
         /// browser can draw the lock without reading anything. </summary>
-        // WHICH OF A LEVEL'S FILES ARE ITS DOCUMENTS, as opposed to the media they reference. Both
-        // callers copy a level's files somewhere and must leave these two out, for the same reason:
-        // the documents are written from the MODEL at the destination - with a fresh id, a new name,
-        // a different format - so copying the source's own copies over them would put the originals
-        // back. It moved here from LevelArchiveService once a second caller needed it.
+        // The documents, as opposed to the media they reference: copies leave them out because they are
+        // written from the MODEL at the destination (new id, name, format), and the source's would win.
 
         /// <summary> Whether this file is level.* or metadata.*, encrypted or not. </summary>
         public static bool IsLevelDocument(string path)
@@ -218,15 +196,8 @@ namespace BH.Core.Utils
             levelDirectory is { Exists: true }
             && FindProtectedDataFile(levelDirectory, FileNames.LevelFileBaseName) != null;
 
-        // THE LEVEL DOCUMENT, NOT THE FOLDER AND NOT THE METADATA, and each exclusion is the answer
-        // to "when did the author last WORK on this". A folder's own timestamp moves when any file
-        // in it is touched - a cover swapped, an autosave written, a song reimported - and on some
-        // filesystems does not move at all for a rewrite of a file already in it. metadata.json is
-        // written by the same Save, but also by a rename and by LevelDurationSyncService, so it says
-        // "something about this level changed" rather than "this level was edited".
-        //
-        // Null-safe for a level with no folder behind it - one the game ships - exactly like the two
-        // probes above; the default DateTime it answers with is what sorts such a level last.
+        // The level DOCUMENT, not the folder (any touched file moves it) and not metadata.json (also written
+        // by rename and LevelDurationSyncService): when the author last WORKED on it. Default sorts last.
 
         /// <summary> When this level's own document was last written, or default for a level the
         /// game ships. One file probe, during the scan that is already walking this folder. </summary>
@@ -276,10 +247,8 @@ namespace BH.Core.Utils
             };
         }
 
-        // Windows/Mac/Linux (+ Editor) only - same platform gate as FileSystemService.IsSupported
-        // (Services.GameEditor), which delegates its own OpenFolder here. Lives in Core so
-        // Services.Shared (ErrorView's "Open Reports Folder") can use it too, without depending
-        // upward on Services.GameEditor.
+        // Windows/Mac/Linux (+ Editor) only, the gate FileSystemService.IsSupported delegates to; in Core so
+        // Services.Shared (ErrorView) can use it without depending upward.
         public static bool CanOpenFolder
         {
             get
@@ -292,44 +261,9 @@ namespace BH.Core.Utils
             }
         }
 
-        // IT DOES NOT GO THROUGH System.Diagnostics.Process, AND THAT IS THE WHOLE POINT OF THIS
-        // METHOD. Two versions did, and both failed in a PLAYER while working perfectly in the
-        // Editor - explorer.exe launched with `UseShellExecute` on, and then the same call with it
-        // off, which the comment this replaced claimed had fixed it. Measured, out of a shipped
-        // Windows build's own log:
-        //
-        //   [Launch]: Can't open folder 'C:/Users/.../Bullet Hero':
-        //   ApplicationName='C:/Windows/explorer.exe', CommandLine='"C:/Users/.../Bullet Hero"',
-        //   CurrentDirectory='', Native error= Success
-        //
-        // A Win32Exception whose native error is `Success` is Mono failing to map a CreateProcess
-        // failure at all, and that is the shape `System.Diagnostics.Process` has in an IL2CPP player
-        // under this project's `NET_Standard_2_0` profile - the same profile that leaves
-        // `Microsoft.Win32.Registry` unreachable (root CLAUDE.md, "Build specifications"). Whether
-        // the shell is used, which executable is named and how the argument is quoted are all
-        // downstream of that: the type is not usable here, so nothing may be built on it.
-        //
-        // `Application.OpenURL` is Unity's own per-platform implementation of exactly this call -
-        // ShellExecute on Windows, NSWorkspace on macOS, xdg-open on Linux - so the three platform
-        // branches this replaced are gone along with the process they were written around, and so is
-        // the Editor's separate answer: the Editor takes the same call a build does.
-        //
-        // WINDOWS TAKES THE RAW PATH AND EVERYONE ELSE TAKES A `file://` URI, which is the one
-        // branch left and the one that has to stay. Unity's Windows implementation hands the string
-        // to `ShellExecuteW(NULL, "open", ...)`, whose argument is a FILE rather than a command
-        // line - so a path with a space in it (every `Application.persistentDataPath` here:
-        // ".../LocalLow/vertoker/Bullet Hero") needs no quoting and no escaping, and Explorer is
-        // what the shell resolves a folder to. A `file://` URI works there too, but only as long as
-        // nothing has taken the `file:` protocol over, and a browser opening the level folder is a
-        // failure nobody would attribute to this line. macOS is the opposite case and is what makes
-        // the URI necessary at all: Unity passes the string to `NSURL URLWithString:`, which answers
-        // null for a bare POSIX path. `Uri.AbsoluteUri` is the conversion that escapes it correctly.
-        //
-        // IT STILL CANNOT THROW, for the reason it never could: the folder is one the player could
-        // have reached themselves, and an OS declining to open a file manager must not surface as an
-        // unhandled exception out of a UI callback. `Application.OpenURL` REPORTS NOTHING AT ALL -
-        // it returns void and swallows a refusal - so a failure past this point is silent by
-        // construction, and the two checks in front of it are the only ones that can still speak.
+        // Application.OpenURL, never System.Diagnostics.Process: Docs/Architecture/FILE_IO.md
+        // Windows takes the raw path (ShellExecuteW wants a FILE), the rest a file:// URI (NSURL needs one).
+        // Cannot throw, and OpenURL reports nothing: only the two checks in front of it can speak.
 
         /// <summary> Opens a folder in the OS file explorer (Explorer/Finder/xdg-open). Never throws;
         /// a refusal before the call is logged, and the call itself reports nothing. </summary>

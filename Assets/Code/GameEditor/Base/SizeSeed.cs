@@ -7,18 +7,9 @@ using Unity.Mathematics;
 
 namespace BH.GameEditor.Base
 {
-    // TWO GESTURES SEED A SIZE AND THEY MUST NOT DRIFT. Creating a Shape or a Text writes a size
-    // keyframe (CreateObjectOperation.UpdateCreatedObject), and pressing "add a size keyframe" on a
-    // track that has none writes what that type would have been created with (OpKeySize). The second
-    // used to read BH.Shared.defaults.size, which is the fallback for an EMPTY track and is zero now
-    // - it would have inserted a keyframe sizing the object to nothing.
-    //
-    // The numbers themselves are the AUTHOR's (UserSettings.GameEditor.Creation), not constants
-    // here: what a new object measures is a starting point somebody may want different, while what
-    // an empty track MEANS is not a preference at all.
-    //
-    // What does NOT live here is which types are seeded AT ALL - that is one line in each creation
-    // operation's own UpdateCreatedObject, which is the per-type hook that already exists.
+    // Both gestures that seed a size must not drift: CreateObjectOperation.UpdateCreatedObject and OpKeySize
+    // (defaults.size is ZERO, the fallback of an EMPTY track). The numbers are the author's
+    // (UserSettings.GameEditor.Creation); which types are seeded is one line in each UpdateCreatedObject.
 
     /// <summary> The size written onto an object when one has to be authored rather than inherited. </summary>
     public static class SizeSeed

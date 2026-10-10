@@ -6,11 +6,8 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // Removing a Prefab resource that's still referenced by one or more placements leaves those
-    // placements' already-materialized children exactly as they were (frozen, not deleted) - the
-    // same "any object still referencing the removed id is left as-is" behavior
-    // LevelThemesService.ReplaceThemeId documents for Theme. PrefabMaterializer.Resync simply no-ops
-    // for a PrefabId it can't find in Level.Resources.Prefabs.
+    // Removing a Prefab still used by placements leaves their materialized children as they were (frozen),
+    // like LevelThemesService.ReplaceThemeId; Resync no-ops for an unknown PrefabId.
     public class OpLevelRemovePrefabResource : LevelEditorOperation
     {
         public override string OperationNameKey => "op_level_remove_prefab_resource";

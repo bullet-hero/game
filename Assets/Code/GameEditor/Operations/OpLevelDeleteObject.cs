@@ -18,27 +18,18 @@ namespace BH.GameEditor.Operations
 
         private RectObject _cachedObject;
 
-        // Only populated when _cachedObject is a PrefabObject placement - snapshotted BEFORE
-        // PrefabMaterializer.DestroyPlacement clears the live ObjectIds map, so Undo can restore the
-        // exact same materialized children/ids rather than re-materializing fresh ones (mirrors
-        // CreateObjectOperation's own "same identity across undo/redo" cache).
+        // Only for a PrefabObject placement: snapshotted BEFORE DestroyPlacement clears ObjectIds, so Undo
+        // restores the same children and ids.
         private Dictionary<ObjectId, ObjectId> _cachedObjectIds;
         private Dictionary<ObjectId, RectObject> _cachedChildren;
 
-        // Only populated when _cachedObject is itself a MATERIALIZED CHILD of some placement
-        // (ordinary object, deleted directly - not the placement itself, see the PrefabObject
-        // branch above) - deleting it must also drop the owning placement's own
-        // ObjectIds[_owningInnerId] entry, or the next PrefabMaterializer.Resync of that placement
-        // (e.g. deleting the SAME inner object from within Prefab Mode afterward) finds a stale
-        // mapping pointing at an outer id that's already gone, and either crashes or silently
-        // no-ops depending on which cleanup path runs (see ResyncPlacement's ContainsKey guards).
+        // Only for a MATERIALIZED CHILD: deleting it must also drop the owner's ObjectIds[_owningInnerId], or
+        // the next Resync finds a stale mapping to a gone id.
         private PrefabObject _owningPlacement;
         private ObjectId _owningInnerId;
 
-        // The heaviest operation in the editor and the reason the budget exists: deleting one
-        // placement caches the placement plus every materialized child it owned, and deleting a
-        // selection of them is one OpGroup over as many of these. _owningPlacement is NOT counted -
-        // that one is still in the level.
+        // The heaviest operation (the reason the budget exists): a placement caches itself plus every
+        // materialized child. _owningPlacement is not counted, it is still in the level.
         public override int RetainedObjects =>
             (_cachedObject == null ? 0 : 1) + (_cachedChildren?.Count ?? 0);
 
@@ -73,12 +64,9 @@ namespace BH.GameEditor.Operations
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
 
-            // A TEMPLATE'S ROOT CANNOT BE DELETED, and refusing it here rather than only greying the
-            // button is the same split every other refusal in this layer keeps: a disabled button
-            // says nothing to a shortcut or to the command palette. It is not an entry in Objects at
-            // all (see Prefab.Root), so the line below would throw - and a template without a root
-            // is a template that materializes onto nothing. Refusing = a no-op Redo, which stays
-            // consistent under Undo.
+            // A TEMPLATE'S ROOT CANNOT BE DELETED: it is not in Objects (Prefab.Root) so the line below would
+            // throw, and a rootless template materializes onto nothing. Refused here too (a disabled button
+            // says nothing to a shortcut); a no-op Redo is Undo-safe.
             if (ObjectId == ObjectId.PrefabRoot)
             {
                 BHLogger.LogError<OpLevelDeleteObject>("A prefab template's root cannot be deleted - refused");

@@ -8,20 +8,9 @@ using BH.Services.Shared.Audio;
 
 namespace BH.Services.Shared.Progress
 {
-    // ONE SLOT, AND REFUSING IS THE FEATURE. Every write path into a level - Save, SaveLevelAs,
-    // SaveMetaAs, Delete, LoadLevelAsync, CreateLevelAsync - used to be an `async void` with no
-    // re-entrancy guard at all, so two Ctrl+S in a row started two concurrent `File.WriteAllBytesAsync`
-    // calls against the same path. `TryEnter` returning false is what a second caller gets, and it is
-    // meant to be dropped silently: the author pressed the same button twice, they did not ask for a
-    // second save.
-    //
-    // The gate has to sit in the SERVICE and not only on the buttons. A disabled button says nothing to
-    // `ShortcutId.EditorSave` (Ctrl+S) or to the command palette, both of which reach `EditorService`
-    // without touching one.
-    //
-    // Ticking here rather than in each spinner is what keeps a busy button from needing its own
-    // `ITickable` registration: this service is already app-wide, it already knows when anything is
-    // running, and it drives every spinner from one angle so they cannot drift apart on screen.
+    // ONE SLOT, AND REFUSING IS THE FEATURE: a second caller is dropped (the author pressed twice).
+    // The gate sits in the SERVICE, not only on buttons: Ctrl+S and the palette reach EditorService directly.
+    // It also ticks every spinner from one angle so they cannot drift. Why: Progress/CLAUDE.md
 
     /// <summary> The single busy slot every level write goes through, and the clock its spinners run on. </summary>
     public class BusyGateService : ITickable, IDisposable
@@ -37,11 +26,8 @@ namespace BH.Services.Shared.Progress
         private Slot _slot;
         private bool _disposed;
 
-        // THE AUDIO SERVICE IS OPTIONAL BECAUSE THE TESTS CONSTRUCT THIS DIRECTLY. Ten fixtures in
-        // Services.Shared.Tests do `new BusyGateService()`, and none of them can build an
-        // AppAudioService - it owns a GameObject and a pool of AudioSources. VContainer fills the
-        // parameter in a real session; a null one means the refusal is simply inaudible, which is
-        // exactly what it was before.
+        // Optional because ten test fixtures do `new BusyGateService()` and cannot build an AppAudioService
+        // (GameObject + AudioSource pool); null means the refusal is inaudible.
         public BusyGateService(AppAudioService audio = null)
         {
             _audio = audio;
@@ -62,12 +48,7 @@ namespace BH.Services.Shared.Progress
         {
             if (_disposed || IsBusy)
             {
-                // THE REFUSAL IS NO LONGER SILENT, and that is the one thing this whole feature was
-                // most worth having. "Dropped silently" was right about not starting a second save
-                // and wrong about saying nothing at all: an author pressing Save twice got no save
-                // and no answer, which is indistinguishable from a button that does not work. Only
-                // a BUSY refusal sounds - a disposed gate is a torn-down session, and nobody is
-                // listening for an answer to a press that arrived after it.
+                // Only a BUSY refusal sounds: a disposed gate is a torn-down session with nobody listening.
                 if (IsBusy) _audio?.PlayUi(UiSound.Error);
 
                 slot = null;
@@ -101,13 +82,8 @@ namespace BH.Services.Shared.Progress
                 spinner.style.rotate = rotate;
         }
 
-        // A SLOT OUTLIVES THIS SERVICE, and quitting mid-write is how. Every write path holds its
-        // handle inside a `using`, so the root scope disposes this while `CreateLevelAsync` is still
-        // suspended, and the operation's `finally` runs afterwards - against a disposed Subject, which
-        // UniRx answers with an ObjectDisposedException thrown out of an `async void`. Cancellation
-        // cannot help: a `finally` runs on every unwind, normal or cancelled or faulted. So the gate
-        // has to survive its own death instead - a dead gate has nobody left to tell, so releasing
-        // into one is a silent no-op and entering one is a refusal.
+        // A slot OUTLIVES this service (quit mid-write): the operation's `finally` releases after Dispose,
+        // against a disposed Subject. Cancellation cannot help: a dead gate refuses entry, ignores release.
 
         /// <summary> Kills the gate: no slot is handed out after this, and releasing one is silent. </summary>
         public void Dispose()

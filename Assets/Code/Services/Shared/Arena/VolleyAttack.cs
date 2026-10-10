@@ -7,11 +7,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Arena
 {
-    // A line of hazards crossing the arena from one edge to the opposite one. The simplest thing that
-    // is still a real dodge, and the one every other preset is a variation of: it comes from a
-    // direction the bot can leave in one move, it never closes (the count is thinned to fit rather
-    // than packed), and it arrives slowly enough that "away from it now" is still away from it when
-    // it gets there.
+    // The simplest real dodge: it never closes (the count is thinned to fit) and arrives slowly enough to
+    // dodge.
 
     /// <summary> A wave of hazards travelling across the arena in one direction. </summary>
     public sealed class VolleyAttack : IArenaAttack
@@ -31,10 +28,8 @@ namespace BH.Services.Shared.Arena
 
         public void Emit(IHazardSpawner spawner, in ArenaAttackContext context)
         {
-            // The same guard the four single-hazard presets open with, and it cannot be left to the
-            // count below: FitAcross promises AT LEAST ONE - which is the right answer to "how many
-            // fit across this span" and the wrong one to "how many may be spawned", so a free
-            // capacity of zero came back out of it as one.
+            // The guard cannot be left to the count below: FitAcross promises AT LEAST ONE, even at zero
+            // capacity.
             if (context.FreeCapacity <= 0) return;
 
             var random = context.CreateRandom();
@@ -94,11 +89,7 @@ namespace BH.Services.Shared.Arena
 
         internal static readonly float2 Centre = new(0.5f, 0.5f);
 
-        // ABOVE THE AVATAR'S OWN BAND, and camera-parented. It was zero, i.e. the floor of the
-        // (0, 1) band AvatarInitData reserves, so every hazard drew BEHIND the thing it is aimed at -
-        // the one pair on this screen whose draw order carries meaning, since a bullet the avatar
-        // hides is a hit nobody saw coming. FirstLayerAbovePlayer is that band's upper edge and the
-        // same constant level content is measured against, so the arena cannot drift off it.
+        // Above the avatar's own band, so a hazard never draws behind what it is aimed at.
         internal const float HazardLayer = ValueRules.FirstLayerAbovePlayer;
     }
 }

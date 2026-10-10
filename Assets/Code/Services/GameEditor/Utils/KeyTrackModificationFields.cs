@@ -4,19 +4,9 @@ using BH.Services.GameEditor.Models;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // Mirrors KeyOperationTypes' own per-track lookup shape, but maps a KeyTrack to the
-    // ModificationFields id its corresponding OpKeyXxx/OpKeyXxxValue leaf declares as its
-    // ModificationField (see Assets/Code/GameEditor/Operations/Keyframes(Values)/*.cs) - used by
-    // LocalTimelineView to check whether a given track currently carries an active per-instance
-    // override (see ModificationRecorder.TryFind), without needing to rent a pooled operation
-    // instance just to read a constant off it.
-    //
-    // IT TAKES THE OBJECT NOW, and that is the substantive change rather than a signature tidy.
-    // While the address was a JSON key this answered per TRACK, because a path was a field NAME and
-    // ShapeObject.Colors and TextObject.Colors are both "c" - the same answer for either object,
-    // which the old fixture stated as an invariant. They are two DECLARATIONS and therefore two
-    // ids, so the Colour track means a different field depending on what is bound. Everything else
-    // is declared on RectObject and answers the same for every object type, as before.
+    // Maps a KeyTrack to the ModificationFields id its OpKeyXxx(Value) leaf declares, without renting an
+    // operation. It takes the OBJECT: ShapeObject.Colors and TextObject.Colors are two declarations and two
+    // ids, so the Colour track means a different field per bound type.
 
     /// <summary> Which overridable field a timeline track corresponds to, for the object bound to it. </summary>
     public static class KeyTrackModificationFields

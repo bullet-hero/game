@@ -24,11 +24,8 @@ namespace BH.Services.Root.Services
         AllBackups,
     }
 
-    // WHAT A CLEANUP WOULD DO, resolved before anything is deleted. Splitting the plan from the
-    // deletion is not ceremony: the confirmation has to name a NUMBER, and a number produced by a
-    // second scan taken after the player agreed is a number about a different moment. It is also
-    // what lets a refusal be shown as a refusal rather than as "0 files deleted", which reads as
-    // success.
+    // The plan is resolved before anything is deleted: the confirmation names a NUMBER, and a second scan
+    // after the player agreed would count a different moment. It also shows a refusal as a refusal.
 
     /// <summary> A cleanup as it stands right now: what it covers, and whether it may run. </summary>
     public readonly struct CacheCleanupPlan
@@ -54,15 +51,9 @@ namespace BH.Services.Root.Services
         }
     }
 
-    // THE FOUR BUTTONS IN SETTINGS -> OTHER. Statistics and backups both outlive the level they
-    // belong to, on purpose - progress and copies have to survive a level folder being zipped,
-    // shared and deleted - and until now nothing ever collected what was left behind.
-    //
-    // AN ORPHAN SWEEP RESCANS THE SOURCES FIRST, and refuses on an empty result. The known set is a
-    // walk of every configured source, and an empty walk means "the folder is not there yet", "the
-    // scan was cancelled" or "a source threw" at least as often as it means "this device owns no
-    // levels" - and the first three, treated as the fourth, delete the player's entire history from
-    // a button labelled as a cleanup. LevelCacheOrphans is where that refusal is decided and tested.
+    // The four buttons in Settings -> Other. An orphan sweep rescans the sources first and refuses on an
+    // empty result (missing folder, cancelled scan, throwing source all look like "no levels" and would
+    // delete the whole history); LevelCacheOrphans decides and tests that refusal.
 
     /// <summary> Sweeps statistics and backups left behind by levels that no longer exist. </summary>
     public class LevelCacheCleanupService

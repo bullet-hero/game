@@ -106,8 +106,15 @@ adding a generator means adding a class in the SDK and nothing at all here.
   `GeneratorRequirements.ExternalAnalysis`. A generator declares *what* it needs by implementing one
   of the SDK's `Generators/External/` interfaces; this decides *how* it is obtained from the running
   editor: waveform peaks from `AudioWaveformCache` (the same ones the audio timeline draws), beat
-  frames from the level's **markers** (there is no beat detector, and markers are what an author
-  already places on the beat), pixels from a registered `Texture2D`. `GeneratorsView` calls `Fill`
+  frames from the level's **tempo map** (`GameEvents.Beats`, through the same `BeatMath` the editor
+  draws and snaps with, so a generator acts on exactly the beats the author sees) with **markers** as
+  the fallback - there is no beat detector, and placed frames are what a section with no steady tempo
+  (a rubato intro, a hand-tapped hit list) is; a level carrying both gets the tempo map. Pixels come
+  from a registered `Texture2D`: a game texture is a SUB-RECT of a shared atlas imported without
+  Read/Write (`GetPixels32` throws), so the uv rect is blitted into a small `RenderTexture`
+  (`sRGB` - a no-op under Gamma, stating the intent that the author's byte reaches the colour
+  unaltered) and read back, whatever the import settings. This assembly does not reference
+  `BH.SDK.UnityExtensions`' `ToPixelTexture`, and it would not crop the atlas anyway. `GeneratorsView` calls `Fill`
   on every estimate refresh, not once on selection, because these inputs usually depend on a field
   the author just edited (which texture, which track) - and once more *before* building the form, for
   `ICurrentFramerateInput`, the odd one out: not analysis at all, just the level's own framerate

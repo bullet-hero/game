@@ -4,11 +4,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Arena
 {
-    // THE SPAWNER IS AN ARGUMENT, NOT A FIELD OF THE CONTEXT, and the split is deliberate: the
-    // context is what an attack READS - the camera it is placing itself in, where the avatar
-    // currently stands, how much room is left, a seed - while the spawner is what it DOES. Keeping
-    // them apart is what lets a test hand an attack a context and a recording spawner and assert on
-    // the geometry without a level, a pool or a LevelState anywhere near it.
+    // The spawner is an argument, not part of the context: a test hands an attack a context and a recording
+    // spawner.
 
     /// <summary> What an attack may create. One call, one hazard. </summary>
     public interface IHazardSpawner
@@ -18,10 +15,8 @@ namespace BH.Services.Shared.Arena
             float4 color, in ArenaHazard hazard);
     }
 
-    // Everything here is expressed in the CAMERA's own frame: a hazard is parented to
-    // ObjectId.Camera with its anchor at the centre, so `position` is a world-unit offset from that
-    // centre and a velocity is world units per second. That is the same frame the reflex bot's
-    // clearance field is built in, so a distance means one thing across the whole arena.
+    // Everything is in the CAMERA's frame (parented to ObjectId.Camera, anchor centred), as the clearance
+    // field.
 
     /// <summary> What an attack reads to place itself. </summary>
     public readonly struct ArenaAttackContext

@@ -4,17 +4,9 @@ using BH.Services.GameEditor.Models;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // Which rows the Resolved foldout has for an object type, in what order, called what, and
-    // falling back to what. Everything about a row that is not a number read out of the frame.
-    //
-    // EVERY LOCALIZATION KEY IS A WHOLE LITERAL. LocalizationKeyAudit scans source for whole
-    // strings, so a key composed out of a prefix and a member name is invisible to it and ships as
-    // a blank label - the same rule InspectorAudioView's FieldSpec keys follow.
-    //
-    // WHAT A ROW FALLS BACK TO IS NOT HERE. An unanimated field takes defaults/TransformDefaults/
-    // TextRules, and the readout used to spell that beside the value; the caption is gone (it did
-    // not fit a docked panel) and the state square carries the same fact in one glyph. Restating
-    // those numbers here now would be a second copy that answers nobody.
+    // Which rows the Resolved foldout has per object type, in order, named. EVERY LOCALIZATION KEY IS A WHOLE
+    // LITERAL: LocalizationKeyAudit scans for whole strings, so a composed key ships as a blank label. A
+    // row's fallback (defaults/TransformDefaults/TextRules) is NOT restated here.
 
     /// <summary> The row set of the inspector's Resolved foldout, per <see cref="ObjectType"/>. </summary>
     public static class ResolvedFieldCatalog
@@ -51,10 +43,8 @@ namespace BH.Services.GameEditor.Utils
             _ => Rect,
         };
 
-        // A row is kept only when EVERY selected type carries it. The union was the other option and
-        // it lies: a UV row shown for a selection holding a TextObject would spell a value half the
-        // selection does not have, which is the exact disagreement between the panel and the screen
-        // this foldout exists to remove.
+        // A row is kept only when EVERY selected type carries it: a union would show a UV row for a selection
+        // holding a TextObject, a value half the selection does not have.
 
         /// <summary> The rows common to every selected type, written into <paramref name="reuse"/>. </summary>
         public static void Intersect(IReadOnlyList<ObjectType> types, List<ResolvedField> reuse)
@@ -125,10 +115,9 @@ namespace BH.Services.GameEditor.Utils
             rows.Add(Local(KeyTrack.Pivot, KeyPivot, ResolvedValueKind.Float2));
         }
 
-        // Everything below the keyframed half: the summed layer, the inherited Active, and the
-        // parent-composed transform. None of them is keyframed by anything, so none carries an
-        // indicator - and none has a default worth naming, since an object with no ancestors simply
-        // reads back its own local answer.
+        // Below the keyframed half: the summed layer, the inherited Active and the parent-composed transform.
+        // None is keyframed, so none carries an indicator or a default (no ancestors reads back its own local
+        // answer).
         private static void AddComposed(List<ResolvedField> rows)
         {
             rows.Add(Meta(KeyGlobalLayer, ResolvedValueKind.Layer, ResolvedComposed.GlobalLayer));

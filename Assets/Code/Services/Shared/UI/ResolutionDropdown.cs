@@ -4,24 +4,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    // THE ONE DROPDOWN WHOSE CHOICES A .uxml CANNOT CARRY. Every other list in the settings screen
-    // is an enum the project owns, so the markup can spell the options out and the binder reads the
-    // selection back by index; this one is whatever modes the player's display reports, which is
-    // known only at runtime and differs between two machines running the same build.
-    //
-    // It is therefore NOT a LocalizedEnumDropdown and deliberately not localized at all: "1920 x
-    // 1080" is the same string in every language, and a translator handed it could only get it
-    // wrong. The label above it is localized; the numbers are not.
-    //
-    // The list always leads with a NATIVE entry, which is the zero sentinel
-    // (DisplayGraphicsSettings.NativeResolution) rather than a resolution - a fresh install and a
-    // player who moved the game to a different monitor both want the display's own size, and storing
-    // a concrete one would pin them to whatever the first machine happened to be.
-    //
-    // Duplicates are dropped: Screen.resolutions lists one entry per refresh rate, so a 144 Hz
-    // monitor reports 1920x1080 four or five times over. The refresh rate is deliberately not part
-    // of the setting (Screen.SetResolution without one keeps the current rate), so the sizes are all
-    // this needs.
+    // The one dropdown whose choices a .uxml cannot carry (the display's modes), so NOT a
+    // LocalizedEnumDropdown: "1920 x 1080" is the same in every language. Leads with the NATIVE entry (the
+    // zero sentinel), so a new monitor never pins a size. Duplicates per refresh rate are dropped.
 
     /// <summary>
     /// Fills a <see cref="DropdownField"/> with the resolutions this display reports and converts
@@ -36,13 +21,9 @@ namespace BH.Services.Shared.UI
         private readonly DropdownField _field;
         private readonly List<Vector2Int> _sizes = new();
 
-        // THE NATIVE ROW IS THE ONLY TRANSLATABLE ONE - every other row is "1920 x 1080", which is
-        // the same in both languages. It is passed in rather than resolved here, because this class
-        // sits below the localization contract and has no business asking for text.
-        //
-        // Translating it is safe for a reason worth stating: TryResolve matches a row against the
-        // formatted sizes and answers FALSE for anything else, so the native row is identified by
-        // not being a size rather than by its own spelling.
+        // The native row is the only translatable one, passed in (this class sits below localization).
+        // TryResolve answers FALSE for anything that is not a size, so the native row is identified by that,
+        // not by spelling.
         private string _nativeChoice;
 
         public ResolutionDropdown(DropdownField field, string nativeChoice = NativeChoice)

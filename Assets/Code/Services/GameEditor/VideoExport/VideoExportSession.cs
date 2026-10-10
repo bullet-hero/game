@@ -12,42 +12,9 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.VideoExport
 {
-    // THE STEPPING CONTRACT. Output frame k shows level time TimeOf(k), and the simulation reaches it
-    // exactly rather than by accumulation: Time.captureDeltaTime fixes the engine's delta, and at the
-    // end of every engine frame this writes PlayData.timeLevel = time of the NEXT step - delta, so the
-    // next PlayerService.Tick (ProcessTime adds one delta) lands on it. A long level therefore carries
-    // no float drift - each step's time is computed from its index, never summed.
-    //
-    // SUBSTEPS, AND WHY THEY ARE NOT OPTIONAL. The engine's delta is also the avatar's and the bot's,
-    // so a 24 fps video stepped once per output frame would play the bot at a 1/24 s step where the
-    // game plays it near 1/60 - a different, coarser run. Below VideoExportSettings.MinSimulationRate
-    // every output frame is therefore simulated in SubstepsFor(fps) equal engine frames and only the
-    // last of them is captured; the export camera renders nothing on the others. Real time never
-    // enters any of it, which is why a slow machine renders the same video, only later.
-    //
-    // ONE ENGINE FRAME, IN ORDER (VContainer's PlayerLoopHelper: PostLateTick is a subsystem inserted
-    // in PreLateUpdate right after ScriptRunBehaviourLateUpdate - after every Update and LateUpdate,
-    // before rendering, which happens in PostLateUpdate):
-    //   Update        PlayerService.Tick simulates TimeOf(k)
-    //   PostLateTick  Step(): place the export camera from this frame's LevelFrameState, arm the
-    //                 capture of index k, then write the time of k + 1
-    //   render        the export camera renders; its end-of-render readback carries index k
-    // If frame k of a test level does not show the level frame containing TimeOf(k), this order is
-    // what is wrong - never add an offset by trial.
-    //
-    // THE SIMULATION IS NEVER PAUSED for the encoder: backpressure blocks the main thread inside
-    // Step instead. Pausing would advance the avatar's inframe clock without the level, and the bot
-    // would see a different run than the one being recorded.
-    //
-    // A HOLD IS THE ONE EXCEPTION, and it happens before anything counts: the warm bot bakes its
-    // route against the live level after the seed is applied (its key carries the seed), with the
-    // level frozen on the first pre-roll step and NO avatar yet - a warm bot without a route declines,
-    // and a declining bot hands the avatar to whoever holds the controls. The avatar is created when
-    // the hold is released, and the warm-up frames start over from there.
-    //
-    // EVERYTHING TOUCHED IS CAPTURED FIRST AND RESTORED IN REVERSE, on every path - done, cancelled,
-    // failed, thrown. Re-asserted every step too (loop off, playing, speed 1): the editor's own panels
-    // write those on selection and tab changes, and the window covering them is not a guarantee.
+    // Output frame k shows TimeOf(k): Time.captureDeltaTime fixes the delta and each step writes timeLevel =
+    // next time - delta, computed from the index. The simulation is NEVER paused for the encoder. Substeps,
+    // frame order, the hold and the restore: Docs/Architecture/VIDEO_EXPORT.md.
 
     /// <summary> One export's grip on the editor: state taken over, the level stepped one output
     /// frame per engine frame, everything put back on <see cref="Dispose"/>. </summary>
@@ -272,10 +239,8 @@ namespace BH.Services.GameEditor.VideoExport
             _avatar.ExportOverride = _avatarOverride;
             _levelPlayer.EffectsActive = _effectsActive;
             _levelPlayer.PostProcessingActive = _postProcessingActive;
-            // THE MUTE COMES BACK TWO FRAMES LATER. The sources are still playing at the last exported
-            // moment until AudioProvider sees the restored playhead, and unmuting now let that moment
-            // out of the speakers as a short burst after every export (both runs of the first IL2CPP
-            // build).
+            // The mute comes back two frames later: the sources still play the last exported moment until
+            // AudioProvider sees the restored playhead, and unmuting sooner let a burst out of the speakers.
             var levelPlayer = _levelPlayer;
             var muted = _audioMuted;
             levelPlayer.AudioMuted = true;

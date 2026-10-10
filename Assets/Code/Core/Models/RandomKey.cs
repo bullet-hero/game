@@ -3,12 +3,9 @@ using BH.Shared.Utils;
 
 namespace BH.Core.Models
 {
-    // Channels exist because one value can need several independent draws (x and y of a rect, four
-    // components of a colour, a radius and an angle) and they must not be the same number. A
-    // channel is NOT a counter: nothing advances, so evaluating y without x, or the same value
-    // twice, yields identical results either way. Ranges are per-track and only have to stay
-    // internally distinct - the branch that draws Radius/Angle can reuse 0/1 because the branch
-    // that draws X/Y never runs for the same value.
+    // Channels give one value several independent draws (x/y, colour components, radius/angle). A channel is
+    // NOT a counter: nothing advances. Ranges are per-track; Radius/Angle may reuse 0/1 (X/Y never runs with
+    // it).
 
     /// <summary>
     /// A fully addressed random draw: a <see cref="RandomSource"/> plus which track and which

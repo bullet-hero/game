@@ -132,10 +132,8 @@ namespace BH.Services.Game.Views
             FillStatistics();
         }
 
-        // READ FROM THE COLLECTOR RATHER THAN FROM THE RUN THAT JUST STOPPED, and asked for on the
-        // spot. Both halves matter: the numbers are the collector's because a screen must not do its
-        // own arithmetic over a run, and the sample is explicit because the ORDER of this view and
-        // that service reacting to LevelStopped is not a contract either of them may lean on.
+        // Read from the collector, not from the run that just stopped, and sampled on the spot: the order
+        // of this view and that service reacting to LevelStopped is not a contract.
         private void FillStatistics()
         {
             var run = _statistics.CurrentRun;
@@ -151,11 +149,8 @@ namespace BH.Services.Game.Views
                 ? _text.Get("game_game-result_lives-infinite")
                 : run.LivesLeft.ToString(CultureInfo.InvariantCulture);
 
-            // The longest stretch survived without a hit, shown as a share of the LEVEL rather than
-            // in frames: frames mean nothing to a player, and seconds would be a second clock next
-            // to the run time right above it.
-            // A COUNT of frames, not a position on the timeline, so it takes the share conversion -
-            // ProgressOf would subtract the origin off a length and report one frame less.
+            // Shown as a share of the LEVEL (frames mean nothing to a player). A COUNT of frames, so it
+            // takes the share conversion: ProgressOf would subtract the origin and report one frame less.
             _streakValue.text = StatisticsMath.FormatProgress(
                 StatisticsMath.ShareOfCount(run.LongestCleanFrames, run.FrameDuration));
 

@@ -15,16 +15,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
-    // SETTINGS -> OTHER, beside the storage cleanup and for the same reason: what this moves is the
-    // device's own data, not a level being edited. The section hides itself where there is no picker
-    // to move it through (iOS, WebGL) rather than offering buttons that cannot work.
-    //
-    // IMPORT AND RESTORE ARE MAIN-MENU ONLY (ProfileTransferService's header says why); Settings is
-    // also reachable from a paused run and from the editor, so there the two buttons stay visible,
-    // disabled, with the reason under them - the same choice QuickSetupView makes for the tutorial.
-    //
-    // A MERGE ASKS TWICE, decided with the author: the transfer window chooses it, and once the merge
-    // is planned a second window names exactly what it will replace before anything is written.
+    // Settings -> Other beside the storage cleanup; hidden where there is no picker (iOS, WebGL). Import and
+    // restore are main-menu only (ProfileTransferService): elsewhere visible, disabled, with the reason. A
+    // MERGE ASKS TWICE: the window chooses it, then a second one names what it will replace.
 
     /// <summary> The profile transfer rows on the Settings screen's Other tab: export, import, and the
     /// one backup an import keeps. </summary>

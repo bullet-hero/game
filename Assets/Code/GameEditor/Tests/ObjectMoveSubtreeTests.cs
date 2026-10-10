@@ -10,16 +10,9 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // WHY A MOVE IS A TRANSLATION AND NOT A RESYNC. A child's Span is authored in the same absolute
-    // frames its parent's is, so moving only the parent leaves the children behind and
-    // FrameSpanFitMath clips them - or drops them from the level entirely, with nothing said. What
-    // makes it silent is that resyncing LevelState afterwards looks like the work was done: it
-    // re-reads what the descendants play as, it does not retime them.
-    //
-    // Driven against a scope that is NOT level.Game, for CreationSpanTests' reason: every state
-    // write is skipped unless the pinned scope is the level's own, so the model half runs with no
-    // LevelState and no native collections behind it. What these pin is therefore the arithmetic
-    // and the subtree rule, which is where the bug was.
+    // A move is a translation, not a resync: child spans share the parent's absolute frames, and resyncing
+    // re-reads what descendants play as without retiming them. Non-level scope: pins the arithmetic and the
+    // subtree rule.
 
     /// <summary> OpLevelObjectMove carrying its descendants: which ones travel, how far the gesture
     /// may go, and that Undo puts every one of them back. </summary>

@@ -5,9 +5,8 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// TimelineSnapMath. The property that matters most is the one the pixel threshold exists for:
-    /// the same distance IN FRAMES snaps when zoomed in and does not when zoomed out, because what
-    /// the author aims with is the cursor, not the timeline's own units.
+    /// TimelineSnapMath: a pixel threshold, so the same distance in frames snaps zoomed in and not zoomed
+    /// out.
     /// </summary>
     [TestFixture]
     public class TimelineSnapMathTests

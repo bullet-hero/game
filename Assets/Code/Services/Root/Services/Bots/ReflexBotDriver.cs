@@ -13,25 +13,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.Root.Services.Bots
 {
-    // REFLEX BOT v1 - the host half of it. It owns the lookahead, feeds it this tick's context, and
-    // turns the decision that comes back into the same AvatarInput any device would have produced.
-    //
-    // It lives HERE rather than in Services.Shared for one mechanical reason: the ring's validity is
-    // decided by PlayData (speedModifier, frameLevel) and by PlayerService's lifecycle, both of which
-    // are this assembly's. Services.Shared sits below Root and can see neither. BaseAvatarService -
-    // the one place an input source is substituted - is this assembly's too, and both screen scopes
-    // already reference it, so nothing about this needed an asmdef to change.
-    //
-    // What it deliberately does NOT do:
-    // - Decide whether it is on, or which bot the player picked. That is the screen's question
-    //   (LevelPlayerInfo.Bot in game, UserSettings in the editor), and BotService is what is told.
-    // - Cache per frame, or subscribe to anything. BotService owns both, so this is ticked exactly
-    //   once per frame and may keep state - the heading below - that assumes it.
-    //
-    // IT ALWAYS ANSWERS TRUE once it is asked. A tick it cannot decide is a deliberate stand-still
-    // (AvatarInput.None), not a hand-back: the bot is playing, it simply has no instruction this
-    // frame. Handing control to a player who is not there is what `false` means, and only a driver
-    // that is not driving at all may say it.
+    // Host half of the reflex bot: owns the lookahead and turns its decision into an AvatarInput. Lives
+    // here because the ring's validity is decided by PlayData and PlayerService's lifecycle. Always
+    // answers true once asked: a tick it cannot decide is AvatarInput.None, not a hand-back.
 
     /// <summary>
     /// Drives the reflex bot's lookahead and hands out one <see cref="AvatarInput"/> per frame.
@@ -51,12 +35,8 @@ namespace BH.Services.Root.Services.Bots
         private ReflexProfile _profile;
         private int _levelVersion;
 
-        // The heading, kept ACROSS frames and always unit length. The clearance field can change
-        // between one frame and the next, and a bot that answers a step change with a step change
-        // reads as a twitch rather than as a decision - so this is what the response time smooths.
-        //
-        // The THROTTLE is deliberately not kept: it is the decision's own, every tick. See
-        // ReflexMath.SmoothHeading for what keeping them together cost.
+        // Kept across frames, unit length: smoothing the heading hides step changes in the field. The
+        // throttle is deliberately not kept (ReflexMath.SmoothHeading).
         private float2 _heading;
 
         /// <summary> The last vector actually emitted - heading times throttle. Diagnostics. </summary>
@@ -148,22 +128,8 @@ namespace BH.Services.Root.Services.Bots
 
             LastDecision = decision;
 
-            // Direction mode, never target mode. The avatar keeps its own chase, clamp and step, and
-            // nothing announces a cursor - so ControlService.HasCursor stays false and the in-world
-            // cursor is never drawn for a player who is not there.
-            // A DASH IS A SPEED BOOST YOU CAN STEER, NOT A LUNGE YOU COMMIT TO. AvatarController's
-            // dash branch takes `direction` every frame and only falls back to the idle angle when
-            // there is no input at all - so the bot keeps full control of WHERE it is going and loses
-            // only the ability to stop. The walking response time therefore costs the most exactly
-            // where it can least be afforded: at dash speed it spends about nine world units mid-turn,
-            // which is what "unresponsive during a dash" looked like.
-            //
-            // REMOVING THE LIMIT ALTOGETHER WAS TRIED AND IS WRONG. With alpha at 1 the heading is
-            // whatever the field said this frame, and a field that disagrees with itself between two
-            // frames then reads as the bot convulsing rather than dodging - the sharpness arrives, and
-            // so does a jitter nobody asked for. A dash therefore gets its own response time, near
-            // zero rather than zero: fast enough that a turn lands inside a frame or two, slow enough
-            // that one frame of noise cannot own the heading.
+            // Direction mode, never target mode: nothing announces a cursor, so HasCursor stays false.
+            // The dash gets its own near-zero (not zero) response time: Docs/Bots/REFLEX_BOT.md.
             var alpha = ReflexMath.SmoothingAlpha(
                 frame.InDash ? _runtime.DashSteeringResponse : _runtime.SteeringResponse,
                 _gameData.PlayerTime.DeltaTime);
@@ -183,11 +149,8 @@ namespace BH.Services.Root.Services.Bots
             _lookahead = null;
         }
 
-        // One throttled line rather than a stream, and it carries the four numbers that separate the
-        // failure modes from each other: where the cost went (three phases, so "the bot is slow" can
-        // be answered rather than argued), how full the horizon actually is (a permanently cold ring
-        // is a different bug from a bot that dodges badly with a full one), how safe it thinks it is,
-        // and how much of its dash it is spending. Off unless ReflexBotSettings asks for it.
+        // One throttled line: three phase costs, horizon fill, safety and dash spend. Off unless
+        // ReflexBotSettings asks for it.
 
         private void ReportDiagnostics(in ReflexDecision decision)
         {
@@ -222,20 +185,9 @@ namespace BH.Services.Root.Services.Bots
             _diagnosticsWorstMs = 0d;
         }
 
-        // THE PROFILE IS RE-ASKED EVERY TICK, AND THE REASON IS THAT THIS DRIVER OUTLIVES THE SCREEN
-        // THAT BUILT IT. BotService keeps one driver per kind for the whole session, so whichever
-        // screen asked for a reflex bot FIRST used to decide how every later one played - and the
-        // menu's arena background is on by default, so the ordinary session is menu then level and
-        // the RUN inherited MenuArena: a 24x14 grid with RingSlots forced to 1, i.e. no lookahead at
-        // all, on the one screen whose whole design is that it has one.
-        //
-        // Nothing said so, which is what made it expensive. One slot fills on the tick it is asked
-        // for, so the horizon reported WARM on 100% of ticks and every diagnostic read healthy; the
-        // level simply played badly. A corpus run of maze took 87 hits this way.
-        //
-        // Invalidate is not the hook. It fires on a level starting, which happens whether or not the
-        // screen changed, and it deliberately keeps the buffers - so the question is asked where the
-        // answer is used instead, and the ring is rebuilt only on the ticks it actually moved.
+        // Re-asked every tick: this driver outlives the screen that built it, and Invalidate (which
+        // keeps the buffers) is not the hook. A stale MenuArena profile silently ran levels with no
+        // lookahead while every diagnostic read healthy: Docs/Bots/REFLEX_BOT.md.
 
         private void EnsureLookahead()
         {
@@ -254,13 +206,8 @@ namespace BH.Services.Root.Services.Bots
             _lookahead = new ReflexLookahead(_playerSettings, _runtime, _player.Capacities);
         }
 
-        // The launch already says which screen this is, so a profile needs nothing plumbed through:
-        // the menu's arena sets its own PlayerInfo exactly as a launch screen does. What each profile
-        // then changes, and why, is ReflexProfile's own header.
-        //
-        // An uninitialized PlayerInfo is the ordinary case rather than an error - a level opened
-        // straight into the editor never went through a launch screen - and Game is the right answer
-        // for it: the full ring is the only one that is correct everywhere.
+        // PlayerInfo already says which screen this is. Uninitialized (editor opened a level directly)
+        // is ordinary, and Game is the one profile correct everywhere.
 
         private ReflexProfile ResolveProfile() => ProfileFor(_gameData.PlayerInfo);
 

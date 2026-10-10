@@ -10,10 +10,8 @@ using BH.SDK.Serialization.Serializers;
 
 namespace BH.Services.Root.Services.ProfileTransfer
 {
-    // A level folder described the way a manifest describes one, so the SDK's merge planner compares
-    // like with like. The id comes from metadata.* - a level whose metadata is protected, damaged or
-    // newer than this build answers LevelId.Null, which the planner treats as "matches nothing": it is
-    // never replaced by a merge, only kept.
+    // A level folder described like a manifest entry; protected, damaged or newer metadata gives
+    // LevelId.Null, which the merge planner keeps and never replaces.
 
     /// <summary> Describes the levels under a folder: id, folder name, last write of the level document. </summary>
     public static class ProfileLocalIndex

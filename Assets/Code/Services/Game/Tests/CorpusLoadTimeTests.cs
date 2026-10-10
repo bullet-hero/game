@@ -20,16 +20,8 @@ using VContainer.Unity;
 
 namespace BH.Services.Game.Tests
 {
-    // HOW LONG A LEVEL TAKES TO OPEN, AND NOTHING ELSE. BotCorpusTests answers whether the bot
-    // clears a level and pays a whole playthrough for the answer, which is minutes; this stops the
-    // moment the level is up. That difference is what makes it usable as an iteration loop on load
-    // time, which is what Docs/issues/LOADING_VOLCANO_HANDOFF.md needed and did not have.
-    //
-    // It goes through the REAL composition for the same reason BotCorpusTests does - a load is the
-    // scope swap, the loader, the registries and the LevelState build together, and each of the four
-    // was already measured in isolation without explaining the total. LoadingScreenService prints
-    // the per-stage breakdown to the console on its own; this prints the wall clock the player
-    // actually waits, which is the number the stages have to add up to.
+    // How long a level takes to open, and nothing else: it stops when the level is up, through the REAL
+    // composition. LoadingScreenService prints the stages; this prints the wall clock the player waits.
 
     public class CorpusLoadTimeTests
     {
@@ -44,27 +36,15 @@ namespace BH.Services.Game.Tests
         private BotCorpusCase _staged;
         private bool _hasStaged;
 
-        // UNLOADED IN TEARDOWN, ON EVERY PATH, exactly as BotCorpusTests does it and for the same
-        // reason: a screen still live when the scene is destroyed tears down in the wrong order, and
-        // ViewManager.Clear walks a VisualElement tree Unity has already released. Ignoring the log
-        // was not enough - the flag is cleared here, and the scene dies AFTER that, so the exception
-        // escaped into whichever case ran next.
+        // Unloaded in TearDown on every path, as BotCorpusTests does, or the error hits the next case.
         private ScopeManager _scopes;
 
-        // THE PEAK IS THE NUMBER THAT MATTERS, AND IT IS NOT VISIBLE ANYWHERE ELSE. What the editor
-        // prints on an UnloadUnusedAssets is whatever it happened to be holding at that moment, which
-        // is minutes away from the load it is being blamed on; a corpus run that ends 22 GB above
-        // where it started says nothing about whether that was one transient spike or a residue. So
-        // every frame of every wait samples, and what is reported is start / peak / end.
+        // The peak is the number that matters (start / peak / end), sampled on every frame of every wait.
         private MemoryProbe _peak;
         private bool _sampling;
 
 
-        // A screen torn down at the end of a PlayMode run walks a VisualElement tree Unity has
-        // already released, which surfaces as an unhandled NullReferenceException out of
-        // ViewManager.Clear and would fail this fixture for something it does not measure. It is a
-        // shutdown-ordering matter of its own (see ScopeManager's header on Application.quitting),
-        // not a load-time one.
+        // A screen torn down at the end of a PlayMode run throws out of ViewManager.Clear; shutdown noise.
         [SetUp]
         public void IgnoreTeardownNoise()
         {
@@ -89,15 +69,8 @@ namespace BH.Services.Game.Tests
             _hasStaged = false;
         }
 
-        // THE HARNESS TIMEOUT HAS TO OUTLAST THE WAITS, OR NO WAIT CAN EVER REPORT ITSELF. Unity's
-        // default is 180 000 ms, which is EXACTLY SetupSeconds - so the first wait that stalls burns
-        // the whole budget, the harness kills the case at the same instant WaitFor would have failed
-        // it, and what lands in the results is "Timeout value of 180000 ms was exceeded" rather than
-        // the name of the thing that never happened. Measured: all five cases reported that and
-        // nothing else, while their own output showed the load had already succeeded.
-        //
-        // FOUR WAITS OF SetupSeconds EACH is the worst case this bounds, so the ceiling is generous
-        // rather than tuned - the same shape as BotCorpusTests' own 30 minutes.
+        // The harness timeout must outlast the waits (four of SetupSeconds), or the 180 s default kills the
+        // case first and the result names no wait.
 
         [UnityTest]
         [TestCaseSource(typeof(BotCorpus), nameof(BotCorpus.Levels))]
@@ -123,17 +96,8 @@ namespace BH.Services.Game.Tests
             var root = LifetimeScope.Find<RootScope>();
             Assert.IsNotNull(root, "the Game scene must carry the root scope");
 
-            // THE SCOPE EXISTS BEFORE ITS CONTAINER DOES, and resolving in the same frame the scene
-            // loaded is what broke every case in this assembly at once. RootScope.Awake builds the
-            // app's one PanelRenderer from Root.uxml and WAITS for its tree before calling Build(),
-            // so for the first frame or two after a scene load LifetimeScope.Find returns a live
-            // scope whose Container is still null - and Resolve on a null resolver is a
-            // NullReferenceException thrown from inside VContainer, which names neither the scope nor
-            // the reason.
-            //
-            // Waiting for the container rather than for RootEnabled: RootEnabled is set by
-            // RootEntryPoint, which is itself resolved out of the container, so it cannot be the
-            // thing that says the container is ready.
+            // The scope exists before its container: wait on root.Container, not on RootEnabled (see
+            // BotCorpusTests).
             yield return WaitFor(() => root.Container != null, SetupSeconds,
                 "the root scope to build its container");
 
@@ -183,18 +147,9 @@ namespace BH.Services.Game.Tests
                 $"[load] '{level.Name}' opened in {watch.Elapsed.TotalSeconds:0.00} s " +
                 $"({gameData.Level.Game.Objects.Count} objects)");
 
-            // SETTLED, NOT JUST ASKED FOR. The next case's LoadSceneAsync destroys this root scope,
-            // and a screen swap still in flight is then torn down against a VisualElement tree Unity
-            // has already released - which arrives as an unhandled NullReferenceException at the
-            // START of the next case and fails it for something the previous one did.
-            // WHICH LEVEL WENT AWAY, NOT WHETHER ANY LEVEL IS UP - the same correction the incoming
-            // wait above already carries, which this one was missing. The menu runs a level of its
-            // own for its background arena, so `Load("Menu")` disposes this case's level and then
-            // INITIALIZES the arena's, and `!playerService.IsInitialized` is false again within a
-            // frame or two of becoming true. Measured: all five cases sat here until the harness
-            // killed them, with the load they actually measure already reported.
-            //
-            // A null Level is a legal answer too, since the arena is a setting a player can turn off.
+            // Settled, not just asked for: a swap in flight is torn down against a released tree in the next
+            // case. Wait for which level went away: the menu's arena initializes its own level. A null Level
+            // is legal too (the arena can be off).
             var mine = gameData.Level;
 
             scopes.Load("Menu");
@@ -204,10 +159,7 @@ namespace BH.Services.Game.Tests
 
             _sampling = false;
 
-            // COLLECTED BEFORE THE LAST READING, and only this one is. A managed heap that has not
-            // been asked to collect says nothing about what the level RETAINS - which is the whole
-            // question a residue is - while collecting inside the loop would change the very timing
-            // being measured.
+            // Collected before the last reading only: collecting in the loop would change the timing.
             yield return Resources.UnloadUnusedAssets();
             GC.Collect();
             GC.WaitForPendingFinalizers();

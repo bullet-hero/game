@@ -4,16 +4,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // WHAT THESE PIN IS THAT HIDING A VIEW CAN TAKE ITS SUBTREE OUT OF THE PANEL AND STILL BEHAVE
-    // LIKE HIDING. `display: none` leaves a subtree in the panel, and UI Toolkit's per-frame walk
-    // visits every element in it - measured on the editor screen as 18 211 of 18 318 elements and
-    // 4.6 ms of main thread (Docs/Plans/UI_PANEL_COST_PLAN.md). Detaching removes that cost and breaks
-    // three things if done naively; the first of them is what most of this fixture is about.
-    //
-    // THE REGRESSION WORTH NAMING: `IsVisible` used to be read back off `Root.style.display`, which
-    // a detached element keeps at `Flex`. `ViewManager.ShowForce` opens with
-    // `if (view.IsVisible) return;`, so a detached view answered "already visible" and could never
-    // be shown again - a window that opens once and then never opens, with nothing logged.
+    // Hiding by detaching must still behave like hiding: IsVisible cannot be read off Root.style.display.
+    // Docs/TESTING-LOCKS.md and Docs/PROFILING.md
     [TestFixture]
     public class ViewDetachTests
     {
@@ -292,10 +284,7 @@ namespace BH.Services.Shared.Tests
             Assert.IsTrue(view.IsVisible);
         }
 
-        // THE FAILURE ViewStackOrder EXISTS FOR, reproduced on two plain detaching views: the modal
-        // is declared AFTER the screen and still comes back underneath it. Nothing here is unusual -
-        // the modal merely happened to detach while the screen was out, so the index it remembered
-        // was the screen's own, and Attach trusts it.
+        // ViewStackOrder: a modal that detached while a screen was out remembered the screen's index.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -347,10 +336,7 @@ namespace BH.Services.Shared.Tests
                 "the modal opened behind the screen");
         }
 
-        // The other order, which `Back` answers and `Front` cannot: the modal is already open and a
-        // screen is shown underneath it - a screen switch while the unsaved-changes question is up.
-        // Two screens, because that is what it takes for one of them to remember an index past the
-        // modal's: with a single screen it can only ever remember zero.
+        // The other order (Back): a screen shown under an open modal; needs two screens to remember an index.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

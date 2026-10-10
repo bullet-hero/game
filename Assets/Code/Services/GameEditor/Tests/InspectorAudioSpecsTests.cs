@@ -11,16 +11,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // The audio inspector's reset buttons promise one thing - "put this back to what the SDK
-    // ships" - and the only way that promise can quietly stop being true is a FieldSpec whose
-    // Default was copied from the wrong sibling constant. Nothing on screen would say so: a
-    // Decay reset to 0.5 looks exactly like a Decay reset to 0.8. So the check is made against
-    // the constructor itself rather than against a second table of numbers, which would be one
-    // more thing to keep in step.
-    //
-    // The views themselves need a LevelEditor, a GameData and a live panel and are out of
-    // EditMode's reach entirely (the reason MultiSelectModeServiceTests states for its own
-    // scope); the spec arrays are static precisely so this can read them without one.
+    // Each reset Default is checked against the SDK constructor, not a second table; the specs are static to
+    // read them.
     public class InspectorAudioSpecsTests
     {
         private readonly struct Row
@@ -101,10 +93,7 @@ namespace BH.Services.GameEditor.Tests
                     $"{row}'s default falls outside the range its slider offers");
         }
 
-        // The keys are literals in the group views rather than composed at runtime, so
-        // LocalizationKeyAudit can see them and fail the build when the table lacks one. What it
-        // cannot answer is whether two fields point at the SAME entry, which would read as one of
-        // them explaining the other.
+        // LocalizationKeyAudit sees the literals but cannot tell whether two fields share ONE entry.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

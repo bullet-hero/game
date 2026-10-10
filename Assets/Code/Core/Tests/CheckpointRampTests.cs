@@ -3,23 +3,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // THE ONE PIECE OF ARITHMETIC IN THE CHECKPOINT FEATURE, and until it was lifted out of
-    // `Services.Game`'s CheckpointService nothing could reach it: that assembly's only test project
-    // is the PlayMode bot corpus, where every case is 5_extreme and a run plays whole levels. So the
-    // clock's ease down and back up was covered by nothing at all, and every one of its failure
-    // modes is silent rather than loud - a level that comes back at nine tenths of its speed, a
-    // respawn that seeks while the clock is already running again, a seek issued once per frame.
-    //
-    // Three properties carry the whole thing, and each is a bug that has an obvious wrong answer:
-    //
-    //   THE RUN ENDS AT THE SPEED IT WAS LAUNCHED AT, exactly - not within a float of it, and not at
-    //     whatever fraction a second death interrupted the first ramp at.
-    //   RESPAWN IS REPORTED ON EXACTLY ONE STEP, the one that finishes the slowdown. A step later
-    //     and the seek lands on a clock that has begun running; every step and the level seeks per
-    //     frame forever.
-    //   AN IDLE RAMP WRITES NOTHING. `Step` and `Cancel` are called on every frame of every run,
-    //     including the overwhelming majority in which nobody has died, and a write there would
-    //     overwrite a speed the launch options chose.
+    // The checkpoint clock's ease: the run ends at its launch speed EXACTLY, respawn is reported on exactly
+    // one step, and an idle ramp writes nothing (it would overwrite a launch-option speed).
 
     /// <summary> CheckpointRamp: the two halves of a respawn's slowdown, where the seek falls, and
     /// what a cancelled or re-entered ramp leaves behind. </summary>

@@ -17,10 +17,8 @@ using BH.Services.Root.Services;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // The shape domain is also the collider domain: one ShapeId describes both what is drawn and what
-    // is hit, so one provider answers both questions and the CALLER names which one it is asking
-    // (SearchPickerRequest carries its own title). A collider row titled "Select Shape" reads as the
-    // wrong field being edited, and the two sit next to each other in the Inspector.
+    // The shape domain is also the collider domain (one ShapeId is what is drawn and what is hit): the CALLER
+    // names which one it asks (SearchPickerRequest title).
 
     /// <summary> Built-in shapes and the level's own composite shapes. </summary>
     public class ShapeSearchProvider : BaseSearchProvider, ISearchScopedFilter
@@ -48,24 +46,9 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             _navigation = navigation;
         }
 
-        // THE CATALOGUE'S OWN ORDER IS THE DEFAULT ORDER, which is why every entry carries its
-        // position in it. Sorted by name instead, the library opens on whatever happens to start with
-        // an A, and the shapes an author reaches for constantly sit scattered through five hundred
-        // rungs of polygons and rings. The preset asset is emitted in catalogue order
-        // (ShapePresetGenerator walks EnumerateCatalog), so the running index IS that position and
-        // nothing has to decode an id to find it.
-        //
-        // FOUR ENTRIES ARE LIFTED OUT OF IT, and that is a picker decision rather than a catalogue
-        // one: the catalogue groups by FORM, so plain Circle is only reached past every square ring,
-        // and plain Triangle past three forms' worth of them. The four whole filled named shapes are
-        // what an author places most, so they lead - the rest of the catalogue keeps its own order
-        // behind them, untouched.
-        // IT YIELDS, which no other resource provider does, and the reason is the size: the built-in
-        // catalogue is 497 entries, each of them decoded and given a composed display name, against
-        // the tens a level's own resources amount to. That is a domain big enough to be worth spending
-        // several frames on rather than one frame's worth of hitch, which is the line ISearchSource
-        // draws - and the chunk is the object domain's own setting, since it answers the same
-        // question. Nothing appears late because of it: a domain reports once, when it is complete.
+        // The catalogue's own order is the default (Order = position in the emitted preset asset); four whole
+        // filled named shapes are lifted to the front. It YIELDS (497 built-in entries are worth several
+        // frames, the chunk being the object domain's setting); a domain reports once, when complete.
         public override async UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
             var presets = _gameResources.ShapePresets;
@@ -104,11 +87,9 @@ namespace BH.Services.GameEditor.Services.Search.Sources
                 output.Add(Build(shape.ShapeId, order++, SearchOrigin.Level));
             }
 
-        // THE LIBRARY TIER: the personal library and every collection, minus what the level already
-        // holds under the same id. Picking one imports it (LibraryPickStaging) in the same undo step
-        // as the assignment; a caller that cannot import opens the picker with offerLibrary: false.
-            // Titled from the model itself: the display-name lookup reads the level and the game's
-            // registries, neither of which holds a shape that has not been imported yet.
+            // The library tier: the personal library and collections minus what the level holds under the
+            // same id; picking imports it (LibraryPickStaging) in the assignment's undo step. Titled from the
+            // model: the display-name lookup cannot see a shape that is not imported yet.
             await _library.EnsureFetched(token);
             foreach (var pair in _library.ById)
             {
@@ -134,10 +115,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             return count;
         }
 
-        // "Named" is ShapeForm's own low band (0x01..0x04, i.e. !IsLadder) rather than a list of four
-        // ids written out here - that band exists precisely to hold the forms with names of their own,
-        // so a fifth one earning a name joins these without this method changing. Whole, filled and
-        // un-inverted, because a ring or a slice of a square is not the square an author asked for.
+        // "Named" is ShapeForm's low band (0x01..0x04, !IsLadder), not four ids written here: a fifth named
+        // form joins by itself.
         private static bool IsPinned(ShapeId shapeId)
             => ShapeCatalogService.TryDecode(shapeId, out var parameters) &&
                !parameters.Form.IsLadder &&
@@ -145,15 +124,9 @@ namespace BH.Services.GameEditor.Services.Search.Sources
                !parameters.IsRing &&
                !parameters.Invert;
 
-        // THE TITLE CARRIES THE WORDS because the index matches against nothing else - a Subtitle
-        // is displayed and never searched (see SearchEntry). A built-in shape's own name decodes
-        // what it is, but only in this format's shorthand: an author looking for a ring, a half or
-        // an inverted shape types the word, not "T8", "S2" or "I". So both go in, the shorthand
-        // first because that is what the picker is read by.
-        //
-        // No SearchTag is added for any of it. Tags are a 32-bit mask with eight bits already spent,
-        // and what a shape IS is not a fact about its current state - which is the line SearchTag's
-        // own header draws.
+        // The TITLE carries the words because the index matches nothing else (a Subtitle is never searched):
+        // the shorthand first ("T8"), then the words (ring, half, inverted). No SearchTag: the mask is 32
+        // bits with eight spent.
         private SearchEntry Build(ShapeId shapeId, int order, SearchOrigin origin)
         {
             var name = ShapePreviewUtils.GetDisplayName(_gameResources, _gameData, shapeId);
@@ -189,15 +162,9 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         public override void Activate(in SearchEntry entry) => _navigation.GoToResource(SearchDomain.Shape);
 
-        // A COMPOSITE SHAPE HAS NO PARAMETERS TO JUDGE, so it survives an unset filter and nothing
-        // else: the moment one axis is set, the author is asking a question about the built-in
-        // catalogue, and a level-authored shape has no answer to it. Same rule as an entry with no
-        // span under a frame filter - outside the question rather than the zeroth answer to it.
-        //
-        // The decode happens HERE rather than at collection time and is not cached: a filter narrows
-        // 497 entries once per keystroke, which is 497 shifts and masks (ShapeCatalogService.TryDecode
-        // is arithmetic on the id, not a lookup), against a per-entry field that would grow the index
-        // for the one surface that reads it.
+        // A composite shape has no parameters to judge: it survives an unset filter and nothing else. The
+        // decode happens HERE, uncached: TryDecode is arithmetic on the id, cheaper than a per-entry field
+        // growing the index.
 
         /// <summary> Drops shapes whose parameters the picker's facet filter excludes. </summary>
         /// <summary> Nothing to measure: a facet filter is decided per shape and needs no scope. </summary>

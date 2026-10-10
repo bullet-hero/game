@@ -7,11 +7,7 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// HierarchyExpansion - which frame hierarchy rows are unfolded. The property under test is the
-    /// storage INVARIANT rather than any single answer: the set holds only nodes that DISAGREE with
-    /// what the current mode says about their KIND, so a press of the fold button is one write
-    /// instead of one per node, and a node put back leaves no entry behind. Every case below is
-    /// really a statement about that set, or about the mode the set is measured against.
+    /// HierarchyExpansion: the set holds only nodes that DISAGREE with the mode's answer for their KIND.
     /// </summary>
     [TestFixture]
     public class HierarchyExpansionTests

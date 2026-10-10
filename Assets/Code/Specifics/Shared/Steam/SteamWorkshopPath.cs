@@ -6,27 +6,9 @@ using BH.Services.Shared.Build;
 
 namespace BH.Specifics.Shared.Steam
 {
-    // WHERE STEAM PUTS SUBSCRIBED CONTENT, as arithmetic on a path Steam itself reported rather than
-    // as a location this project claims to know. Subscribed items always land in the SAME library as
-    // the game they belong to, so the game's own install folder - `<library>/steamapps/common/<game>`
-    // - locates them: up two folders, then down into `workshop/content/<appid>`.
-    //
-    // THAT IS ALSO THE WHOLE CROSS-PLATFORM STORY, and it is why there is not one `#if` and not one
-    // per-OS default anywhere in this file. `C:\Program Files (x86)\Steam`, `~/.steam/steam` and
-    // `~/Library/Application Support/Steam` all answer a question this never asks: only the client
-    // knows where it put itself and which library the player installed into, and
-    // `SteamApps.AppInstallDir` is how it says so on every platform at once. Guessing instead was
-    // weighed and rejected before this shipped - walking up from `Application.dataPath` looking for
-    // a folder named `steamapps`, and reading the install root out of the registry plus
-    // `libraryfolders.vdf`; `LevelSourceKind` carries that record.
-    //
-    // IT DOES NOT CHECK THAT THE RESULT EXISTS, or that the folder two levels up is really named
-    // `steamapps`. A path that is wrong because the layout changed produces a folder that is not
-    // there, which every caller already handles as "nothing is subscribed" - and a validation rule
-    // written against today's layout would turn that into a hard failure the day Steam moves.
-    //
-    // IT IS PURE so the arithmetic is testable with no Steam client, no live install and no Unity:
-    // everything platform-shaped sits on the other side of the one string handed in.
+    // Arithmetic on the path Steam itself reported (`SteamApps.AppInstallDir`): up two folders, down into
+    // `workshop/content/<appid>`; no `#if`, no per-OS default. It does NOT check that the result exists: a
+    // wrong layout then reads as "nothing subscribed" instead of a hard failure. Pure.
 
     /// <summary> The workshop content folder for an app, from that app's install folder. </summary>
     public static class SteamWorkshopPath

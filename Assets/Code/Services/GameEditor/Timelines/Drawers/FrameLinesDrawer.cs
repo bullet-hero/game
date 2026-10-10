@@ -9,15 +9,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    /// <summary>
-    /// Vertical grid lines in the main container, aligned with frame labels.
-    /// Register FIRST (before TimelineItemsDrawer) - the layer is created in Initialize,
-    /// and layer creation order defines z-order, so lines are always BEHIND items,
-    /// even when the pool lazily adds elements during scroll.
-    ///
-    /// Step and range are calculated using the same TimelineRulerMath as FrameTextDrawer -
-    /// alignment of lines with labels is guaranteed by construction, not by tuning constants.
-    /// </summary>
+    /// <summary> Vertical grid lines in the main container. Register FIRST: layer creation order is z-order,
+    /// so lines stay behind items. Step and range come from the TimelineRulerMath FrameTextDrawer shares, so
+    /// lines match labels by construction. </summary>
     public sealed class FrameLinesDrawer : ITimelineDrawer
     {
         private readonly Config _config;
@@ -45,15 +39,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _bars = bars;
         }
 
-        // THE ONLY TWO LINES THAT ARE NOT GRID, and they mark where the level itself begins and
-        // ends: the leading edge of the first cell and the trailing edge of the last one. They are
-        // boundaries, so they sit ON the edges rather than over a cell, and they are dim on purpose
-        // - an author needs to see the end of the level without the end of the level shouting over
-        // the content that sits against it.
-        //
-        // Their colour is a constant rather than a Config field because a Config field means a
-        // ScriptableObject edit, which is the author's alone. Move it into the asset if it ever
-        // wants tuning.
+        // The two boundary lines (level start and end) sit ON the cell edges and are dim on purpose. A
+        // constant, not a Config field: that would be a ScriptableObject edit, the author's alone.
         private static readonly Color BoundsLineColor = new(0.72f, 0.24f, 0.26f, 0.45f);
 
         /// <summary> How much wider than a grid line a bounds line draws. </summary>
@@ -216,21 +203,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             /// line step is derived as a divisor of the label step, so every label still sits on one. </summary>
             public float minLineSpacingPx;
 
-            /// <summary>
-            /// Minimum distance between LABELS in px - it decides the step lines are divided out of,
-            /// so it MUST match FrameTextDrawer's own. Left at 0 - which is what an asset written
-            /// before this field existed deserializes to - it falls back to
-            /// <see cref="DefaultLabelSpacingPx"/>.
-            /// </summary>
+            /// <summary> Minimum distance between LABELS in px; it decides the step lines are divided out
+            /// of, so it MUST match FrameTextDrawer's. 0 (an older asset) falls back to <see
+            /// cref="DefaultLabelSpacingPx"/>. </summary>
             public float minLabelSpacingPx;
 
-            // THE FALLBACK IS THE LABEL DEFAULT, NOT minLineSpacingPx, and the difference only shows
-            // once the two are set apart. Deriving it from the line spacing means this drawer picks
-            // its own major step, and under a TIME format two different majors need not divide each
-            // other at all (labels every 5 frames over lines every 4 puts a label on frame 5 with no
-            // line under it). Under the old 1/2/5 ladder they always did, which is why the shipped
-            // asset - 60 and 60 - hid it. Duplicating FrameTextDrawer's default keeps the two
-            // agreeing while the asset says nothing.
+            // The fallback is the LABEL default, not minLineSpacingPx: deriving it from line spacing gives
+            // lines their own major step, and under a time format two majors need not divide each other (a
+            // label on frame 5 with no line under it). Duplicates FrameTextDrawer's default.
 
             /// <summary> What FrameTextDrawer.Config's own minLabelSpacingPx defaults to. </summary>
             public const float DefaultLabelSpacingPx = 60f;

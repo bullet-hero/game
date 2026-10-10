@@ -17,10 +17,8 @@ namespace BH.Core.Extensions
 {
     public static class StateValuesExtensions
     {
-        // Channel numbering, shared by every resolver below. Vector components take 0-3; a circle's
-        // radius/angle pair reuses 0-1 because the two branches are mutually exclusive per value.
-        // A Color4X4 is the one value drawing four independent colours at once, so its corners are
-        // spaced a full component set apart - see CornerStride.
+        // Channel numbering shared by every resolver: vector components 0-3, a circle's radius/angle reuse
+        // 0-1 (exclusive per value). A Color4X4's corners are a full component set apart: see CornerStride.
 
         private const int ChannelX = 0;
         private const int ChannelY = 1;
@@ -70,10 +68,8 @@ namespace BH.Core.Extensions
         public static float GetFloat<T>(this T state, in RandomKey key)
             where T : unmanaged, IFloatState => state.GetFloat(key, ChannelX);
 
-        // The channel is a parameter here and nowhere else in this file, because a font-size key is
-        // the one place TWO independent IFloats hang off ONE keyframe. The same channel is the same
-        // hash, so a randomized floor and a randomized ceiling reading ChannelX would move in
-        // lockstep - the band would keep its width and never actually be a range.
+        // The channel is a parameter only here: a font-size key hangs TWO independent IFloats off one
+        // keyframe, and the same channel is the same hash, so floor and ceiling would move in lockstep.
         private static float GetFloat<T>(this T state, in RandomKey key, int channel)
             where T : unmanaged, IFloatState
         {
@@ -142,16 +138,9 @@ namespace BH.Core.Extensions
 
                     return new float2(xRect, yRect);
                 }
-                // ONE roll, read by every axis at the same position, so the value travels the
-                // straight segment from `From` to `To` and never leaves it. The step form still
-                // quantizes PER AXIS - the shared roll picks the point, the grid decides where it
-                // lands, and quantizing the roll itself would make one step mean a different
-                // distance on each axis. The grid clamps against the ORDERED pair rather than
-                // against (from, to) as authored: a segment may run downwards, and math.clamp with
-                // a low above its high answers that low for every input, which would pin a
-                // descending axis to its start. Both draw from ChannelX, the same channel their
-                // per-component sibling's x uses: a value is only ever one variant at a time, so
-                // the two can never collide.
+                // ONE roll read by every axis. The step form quantizes PER AXIS and clamps against the
+                // ORDERED pair (a descending segment would pin to its start). Draws ChannelX: a value is only
+                // ever one variant.
                 case VectorType.RandomLerp:
                 {
                     var value = state.GetValue();
@@ -184,13 +173,9 @@ namespace BH.Core.Extensions
 
                     var angleRadians = key.NextM11(ChannelAngle) * math.PI; // -PI - PI
 
-                    // ARGUMENT ORDER IS (x, y, DISTANCE, ANGLE), and it used to be passed the other
-                    // way round here - the only call site in the project. That made the offset
-                    // (angle * cos(distance), angle * sin(distance)): its magnitude was bounded by
-                    // PI instead of by the authored radius, its direction was driven by the
-                    // distance, and a radius of 0 still moved the point. Nothing reported it - a
-                    // wrong point in a circle is still a point - so the two RandomCircle tests in
-                    // Core.Tests' StateValuesExtensionsTests are what holds this order now.
+                    // Argument order is (x, y, DISTANCE, ANGLE); swapping them bounded the offset by PI, not
+                    // the radius, and nothing reported it. Held by two RandomCircle tests in
+                    // StateValuesExtensionsTests.
                     var circlePoint = BHMath.PointInCircle(value.x, value.y, distance, angleRadians);
 
                     return new float2(circlePoint.x, circlePoint.y);
@@ -382,10 +367,8 @@ namespace BH.Core.Extensions
                     var b = math.lerp(value1.z, value2.z, key.Next(channelOffset + ChannelZ));
                     return new float4(r, g, b, 1f);
                 }
-                // ONE roll for every channel, so the result is always a colour on the LINE between
-                // the two bounds rather than a mix of three unrelated draws. Still offset by
-                // channelOffset, which is what keeps a Color4X4's four corners independent of each
-                // other while each of them is internally uniform.
+                // ONE roll for every channel: a colour on the LINE between the bounds. Still offset by
+                // channelOffset, which keeps a Color4X4's four corners independent of each other.
                 case ColorType.RandomLerp:
                 {
                     var t = key.Next(channelOffset + ChannelX);
@@ -441,14 +424,9 @@ namespace BH.Core.Extensions
                 state.GetAdditional(), key, ref themeMatrix, 0);
         }
 
-        // The four corners are the one place a single value draws four independent colours, so each
-        // gets its own block of channels - sharing them made a gradient rect authored with one
-        // range on every corner come out flat, every corner landing on the same colour.
-        // A UNIFORM CORNER IS UNIFORM WITHIN ITSELF, NOT ACROSS THE FOUR. Each corner resolves at
-        // its own channelOffset = corner * CornerStride, so four corners authored with the same
-        // uniform range still draw four different colours. Collapsing them to one roll would flatten
-        // every gradient rect written that way, which is the defect CornerStride exists to prevent -
-        // so this method needs no case of its own, and must not grow one.
+        // Each corner gets its own block of channels (shared ones flattened a gradient rect), and a uniform
+        // corner is uniform WITHIN itself, not across the four (channelOffset = corner * CornerStride). So
+        // this method needs no case of its own and must not grow one.
         public static float4x4 GetColor4X4<T>(this T state, in RandomKey key, ref ThemeMatrix themeMatrix)
             where T : unmanaged, IColor4X4State
         {
@@ -467,11 +445,9 @@ namespace BH.Core.Extensions
             return new float4x4(colorA, colorB, colorC, colorD);
         }
 
-        // Shake is the one value that is genuinely per-FRAME rather than per-keyframe: it is a
-        // vibration, so it takes the RandomSource and the frame being PLAYED instead of a finished
-        // key built around a keyframe's frame. Rounding is what makes speed slow the shake down - a
-        // fractional frame would otherwise land on a different integer every single frame whatever
-        // the speed.
+        // Shake is per-FRAME, not per-keyframe: it takes the RandomSource and the frame being PLAYED.
+        // Rounding makes speed slow it down - a fractional frame would land on a different integer every
+        // frame.
         public static float2 GetShake(this ShakeState state, in RandomSource src, int frame)
         {
             var shakeFrame = (int)math.round(frame * state.speed);

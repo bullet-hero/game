@@ -9,12 +9,8 @@ using BH.SDK.Rules;
 namespace BH.GameEditor.Base
 {
     /// <summary>
-    /// Non-generic surface of LevelKeyframeOperation&lt;,&gt; - lets callers (EventsTimelineView)
-    /// Init whichever concrete OpXxx a level-global track maps to without needing its exact closed
-    /// generic type, only its System.Type (for OperationPool.Get(Type)) and this interface. Mirrors
-    /// IKeyframeOperation/IAudioKeyframeOperation's role, minus an id parameter - these tracks
-    /// (CameraEvents/PostProcessingEvents/PlayerEvents/most of GameEvents) are single level-wide
-    /// lists, not one list per ObjectId/AudioId.
+    /// Non-generic surface of LevelKeyframeOperation&lt;,&gt; for callers holding only a System.Type
+    /// (EventsTimelineView); no id parameter: these tracks are single level-wide lists.
     /// </summary>
     public interface ILevelKeyframeOperation
     {
@@ -28,32 +24,8 @@ namespace BH.GameEditor.Base
     }
 
     /// <summary>
-    /// Level-global counterpart of KeyframeOperation&lt;TObject,TKeyframe,TKeyState&gt;/
-    /// AudioKeyframeOperation&lt;TKeyframe,TKeyState&gt; - same Add/Remove/Move shape, but for a
-    /// track with NO owning id at all (one List&lt;TKeyframe&gt; for the whole level, e.g.
-    /// CameraEvents.Positions, PostProcessingEvents.Blooms, PlayerEvents.Visibles, most of
-    /// GameEvents - see LevelKeyOperationTypes in Services.GameEditor for the full track list;
-    /// GameEvents.Markers is the one exception, handled by its own direct LevelEditorOperation
-    /// since it never makes it into LevelState at all - see OpGameKeyMarker).
-    ///
-    /// The runtime mirror here is a NativeSortedList&lt;int,TKeyState&gt; keyed DIRECTLY by frame
-    /// (Camera/Player/PostProcessing/Themes groups in LevelState), unlike the other two hierarchies'
-    /// NativeListedHashMap&lt;TId,TKeyState&gt; keyed by owning id - so the state side here needs
-    /// none of KeyframeOperation.InsertState's manual index-shift dance (see that class's own doc
-    /// comment for why a naive SetSlice/SetRange there would corrupt trailing entries): a
-    /// NativeSortedList already keeps itself sorted by key, so Add/Remove is a plain key-based call.
-    ///
-    /// Constrained to IFrame (not IKeyframe) because two of today's leaves - Checkpoint
-    /// (GameEvents.Checkpoints) and BoolKey (PlayerEvents.Visibles/Controls/Collisions) - have no
-    /// Ease at all (they're not Keyframe subclasses). Ease, where a leaf's TKeyframe has one, is
-    /// entirely that leaf's own concern via ToState - never read/written by this shared base.
-    ///
-    /// BuildNewKeyframe has a working default here (unlike the other two hierarchies, whose leaves
-    /// each hand-roll it): every leaf's TKeyframe already has both a public parameterless
-    /// constructor with meaningful defaults (BloomKey(), ShakeKey(), ThemeKeyframe(), ...) and its
-    /// own Copy() (via IModel&lt;TSelf&gt;/ICopyable&lt;TSelf&gt;), so "nearest neighbor's value, or
-    /// a fresh default" needs no per-field knowledge here - override only for a leaf that needs a
-    /// level-wide (not per-track) default, e.g. OpGameKeyTheme picking an existing ThemeId.
+    /// Level-global counterpart of KeyframeOperation: a track with NO owning id, state in a frame-keyed
+    /// NativeSortedList (no InsertState shift); TKeyframe is IFrame (Checkpoint has no Ease).
     /// </summary>
     public abstract class LevelKeyframeOperation<TKeyframe, TKeyState> : LevelEditorOperation, ILevelKeyframeOperation
         where TKeyframe : class, IFrame, ICopyable<TKeyframe>, new()

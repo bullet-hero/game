@@ -17,10 +17,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
 {
     /// <summary>
-    /// Hand-rolled leaf for the PostProcessingEvents.Chromatics track - ChromaticAberrationKey's
-    /// payload (Active + Intensity) isn't a single polymorphic Value, so this doesn't fit
-    /// InspectorEventKeyValueTrackView&lt;,,&gt; (same reasoning as InspectorKeyColorView/UVView for
-    /// the object-domain hierarchy).
+    /// Leaf for PostProcessingEvents.Chromatics: the payload (Active + Intensity) is not one polymorphic
+    /// Value.
     /// </summary>
     public class InspectorEventKeyChromaticView : IInspectorEventKeyTrackView
     {

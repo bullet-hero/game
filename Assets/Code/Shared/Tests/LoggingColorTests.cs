@@ -4,19 +4,8 @@ using UnityEngine;
 
 namespace BH.Shared.Tests
 {
-    // EVERY LOG LINE IN THE PROJECT GOES THROUGH THIS, and it is markup being built by string
-    // concatenation - so the failure is not an exception, it is a console full of visible
-    // `<color=#...>` tags, or a line where the tag opened and never closed and every subsequent line
-    // came out tinted. Both are the kind of thing a developer works around rather than reports.
-    //
-    // The colour itself is DETERMINISTIC per type name, and that is the property worth pinning: the
-    // whole point of colouring a log prefix is that the same subsystem is the same colour across a
-    // session and across runs, so a reader learns the palette. A cache keyed on a hash also has the
-    // failure mode a cache keyed on a hash always has - two names colliding - and the test that
-    // catches it is one that asks for many names rather than two.
-    //
-    // The light floor is what keeps it legible: the console is dark, and a channel of 0 would put a
-    // type's name into the background. It is applied to RGB and never to alpha.
+    // Pins the colour as deterministic per type name (many names, to catch hash collisions), the light
+    // floor on RGB never alpha, and that every opened tag closes.
 
     /// <summary> ColorNameCache's determinism and light floor, and RichTextColorize's tag balance. </summary>
     public class LoggingColorTests

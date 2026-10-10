@@ -10,25 +10,12 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // THE REPORT ITSELF IS ENGLISH, deliberately, and only the BUTTONS around it are translated
-    // (ErrorView). A crash report is read by whoever fixes the crash, next to a stack trace that is
-    // English whatever the player's language is - so the header lines this adds around it stay in
-    // the same language as the frames they describe.
+    // The report itself is English on purpose (read next to an English stack trace); only ErrorView's
+    // buttons are translated.
 
-    // Root-level, app-wide crash/error catcher - registered first in RootScope so it's hooked
-    // before any other system has a chance to throw (see RootScope.Configure). Wires all three
-    // exception sources a Unity game can actually produce:
-    //  - Application.logMessageReceived (LogType.Exception) - Unity's own auto-caught exceptions
-    //    from engine callbacks (Update/Awake/...), main-thread-safe by contract.
-    //  - AppDomain.CurrentDomain.UnhandledException - last-resort .NET hook, mainly reachable from
-    //    a manually created background Thread; NOT guaranteed main-thread, so it's marshalled onto
-    //    the captured SynchronizationContext before building/publishing a report.
-    //  - UniTaskScheduler.UnobservedTaskException - an async UniTask faulted and nobody
-    //    awaited/observed it; already main-thread-dispatched by UniTask itself.
-    // Deliberate scope note: LogType.Exception also fires for a handled/recoverable
-    // Debug.LogException/BHLogger.LogException call (Unity doesn't distinguish "auto-caught" from
-    // "deliberately logged" at this layer) - call sites that catch-and-continue should log via
-    // BHLogger.LogError instead, or this screen pops for a non-fatal, already-handled error.
+    // Registered first in RootScope. Hooks logMessageReceived (Exception), AppDomain UnhandledException
+    // and UniTask's UnobservedTaskException. Handled Debug.LogException also lands here: catch-and-continue
+    // sites must log via BHLogger.LogError, or this screen pops for a non-fatal error.
     public class ErrorReportService : IInitializable, IDisposable
     {
         private readonly UserLogger _userLogger;
@@ -38,13 +25,8 @@ namespace BH.Services.Root.Services
 
         private SynchronizationContext _mainThreadContext;
 
-        // Own rolling window of every Application.logMessageReceived line since launch (capped at
-        // UserLoggerSettings.MaxReportEntries), NOT UserLogger's buffer - UserLogger only ever
-        // receives entries from explicit Debug/Info/Warn/Error/Fatal/Trace calls (mainly the
-        // GameEditor toast/notification UI), so on a Menu/Game session where nothing calls it,
-        // its buffer stays empty and GetRecentLogText() has nothing to report. This buffer instead
-        // mirrors the actual Debug.Log/BHLogger firehose every script already produces, which is
-        // what "every log since launch" has to mean in practice.
+        // Own window of every log line since launch: UserLogger's buffer only fills from explicit calls
+        // and stays empty outside GameEditor.
         private readonly CircularBuffer<string> _recentLog;
 
         public ErrorReportService(UserLogger userLogger, UserLoggerSettings userLoggerSettings)
@@ -101,13 +83,8 @@ namespace BH.Services.Root.Services
             Report(ErrorSource.UnobservedTaskException, exception.Message, exception.StackTrace);
         }
 
-        // REPORTING IS ITSELF CAPABLE OF RAISING THE EXCEPTION IT REPORTS, and without this guard that
-        // is an unbounded loop rather than one extra line: `_userLogger.Fatal` reaches every log
-        // surface, a surface writing into a UI tree whose resources are already released throws, and
-        // that throw comes straight back here through `Application.logMessageReceived`. On the way out
-        // of play mode it turned a handful of teardown errors into tens of them (`NotificationView`
-        // being the surface, see its own header). The window covers the PUBLICATION only - `RecordLog`
-        // still records every line, so a report raised later still carries what happened during one.
+        // Re-entrancy guard: _userLogger.Fatal reaches surfaces that throw once their UI is released, and
+        // that throw returns here via logMessageReceived. Covers publication only; RecordLog still records.
         private bool _reporting;
 
         private void Report(ErrorSource source, string message, string stackTrace)

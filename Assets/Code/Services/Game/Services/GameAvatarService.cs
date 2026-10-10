@@ -30,10 +30,8 @@ namespace BH.Services.Game.Services
         private int _avatarId = -1;
         private bool HasAvatar => _avatarId >= 0;
 
-        // A REQUEST, NOT A WRITE, and the deferral is what makes a Camera-space checkpoint resolve
-        // correctly: the respawn is asked for while the playhead still sits where the player died,
-        // and the camera it has to be read against is the one at the checkpoint's own frame. The
-        // first OnLevelSimulated after the seek is the earliest moment that camera exists.
+        // A request, not a write: a Camera-space checkpoint must be read against the camera at its own
+        // frame, which exists from the first OnLevelSimulated after the seek.
         private Checkpoint _pendingRespawn;
         private bool _respawnRequested;
 
@@ -48,10 +46,8 @@ namespace BH.Services.Game.Services
             _gameCycleService = gameCycleService;
         }
 
-        // The launch's own choice, and nothing here interprets it: whether that kind has a driver
-        // behind it, and whether that driver has anything to say this frame, are BotService's
-        // questions. PlayerInfo can legitimately be uninitialized (Game entered directly, with no
-        // launch screen behind it), which reads as "nobody chose a bot".
+        // The launch's own choice; whether that kind has a driver is BotService's question. PlayerInfo can
+        // be uninitialized (Game entered directly), which reads as "nobody chose a bot".
 
         /// <summary> Which bot this run was launched with. </summary>
         protected override BotKind ActiveBot
@@ -63,17 +59,9 @@ namespace BH.Services.Game.Services
 
             _gameCycleService.GameDamage.Subscribe(_controller.Damage).AddTo(Disposables);
 
-            // A DEATH IS THE ONE THING Reset CANNOT EXPRESS, so it is wired here beside the hit: the
-            // avatar has to LEAVE, and every route back into a run already goes through Reset, which
-            // makes it arrive. Which route the run then takes is CheckpointService's decision and
-            // none of this service's business - the rewind reaches Reset through ApplyRespawn and
-            // the result window reaches it through the next LevelStarted.
-            //
-            // ON THE STOPPING ROUTE THE DEPARTURE IS NOT SEEN, and that is the honest boundary of
-            // this feature rather than an oversight: UserSettings.Interface.OpenMenuOnLose ON stops
-            // playback on the same frame, LevelStopped destroys the avatar outright, and there is no
-            // clock left to play anything on. Making that route animate means the avatar's removal
-            // itself has to become asynchronous, which is Docs/Plans/MULTIPLAYER_PLAN.md's subject.
+            // A death is what Reset cannot express, so it is wired here: the avatar must LEAVE. Which route
+            // the run takes is CheckpointService's call. On the stopping route (OpenMenuOnLose) LevelStopped
+            // destroys the avatar outright, so its departure is not seen (MULTIPLAYER_PLAN.md).
             _gameCycleService.GameDeath.Subscribe(_ => _controller.Despawn()).AddTo(Disposables);
         }
 
@@ -83,12 +71,9 @@ namespace BH.Services.Game.Services
             CreateAvatarWithRun();
         }
 
-        // THE FIRST FRAME A NEW AVATAR IS DRAWN ON IS THIS ONE, not the first simulated frame.
-        // AvatarData.Add seeds the inframe objects from the settings' INIT data - a pose at the
-        // origin - and the run data only reaches them in OnLevelSimulated, so anything that
-        // rendered in between showed that pose and then snapped into place. Pushing here closes
-        // the gap; AvatarController.Spawn zeroing the scale is the other half, and together they
-        // make that first frame correct AND invisible.
+        // The first frame a new avatar is drawn on is this one, not the first simulated frame: the inframe
+        // objects are seeded from INIT data, so push the run data here. AvatarController.Spawn zeroes the
+        // scale (the other half), making that first frame correct and invisible.
         private void CreateAvatarWithRun()
         {
             _avatarId = InframeAvatar.CreateAvatar();
@@ -105,11 +90,8 @@ namespace BH.Services.Game.Services
             DestroyAvatarNow();
         }
 
-        // THE TEARDOWN PATH TAKES THIS ONE AND MAY NOT WAIT. A departure landing is what normally
-        // removes the avatar, but a level being disposed cannot wait 0.2 s for one - the frame that
-        // stops playback is the frame LevelState's native collections go away, and an unfinished
-        // ramp would write into freed memory. So the animation is a nicety on every path that has a
-        // future and is skipped outright on the one that does not.
+        // The teardown path cannot wait for a departure landing: the frame that stops playback frees
+        // LevelState's native collections, and an unfinished ramp would write into freed memory.
         private void DestroyAvatarNow()
         {
             if (!HasAvatar) return;
@@ -131,20 +113,16 @@ namespace BH.Services.Game.Services
 
         protected override void OnLevelSimulated(bool frameChanged)
         {
-            // ABOVE THE HasAvatar GUARD, and that is the whole of what deferred removal cost here: a
-            // death now really removes the avatar once its departure lands, so by the time the
-            // checkpoint rewind asks for a respawn there is nothing left to move - the respawn is
-            // what brings it back. Left below the guard, a run would die once and never return.
+            // Above the HasAvatar guard: a death removes the avatar once its departure lands, and the
+            // respawn is what brings it back. Below the guard a run would die once and never return.
             if (_respawnRequested) ApplyRespawn();
 
             if (!HasAvatar) return;
 
             DriveAvatar(_controller);
 
-            // THE LAUNCH'S COUNT AND THE SERVICE'S COUNT ARE DIFFERENT QUESTIONS, and the ring needs
-            // both: PlayerInfo says how many lives the run was given (which is what decides how many
-            // segments the ring has, and stays fixed for the run), GameCycleService says how many
-            // are left. Reading the second for both would shrink the ring as it drained.
+            // The launch's count (ring segments, fixed for the run) and the service's count (lives left)
+            // are different questions; reading the second for both would shrink the ring as it drained.
             _controller.SetLives(GameData.PlayerInfo.Initialized ? GameData.PlayerInfo.LifeCount : 0,
                 _gameCycleService.LifeCount);
             _controller.HitboxOpacity = GameData.Settings?.Interface?.HitboxRingOpacity
@@ -154,10 +132,8 @@ namespace BH.Services.Game.Services
             var radius = _controller.RunData.avatarScale * AvatarRules.CollisionScale;
             _controller.RunData.avatarPosition = ClampToCameraView(_controller.RunData.avatarPosition, radius);
 
-            // The clamp above keeps the REAL radius - an i-framed avatar is still bounded by the camera.
-            // Only the collision query is told the avatar is not there: CircleCollisionData.IsValid
-            // requires Radius > 0, so a zero skips the whole pass rather than merely ignoring its result.
-            // A no-collision launch is the same zero for the whole run.
+            // The clamp keeps the REAL radius (an i-framed avatar is still bounded by the camera). Only the
+            // collision query is told it is not there: Radius > 0 is required, so zero skips the whole pass.
             var untouchable = _controller.InInvulnerability || GameData.PlayerInfo.NoCollision;
             Player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition,
                 untouchable ? 0f : radius);
@@ -172,10 +148,8 @@ namespace BH.Services.Game.Services
             avatarData.SetRun(_controller.RunData, ref GameData.LevelState);
             InframeAvatar.SetAvatar(_avatarId, avatarData);
 
-            // AFTER the frame it left on, so the last thing drawn is an avatar at nothing rather
-            // than the frame before that. This is the local half of Docs/Plans/MULTIPLAYER_PLAN.md's
-            // asynchronous removal: the request is AvatarController.Despawn, the ramp is the delay,
-            // and this line is the removal actually happening.
+            // After the frame it left on, so the last thing drawn is an avatar at nothing. The local half of
+            // the asynchronous removal in MULTIPLAYER_PLAN.md: Despawn asks, the ramp delays, this removes.
             if (_controller.IsDespawned) DestroyAvatarNow();
         }
 

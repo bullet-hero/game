@@ -11,34 +11,15 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // THE ONE CHECK NOTHING PERFORMED: what an operation records, against what can actually be
-    // applied. Every recorded address goes into a file and is re-applied on every materialize, so
-    // an address the apply path cannot resolve produces an override that is recorded, saved, listed
-    // by OverrideToggle as present - and never reaches the object. Nothing throws and nothing logs.
-    //
-    // WHAT IT FOUND WHILE THE ADDRESS WAS A STRING. Five sites across three spellings recorded a
-    // [JsonProperty] name no model declared - "active" against `a`, "layer" against `l`, "pivot"
-    // against `pv` - so those overrides had never applied, on any level, ever. All nine sites of
-    // those three spellings were corrected before the address changed shape at all, so that this
-    // file recorded the state it FOUND rather than the state it caused.
-    //
-    // WHAT IT ASKS NOW. A field id cannot be misspelled, so the question moved one level up: is the
-    // number an operation records a field the generated table knows? The failure it guards against
-    // is no longer a typo but an id that was removed, renumbered, or written before its member was
-    // marked - and the answer is still that nothing else in the project would notice.
-    //
-    // KeyTrackModificationFieldsTests does not cover this and cannot. It compares two tables against
-    // EACH OTHER - the operation's own constant and the one KeyTrackModificationFields restates - so
-    // a constant wrong in both places passes it. This file compares against the only authority
-    // there is, which is what Apply can actually write.
+    // What an operation records must be a field ModificationTable can apply, or the override is saved, listed
+    // and never applied (silently). KeyTrackModificationFieldsTests compares two tables with each other; this
+    // compares against what Apply can write.
 
     /// <summary> Every modification field an operation records must be one ModificationTable can apply. </summary>
     public class ModificationFieldResolutionTests
     {
-        // The operations reached by reflection are those declaring ModificationField. The rest record
-        // straight through ModificationRecorder.Record with a literal - there is no member to read,
-        // so they are listed. Kept beside the sweep rather than in a file of their own because the
-        // two halves answer one question and a split would let one half rot.
+        // Operations declaring ModificationField are found by reflection; the rest record with a literal
+        // through ModificationRecorder.Record, so they are listed.
         private static readonly (int field, Type target)[] DirectlyRecorded =
         {
             (ModificationFields.HorizontalAlignment, typeof(TextObject)),  // OpLevelObjectAlignment
@@ -101,10 +82,7 @@ namespace BH.GameEditor.Tests
             return false;
         }
 
-        // The object an operation edits is the type argument of its own base that is a RectObject -
-        // TObject on all three families, whatever position it sits in. Scanning every argument of
-        // every generic base rather than naming the three open generic types keeps this working when
-        // a fourth family appears.
+        // The edited object is the RectObject type argument of the operation's generic base, in any position.
         private static Type TargetOf(Type operationType)
         {
             for (var type = operationType; type != null; type = type.BaseType)

@@ -5,22 +5,8 @@ using UnityEngine.InputSystem;
 
 namespace BH.Services.Shared.Keybindings
 {
-    // The bridge between the SDK's binding grammar, which knows nothing about keyboards, and the
-    // engine's Key enum, which is the only key table this project may have. It is GENERATED from
-    // Enum.GetNames(typeof(Key)) at static init rather than hand-written, and that is the whole
-    // point: KeyBindingMask's header rejects a hand-maintained key enum as "a second source of truth
-    // against the engine's own", and a table derived from the engine's own enum is not one. A key
-    // Unity adds appears here on the next upgrade without anyone editing anything.
-    //
-    // The naming rule is PascalCase to snake_case with ONE exception: a digit never starts a new
-    // word, so Key.Digit1 is "digit1" rather than "digit_1". Every other member reads the way a
-    // person would write it - LeftArrow becomes "left_arrow", NumpadEnter becomes "numpad_enter".
-    //
-    // Aliases exist for what a person actually types into settings.json, not for completeness. Each
-    // one is a spelling someone would reasonably reach for and be wrong about; none of them is a
-    // second canonical form, because ShortcutSyntax canonicalizes the STRING and this resolves the
-    // canonical string to a Key. An alias therefore parses and then resolves - it never round-trips
-    // back out of ToString.
+    // Generated from Enum.GetNames(typeof(Key)): PascalCase to snake_case, a digit never starts a word
+    // (Key.Digit1 is "digit1"). An alias parses and resolves but never round-trips out of ToString.
 
     /// <summary> Resolves a binding string's key name against the Input System's own key table. </summary>
     public static class ShortcutKeyNames

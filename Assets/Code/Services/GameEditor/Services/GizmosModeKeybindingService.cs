@@ -11,12 +11,8 @@ using VContainer.Unity;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Wires the seven gizmo shortcuts to GizmosModeService.SetMode - matches the 7 gizmos-*
-    /// toolbar buttons in EditorView 1:1 (1 = gizmos-selection/None, 2..7 = Position/Rotation/
-    /// Scale/Size/Anchors/Pivot). They are polled against the keyboard rather than routed through UI
-    /// Toolkit focus, so every handler asks EditorInputRoles.ResolveShortcut the same way
-    /// DeleteSelectionService does for Delete - without that guard, typing "1".."7" into any
-    /// text/number field would also switch the active gizmo.
+    /// Wires the seven gizmo shortcuts (1 = None, 2..7 = Position..Pivot) to GizmosModeService.SetMode.
+    /// Polled, so each asks EditorInputRoles.ResolveShortcut (digits typed into a field must not switch it).
     /// </summary>
     public class GizmosModeKeybindingService : IInitializable, IDisposable
     {

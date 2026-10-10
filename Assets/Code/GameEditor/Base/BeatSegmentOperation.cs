@@ -8,15 +8,8 @@ using BH.SDK.Rules;
 namespace BH.GameEditor.Base
 {
     /// <summary>
-    /// One field of one <see cref="BeatSegment"/> - the beat-grid counterpart of
-    /// <see cref="AudioTrackFieldOperation{TValue}"/>, minus its LevelState half: beat segments are
-    /// editor-only data and never make it into <see cref="LevelState"/> at all (same as
-    /// GameEvents.Markers, see OpGameKeyMarker), so there is no runtime mirror to keep in lockstep.
-    ///
-    /// The segment is addressed by its StartFrame - see <see cref="BeatSegmentUtils"/> for why that
-    /// is an identity rather than a coordinate. A segment that isn't there any more makes the
-    /// operation a no-op in both directions rather than a crash: an undo stack can legitimately be
-    /// replayed against a level whose segment was since removed by an operation below it.
+    /// One field of one <see cref="BeatSegment"/>, addressed by StartFrame (<see cref="BeatSegmentUtils"/>).
+    /// A missing segment makes it a no-op both ways: an undo can replay against a level that lost it.
     /// </summary>
     public abstract class BeatSegmentOperation<TValue> : LevelEditorOperation
     {

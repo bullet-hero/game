@@ -28,9 +28,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Font-size track - the KEYFRAME CLASS itself is polymorphic (FontSizeKeyType: a size, or a
-    /// band to fit the text into), not just its payload, so this is hand-rolled for the same reason
-    /// InspectorKeyColorView is rather than deriving from InspectorKeyValueTrackView.
+    /// Font-size track: the KEYFRAME CLASS is polymorphic (a size, or a band to fit the text), so it is
+    /// hand-rolled like InspectorKeyColorView.
     /// </summary>
     public class InspectorKeyFontSizeView : IInspectorKeyTrackView
     {
@@ -52,11 +51,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly List<IFontSizeKey> _keyframes = new();
         private readonly List<ObjectId> _overrideIds = new();
 
-        // THE ONE THING SWITCHING THE TOGGLE CANNOT CARRY, kept here and nowhere else. Turning auto
-        // sizing on moves the plain value onto the ceiling, and turning it off moves the ceiling
-        // back - so a round trip loses only the FLOOR, which the plain form has no room for. This is
-        // deliberately editor-side and session-only: the model holds exactly one of the two classes,
-        // and a level file that remembered the other one would be storing an editor undo.
+        // The one thing the auto-sizing toggle cannot carry: a round trip loses the FLOOR. Session-only on
+        // purpose, since the model holds exactly one of the two classes and a file would store an editor
+        // undo.
         private readonly Dictionary<(ObjectId Owner, int Frame), IFloat> _rememberedMin = new();
         private object _memoryLevel;
 

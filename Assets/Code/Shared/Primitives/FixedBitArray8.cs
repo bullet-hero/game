@@ -153,10 +153,8 @@ namespace BH.Shared.Primitives
         public static FixedBitArray8 operator ~ (FixedBitArray8 a) => new((byte)~a.Value);
 
         
-        // Прежняя реализация через "сдвигай, пока не станет ConstNoneValue" на byte
-        // могла зависнуть навсегда: арифметический (знаковый) сдвиг промоутированного
-        // в int byte никогда не достигает 0 для отрицательных значений. Простой обход
-        // по Length позиций через Get() полностью устраняет и это, и баг с EnumerateFalse.
+        // A plain walk over Length positions through Get(): shifting a sign-extended byte until it is
+        // zero never terminates for negative values.
         public IEnumerable<int> EnumerateTrue()
         {
             for (var bitIndex = 0; bitIndex < Length; bitIndex++)

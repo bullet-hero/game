@@ -4,15 +4,9 @@ using BH.Shared.Logging;
 
 namespace BH.Services.Shared.Search
 {
-    // One source per domain, enforced here rather than by convention: the index keys its entry lists
-    // by domain, so two sources claiming one domain would silently have the second overwrite the
-    // first's collection - the kind of failure that shows up as "a picker is empty" long after the
-    // registration that caused it.
-    //
-    // Sources are handed in by the scope, not discovered by reflection, unlike GeneratorRegistry.
-    // The difference is that a generator is data (a class with parameters, whose whole point is that
-    // adding one costs no wiring), while a source needs constructor-injected services and has to be
-    // registered in EditorScope anyway.
+    // One source per domain, enforced here: the index keys lists by domain, so a second would silently
+    // overwrite the first. Sources are handed in by the scope, not reflected (unlike GeneratorRegistry),
+    // because they need constructor-injected services.
 
     /// <summary> Every registered search source, one per domain. </summary>
     public class SearchSourceRegistry

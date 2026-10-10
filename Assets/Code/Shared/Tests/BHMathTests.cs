@@ -333,8 +333,10 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Approximately_Float3_WithPerAxisEpsilon()
         {
-            Assert.IsTrue(BHMath.Approximately(new float3(1f, 1f, 1f), new float3(1.4f, 1f, 1f), new float3(0.5f, 0.01f, 0.01f)));
-            Assert.IsFalse(BHMath.Approximately(new float3(1f, 1f, 1f), new float3(1f, 1.4f, 1f), new float3(0.5f, 0.01f, 0.01f)));
+            Assert.IsTrue(BHMath.Approximately(new float3(1f, 1f, 1f), new float3(1.4f, 1f, 1f),
+                new float3(0.5f, 0.01f, 0.01f)));
+            Assert.IsFalse(BHMath.Approximately(new float3(1f, 1f, 1f), new float3(1f, 1.4f, 1f),
+                new float3(0.5f, 0.01f, 0.01f)));
         }
 
         [Test]
@@ -343,8 +345,10 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Approximately_Float4_WithScalarEpsilon()
         {
-            Assert.IsTrue(BHMath.Approximately(new float4(1f, 1f, 1f, 1f), new float4(1.05f, 1.05f, 1.05f, 1.05f), 0.1f));
-            Assert.IsFalse(BHMath.Approximately(new float4(1f, 1f, 1f, 1f), new float4(1.2f, 1.05f, 1.05f, 1.05f), 0.1f));
+            Assert.IsTrue(
+                BHMath.Approximately(new float4(1f, 1f, 1f, 1f), new float4(1.05f, 1.05f, 1.05f, 1.05f), 0.1f));
+            Assert.IsFalse(
+                BHMath.Approximately(new float4(1f, 1f, 1f, 1f), new float4(1.2f, 1.05f, 1.05f, 1.05f), 0.1f));
         }
 
         [Test]
@@ -353,8 +357,10 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Approximately_Float4_WithPerAxisEpsilon()
         {
-            Assert.IsTrue(BHMath.Approximately(new float4(1f, 1f, 1f, 1f), new float4(1.4f, 1f, 1f, 1f), new float4(0.5f, 0.01f, 0.01f, 0.01f)));
-            Assert.IsFalse(BHMath.Approximately(new float4(1f, 1f, 1f, 1f), new float4(1f, 1.4f, 1f, 1f), new float4(0.5f, 0.01f, 0.01f, 0.01f)));
+            Assert.IsTrue(BHMath.Approximately(new float4(1f, 1f, 1f, 1f), new float4(1.4f, 1f, 1f, 1f),
+                new float4(0.5f, 0.01f, 0.01f, 0.01f)));
+            Assert.IsFalse(BHMath.Approximately(new float4(1f, 1f, 1f, 1f), new float4(1f, 1.4f, 1f, 1f),
+                new float4(0.5f, 0.01f, 0.01f, 0.01f)));
         }
 
         // ==================== Step / ClampStep ====================
@@ -393,6 +399,27 @@ namespace BH.Shared.Tests
         public void ClampStep_SteppedValueWithinBounds_AppliesStepOnly()
         {
             Assert.AreEqual(4f, BHMath.ClampStep(5.9f, 0f, 10f, 2f), Epsilon);
+        }
+
+        [TestCase(0f)]
+        [TestCase(-1f)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Step_NonPositiveStep_ReturnsValueUntouched(float step)
+        {
+            Assert.AreEqual(4.9f, BHMath.Step(4.9f, step), Epsilon);
+        }
+
+        [TestCase(0f)]
+        [TestCase(-1f)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ClampStep_NonPositiveStep_OnlyClamps(float step)
+        {
+            Assert.AreEqual(5.9f, BHMath.ClampStep(5.9f, 0f, 10f, step), Epsilon);
+            Assert.AreEqual(10f, BHMath.ClampStep(15f, 0f, 10f, step), Epsilon);
         }
 
         // ==================== PointInCircle ====================
@@ -446,7 +473,8 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Redistribute_Float2_MapsEachAxisIndependently()
         {
-            var result = BHMath.Remap(new float2(5f, 2f), float2.zero, new float2(10f, 4f), float2.zero, new float2(100f, 10f));
+            var result = BHMath.Remap(new float2(5f, 2f), float2.zero, new float2(10f, 4f), float2.zero,
+                new float2(100f, 10f));
             Assert.AreEqual(new float2(50f, 5f), result);
         }
 
@@ -725,7 +753,8 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Lerp01_Float4_ClampsAndInterpolates()
         {
-            Assert.AreEqual(new float4(5f, 5f, 5f, 5f), BHMath.Lerp01(float4.zero, new float4(10f, 10f, 10f, 10f), 0.5f));
+            Assert.AreEqual(new float4(5f, 5f, 5f, 5f),
+                BHMath.Lerp01(float4.zero, new float4(10f, 10f, 10f, 10f), 0.5f));
         }
 
         [Test]

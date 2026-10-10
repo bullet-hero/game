@@ -6,14 +6,9 @@ using UniRx;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // KeybindingsService is passed as null on purpose: it resolves its InputActions off
-    // InputSystem.actions at field-initialisation time, which needs a configured project-wide input
-    // asset. Anything reading ModifierHeld is therefore out of reach here - which still leaves the
-    // two parts worth pinning: the transitions are idempotent and emit once (what stops the toolbar
-    // button flickering and a listener rebuilding twice for one action), and a STICKY mode applies
-    // without consulting a modifier at all, short-circuiting before it would touch keybindings.
-    // That short circuit is not an implementation detail - it is what keeps touch working under
-    // MultiSelectRequiresHold, where a finger has no key to hold.
+    // KeybindingsService is null (it resolves InputSystem.actions at field init): transitions emit once and a
+    // STICKY mode applies without a modifier, which is what keeps touch working under
+    // MultiSelectRequiresHold.
     public class MultiSelectModeServiceTests
     {
         private static MultiSelectModeService Service(out List<bool> emitted) =>
@@ -111,10 +106,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(new[] { true }, emitted.ToArray(), "still one transition, not two");
         }
 
-        // Exit also drops stickiness, so a later plain Enter goes back to needing the modifier -
-        // that half cannot be asserted here (it reaches ModifierHeld, hence keybindings), so this
-        // pins the reachable half: a re-entered sticky mode applies again, and the round trip
-        // reports exactly three transitions rather than collapsing any of them.
+        // Exit also drops stickiness, which needs ModifierHeld; the reachable half is that a re-entered mode
+        // applies again.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -131,10 +124,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(new[] { true, false, true }, emitted.ToArray());
         }
 
-        // The setting's whole point, and the reason it moved from a designer-facing ScriptableObject
-        // into UserSettings: with it OFF the mode applies on its own, so an ordinary click adds to
-        // the selection instead of replacing it - no modifier consulted, which is also what makes
-        // this half reachable in EditMode at all.
+        // With the setting OFF the mode applies on its own, so no modifier is consulted (reachable in
+        // EditMode).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

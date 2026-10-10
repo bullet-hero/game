@@ -5,11 +5,8 @@ using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
 {
-    // Three properties, and the offset is worthless without any of them: it must not move between
-    // frames (an ordinal derived from anything reassigned per frame is the flicker this exists to
-    // prevent), it must stay inside one layer (LayerCoefficient = -1 puts layers 1.0 apart), and it
-    // must leave inframe objects alone (they place themselves by MinLayerDelta, fifty times finer
-    // than this offset's spread).
+    // The offset must not move between frames, must stay inside one layer (layers are 1.0 apart) and must
+    // leave inframe objects alone.
 
     public class LayerZOffsetTests
     {
@@ -71,10 +68,8 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // An inframe object is an editor overlay or the avatar, and those are stacked by hand at
-        // MinLayerDelta (0.01) - fifty times finer than this offset's own spread, so applying it
-        // would throw a gizmo across dozens of its own bands. They also never need it: nothing
-        // stacks two of them at one depth by accident.
+        // Inframe objects (overlays, the avatar) stack by hand at MinLayerDelta, fifty times finer than the
+        // offset's spread.
         [TestCase(ObjectId.MaxInframeValue)]
         [TestCase(ObjectId.MaxInframeValue - 1)]
         [TestCase(ObjectId.MaxInframeValue - 511)]
@@ -87,10 +82,8 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(0f, BuildInstancesParentingJob.GetLayerZOffset(new ObjectId(value)));
         }
 
-        // The regression this exists for: weathergirl's two Circles under PUmdle, both resolving to
-        // global layer -31 and both Auto -> Transparent (alpha 0.83 and 0.89). The offset used to be
-        // gated on the opaque verdict, so neither got one, their depths stayed identical and the
-        // transparent depth sort broke the tie differently from frame to frame.
+        // weathergirl's two Circles under PUmdle (global layer -31, both Auto -> Transparent) got no offset
+        // when it was gated on the opaque verdict.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

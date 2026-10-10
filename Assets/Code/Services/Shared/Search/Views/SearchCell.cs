@@ -5,22 +5,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Search.Views
 {
-    // The one row/cell every search result is drawn into, whichever domain produced it. What used to
-    // be nine hand-built CreateCell methods is now one element a provider FILLS: preview, title,
-    // subtitle, origin badge, and what choosing it will do.
-    //
-    // TWO ROWS, not one. The first carries what the author is looking for (the picture and the name),
-    // the second everything that answers "which one is this and what happens if I press it" - the
-    // type, the id, the origin, the action. Cramming those onto one line made a row that could only
-    // be read by width, and the palette mixes domains, so a row has more to say than a picker's does.
-    //
-    // Uniform across domains on purpose: the palette puts a shape next to a command next to an
-    // object, and nine different cell shapes in one list read as nine different lists. What stays
-    // per-domain is the PICTURE - the provider binds the preview slot, and everything a domain knows
-    // about how to draw itself lives there.
-    //
-    // The layout difference between a grid cell and a list row is a USS class, not a second element:
-    // the parts are the same and only their arrangement changes.
+    // The one row/cell every domain draws into; the provider FILLS preview, title, subtitle, badge, action.
+    // Two rows (what to find; which one it is and what pressing does). Grid vs list: a USS class.
 
     /// <summary> One search result, in either layout. </summary>
     public class SearchCell : VisualElement
@@ -35,10 +21,7 @@ namespace BH.Services.Shared.Search.Views
 
         private readonly Label _title;
 
-        // WHERE THE ROW CAME FROM, as a chip at the head of the meta line. The level browser is
-        // what needs it - a list mixing the player's own levels with the ones the game ships has to
-        // say which is which on the ROW, not only in the filter that let it through - and it is
-        // empty everywhere else, which costs an unset label.
+        // Where the row came from, a chip at the head of the meta line; empty except in the level browser.
         private readonly Label _tag;
 
         private readonly Label _type;
@@ -47,26 +30,16 @@ namespace BH.Services.Shared.Search.Views
         private readonly VisualElement _titleRow;
         private VisualElement _meta;
 
-        // OPT-IN, because this cell has two callers with opposite needs. The level browser wants its
-        // three facts - progress, length, source - pinned to the end of the NAME, where a wide row
-        // has the room and they line up down the list. The editor's own search wants its action label
-        // where it has always been, at the end of the ROW, because there it reads as "what pressing
-        // this does" rather than as a property of the thing named.
+        // OPT-IN: the level browser pins its facts to the end of the NAME, the editor's search keeps the
+        // action label at the end of the ROW ("what pressing does", not a property of the thing named).
         private bool _pinFactsToTitle;
         private readonly Label _subtitle;
         private readonly Label _badge;
         private readonly Label _action;
 
-        // TWO PICTURES BESIDE TWO OF THE LABELS, and the cell does not know what either of them
-        // shows. A caller hands in a USS class and the stylesheet decides the image - which is what
-        // lets this stay in Services.Shared with no reference to any icon, and what lets the level
-        // browser's marks (protected, cleared, cleared by a bot) live in its own sheet beside its
-        // other rules.
-        //
-        // They are ELEMENTS, not `background-image` on the labels themselves: a label's background
-        // sits behind its text and is sized by it, so a mark drawn that way disappears the moment
-        // the text beside it is empty - which is exactly the case here, since a cleared level shows
-        // a mark INSTEAD of a percentage rather than beside one.
+        // Two pictures beside two labels; a caller hands a USS class and the stylesheet picks the image.
+        // ELEMENTS, not `background-image`: a label's background vanishes with its text, and a cleared level
+        // shows a mark INSTEAD of a percentage.
         private readonly VisualElement _badgeIcon;
         private readonly VisualElement _actionIcon;
 
@@ -83,15 +56,8 @@ namespace BH.Services.Shared.Search.Views
         /// <summary>Optional per-row button, hidden unless a provider claims it (audio preview).</summary>
         public Button Button { get; }
 
-        // FOCUSABLE, SO A PAD CAN REACH A LEVEL AT ALL. Every consumer of this cell listens for a
-        // `ClickEvent` on it, and `UINavigationService` turns a gamepad's submit into exactly that -
-        // so one flag is the whole of it, with no second activation path to keep in step. A plain
-        // `VisualElement` needs nothing else: `focusable` gives it `canGrabFocus`, `tabIndex` is
-        // already 0, and it delegates focus to nothing, which is `NavigateFocusRing`'s full test.
-        //
-        // The focus CLASS is separate from `search-cell--current`, and the two mean different
-        // things: current is the value a picker is editing, focused is where the ring is standing.
-        // Both can be on at once, which is what an author scrolling a picker with a pad sees.
+        // FOCUSABLE so a pad reaches a level: UINavigationService turns submit into the ClickEvent every
+        // consumer listens for. The focus class is not `search-cell--current` (value edited vs ring spot).
         public SearchCell()
         {
             AddToClassList(UssClassName);
@@ -111,12 +77,8 @@ namespace BH.Services.Shared.Search.Views
             text.AddToClassList("search-cell__text");
             Add(text);
 
-            // Row one: the name, and - in the LIST layout - whatever belongs beside it on the far
-            // right. A row is wide and its second line is the description; the two facts that decide
-            // whether a row is even worth reading (where it came from, how long it is) read better
-            // pinned to the end of the name than buried in front of that description. In the GRID
-            // layout there is no room for either beside a 180px title, so SetLayout moves them back
-            // down to the meta line.
+            // Row one: the name and, in the LIST layout, the far-right facts; SetLayout moves them to the
+            // meta line in the GRID layout, where a 180px title has no room beside them.
             _titleRow = new VisualElement { pickingMode = PickingMode.Ignore };
             _titleRow.AddToClassList("search-cell__title-row");
             text.Add(_titleRow);

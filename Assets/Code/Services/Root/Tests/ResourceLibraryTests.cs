@@ -17,12 +17,7 @@ using UnityEngine.TestTools;
 
 namespace BH.Services.Root.Tests
 {
-    // ONE LIBRARY OVER SEVERAL ROOTS, exercised through themes: the four kinds share every line of
-    // ResourceLibrary and differ only in the four members the test subclass below supplies, so one kind
-    // pins all of them. The subclass exists only to move the personal folder off persistentData - the
-    // shipped ThemeLibraryService reads PathUtils, which a test must never write into.
-    //
-    // [UnityTest] + ToCoroutine rather than a blocking wait - see StatisticsStorePrefetchTests' header.
+    // One kind pins all four; the subclass moves the personal folder off persistentData.
 
     /// <summary> ResourceLibrary over a personal folder, a collection of the player's own and a
     /// read-only one. </summary>

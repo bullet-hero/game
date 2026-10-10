@@ -3,14 +3,9 @@ using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.VideoExport.Models
 {
-    // DOUBLE INSIDE, float only where it is written into PlayData. Output frame k sits at
-    // T0 + k / outFps, computed from k every time rather than accumulated, so frame 10 000 of a long
-    // level is exactly where frame 0 says it is.
-    //
-    // The level's own Settings.Fps is NOT a rendering rate - it only says how the timeline is cut
-    // into frames - so the output rate is independent of it and the two only meet in StartTime and
-    // EndTime. The frame-to-time formula is FrameUtils.ToTime's, restated in double because ToTime
-    // asserts a valid FRAME and the end boundary of a full-length timeline is one past the last.
+    // DOUBLE inside, float only where written into PlayData. Frame k sits at T0 + k / outFps, computed from k
+    // and never accumulated. The level's Settings.Fps is not a rendering rate. FrameUtils.ToTime is restated
+    // in double because it asserts a valid FRAME and a full timeline's end boundary is one past the last.
 
     /// <summary> Where every output frame of an export sits in level time, pre-roll included. </summary>
     public readonly struct VideoExportTimeline

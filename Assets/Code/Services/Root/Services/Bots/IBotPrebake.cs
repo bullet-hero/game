@@ -4,20 +4,9 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.Root.Services.Bots
 {
-    // AN OPTIONAL CAPABILITY, NOT A SECOND HALF OF IBotDriver, and the split is the same one that
-    // file's own header argues for. Every bot must be tellable that the level moved and askable for
-    // one frame of input; only SOME bots have anything to do before the run. Putting PrepareAsync on
-    // the contract would make the reflex bot - which knows nothing about a level until it plays it -
-    // implement an empty method to say so, and would invite the next bot to do work there because the
-    // hook exists rather than because it needs one.
-    //
-    // BotService is what asks: it resolves a kind to a driver and type-checks. A kind that does not
-    // implement this costs one `is`, and nothing above ever learns which kinds do.
-    //
-    // IT IS ASKED EXACTLY ONCE PER RUN, from Services.Game's GameEntryPoint, between the level being
-    // built and the game screen being shown. That placement is what makes "the warm bot bakes in
-    // normal play only" a structural fact rather than a flag somebody could forget to check: the
-    // editor's own preview never goes through that entry point at all.
+    // An optional capability beside IBotDriver, not on it: the reflex bot would implement an empty
+    // method. Asked once per run by Services.Game's GameEntryPoint, so the warm bake happens in
+    // normal play only. Docs/Bots/README.md "IBotPrebake and the loading screen".
 
     /// <summary> A bot with work to do before the run, given the chance to do it. </summary>
     public interface IBotPrebake
@@ -28,17 +17,10 @@ namespace BH.Services.Root.Services.Bots
         UniTask PrepareAsync(IBotPrebakeHost host, CancellationToken token);
     }
 
-    // WHY A HOST INTERFACE RATHER THAN THE LOADING SERVICE ITSELF: the work happens in GamePlayer,
-    // which is three layers below anything that knows a loading screen exists. This is the whole
-    // surface a bake needs of the world it is running in - how far along it is, and whether it may
-    // spend more of this frame - so GamePlayer never learns about UI and the host never learns about
-    // grids.
+    // A host interface because the bake runs in GamePlayer, three layers below any loading screen.
 
-    // THE BUDGET IS NOT ON THIS INTERFACE, AND THAT IS DELIBERATE. A prebake is main-thread bound -
-    // jobs and native collections - so it has to hand the frame back often enough that the loading
-    // screen keeps animating and the cancel button keeps answering. But WHERE inside its own work it
-    // may stop is a question only the bake can answer, so it takes the number and times its own
-    // slice; a `HasFrameBudget` here would have the host interrupting a phase mid-step.
+    // No HasFrameBudget here: only the bake knows where it may stop, so it times its own slice from the
+    // number it is given.
 
     /// <summary> What a prebake reports to and yields to while it runs. </summary>
     public interface IBotPrebakeHost

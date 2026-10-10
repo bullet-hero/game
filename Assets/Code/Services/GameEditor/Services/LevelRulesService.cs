@@ -16,23 +16,9 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
-    // The author-facing half of the SDK's rule engine, which until now only ever logged. Two states
-    // and nothing in between:
-    //
-    // - Idle: the level is the level. Nothing here has touched it.
-    // - Analyzed: a DRAFT copy of the level and its metadata exists, findings are listed against the
-    //   draft, and every repair lands on the draft. The live level is still untouched, so playback,
-    //   selection and the undo stack all keep working while the author reads the list. The only ways
-    //   out are Save (one undoable operation carrying the whole batch) and Discard (drop the draft).
-    //
-    // Working on a copy rather than repairing in place and restoring on Discard is what makes that
-    // true: a rule repair writes by reflection to an arbitrary property, so "undo it afterwards"
-    // would mean snapshotting the level anyway - and doing it live would mean the author watching
-    // their level change under them before deciding whether to keep it.
-    //
-    // A draft goes stale the moment the level moves beneath it, so any operation applied from
-    // anywhere else discards the session rather than silently committing findings about a level that
-    // no longer exists.
+    // The author-facing half of the SDK's rule engine: Idle, or Analyzed (a DRAFT copy of level and meta
+    // takes findings and repairs; the live level is untouched). Out via Save (one undoable operation) or
+    // Discard. ANY other operation making the draft stale drops the session.
 
     /// <summary> Runs the SDK rule/graph analysis over a draft copy of the open level, applies
     /// repairs to it, and commits or drops the result. </summary>
@@ -74,11 +60,8 @@ namespace BH.Services.GameEditor.Services
         public IReadOnlyList<RuleFixRecord> Fixes => _fixes;
         public IObservable<Unit> Changed => _changed;
 
-        // Prefab Mode is read off GameData rather than by injecting PrefabModeService, and not only
-        // to taste: that service reaches EditorPanelsService, which holds LevelSettingsView, which
-        // owns this feature's own view - injecting it closes a dependency cycle VContainer refuses to
-        // build. GameData.ActivePrefabId is the state PrefabModeService exists to set, so reading it
-        // is the same answer one hop earlier.
+        // Prefab Mode is read off GameData, not PrefabModeService: injecting it closes a VContainer cycle
+        // through EditorPanelsService and LevelSettingsView.
 
         /// <summary> Prefab Mode blocks analysis: GameData.ActiveObjectScope points into
         /// Level.Resources.Prefabs, and committing replaces Resources wholesale, which would leave
@@ -271,10 +254,8 @@ namespace BH.Services.GameEditor.Services
             _fixes.Add(new RuleFixRecord(nameKey, root, path, before, after));
         }
 
-        // See OpLevelFixRules' "known limit": the operation swaps the model and LevelState but not
-        // RegistryManager's resource id maps. Nothing in the rule set adds or removes a resource, so
-        // the id sets normally match exactly; when they do not, the registry is now keyed on ids the
-        // level no longer uses and only a reload can put that right.
+        // See OpLevelFixRules' "known limit": the swap leaves RegistryManager's id maps, so differing id sets
+        // need a reload.
         private void WarnOnResourceDrift(Level before, Level after)
         {
             if (SameKeys(before.Resources.Textures, after.Resources.Textures)

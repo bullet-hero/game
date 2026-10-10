@@ -10,28 +10,9 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // TWO TABLES THAT MUST AGREE, AND NOTHING MADE THEM. A per-instance prefab override is recorded
-    // by the OPERATION, off its own `ModificationField` constant; whether the timeline draws the
-    // marker that says a track carries one is decided by `KeyTrackModificationFields`, which restates
-    // those same constants per KeyTrack so a view need not rent a pooled operation just to read one.
-    // The two are written in different assemblies and nothing checks that they name the same field.
-    //
-    // BOTH WAYS ROUND ARE SILENT. A field this table gets wrong asks ModificationRecorder about a
-    // field the operation never writes, so an overridden track draws no marker - the author reverts
-    // nothing because there is visibly nothing to revert. A field it invents for a track whose
-    // operation declares none draws a marker for an override that cannot exist. Neither throws,
-    // neither logs, and both look exactly like a prefab feature that simply does not work here.
-    //
-    // WHAT CHANGED WITH THE ADDRESS: this file used to assert that the Colour track answers THE SAME
-    // for either object type, because a path was a field NAME and ShapeObject.Colors and
-    // TextObject.Colors are both "c". They are two declarations and therefore two ids now, so the
-    // table takes the object and Colour is the one track whose answer depends on it. That inversion
-    // is the point of the change rather than a casualty of it: the key alone now says which field.
-    //
-    // The sweep reads `ModificationField` by reflection because it is `protected virtual` - which is
-    // right, since it is the operation's own answer and nothing outside the operation layer should
-    // be able to set it. Reading it is what this test does instead of restating twelve constants a
-    // third time.
+    // Two tables that must agree: the operation's ModificationField and KeyTrackModificationFields. The sweep
+    // reads the protected `ModificationField` by reflection; `Color` depends on the object
+    // (Docs/Editor/INSPECTOR.md).
 
     /// <summary> KeyTrackModificationFields against the operations themselves: every track's field is
     /// the one its own OpKeyXxx declares, and the audio tracks deliberately have none. </summary>

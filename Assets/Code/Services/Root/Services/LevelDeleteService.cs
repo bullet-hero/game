@@ -9,20 +9,9 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.Root.Services
 {
-    // DELETING A LEVEL THE PLAYER IS NOT EDITING. EditorService.Delete already existed and answers a
-    // different question - it deletes the level currently OPEN, which means disposing it, tearing the
-    // editor's panels off it and covering the screen while that happens. From a browser there is no
-    // open level: there is a row, a folder, and whatever the player asked to take with it.
-    //
-    // THE FOLDER IS THE LEVEL; STATISTICS AND BACKUPS ARE NOT. Both live outside it on purpose, so
-    // progress and copies survive the level being zipped, shared and deleted - which is exactly why
-    // neither may be swept up silently here. They go only when the player ticks them, and the two
-    // ticks are independent because the questions are: "forget how I did on it" and "throw the
-    // undo-history away" are different regrets.
-    //
-    // ORDER MATTERS ONE WAY ONLY: the level folder goes FIRST. If the process dies midway, a level
-    // whose folder is gone leaves orphaned statistics - which the cleanup in Settings exists to
-    // sweep - while the reverse leaves a level that plays and has silently lost its history.
+    // Deletes from a browser, where no level is open (EditorService.Delete is for the open one). Statistics
+    // and backups live outside the folder and go only when ticked, each independently. The folder goes
+    // FIRST: a crash then leaves orphan statistics, never a playable level that lost its history.
 
     /// <summary> Removes a level from disk, optionally with its statistics and its backups. </summary>
     public class LevelDeleteService
@@ -47,9 +36,8 @@ namespace BH.Services.Root.Services
         }
 
         /// <summary>
-        /// Deletes the level's folder and, if asked, its statistics and backups, then rescans so the
-        /// browser stops listing it. False when nothing was deleted - an invalid level, a level with
-        /// no folder, or a refused busy slot.
+        /// Deletes the folder and, if asked, its statistics and backups, then rescans. False when nothing
+        /// was deleted (invalid level, no folder, refused busy slot).
         /// </summary>
         public async UniTask<bool> DeleteAsync(LevelMetaInfo info, bool deleteStatistics,
             bool deleteBackups, CancellationToken token = default)

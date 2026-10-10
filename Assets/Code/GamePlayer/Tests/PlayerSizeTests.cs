@@ -11,14 +11,9 @@ using Unity.Collections;
 
 namespace BH.GamePlayer.Tests
 {
-    // PlayerEvents.Sizes is a MULTIPLIER of whatever size the avatar already is - the avatar's own
-    // scale is a device and skin setting, so an absolute size authored in a level would fight it.
-    // That makes the empty track the interesting case: it has to resolve to 1 rather than to 0, or
-    // every level written before the track existed loses its player.
-    //
-    // Run through the job rather than against the math helper, because what has to hold is that
-    // BuildPlayerJob puts the resolved number where AvatarController reads it - the whole feature is
-    // that one value arriving at one field every frame.
+    // Sizes is a MULTIPLIER of the avatar's own size, so an empty track must resolve to 1 (not 0) or older
+    // levels lose their player. Run through BuildPlayerJob: the value must arrive where AvatarController
+    // reads it.
     public class PlayerSizeTests
     {
         private const int Framerate = 60;
@@ -81,10 +76,8 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(2f, Resolve(9999, Key(0, 2f)), 1e-4f);
         }
 
-        // The floor is enforced in the job rather than by a rule on the model: FloatKey is shared by
-        // every float track in the format, so a rule on its value would bind all of them - and a
-        // level read off a disk somebody else wrote is under no obligation to be valid. A negative
-        // scale mirrors the avatar and inverts the radius its collision is derived from.
+        // The floor is in the job, not a model rule: FloatKey is shared by every float track and a disk file
+        // need not be valid.
         [TestCase(-1f)]
         [TestCase(-0.0001f)]
         [Author(Metadata.Author.Vertoker)]

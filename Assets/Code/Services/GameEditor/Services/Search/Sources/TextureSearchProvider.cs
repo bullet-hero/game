@@ -14,14 +14,9 @@ using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // The game-defined half of this domain is empty by construction: the game ships no texture of its
-    // own since the built-in shapes became geometry (see the root CLAUDE.md, "The game ships no
-    // texture of its own"). The origin split is kept rather than dropped - the format still has a
-    // game-defined id range, and this way the day something fills it costs no code here.
-    //
-    // A texture is an ATLAS ENTRY, not a whole image, so the preview carries the UV sub-rect the
-    // registry recorded. Dropping it draws the whole atlas into a 64px cell, which reads as every
-    // texture looking identical.
+    // The game-defined half is empty by construction (the game ships no texture), kept for the format's
+    // game-defined id range. A texture is an ATLAS ENTRY: the preview carries the registry's UV sub-rect, or
+    // every texture reads as the whole atlas.
 
     /// <summary> The level's own textures. </summary>
     public class TextureSearchProvider : BaseSearchProvider

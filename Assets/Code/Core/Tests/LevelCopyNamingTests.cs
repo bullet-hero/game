@@ -9,10 +9,8 @@ using UniRx;
 
 namespace BH.Core.Tests
 {
-    // Naming a copy is three separate decisions, and each has a way of going wrong that only shows
-    // up on somebody else's data: the wrong language for a name that carries several, a number that
-    // collides with a copy already made, and a name at the length limit that the suffix pushes past
-    // it - producing a copy that fails validation the moment it is saved.
+    // Three decisions: the language of a multilingual name, a number that collides with an existing copy,
+    // and a name at the length limit that the suffix pushes past it (fails validation on save).
     public class LevelCopyNamingTests
     {
         private sealed class Text : ILocalizedText

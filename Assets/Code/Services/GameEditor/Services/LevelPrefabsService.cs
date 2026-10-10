@@ -16,12 +16,8 @@ using Cysharp.Threading.Tasks;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Add/remove/rename a Prefab resource on the currently open level. Same shape as
-    /// LevelThemesService - see that class. Unlike Theme/Effect/Collider, Prefab has no
-    /// game-defined preset tier (PrefabId's own doc comment: "prefabs are always per-level authored
-    /// data"), so the library is its only bridge to reuse across levels (StageFromLibraryAsync / ExportToLibrary).
-    /// A Prefab's actual content (Objects/ObjectIdCounter) is edited through Prefab Mode's own
-    /// per-field/per-keyframe operations, not through this service.
+    /// Add/remove/rename a Prefab resource on the open level (LevelThemesService's shape). No game-defined
+    /// tier, so the library is the only bridge for reuse. Content is edited through Prefab Mode.
     /// </summary>
     public class LevelPrefabsService
     {
@@ -91,15 +87,9 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
         }
 
-        // THE PICKER'S IMPORT, and the reason it is staged rather than executed is the UNDO STEP:
-        // choosing a library prefab for a placement is one decision, so the resource arriving - with
-        // everything it needs, through CollectionImportService - and the placement pointing at it must
-        // undo together (see SearchOrigin.Library).
-        //
-        // IT ANSWERS WITH AN ID, because the id can change on the way in: an author who answers a
-        // conflict with "import as a copy" gets the template under a fresh guid, and the placement has
-        // to point at THAT. Null means nothing may be assigned - not in the library, the author
-        // cancelled, or a file could not be brought in; each is reported where it happened.
+        // The picker's import is STAGED so the arriving resource and the placement pointing at it undo
+        // together. It answers with an ID because that can change on the way in ("import as a copy"); null
+        // means nothing may be assigned.
 
         /// <summary> Stages what the level needs before it may reference <paramref name="prefabId"/>,
         /// into a group the caller commits its own edit in. The id to assign, or null. </summary>

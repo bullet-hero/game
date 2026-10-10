@@ -10,10 +10,7 @@ using UniRx;
 
 namespace BH.Services.Shared.Tests
 {
-    // The resolver is the one piece of the control core that decides something a player will argue with
-    // ("why did it switch to the pad", "why is my gyro not working here"), and it is pure C# with the
-    // clock and the presence check passed in - so every one of those questions is a test rather than a
-    // device plugged in by hand.
+    // Pure C# with the clock and the presence check passed in, so each "why did it switch" is a test.
 
     /// <summary>
     /// ControlDeviceResolver: manual pin, auto by recency, priority tie-breaks, the switch cooldown, and

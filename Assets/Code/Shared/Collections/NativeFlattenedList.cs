@@ -174,12 +174,9 @@ namespace BH.Shared.Collections
             return ref Data.ElementAt(directIndex);
         }
 
-        // The flat storage every sub-list is a window into, for callers that resolved an element's
-        // direct index once (GetOffset + element index) and want to read/write it repeatedly without
-        // paying the lookup again - the reason Version exists: a direct index stays correct only
-        // until the next structural change, so cache Version alongside it and re-resolve when they
-        // diverge. Jobs are the intended consumer; a plain NativeArray write needs no hashing and
-        // parallelizes, while GetElement/SetElement do not.
+        // Callers cache (GetOffset + element index) and re-resolve when Version diverges: a direct
+        // index is valid only until the next structural change. A plain NativeArray write needs no
+        // hashing and parallelizes in a job, unlike GetElement/SetElement.
 
         /// <summary> The flat backing storage. Indices into it are only valid while <see cref="Version"/> is unchanged. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -277,10 +274,8 @@ namespace BH.Shared.Collections
             if (!SubLists[listIndex].IsValid()) return;
             SetInvalidInternal(listIndex);
         }
-        // Both bump the version: flipping a sub-list's validity is a structural change, so an
-        // enumerator running over the list must fail fast rather than walk a slot that just died.
-        // RemoveListAt already did this - killing a list through SetInvalid has to match it, since
-        // that is now how NativeListedHashMap.Remove retires a key.
+        // Both bump the version: flipping validity is structural, so a running enumerator must fail
+        // fast. NativeListedHashMap.Remove retires a key through SetInvalid, so it must match RemoveListAt.
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void SetValidInternal(int listIndex)
@@ -1037,24 +1032,8 @@ namespace BH.Shared.Collections
 
         #endregion
 
-        // THE ONLY WAY MEMORY LEAVES THIS STRUCTURE SHORT OF Dispose. Defragment compacts what the
-        // sub-lists occupy but never touches what the backing lists RESERVE, and NativeList keeps its
-        // capacity when its Length falls - so a structure that once held a hundred thousand elements
-        // goes on holding the allocation for them after every one has been removed. That is correct
-        // while the structure is in use (it is what keeps a re-fill free) and wrong at a lifetime
-        // boundary, which is the only place this is called from.
-        //
-        // `shrinkValidCapacities: true` is the point rather than a detail: without it every surviving
-        // sub-list keeps the capacity it peaked at, and Data.Length - which is what TrimExcess trims
-        // to - stays the sum of those peaks.
-
-        /// <summary> Compacts, then hands back everything the backing lists reserved beyond what is
-        /// actually held. Invalidates every live enumerator, exactly as <see cref="Defragment"/>
-        /// does. </summary>
-        // THE OTHER HALF OF TrimExcess, and the reason both exist: this structure grows by
-        // doubling, so filling it from empty pays a reallocation and a copy per doubling. A caller
-        // that knows what is coming - a level build, which counted it off the model - pays one.
-        // Growth only: a reserve below what is already held is not a request to drop anything.
+        // Growth only: a reserve below what is already held drops nothing. Pays one reallocation
+        // instead of one per doubling when the caller knows the final size.
 
         /// <summary> Reserves room for <paramref name="subLists"/> sub-lists and
         /// <paramref name="elements"/> elements of flat storage, if that is more than is reserved
@@ -1067,6 +1046,12 @@ namespace BH.Shared.Collections
             if (elements > Data.Capacity) Data.Capacity = elements;
         }
 
+        // Lifetime boundary only: Defragment never touches reserved capacity, and shrinkValidCapacities
+        // is required or Data.Length stays the sum of the sub-lists' peaks. See NATIVE_COLLECTIONS.md.
+
+        /// <summary> Compacts, then hands back everything the backing lists reserved beyond what is
+        /// actually held. Invalidates every live enumerator, exactly as <see cref="Defragment"/>
+        /// does. </summary>
         public void TrimExcess()
         {
             Defragment(shrinkValidCapacities: true);

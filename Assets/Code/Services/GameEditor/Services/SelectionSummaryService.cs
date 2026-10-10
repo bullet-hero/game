@@ -2,28 +2,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
-    // One control, one label, one action - the editor's whole "what is selected" surface. The toolbar
-    // button, the viewport's context menu, the level timeline's and every hierarchy row's all show
-    // THE SAME text and do THE SAME thing; only where they sit differs.
-    //
-    // They used to be two things wearing one name. The status button said "Select (3)" or "Multi
-    // select (3)" depending on a mode, while the menus offered "Select" and "Multi Select" as separate
-    // items - so the same word meant "how many are picked" in one place and "start picking several" in
-    // another, and the count moved around under a name that changed with Ctrl. Collapsing them leaves
-    // one question the author can actually answer at a glance: is anything selected, and how much.
-    //
-    // The control does ONE thing on an ordinary press - it drops the selection - and multi-select mode
-    // is behind a deliberate second gesture on it (a double click, or Shift held). Entering a mode
-    // that changes what every later click means is not something a single tap on a status line should
-    // ever do by accident, and the mode is where an author lands least often.
-    //
-    // With nothing selected there is nothing to drop and nothing to add to, so the control is inert
-    // and says so: the toolbar button goes disabled, and the menus leave the item out entirely rather
-    // than showing a dead row.
-    //
-    // Lives here rather than in MultiSelectModeService because it needs every selection service, and
-    // that one deliberately depends on nothing that can reach one (see its own header on the
-    // VContainer cycle it would close). Nothing depends on THIS in turn, so it closes none either.
+    // One control, one label, one action for the toolbar button and every context menu. A press drops the
+    // selection; multi-select mode is a deliberate second gesture; inert with nothing selected. Here, not in
+    // MultiSelectModeService, because it needs every selection service (that one must not reach one).
 
     /// <summary> The selection status control's label and action, shared by every place that shows it. </summary>
     public class SelectionSummaryService

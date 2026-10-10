@@ -14,11 +14,7 @@ using UnityEngine.TestTools;
 
 namespace BH.Core.Tests
 {
-    // FileLoaderService.LoadEnvelope/SaveEnvelope is the first app-level (Assets/Code) caller of
-    // IDataSerializer.SerializeEnvelope/DeserializeEnvelope (previously only exercised by the SDK's
-    // own SerializationTests.TestDataSerializerRoundTrip) - this round-trips through actual disk
-    // files for both formats to make sure the Core-side wiring (path/extension resolution,
-    // [ModelGeneration] reflection, byte file IO) is correct end to end.
+    // Round-trips LoadEnvelope/SaveEnvelope through real disk files for both formats (Core-side wiring).
     public class FileLoaderServiceEnvelopeTests
     {
         private DirectoryInfo _tempDirectory;

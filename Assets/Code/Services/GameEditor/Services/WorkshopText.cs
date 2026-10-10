@@ -5,16 +5,9 @@ using BH.SDK.Models.Values;
 
 namespace BH.Services.GameEditor.Services
 {
-    // WHICH LANGUAGE A WORKSHOP ITEM'S TITLE AND DESCRIPTION GO UP IN. A level's name is an IString
-    // that may carry one text per language, and a Workshop item takes one; resolving it through the
-    // language on screen (what the first uploads did) put a Russian title on an item the whole Steam
-    // Community browses. The order is decided by the author's setting and walked step by step: the
-    // setting's first language (English by default, or the device's), then the author's own (the
-    // language the editor is being used in), then English, then whatever language was written first.
-    // Every step that finds nothing says why, so a surprising title can be explained.
-    //
-    // Steam could take one text per language (ISteamUGC::SetItemUpdateLanguage); that is a separate
-    // decision, and this picks the one text the item shows by default.
+    // Which language a Workshop item's title and description go up in: one text per item, never the language
+    // on screen. Order: the setting's first language, the author's own, English, whatever was written first;
+    // each miss says why. One text per language (ISteamUGC::SetItemUpdateLanguage) is a separate decision.
 
     /// <summary> Picks the language a Workshop item's text is published in. </summary>
     public static class WorkshopText

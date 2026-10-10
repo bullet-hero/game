@@ -6,14 +6,8 @@ using UniRx;
 
 namespace BH.Services.Shared.Tests
 {
-    // What is worth pinning here is the NESTING, because it is what makes the loading screen usable at
-    // all: one player-visible load is several nested sessions in code (`ScopeManager` opens the outer
-    // one, `LevelLoaderService` opens `Reading` and `Validating` inside it), and a service that ended
-    // the screen at the first inner Dispose would take it away half a second into a five-second load.
-    //
-    // The second half is the screen-swap pair, which is the one session that is NOT lexical - opened by
-    // `ScopeManager.Load` and closed by the incoming screen's entry point, with every view in between
-    // destroyed and rebuilt. Its test is the "a new screen reads the state back" case below.
+    // NESTING: one visible load is several nested sessions; the screen-swap pair is the one non-lexical
+    // session.
     [TestFixture]
     public class LoadingScreenServiceTests
     {
@@ -189,10 +183,7 @@ namespace BH.Services.Shared.Tests
             Assert.DoesNotThrow(() => service.Begin(LoadingStage.Reading).Dispose());
         }
 
-        // THE PROGRESS AND THE CANCEL ARE BOTH OPT-IN, and every case below exists because the
-        // failure is silent: a number left standing over the next stage reads as that stage being 97%
-        // done and stuck, and a Cancel button that outlives the operation it cancels is a button that
-        // does nothing when pressed.
+        // Progress and cancel are opt-in: a stale number or a Cancel outliving its operation fails silently.
 
         #region Progress
 

@@ -44,10 +44,8 @@ namespace BH.GameEditor.Tests
             Assert.IsNotNull(target.Resources);
         }
 
-        // The invariant OpLevelFixRules depends on: the snapshot it holds must survive being applied
-        // and then edited over. If Apply handed out the source's own object graph, this second Apply
-        // would restore "mutated" instead of "new" - and in the editor that is a second Undo giving
-        // back whatever the author typed after the first one.
+        // The snapshot must survive being applied and edited over, or a second Undo restores what was typed
+        // since.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -70,16 +68,8 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual("new", target.Game.Objects[new ObjectId(1)].Name);
         }
 
-        // THE ONE THAT CATCHES A FORGOTTEN AGGREGATE. Apply is a hand-written field list, so the
-        // failure mode is silent by construction: a new aggregate on Level that nobody adds here is
-        // simply never restored, and OpLevelFixRules' Undo gives back a level with that half of it
-        // still holding whatever the fix wrote. Hints was exactly that for as long as it existed -
-        // Level's fifth aggregate, compared by the generated Level.Equals, copied by nothing here.
-        //
-        // The count assertion is the other half and is not decoration: this test can only notice a
-        // missing aggregate if the fixture below gives that aggregate a distinguishing value, so a
-        // sixth one appearing on Level has to fail HERE, pointing at this file, rather than pass
-        // vacuously because nobody thought to seed it.
+        // Catches a forgotten aggregate: Apply is a hand-written field list, so a new Level aggregate nobody
+        // adds is silently not restored. The count assertion makes a new one fail HERE.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

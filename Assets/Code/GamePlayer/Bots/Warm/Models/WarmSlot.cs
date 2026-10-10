@@ -2,18 +2,9 @@ using BH.SDK.Transforms;
 
 namespace BH.GamePlayer.Bots.Warm.Models
 {
-    // WHAT A BUILT FRAME IS WORTH KEEPING once its clearance grid has been rasterized out of it. The
-    // frame state itself is every per-frame buffer at the level's own capacity, so keeping thousands
-    // of them is out of the question - the whole design is one scratch state reused and a grid per
-    // slot. These five numbers are what the plan still needs afterwards and cannot recompute:
-    //
-    //   Camera         - a cell index means a different world point in every slot, so the plan cannot
-    //                    turn its own answer back into a position without this.
-    //   PlayerSize     - the avatar's own radius that frame, which is what the sampling margin and
-    //   PlayerSpeed      the exact verification are measured against, and how far one slot reaches.
-    //   PlayerVisible  - a hidden avatar has no radius and cannot be hit at all.
-    //   ControlsEnabled- a level may take control away, and a plan that keeps steering through that
-    //                    stretch is planning a move the avatar will not make.
+    // What a built frame is worth keeping once its grid is rasterized (the frame state is far too big to
+    // keep per slot): camera, avatar size and speed, visibility, and whether the level lets anything
+    // steer. Why each: WARM_BOT.md section 3.
 
     /// <summary> What one planning slot kept from the frame it was built out of. </summary>
     public readonly struct WarmSlot

@@ -43,15 +43,9 @@ namespace BH.Services.Shared.Levels
         Month = 3,
     }
 
-    // SESSION STATE, NEVER WRITTEN TO DISK. One of these per browser host lives in LevelBrowserStates,
-    // a Root singleton, so it outlives the menu and editor scopes - leaving for a level and coming back
-    // finds the list as it was left. A restart starts clean on purpose: a filter forgotten across
-    // launches hides levels from somebody who no longer remembers asking for that, and keeping it here
-    // rather than in UserSettings is also what keeps the settings model, and its generation, untouched.
-    //
-    // THE BAR AND THE WINDOW SPLIT IT. Query, sort, direction and sources are on screen in the bar and
-    // say what they are doing by being visible; everything else is in the Filters window and is what
-    // ActiveCount counts and Reset clears.
+    // SESSION STATE, NEVER WRITTEN TO DISK: one per host in LevelBrowserStates; a restart starts clean (a
+    // remembered filter hides levels from somebody who forgot it) and UserSettings stays untouched. The bar
+    // holds query, sort, direction, sources; the Filters window holds the rest (ActiveCount, Reset).
 
     /// <summary> Everything a level browser narrows and orders its list by. </summary>
     public sealed class LevelFilter

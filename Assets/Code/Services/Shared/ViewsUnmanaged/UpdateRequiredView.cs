@@ -38,15 +38,9 @@ namespace BH.Services.Shared.ViewsUnmanaged
         Overwrite,
     }
 
-    // A NEWER FILE IS REFUSED, NOT DEGRADED (Docs/VERSIONING.md), and this is where every refusal the
-    // player can see ends up: the level browser, Play, the editor, a copy, an archive import and a
-    // clipboard paste all open it. The only useful thing to say about a file this build cannot read
-    // is where to get one that can, so Download opens the site's page (SiteLinks) - one address on
-    // every channel, Steam included.
-    //
-    // IT IS NOT DangerousActionView, whose labels are fixed in the markup and whose question is "are
-    // you sure". Here every label is filled from C#, because one window answers several callers with
-    // several sentences, and the startup question adds two buttons nobody else shows.
+    // A newer file is REFUSED, NOT DEGRADED (NewerGenerationException), and every visible refusal ends here:
+    // Download opens SiteLinks' page, one address on every channel. Not DangerousActionView: every label is
+    // filled from C# (one window, several sentences; the startup question adds two buttons).
 
     /// <summary> Tells the player a file is from a newer version of the game, and where to update. </summary>
     public class UpdateRequiredView : View, IInitializable

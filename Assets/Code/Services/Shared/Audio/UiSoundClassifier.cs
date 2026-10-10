@@ -2,53 +2,28 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Audio
 {
-    // WHAT A CONTROL SOUNDS LIKE IS DECIDED BY ITS USS CLASS, never by its name and never by a
-    // registration. That is the same call Style.uss' --radius-* scale makes - a rule picks the rung
-    // its ROLE sits on - and it is what lets one registration on the panel root serve the whole
-    // game: a button cloned into a pooled row at frame 40000 carries .btn1 exactly as one authored
-    // in UXML does, so it sounds without anyone having wired it. The alternative was a subscription
-    // per view, and there are over 190 view files.
-    //
-    // AN UNKNOWN ELEMENT IS SILENT, and that is the default the whole design rests on. A press on a
-    // background, a label, a panel or a drag surface produces nothing, so the sound says "you hit
-    // something pressable" rather than "you pressed".
-    //
-    // ORDER IS PRIORITY, because the classes compose: a close button is .btn-icon1 AND
-    // .btn-icon--close, a dangerous toggle is .btn-check1 AND .btn-check-dangerous1. The more
-    // specific answer is tested first, and that is the only reason this is a chain rather than a
-    // dictionary.
+    // What a control sounds like is its USS CLASS, never its name or a registration; an unknown element is
+    // silent. ORDER IS PRIORITY: classes compose (.btn-icon1 + .btn-icon--close), the specific one is tested
+    // first - hence a chain, not a dictionary. Why: Docs/Architecture/INTERFACE_SOUND.md
 
     /// <summary> Resolves which interface sound an element's press or hover makes. </summary>
     public static class UiSoundClassifier
     {
-        // A click's target is whatever leaf sat under the cursor - the Label inside a Button, the
-        // image inside an icon button - so the walk goes up. It is BOUNDED because the panel root
-        // is an ancestor of everything: an unbounded walk would eventually find some container
-        // carrying a control class and report a press on empty space as a button.
+        // The click target is a leaf (the Label in a Button), so the walk goes up. BOUNDED: the panel root
+        // is an ancestor of everything, and an unbounded walk would report empty space as a button.
 
         /// <summary> How far above the pressed element a control class is still recognised. </summary>
         public const int MaxAncestorDepth = 4;
 
-        // Unity's own class on a TabView's header. Tabs are the one control here that is not a
-        // Button and carries none of this project's classes - a Tab's header lives in the TabView
-        // rather than in the Tab, so it cannot be given one in UXML either. Reaching for Unity's
-        // name is what TabHeaderScroll already does for the same element and the same reason.
+        // Unity's own class: a Tab header lives in the TabView, so it cannot wear a project class in UXML.
         private const string TabHeaderClass = "unity-tab__header";
+        // A press that does nothing makes NO sound, checked HERE: a disabled element's own handlers do not
+        // run, but the event still reaches the enabled ancestors (the router sits on the root), hence
+        // `enabledInHierarchy` - BusyButtonView greys whole rows.
 
         /// <summary> The control an event on this element belongs to, and the sound its press
         /// makes. </summary>
-        // The CONTROL is handed back as well as the sound. Nothing shipped needs it now that hover
-        // is gone - TryResolveClick is the whole caller - but it is what makes the walk's answer
-        // checkable: which element was recognised, rather than only what it would sound like.
-        //
-        // A PRESS THAT DOES NOTHING MAKES NO SOUND, and that has to be checked HERE rather than at
-        // each caller. UI Toolkit does not run a disabled element's own handlers, so the button
-        // itself never fires - but the event still travels to the handlers on its enabled
-        // ANCESTORS, and this router listens on the panel root, which is the outermost of them. So
-        // a click on a greyed-out Save arrived with `target` set to that button and sounded exactly
-        // like one that worked. `enabledInHierarchy`, not `enabledSelf`: a control inside a
-        // disabled panel is just as unpressable as one disabled directly, and BusyButtonView greys
-        // whole rows that way.
+        // `enabledInHierarchy`, not `enabledSelf`: BusyButtonView greys whole rows.
         public static bool TryResolveControl(VisualElement element, out VisualElement control,
             out UiSound sound)
         {
@@ -74,10 +49,8 @@ namespace BH.Services.Shared.Audio
         public static bool TryResolveClick(VisualElement element, out UiSound sound) =>
             TryResolveControl(element, out _, out sound);
 
-        // Everything below reads classes and nothing else - no type test. A Button subclass
-        // (HintTooltipButton), a Button styled as a toggle (.btn-check1) and a plain Button are all
-        // answered by what they were given to wear, which is what keeps this from having to know
-        // the project's element types.
+        // Reads classes only, no type test: a Button subclass, a toggle-styled Button and a plain Button
+        // are answered by what they wear.
         private static bool TryResolveExact(VisualElement element, out UiSound sound)
         {
             // Closing outranks the icon button it is drawn as.
@@ -103,12 +76,8 @@ namespace BH.Services.Shared.Audio
                 return true;
             }
 
-            // A Button used as a two-state control, and the real Toggle beside it. A Toggle's press
-            // lands on its checkmark, which carries none of these classes - but the checkmark is two
-            // levels below the Toggle itself, so the ancestor walk reaches `toggle1` and no separate
-            // event is needed. Answering a Toggle off its ChangeEvent<bool> instead is what made the
-            // game click on its own at boot: SettingsView's Push() writes every control from the
-            // settings file, and a written value raises the same change a press does.
+            // A real Toggle's press lands on its checkmark, two levels below `toggle1`, so the ancestor walk
+            // reaches it. Never answer off ChangeEvent<bool>: SettingsView.Push() raises it at boot.
             if (element.ClassListContains("btn-check1") || element.ClassListContains("toggle1"))
             {
                 sound = UiSound.Switch;

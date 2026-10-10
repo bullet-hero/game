@@ -32,14 +32,8 @@ using BH.SDK.Rules;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Wires the Copy/Paste/Duplicate keybindings and the toolbar's own buttons to whichever
-    /// timeline is currently active. Each timeline gets its own buffer, all of them living in one
-    /// <see cref="ClipboardData"/> - see <see cref="ClipboardDomainPolicy"/> for why routing is by
-    /// active tab rather than by a Delete-style priority chain.
-    ///
-    /// Buffers are session state, not level state: <see cref="PlayerService.LevelInitialized"/>
-    /// clears them, because every id, resource reference and frame number in them is answered by the
-    /// level that was open when they were filled.
+    /// Wires Copy/Paste/Duplicate and the toolbar buttons to the active timeline's buffer (<see
+    /// cref="ClipboardDomainPolicy"/>). Session state, cleared on LevelInitialized.
     /// </summary>
     public class ClipboardService : IInitializable, IDisposable
     {
@@ -62,11 +56,9 @@ namespace BH.Services.GameEditor.Services
 
         private readonly ClipboardData _buffer = new();
 
-        // Rebuilt per paste rather than borrowed from LevelTimelineView, which holds the same set
-        // for its own rebuild: a service reaching into a view's private state answers nothing when
-        // that view has never drawn, and a paste is reachable from a shortcut with the timeline tab
-        // closed. The walk is capped by LevelRules.MaxObjectDepth per object - see
-        // TimelineCollapseRules on why it is not memoized.
+        // Rebuilt per paste, not borrowed from LevelTimelineView: a paste can run with the timeline tab never
+        // drawn. Capped by LevelRules.MaxObjectDepth per object; why it is not memoized:
+        // TimelineCollapseRules.
         private readonly HashSet<ObjectId> _hiddenLayerOwners = new();
         private readonly Subject<Unit> _changed = new();
         private readonly Subject<ClipboardReport> _reported = new();
@@ -135,13 +127,8 @@ namespace BH.Services.GameEditor.Services
             _reported.Dispose();
         }
 
-        // One place turns an outcome into a sentence, so the modal and the editor console can never
-        // disagree about what happened. Only problems reach UserLogger: an ordinary Ctrl+C succeeding
-        // is not console-worthy, but it IS what the modal exists to show.
-        //
-        // Within ONE operation a problem outranks the summary that follows it: a paste that placed
-        // most of its keyframes and skipped three is a partial success, and "Pasted into Local."
-        // arriving last would bury the only half the author needs to act on.
+        // One place turns an outcome into a sentence; only problems reach UserLogger, and within one
+        // operation a problem outranks the summary after it. Docs/Editor/CLIPBOARD_AND_MULTISELECT.md
         private void Report(string text, bool isError)
         {
             if (isError)
@@ -161,10 +148,8 @@ namespace BH.Services.GameEditor.Services
             Report(text, isError);
         }
 
-        // The clipboard shortcuts are polled against the keyboard rather than routed through UI
-        // Toolkit focus - without this guard, copying a few characters out of an object's Name field
-        // would copy the object too, and pasting into it would paste objects behind the field the
-        // author is typing in.
+        // Polled shortcuts: without the text-field guard, copying text out of a Name field copies the object
+        // too.
         private void OnCopyPerformed()
         {
             if (!CanReachLevel(EditorShortcut.Copy)) return;
@@ -315,12 +300,9 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        // There is deliberately NO "paste every buffer at once". An import used to also apply itself,
-        // and that took a decision away from the author: where each section lands depends on the
-        // playhead and the active scope, so it wrote into the level at whatever moment a button in a
-        // settings-shaped modal was pressed - and inside Prefab Mode half the sections could not
-        // legally land at all (one group pins one IObjectScope, see EditorExtensions.PinScope).
-        // Deserializing fills the buffers; Ctrl+V on the timeline the author chose does the rest.
+        // No "paste every buffer at once": an import only fills the buffers, and Ctrl+V on the timeline the
+        // author chose does the rest (CLIPBOARD_AND_MULTISELECT.md; one group pins one IObjectScope,
+        // EditorExtensions.PinScope).
 
         /// <summary> Empties every buffer at once - the modal's only destructive action. </summary>
         public void ClearAll()
@@ -389,12 +371,8 @@ namespace BH.Services.GameEditor.Services
             return true;
         }
 
-        // keepParents is what separates the two callers. A COPY fills a buffer that may be pasted
-        // anywhere - another scope, a template, an imported clipboard whose ids belong to a level
-        // that is not even open - so its roots go in parentless. A DUPLICATE is the same object
-        // beside itself and has to stay in the hierarchy the author is looking at; a copy torn out
-        // to the top level reads a different transform, layer and lifetime than the original. See
-        // ObjectSubtreeUtils.CollectKeepingParents for the whole statement of it.
+        // keepParents: a COPY goes in parentless (it may land in another scope), a DUPLICATE stays in its
+        // hierarchy. See ObjectSubtreeUtils.CollectKeepingParents and CLIPBOARD_AND_MULTISELECT.md.
         private Dictionary<ObjectId, RectObject> CollectSelectedObjects(bool keepParents = false)
         {
             if (_objectSelection.SelectedCount == 0) return null;
@@ -430,36 +408,26 @@ namespace BH.Services.GameEditor.Services
                 ? ObjectSubtreeUtils.CollectKeepingParents(_gameData.ActiveObjectScope, roots)
                 : ObjectSubtreeUtils.Collect(_gameData.ActiveObjectScope, roots);
 
-        // The Null here is the FALLBACK parent, not an override: it is what a root with no parent
-        // reference of its own takes. Parenting to whatever happens to be SELECTED is what this
-        // refuses, the same call a generator run makes and for the same reason - a copy that
-        // silently inherits a transform, a layer and a lifetime from an unrelated object reads as
-        // the paste having produced the wrong thing. A duplicate's roots carry their own parent
-        // instead (CollectSelectedObjects' keepParents), and that is not an unrelated object: it is
-        // the one the original hangs off. Where it lands in TIME is the playhead's business, and
-        // that is the one thing the author did point at.
+        // Null is the FALLBACK parent of a root with none of its own, not an override: a paste never parents
+        // to whatever is SELECTED (the generator-run call). A duplicate's roots keep their parent
+        // (keepParents).
         private bool PasteObjects(IReadOnlyDictionary<ObjectId, RectObject> source, ClipboardDomain domain)
         {
             if (source == null || source.Count == 0) return false;
 
             var targetFrame = EditorFrameUtils.GetActiveFrame(_panels, _prefabModeService, _playData);
 
-            // A LANE HIDDEN BY A FOLD COUNTS AS FREE, exactly as it does for a create - the paste
-            // used to answer about the whole scope, so a folded subtree was a block of occupied
-            // lanes the author cannot see and the copy climbed over all of them. ExpansionService
-            // .Timeline already resolves off GameData.ActivePrefabId, so Prefab Mode gets the
-            // template's own fold state with no branch here.
+            // A lane hidden by a fold counts as free, as for a create. Prefab Mode gets the template's fold
+            // state because ExpansionService.Timeline resolves off GameData.ActivePrefabId.
             TimelineCollapseRules.CollectHidden(_gameData.ActiveObjectScope,
                 _expansions.Timeline, _hiddenLayerOwners);
 
             var operation = _operationPool.Get<OpLevelPasteObjects>();
             operation.Init(source, targetFrame, ObjectId.Null, _hiddenLayerOwners);
 
-            // Prefab Mode never shares SelectionService (see PrefabTimelineView's header comment),
-            // so the two halves select through different mechanisms - the level's through the undo
-            // step itself, the template's through the prefab timeline's own local highlight. The
-            // domain is an ARGUMENT rather than ActiveDomain because a Duplicate resolves it from
-            // the selection: it can be PrefabObjects while another tab is the active one.
+            // Prefab Mode never shares SelectionService: the level selects through the undo step, the
+            // template through its prefab timeline's local highlight. domain is an ARGUMENT because a
+            // Duplicate resolves it from the selection.
             if (domain == ClipboardDomain.PrefabObjects)
             {
                 _editor.Execute(operation, _gameData);
@@ -476,10 +444,8 @@ namespace BH.Services.GameEditor.Services
         }
 
 
-        // "Root" here means root OF THIS PASTE, and asking whether the parent is set at all is not
-        // that test any more: a duplicate keeps each root under the parent it was copied from, so
-        // every object it created has a valid parent and the old form returned nothing - an empty
-        // selection AND a "nothing to duplicate" report over an edit that had already landed.
+        // "Root" means root OF THIS PASTE: a duplicate keeps each root under its copied parent, so "has a
+        // parent" is no test.
         private static List<ObjectId> CollectCreatedRoots(OpLevelPasteObjects operation)
         {
             var roots = new List<ObjectId>();
@@ -534,10 +500,9 @@ namespace BH.Services.GameEditor.Services
             return CollectSelectedKeys(_buffer, true);
         }
 
-        // A copied keyframe travels inside a STRIPPED COPY of its owner rather than as a standalone
-        // record, because "which track is this" has no representation in the format other than which
-        // property of which object the list hangs off. The carrier also keeps the owner's own id, so
-        // a paste knows where to put the keyframes back.
+        // A copied keyframe travels in a STRIPPED COPY of its owner: the format names a track only by the
+        // property of the object it hangs off. The carrier keeps the owner's id so a paste knows where to put
+        // the keys back.
         private bool CollectSelectedKeys(ClipboardData target, bool eventKeys)
         {
             if (_keySelection.SelectedCount == 0) return false;
@@ -640,12 +605,9 @@ namespace BH.Services.GameEditor.Services
             return group.Commit();
         }
 
-        // A keyframe's Frame is LOCAL to its owner's span, while the playhead is a level-global
-        // number, so the target is converted per owner. That also means several owners each align
-        // their own earliest keyframe onto the playhead rather than preserving the offsets BETWEEN
-        // owners - which is the honest reading of "paste here" when the owners' spans start at
-        // different places, and the ordinary case is one owner anyway (LocalTimelineView binds
-        // exactly one object or one audio track at a time).
+        // A key's Frame is LOCAL to its owner's span, the playhead is global: the target is converted per
+        // owner, so several owners each align their earliest key onto the playhead (the usual case is one
+        // owner).
         private bool FillPasteLocalKeys(GroupBuilder group, IReadOnlyDictionary<ObjectId, RectObject> keyObjects,
             IReadOnlyDictionary<AudioId, LevelTrack> keyTracks)
         {
@@ -822,16 +784,9 @@ namespace BH.Services.GameEditor.Services
             return math.clamp(span.ToLocalFrame(clamped), FrameRules.MinFrame, FrameRules.LastFrameOf(span.FrameDuration));
         }
 
-        // Two ways a keyframe cannot land, both silent per keyframe and reported once at the end:
-        // outside the owner's own timeline, or on a frame the track already uses (Frame is unique per
-        // track - RuleCollectionUnique - so adding a second one would collapse them and drop all but
-        // one).
-        //
-        // The first of those is THIS SURFACE's rule, not the format's. RuleLevelFrame bounds a frame
-        // on the left only - a level's end moves, so content past it is legal and waiting - while a
-        // paste that silently scattered keys beyond the timeline the author is looking at would be
-        // a paste they cannot see. Landing them is the editor's decision to make; validating them
-        // is not.
+        // Two silent per-key refusals, reported once: outside the owner's timeline, or a frame the track
+        // already uses (RuleCollectionUnique). The first is THIS SURFACE's rule (RuleLevelFrame bounds only
+        // the left): keys past the visible timeline would be a paste the author cannot see.
         private static bool CanPlaceKeyframe(LocalTracks.LocalTrack track, int frame, int frameDuration)
             => frame >= FrameRules.MinFrame && frame <= FrameRules.LastFrameOf(frameDuration)
                && track.Find(frame) == null;

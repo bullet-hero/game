@@ -6,15 +6,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Elements
 {
-    // WHAT A DEAD ZONE AND A RESPONSE CURVE DO, DRAWN INSTEAD OF DESCRIBED. Two sliders of numbers
-    // between 0 and 3 say nothing to a player until they have played with them; a graph of how far the
-    // avatar is pushed for how far the stick is pushed says it at once - the flat start is the dead
-    // zone, the bend is the curve, and the dim diagonal is "exactly what the stick reports".
-    //
-    // IT DRAWS THE DRIVERS' OWN MATH (CursorResolver.ApplyDeadZone, then
-    // ControlInputMath.ApplyResponseCurve), sampled along one axis, never a restatement of it - so the
-    // picture cannot drift from what the gamepad driver actually does. A device with no curve passes 1,
-    // which is the identity.
+    // Dead zone and response curve DRAWN instead of described. It samples the drivers' own math
+    // (CursorResolver.ApplyDeadZone, then ControlInputMath.ApplyResponseCurve) along one axis, never a
+    // restatement, so it cannot drift from the gamepad driver. A device with no curve passes 1 = identity.
 
     /// <summary> Graph of stick deflection in against steering out, for a dead zone and a curve. </summary>
     [UxmlElement("StickCurvePreview")]

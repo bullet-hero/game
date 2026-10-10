@@ -3,10 +3,7 @@ using NUnit.Framework;
 
 namespace BH.Specifics.Shared.Tests
 {
-    // What the two ways of looking at the workshop produce when they disagree - the one decision in
-    // that whole feature that can be made without a Steam client, and therefore the one worth
-    // pinning. Everything it feeds (`LevelSourceConfidence`, the badge on a card) follows from
-    // whether a folder came back marked.
+    // The one decision in the workshop feature that needs no Steam client; the card badge follows from it.
 
     /// <summary> Reconciling the subscribed list with what is on disk. </summary>
     public class SteamWorkshopMergeTests

@@ -9,10 +9,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views.Controls
 {
-    // A host and nothing else now. It used to be the one block that showed the SELECTED device - the
-    // shared knobs here, one device panel below them - and re-bound itself to the priority list's
-    // selection. The list is gone and every device is shown at once, each panel carrying its own shared
-    // fields (BaseControlsDevicePanelView), so what is left is adopting the four and merging their edits.
+    // A host: adopts the four device panels (each carries its own shared fields, BaseControlsDevicePanelView)
+    // and merges their edits.
 
     /// <summary>
     /// The four device panels, adopted as children and pushed together.

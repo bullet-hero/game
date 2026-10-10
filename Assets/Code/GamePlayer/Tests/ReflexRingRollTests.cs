@@ -20,18 +20,9 @@ using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
 {
-    // WHAT THE RING PROMISES, asserted end to end rather than per job. ClearanceGridTests drives the
-    // collapse over a slot table it fills itself, so it can only ever say that the arithmetic is
-    // right for a table that is right; nothing until now asked whether the ring BUILDS one.
-    //
-    // The promise is one sentence, and ReflexRingKey and ReflexSlotMap each state a half of it: a
-    // ring that has rolled onto a frame must see the same window as a ring freshly anchored on that
-    // frame. Rolling is an optimisation - it exists so a tick costs one Build instead of K - and an
-    // optimisation that changes the answer is a bug rather than a trade.
-    //
-    // Both cases are built so a wrong slot table cannot pass by luck: the obstacle crosses the frame,
-    // so every slot holds a different grid, and in the second case the camera moves too, so a slot
-    // read through a stale map lands somewhere else entirely rather than merely being coarse.
+    // The promise end to end: a rolled ring sees the same window as one freshly anchored on that frame
+    // (rolling costs one Build instead of K and must not change the answer). The obstacle crosses the frame,
+    // and the camera moves in the second case.
 
     /// <summary>
     /// <see cref="ReflexLookahead"/>: a rolled window and a freshly anchored one agree.
@@ -101,10 +92,8 @@ namespace BH.GamePlayer.Tests
                 State.PostProcessing = new PostProcessingGroup(Keys);
                 State.CompositeShapes = new CompositeShapeGroup(Keys, Keys);
 
-                // The rasterizer asks the soup for every collider id it meets, and the lookup THROWS
-                // on an id nothing registered rather than answering empty - so a level whose shape
-                // library was never built raises inside the job and the grid silently stays clear.
-                // Two triangles spanning the unit box every baked shape lives in.
+                // The rasterizer's collider lookup THROWS on an unregistered id and the grid silently stays
+                // clear: two triangles span the unit box.
                 State.CompositeShapes.Add(ShapeId.Square.Fill, new[]
                 {
                     new TriangleShapeState(new float2(-0.5f, -0.5f), new float2(0.5f, -0.5f),
@@ -113,21 +102,17 @@ namespace BH.GamePlayer.Tests
                         new float2(-0.5f, 0.5f)),
                 }, 2);
 
-                // BOTH TRACKS END AT Sweep, NOT AT THE LEVEL'S LENGTH, and that is what makes the
-                // fixture able to fail at all. The window here spans nine frames; spread over six
-                // hundred, an obstacle moves a quarter of a world unit across the whole of it, every
-                // slot holds the same grid, and a scrambled slot table is indistinguishable from a
-                // correct one. Crossing the frame inside the window is what separates them.
+                // Both tracks end at Sweep, not at the level's length: over 600 frames an obstacle barely
+                // moves in the 9-frame window and a scrambled slot table is indistinguishable from a correct
+                // one.
                 if (movingCamera)
                 {
                     State.Camera.Positions.Add(F(0), Key(-4f, F(0)));
                     State.Camera.Positions.Add(F(Sweep), Key(4f, F(Sweep)));
                 }
 
-                // The default frame is 17.8 x 10 world units, so the sweep is sized to cross most of
-                // it rather than to leave it - an obstacle outside the camera contributes nothing to
-                // any slot, which is the second way this fixture has already managed to pass against
-                // a scrambled ring.
+                // The sweep crosses most of the 17.8 x 10 default frame: an obstacle outside the camera
+                // contributes nothing to any slot.
                 var obstacle = new ShapeObject
                 {
                     ObjectId = new ObjectId(1),
@@ -153,10 +138,8 @@ namespace BH.GamePlayer.Tests
                 Live = new LevelFrameState(PlayerSettings.Resolve(Capacities));
             }
 
-            // Every guard in the lookahead reads LevelState.Initialized, and the only thing that
-            // sets it is a constructor wanting GameResources plus two registries - i.e. the whole
-            // Addressable graph, for a flag. Setting it directly is the same shortcut this folder
-            // already takes with a null LevelStateBuilder, and for the same reason.
+            // LevelState.Initialized gates every lookahead guard and only a constructor needing the
+            // Addressable graph sets it: set directly.
             private static void MarkInitialized(ref LevelState state)
             {
                 var box = (object)state;
@@ -258,10 +241,8 @@ namespace BH.GamePlayer.Tests
             return lookahead.CollapsedGrid.ToArray();
         }
 
-        // THE FIXTURE IS ASSERTED BEFORE THE PROMISE IS, because this comparison passes trivially on
-        // a level that does not move: with every slot holding the same grid, a slot table pointing
-        // anywhere at all folds to the same answer. The first attempt at this fixture spread its
-        // motion over the level rather than over the window and passed against a scrambled ring.
+        // The fixture is asserted before the promise: the comparison passes trivially on a level that does
+        // not move.
         private static void AssertSameWindow(float[] rolled, float[] fresh)
         {
             var lowest = float.MaxValue;

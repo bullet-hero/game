@@ -13,11 +13,8 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // The single place a Raw edit lands. Two of these are contracts rather than behaviour checks: a
-    // value outside its property's own [RuleInRange] must be written UNCHANGED, and a failed parse must
-    // leave the model exactly as it was. The first is the whole point of the feature - Raw is how
-    // deliberately broken data gets into a level so the editor and the runtime can be tested against it
-    // - so if someone later "hardens" this with a clamp, that test is what says no.
+    // Contracts: a value outside [RuleInRange] is written UNCHANGED (Raw is how deliberately broken data gets
+    // in) and a failed parse leaves the model as it was.
 
     [TestFixture]
     public class RawWriterTests

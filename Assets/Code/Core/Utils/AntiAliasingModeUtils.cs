@@ -2,16 +2,9 @@ using BH.SDK.Models.Enums.Settings;
 
 namespace BH.Core.Utils
 {
-    // The display half of the two anti-aliasing enums, in one place for the same reason
-    // SerializationModeUtils exists: a dropdown here binds by INDEX, so whoever authors the choices
-    // list and whoever reads the selection back have to agree on an order, and a .uxml cannot state
-    // that agreement.
-    //
-    // The MSAA list is where the two enums stop being symmetrical: it deliberately does NOT offer
-    // MsaaType.None. Turning multisampling off is what AntiAliasingType.None says, and offering a
-    // second way to say it means the two can disagree - so a stored None (a hand-edited file; the UI
-    // cannot produce one) simply displays as the default x2 while the model keeps saying None until
-    // the player picks something. Nothing rewrites it behind their back.
+    // A dropdown binds by INDEX, so the choices list and the selection read-back share one order here.
+    // The MSAA list omits MsaaType.None on purpose (AntiAliasingType.None already says it): a stored None
+    // displays as x2 and the model keeps None until the player picks something.
     public static class AntiAliasingModeUtils
     {
         /// <summary> Display names, index-aligned with the AntiAliasingType values themselves. </summary>

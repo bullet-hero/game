@@ -2,26 +2,9 @@ using UnityEngine;
 
 namespace BH.Services.Editor.Build
 {
-    // EDITOR-ONLY, and it holds DATA ONLY - the same split `ShapeGeneratorSettingsScriptable` takes,
-    // for the same reason: the work lives in a static class that can be called from a test, and the
-    // asset is what an author looks at and changes.
-    //
-    // WHICH PAIRS EXIST IS NOT A FIELD HERE, and that is the one decision worth defending. The
-    // twelve `BuildSpec` assets already answer it - BUILD_CLIENT.md names the pairs, one spec per
-    // pair, and `BuildSpecSceneProcessor` fails a build when a pair has none. A list on this asset
-    // would be a second answer, and the failure it invites is silent: a pair with a spec and no
-    // profile builds with no BH_BUILD_* symbols at all. So the generator scans the specs, and a new
-    // pair is created by adding a spec, exactly as it always was.
-    //
-    // NEITHER IS THE OUTPUT FOLDER. `BuildProfile.CreateBuildProfile` writes to
-    // `Assets/Settings/Build Profiles/` and takes no path, so offering a field would be offering a
-    // choice that does not exist. The profiles must stay there anyway - Unity keys each profile's
-    // remembered build output path on its ASSET PATH, so moving one silently forgets where it
-    // builds to, and its own "Create Build Profile" button would keep writing into that folder
-    // regardless, splitting the set across two places.
-    //
-    // What IS a field is what an author could legitimately want to change: which symbols every
-    // build carries regardless of pair, and what the two Release-only symbols are called.
+    // Editor-only, data only (the work lives in a static class a test can call). Which pairs exist is NOT a
+    // field: the BuildSpec assets answer it, and a second list would be a silent second answer. Nor is the
+    // output folder, which Unity fixes and keys the remembered build path on (BUILD_SPECIFICATIONS.md).
 
     /// <summary> What the build profile generator writes into every profile. </summary>
     [CreateAssetMenu(menuName = "Game/Build/" + nameof(BuildProfileGeneratorScriptable),

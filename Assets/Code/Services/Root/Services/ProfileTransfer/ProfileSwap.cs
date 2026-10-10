@@ -22,21 +22,9 @@ namespace BH.Services.Root.Services.ProfileTransfer
         public string Replacement { get; }
     }
 
-    // THE ONLY PLACE A PROFILE IMPORT TOUCHES THE PLAYER'S FILES, and it does so by RENAMES alone.
-    // Everything before it - unpacking, validating, merging, the backup - happens in
-    // profile-backups/staging/, on the same volume as the live data, so each step here is a
-    // Directory.Move or a File.Move: either it happened or it did not, and nothing is ever half-copied.
-    // temporaryCachePath would have been the obvious place for staging and is wrong for exactly this
-    // reason - on a desktop it is another drive, where a move silently becomes a copy.
-    //
-    // A JOURNAL LINE IS WRITTEN BEFORE EACH STEP, so a process that dies in the middle leaves a record
-    // of how far it got. An exception rolls back in reverse on the spot; a process that never got to
-    // catch it is rolled back by RecoverIfInterrupted at the next boot, BEFORE settings.json is read -
-    // that file can be one of the paths in flight. A journal that reached its commit line is not rolled
-    // back but finished: the new profile is complete, only the stash is left to delete.
-    //
-    // Plain text, not a model: it lives for seconds, is read by nothing but this class, and has no
-    // reason to carry a generation.
+    // The only place an import touches the player's files, by RENAMES alone on one volume (staging is
+    // not temporaryCachePath). A journal line precedes each step; RecoverIfInterrupted runs BEFORE
+    // settings are read. Docs/Architecture/PROFILE_TRANSFER.md
 
     /// <summary> Replaces profile paths by rename, journalled, rolled back on failure. </summary>
     public static class ProfileSwap

@@ -3,28 +3,9 @@ using System.Collections.Generic;
 
 namespace BH.Services.GameEditor.VideoExport.Audio
 {
-    // BRANCH 6B OF THE PLAN: the level's audio is RE-MIXED here rather than recorded from the engine.
-    // An AudioSource does not follow Time.captureDeltaTime, so what the engine plays during an offline
-    // render is not the level's sound at the level's time; and the alternative, AudioRenderer, needed
-    // a spike in an IL2CPP player that the author chose not to wait for. This reproduces
-    // GamePlayer's BuildAudioJob + AudioProvider per output sample:
-    //
-    //   travelled = OffsetTime + clamp(t - Start, 0, End - Start) * |Speed|      (BuildAudioJob)
-    //   clipTime  = Speed < 0 ? clipLength - travelled : travelled               (AudioProvider.ToClipTime)
-    //   silent outside [Start, End), outside [0, clipLength), and at Speed 0     (IsValidLocalTime, pitch 0)
-    //   gain      = Volumes keyframes x Volume                                    (job; GameVolume is 1 here)
-    //
-    // The keyframed volume and pan are evaluated by the caller with the game's own FrameMath, once per
-    // ENVELOPE STEP (an output video frame), and interpolated linearly between steps here - the game
-    // applies them once per rendered frame too, so this is no coarser than what a player hears.
-    //
-    // NOT REPRODUCED, and said so in the export window: DSP effects (LevelTrackEffects slots behind
-    // Effects.Active), which run in an AudioMixer pure C# cannot reach.
-    //
-    // THE PAN LAW IS AN APPROXIMATION, unverified against Unity: AudioSource.panStereo is applied as
-    // a linear BALANCE on a stereo clip (the opposite channel fades to zero at full pan) and as
-    // constant-power panning on a mono clip. Unity's documentation does not state its law; if a
-    // stereo export sounds wider or narrower than the game, this is the line to measure.
+    // Re-mixes the level's audio per output sample as BuildAudioJob + AudioProvider do. NOT reproduced: DSP
+    // effects. The pan law is an unverified approximation (measure here if a stereo export sounds off).
+    // Formulas and the law: Docs/Architecture/VIDEO_EXPORT.md.
 
     /// <summary> One level track as the mixer needs it: decoded samples plus the track's timing and
     /// its per-step gain and pan envelopes. </summary>

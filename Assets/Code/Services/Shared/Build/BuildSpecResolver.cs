@@ -1,26 +1,8 @@
 namespace BH.Services.Shared.Build
 {
-    // WHICH spec this run uses, and the only place the Editor's answer and the player's answer meet.
-    //
-    // In a PLAYER there is one answer and it is the serialized field: `BuildSpecSceneProcessor`
-    // rewrote it on the temporary scene copy from the build's own symbols, so by the time anything
-    // runs it is already correct. The whole editor branch below compiles to nothing there.
-    //
-    // In the EDITOR that field is whatever an author last saved into the scene, which is a different
-    // question from "what am I building for" and drifts from it silently - the scene shipped
-    // `Spec_ANDROID_FREE` while every desktop session ran as Windows/Independent, so Play mode showed
-    // the wrong store's links and `BuildSpecService` logged a mismatch nobody could act on. So the
-    // Editor RESOLVES instead, from the active build target and the active Build Profile's symbols.
-    //
-    // A STATIC DELEGATE rather than a service, because the resolution lives in `Services.Editor` and
-    // the direction of that reference is fixed: an Editor-only assembly may reference this one, and
-    // this one may never reference it. The delegate is what lets the answer travel the legal way.
-    // It is deliberately NOT a registration in the container - `RootScope` needs the spec while it is
-    // still building the container, before anything could be resolved out of it.
-    //
-    // It resolves and never WRITES: the scene on disk is not touched, which is the same invariant
-    // `BuildSpecSceneProcessor` keeps at build time and the reason the manual
-    // `Tools/Build/Assign Active Build Spec` command it replaced is gone.
+    // The only place the Editor's answer and the player's answer meet; resolves and never WRITES the scene.
+    // A STATIC DELEGATE, not a container service: RootScope needs the spec before the container exists, and
+    // `Services.Editor` may reference this assembly but never the reverse. Why: BUILD_SPECIFICATIONS.md
 
     /// <summary> The <see cref="BuildSpec"/> this run must use. </summary>
     public static class BuildSpecResolver

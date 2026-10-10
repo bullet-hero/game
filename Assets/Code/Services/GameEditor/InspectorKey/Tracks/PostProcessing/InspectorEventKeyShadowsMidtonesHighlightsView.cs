@@ -165,10 +165,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             PushGraph();
         }
 
-        // THE GRAPH NEEDS FOUR NUMBERS AND THE MODEL DOES NOT ALWAYS HAVE THEM. A limit pair is an
-        // IVector2, so it can be a random range rather than a literal - which has no single split to
-        // draw - and the selection can disagree. Both are the same answer as everywhere else in this
-        // inspector: a dash.
+        // The graph needs four numbers the model may not have (a limit pair can be a random range, and the
+        // selection can disagree): both show a dash.
         private void PushGraph()
         {
             var agreed = MixedValue.AllEqual(_keyframes, k => k.ShadowLimits)

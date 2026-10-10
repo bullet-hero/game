@@ -8,13 +8,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Tests
 {
-    // ZEN IS HIT, IT IS ONLY NEVER KILLED - pinned here because the old shape returned before anything
-    // happened and nothing noticed: a Zen run simply had no collisions. Every subscriber (the knockback,
-    // the shield, the statistics) hangs off GameDamage, so "the hit is emitted" is the whole of what
-    // Zen has to guarantee; "no life is spent and no death follows" is the rest.
-    //
-    // The service is driven through ProcessDamage directly. Its LevelPlayer is only read by
-    // Initialize, which is what subscribes it to the narrowphase, so a null one is enough here.
+    // Zen is HIT and never killed: the hit is emitted, no life is spent and no death follows. Driven via
+    // ProcessDamage.
 
     /// <summary> <see cref="GameCycleService"/>'s damage response, with and without lives. </summary>
     public class GameCycleServiceTests

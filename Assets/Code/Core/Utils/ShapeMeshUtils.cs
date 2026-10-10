@@ -16,30 +16,16 @@ namespace BH.Core.Utils
 #endif
     public static class ShapeMeshUtils
     {
-        // Rendering and collision genuinely disagree about layout, so the asset stores one form and
-        // this file produces the other. Indexed is the authored one: a mesh wants shared vertices
-        // (the GPU's post-transform cache only ever hits on an index buffer, and a welded ring is
-        // roughly a third of the vertices an unwelded one has, which matters at a measured 191 ALU
-        // per vertex). Collision wants the opposite - CollisionCircleShapeJob reads three points and
-        // nothing else, so contiguous triples beat three indirections into a vertex array.
-        //
-        // Welding is authored rather than inferred for a reason. The source of this data is
-        // Unity.U2D.Physics.PhysicsComposer, whose adjacent polygons do NOT agree bit for bit on a
-        // shared edge, so welding at bake time can only ever be an epsilon guess. Doing it once, in
-        // the asset, turns it into a fact.
+        // The asset stores the indexed form; collision wants contiguous triples (ExpandTriangles). Welding is
+        // authored, not inferred: PhysicsComposer polygons disagree bitwise on shared edges.
 
         /// <summary> Grid the weld snaps to. Shapes live in roughly [-0.58, 0.58], so 1e-5 is far
         /// finer than any authored detail and far coarser than the noise it is meant to absorb. </summary>
         private const float WeldPrecision = 100000f;
 
-        // NOTHING here moves a shape's coordinates. Both consumers - the render mesh and the
-        // collision soup - get exactly what was authored, so they agree by construction rather than
-        // by two call sites remembering to pass the same flag.
-        //
-        // A shape is allowed to reach outside [-0.5, 0.5]; 31 of the 80 presets do, and that is not a
-        // mistake to correct here. Where a shape sits inside its object is decided by the object's
-        // own pivot against the quad bounds, not by re-centring the geometry - re-centring moved
-        // every one of those presets off the reference points they were authored against.
+        // Nothing here moves a shape's coordinates: the render mesh and the collision soup get exactly what
+        // was authored, so they agree by construction. Geometry is centred on its bounding box
+        // (Core/CLAUDE.md).
 
         /// <summary> Welds a triangle soup into indexed geometry, in authored coordinates. </summary>
         public static void BuildIndexed(IReadOnlyList<TriangleShapeState> triangles,
@@ -58,14 +44,8 @@ namespace BH.Core.Utils
                 var b = Weld(triangle.point2, vertices, lookup);
                 var c = Weld(triangle.point3, vertices, lookup);
 
-                // Winding is normalized on the way in, because the source does not agree with itself.
-                // PhysicsComposer's NOT operation - what every _T outline is built from - leaves the
-                // inner fan wound opposite to the outer one, so a ring arrives half clockwise and half
-                // counter-clockwise. Collision never asks which side a triangle faces, so what this
-                // buys is one convention to convert FROM: 117 of the 1020 shipped triangles were
-                // wound the other way, and a renderer that culls anything would have dropped exactly
-                // those. Counter-clockwise here is the authored convention, and it is the OPPOSITE of
-                // what Unity calls front-facing - CreateMesh flips each triangle on the way out.
+                // Winding is normalized on the way in (PhysicsComposer's NOT leaves the inner fan reversed).
+                // Counter-clockwise is authored, the OPPOSITE of Unity's front face: CreateMesh flips it.
                 if (SignedDoubleArea(triangle.point1, triangle.point2, triangle.point3) < 0f)
                     (b, c) = (c, b);
 
@@ -103,9 +83,7 @@ namespace BH.Core.Utils
         }
 
         /// <summary>
-        /// Expands indexed geometry back into the flat triples the collision jobs read, in authored
-        /// coordinates. This is what keeps the vendored collision package untouched by the storage
-        /// change.
+        /// Expands indexed geometry into the flat triples the collision jobs read, in authored coordinates.
         /// </summary>
         public static void ExpandTriangles(IReadOnlyList<float2> vertices, IReadOnlyList<int> indices,
             List<TriangleShapeState> triangles)
@@ -140,33 +118,12 @@ namespace BH.Core.Utils
 
         private static float2 ToFloat2(Vector2Value value) => new(value.X, value.Y);
 
-        // Every channel past POSITION is here for a consumer OTHER than the game's own shape shader.
-        // Unlit2D_*.shader computes positionOS.xy + 0.5 in the vertex stage and reads neither
-        // TEXCOORD0, NORMAL nor TANGENT, so ECS rendering is byte-for-byte what it always was; a VFX
-        // graph's mesh output has no such freedom - the vertex stream is its only source, and a mesh
-        // missing a channel it expects either samples one texel (UV) or does not draw at all.
-        //
-        // The triangle order is FLIPPED against the authored data, and that is the whole reason a
-        // shape mesh renders anywhere except this game. Authored geometry is counter-clockwise
-        // (BuildIndexed), Unity's front face is clockwise, and the two shape materials happen to set
-        // _Cull Off - so every one of these meshes has been drawn back-face-first all along and
-        // nothing here could notice. A plain MeshRenderer notices, and so does a VFX mesh output:
-        // both cull back faces by default and drew nothing at all.
-        //
-        // Flipping here rather than in BuildIndexed keeps the authored indices untouched - collision
-        // reads the same list, and it is what a level file and every shape preset already store.
-        //
-        // The normal then points -Z, the side the flipped winding presents and the side a 2D camera
-        // looks from - the same value Unity's own Quad carries, now for the same reason.
-        //
-        // The cost is 24 bytes per vertex on a mesh of a few dozen, and these are drawn instanced -
-        // measured against a particle system that draws nothing at all, it is not a trade.
+        // Channels past POSITION serve consumers other than the shape shader (a VFX mesh output has only the
+        // vertex stream). The triangle order is FLIPPED against the authored data: Unity's front face is
+        // clockwise and a plain MeshRenderer culls back faces. Rationale: Core/CLAUDE.md, "Shapes".
 
         /// <summary>
-        /// Builds the render mesh: positions, the bounding-box UV (<c>positionOS.xy + 0.5</c>, the
-        /// coordinate the old quad's UV carried, deliberately unnormalized so the 31 presets
-        /// reaching past [-0.5, 0.5] keep landing where they always did), the flat normal and tangent
-        /// every general-purpose renderer expects, and clockwise triangles.
+        /// Builds the render mesh: positions, UV (<c>positionOS.xy + 0.5</c>), flat normal and tangent.
         /// </summary>
         public static Mesh CreateMesh(IReadOnlyList<float2> vertices, IReadOnlyList<int> indices, string name)
         {
@@ -185,11 +142,8 @@ namespace BH.Core.Utils
             mesh.tangents = BuildFlatTangents(positions.Length);
             mesh.triangles = triangleIndices;
 
-            // Measured, not assumed to be the unit box. That assumption held only while every mesh
-            // was normalized into [-0.5, 0.5]; a preset reaching 0.577 would now claim bounds smaller
-            // than itself, and ShapeMeshBaker folds these into the union bounds every render
-            // prototype gets - too-small bounds make objects vanish near the frustum edge, which
-            // reads as a culling bug and is miserable to trace back to here.
+            // Measured, not assumed to be the unit box: ShapeMeshBaker folds these into the union bounds of
+            // every render prototype, and bounds too small make objects vanish near the frustum edge.
             mesh.RecalculateBounds();
 
             return mesh;
@@ -218,10 +172,8 @@ namespace BH.Core.Utils
             return mesh;
         }
 
-        // Each triangle is emitted in whichever order gives a NEGATIVE signed area (clockwise in XY),
-        // rather than reversed blindly: authored data is normalized counter-clockwise by
-        // BuildIndexed, but a level's own shape reaches here through the SDK's Sanitize instead, and
-        // a mesh must not depend on two separate normalizers agreeing forever.
+        // Emitted in whichever order gives a NEGATIVE signed area, not reversed blindly: a level's own shape
+        // reaches here through the SDK's Sanitize, and a mesh must not depend on two normalizers agreeing.
 
         /// <summary> The authored indices, re-ordered so every triangle faces the camera under
         /// Unity's clockwise front-face rule. </summary>
@@ -277,14 +229,10 @@ namespace BH.Core.Utils
             return uv;
         }
 
-        // NOT applied to any rendered or collided geometry - see the header. Its one caller is the
-        // baker's atlas-coverage measurement, which needs to line the artwork up against the mesh in
-        // cell space and is a diagnostic rather than a transform of the data.
+        // NOT applied to any rendered or collided geometry: a diagnostic that lines artwork up in cell space.
 
         /// <summary>
-        /// Offset and uniform scale that would put a shape's authored geometry inside [-0.5, 0.5],
-        /// centred on its own bounding box. Scale is 1 unless the shape is genuinely wider or taller
-        /// than the box, which none of the shipped ones are.
+        /// Offset and uniform scale that would put a shape inside [-0.5, 0.5], centred on its bounding box.
         /// </summary>
         public static void GetNormalization(IReadOnlyList<float2> vertices, out float2 offset, out float scale)
         {

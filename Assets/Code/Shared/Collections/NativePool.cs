@@ -3,11 +3,8 @@ using Unity.Collections;
 
 namespace BH.Shared.Collections
 {
-    // Hook used by NativePool<T, TPolicy> to create/reset/dispose pooled elements - a generic
-    // struct instead of the Func<T>/Action<T> delegates UnityEngine.Pool.ObjectPool<T> uses,
-    // since delegates are managed reference types that don't belong in a native/unmanaged,
-    // Burst-friendly collection (same reasoning as NativeSortExtension.BinarySearch<T, U> taking
-    // a generic U : IComparer<T> instead of a comparison delegate).
+    // Hook for creating/resetting/disposing pooled elements: a generic struct, not the delegates
+    // ObjectPool<T> uses, because delegates are managed and do not belong in Burst-friendly code.
     public interface INativePoolPolicy<T> where T : unmanaged
     {
         T Create();
@@ -30,10 +27,7 @@ namespace BH.Shared.Collections
         public void OnDestroy(ref T value) { }
     }
 
-    // Same Get/Release/Clear/CountAll/CountActive/CountInactive behavior as
-    // UnityEngine.Pool.ObjectPool<T>, backed by one NativeList<T> (the inactive stack) instead of
-    // a managed Stack<T>, and a generic TPolicy struct (see INativePoolPolicy<T>) instead of the
-    // 4 create/get/release/destroy delegates.
+    // ObjectPool<T> semantics over one NativeList (the inactive stack) and a TPolicy struct.
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]

@@ -20,10 +20,8 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
-    // THE SHAPE PRESETS BELONG TO PIVOT ALONE, and they used to appear on all four alignment
-    // fields. An anchor positions an object inside its PARENT's rect and a camera has no shape at
-    // all, so "put this on the pentagon's centre of mass" is not an answer either of those
-    // questions has - it is only the Pivot that decides what a shape rotates about.
+    // The shape presets belong to the Pivot alone: an anchor positions inside the PARENT's rect and a camera
+    // has no shape, so only the pivot decides what a shape rotates about.
     public class InspectorKeyPivotView : InspectorKeyValueTrackView<IVector2, AlignmentKey, AlignmentValueView>
     {
         private readonly EditorSettings _settings;
@@ -43,15 +41,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _gameData = gameData;
         }
 
-        // THE LEVEL'S OWN SHAPES ARE ONLY WORTH A BUTTON WHILE ONE IS SELECTED, which is why
-        // this is refreshed per Bind rather than built once like the form column beside it. A
-        // level may carry hundreds of shapes and a column holding all of them would answer a
-        // question nobody asked; the shapes the selection actually uses are the ones an author
-        // is about to pivot.
-        //
-        // Guarded on the resulting id list rather than rebuilt unconditionally: Bind runs on
-        // every selection change and every re-select of the same key, and each rebuild throws
-        // away a ShapePreviewCanvas per button.
+        // The level's shapes are a button each only for the shapes the selection uses, refreshed per Bind (a
+        // level holds hundreds). Guarded on the resulting id list: each rebuild discards a ShapePreviewCanvas
+        // per button.
 
         /// <summary> Refreshes the shape column against the selection, then binds. </summary>
         public override void Bind(IReadOnlyList<ObjectKeyTarget> targets)

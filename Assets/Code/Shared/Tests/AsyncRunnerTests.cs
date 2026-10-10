@@ -6,16 +6,8 @@ using NUnit.Framework;
 
 namespace BH.Shared.Tests
 {
-    // ASYNCRUNNER IS NOT A RE-ENTRANCY GUARD, and reading it as one is what put half a dozen of the
-    // editor's write buttons at risk: every dangerous button is wired to `CallAsync`, and `CallAsync`
-    // CANCELS the run in flight and starts a second one. That is the right shape for the debounced
-    // refresh it was written for and the wrong one for a write - an archive export answering a second
-    // press by abandoning the first mid-file leaves a truncated archive that looks finished.
-    //
-    // So what is pinned here is the surprising half: the previous token really is cancelled, a second
-    // body really does start, and - because nothing links the token to the awaits inside the body -
-    // BOTH bodies run to completion. Whatever refuses a second press has to sit in FRONT of the
-    // runner; `BusyGateService` is that thing, and `BusyGateServiceTests` pins the composition.
+    // AsyncRunner is not a re-entrancy guard: CallAsync cancels the run in flight and both bodies still
+    // finish, so a second press must be refused in FRONT of it (BusyGateService, BusyGateServiceTests).
     [TestFixture]
     public class AsyncRunnerTests
     {

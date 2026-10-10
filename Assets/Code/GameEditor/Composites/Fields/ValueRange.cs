@@ -2,18 +2,13 @@ using System;
 
 namespace BH.GameEditor.Composites.Fields
 {
-    // The SDK states a field's limits as a [RuleInRange] on the MODEL, which a UI control cannot
-    // read: the same Vector2ValueView edits a PosKey (+-10000) and a ScaKey (+-100), and the
-    // keyframe wrapper - not the Vector2Value underneath it - is what carries the rule. So the
-    // limits travel from the call site as a value instead, built out of the very same
-    // BH.SDK.Rules constants the attribute is built out of. Never write the numbers as literals
-    // here or at a call site: two copies of a limit drift, and the copy the author sees is the
-    // one that stops matching what validation enforces.
+    // The SDK's [RuleInRange] sits on the MODEL, which a control cannot read (one Vector2ValueView edits a
+    // PosKey and a ScaKey), so limits travel from the call site, built from the same BH.SDK.Rules constants.
+    // Never literals.
 
     /// <summary>
-    /// One authored value's allowed interval, as the editor needs it: the bounds themselves, an
-    /// optional quantization step and an optional display unit. Purely arithmetic - no Unity types -
-    /// so every clamp/snap decision stays testable outside a live UI Toolkit panel.
+    /// One authored value's allowed interval: bounds, optional step and display unit. Pure arithmetic (no
+    /// Unity types), so clamp/snap stay testable outside a live panel.
     /// </summary>
     public readonly struct ValueRange : IEquatable<ValueRange>
     {
@@ -31,10 +26,8 @@ namespace BH.GameEditor.Composites.Fields
         public bool IsBounded => !float.IsInfinity(Min) && !float.IsInfinity(Max);
         public float Span => Max - Min;
 
-        // Min/Max are swapped rather than asserted when handed over backwards: this struct is built
-        // from two separate rule constants at every call site, and an interval nothing can be
-        // inside is worse than a silently corrected one - Clamp would otherwise pin every value to
-        // whichever bound it tested last.
+        // Min/Max are swapped, not asserted: both come from separate rule constants, and an empty interval is
+        // worse than a corrected one (Clamp would pin to whichever bound it tested last).
         public ValueRange(float min, float max, float step = 0f, string unit = null)
         {
             if (max < min) (min, max) = (max, min);

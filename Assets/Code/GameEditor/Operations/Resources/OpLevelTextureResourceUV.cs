@@ -8,21 +8,9 @@ using BH.SDK.Models.Values;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // The sibling of OpLevelTextureResourceKind and the four beside it, and the ONE that applies
-    // itself completely. Every other authored image field is an input to LOADING - the format the
-    // pixels arrive in, the filter they are sampled with, what lies past their edges - so those
-    // operations write the model and leave the reimport to the caller, keeping TextureDecoder the
-    // single writer of anything on the Texture itself.
-    //
-    // A UV rect writes nothing on the Texture. It is the DEFAULT MAPPING the texture registry hands
-    // out, consulted by an object whose own UVs track is empty (FrameMath.GetGlobalUV's empty-slice
-    // fallback), so the registry is its only writer and this operation can simply move it - no file
-    // read, no material churn, no BatchMaterialID moving under the render path. Which is also why
-    // Undo is genuinely symmetric here rather than "undo the model and reimport again".
-    //
-    // It therefore takes the RegistryManager the way OpLevelAddTextureResource does: the registry is
-    // not reachable from Level or LevelState, and both halves of the change have to travel together
-    // or a redo would restore the number without the picture following it.
+    // The one texture field that applies itself: a UV rect is the DEFAULT MAPPING the registry hands to
+    // objects with an empty UVs track, so the registry is its only writer (no reload, symmetric Undo). It
+    // takes RegistryManager like OpLevelAddTextureResource: both halves must travel together.
 
     /// <summary> Sets a texture resource's own tiling/offset - the mapping every object using the
     /// image falls back to. </summary>

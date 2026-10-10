@@ -14,10 +14,8 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // Two things are being pinned, and the second is the one that matters. Nesting by COUNT means an
-    // inner session ending must not unlock the editor while an outer one is still open. And a refused
-    // Execute has to RELEASE the operation it was handed - every caller rents from the pool before
-    // calling, so a plain early return leaks that instance for good.
+    // Nesting by COUNT (an inner end must not unlock an open outer one) and a refused Execute must RELEASE
+    // its pooled op.
     public class EditorReadOnlyServiceTests
     {
         // Parameterless by necessity - OperationPool's static constructor Activator.CreateInstances

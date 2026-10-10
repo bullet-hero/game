@@ -5,14 +5,8 @@ using UnityEngine;
 
 namespace Test
 {
-    // A GALLERY DRAWN BY ONE OBJECT, not one object per shape, and the difference is why this file
-    // was rewritten rather than repointed. The scene used to hold 87 GameObjects, each naming a
-    // preset and referencing that preset's own asset - which meant it went stale the moment the
-    // library changed, and it did: regenerating the shapes left every one of those references
-    // dangling. There are 497 shapes now, so the per-object arrangement was never coming back.
-    //
-    // Library mode walks whatever the library currently holds, so it cannot disagree with it. Single
-    // mode is what is left of the old behaviour, for looking hard at one entry.
+    // A gallery drawn by one object, not one object per shape: per-shape references went stale when the
+    // library was regenerated. Library mode walks what the library holds; Single mode looks hard at one.
 
     public class TestCollisionDrawer : MonoBehaviour
     {

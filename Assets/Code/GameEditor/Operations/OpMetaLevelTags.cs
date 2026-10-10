@@ -4,11 +4,8 @@ using BH.SDK.Models;
 
 namespace BH.GameEditor.Operations
 {
-    // COPIES ON BOTH SIDES, and that is not defensiveness. UpdateValueOperation caches the previous
-    // value to undo with, so handing it the model's own List would cache a reference to the very
-    // list the next edit mutates - the undo would then restore the list into itself and change
-    // nothing. Every other Op* here copies for the same reason; the ones taking an int simply get it
-    // for free.
+    // Copies on both sides: UpdateValueOperation caches the previous value, so handing it the model's own
+    // List would undo by restoring the list into itself.
 
     /// <summary> Sets the level's filter tags. </summary>
     public class OpMetaLevelTags : UpdateValueOperation<List<string>>

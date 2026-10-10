@@ -6,14 +6,8 @@ using BH.SDK.Models.Primitives.Resources;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // A sibling of OpLevelTextureResourceKind, and everything that file's header says applies here
-    // unchanged - the reimport is the caller's job, and an undo restores the field while the texture
-    // in memory keeps whatever the redone value loaded it with.
-    //
-    // Sampling is the one field here whose effect is a single Texture2D.filterMode write, so skipping
-    // the reload looks free. It is refused for the reason the wrap operation gives at greater length:
-    // TextureDecoder is the only writer of these properties, and a second one means a reload can
-    // silently revert what the cheap path did.
+    // Sibling of OpLevelTextureResourceKind (the reimport is the caller's job). A bare filterMode write looks
+    // free, but TextureDecoder is the only writer of these properties; a second one lets a reload revert it.
 
     /// <summary> Sets a texture resource's <see cref="TextureSampling"/> - whether the image is drawn
     /// crisp or blurred. </summary>

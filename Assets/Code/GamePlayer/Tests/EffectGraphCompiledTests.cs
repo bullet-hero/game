@@ -7,21 +7,9 @@ using UnityEngine.VFX;
 
 namespace BH.GamePlayer.Tests
 {
-    // THE ARTIFACT CAN BE EMPTY WHILE THE FILE IS PERFECT, and nothing else in the project notices.
-    // On 2026-09-09 every .vfx in the project - the two graphs here, the four test ones and the VFX
-    // Graph package's own templates - imported with zero exposed properties and zero events, one
-    // sub-asset instead of six: the importer had produced an UNCOMPILED artifact and the asset
-    // database went on serving it. Nothing failed and nothing was logged at import time. At runtime
-    // EffectMath.GetSupportedMask answered false for all 51 properties, EffectsProvider cached that
-    // empty mask per asset, and no property - and no OnPlay event - ever reached a graph, so the
-    // game drew no particles at all, in the Editor and in every build made from that Library.
-    // AssetDatabase.ImportAsset(..., ForceUpdate) restored all of it, which is what makes this a
-    // Library-state failure rather than a content one.
-    //
-    // EffectGraphCapacityTests and EffectGraphDefaultTextureTests deliberately read the .vfx as TEXT
-    // - they are about what the author wrote - so neither of them can see this. This one is the
-    // opposite half by construction: it asks the COMPILED asset, and it is the only test that fails
-    // when the file on disk is right and what the game loads is empty.
+    // The compiled artifact can be EMPTY while the file is perfect (EFFECTS_HISTORY.md, "every graph imported
+    // EMPTY"): the only test that asks the COMPILED asset; the Capacity and DefaultTexture tests read the
+    // .vfx text and cannot see it.
 
     /// <summary> The compiled effect graphs actually expose what EffectGameStatic pushes into
     /// them - an empty import is a silent, total loss of particles. </summary>
@@ -62,13 +50,8 @@ namespace BH.GamePlayer.Tests
                 "runtime with one warning and never applied - correct the table or the graph.");
         }
 
-        // THE OTHER DIRECTION IS NOT SYMMETRY, it is the check that catches a parameter the game
-        // pushes being quietly replaced. VFX Graph refuses a name collision by suffixing, so
-        // pasting the spawner nodes from one of these graphs into the other produced an exposed
-        // `Loop 1`/`ParticleCount 1` wired to the branches while the originals were left driving
-        // nothing - and the test above still passed, since every pushed name was still exposed.
-        // Nothing else noticed either: the push lands on the orphan and changes no behaviour.
-        // EffectGraphSpawnerTests asks the orphan half of the same question, against the text.
+        // The reverse direction catches a pushed parameter replaced by a suffixed duplicate (`Loop 1`) after
+        // pasting nodes between graphs; EffectGraphSpawnerTests asks the orphan half against the text.
 
         /// <summary> Exactly two exposed parameters are not pushed, and they are named here. </summary>
         [TestCase(LocalGraph)]

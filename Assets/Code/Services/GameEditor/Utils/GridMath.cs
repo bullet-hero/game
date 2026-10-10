@@ -2,35 +2,12 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // The grid is infinite and the viewport is not, which is the whole of this file: what gets drawn
-    // is the intersection, recomputed every frame from the camera's own rect. Nothing here allocates
-    // and nothing here iterates the grid - a line's index maps to its world coordinate by
-    // multiplication, so panning ten thousand cells costs exactly what panning one does.
-    //
-    // The count is CLAMPED rather than the grid being thinned automatically: zooming out far enough
-    // makes cells smaller than a pixel, where more lines is strictly less information for strictly
-    // more overdraw. The cap is what the caller then reports as "the grid stopped being drawable",
-    // instead of quietly turning the viewport into a flat fill. With the decades below that cap is
-    // a guard rather than the working limit - the cell now follows the zoom, so the count stays in
-    // one order of magnitude no matter how far the author travels.
-    //
-    // THE CELL IS NOT THE AUTHORED SIZE, it is that size moved by whole decades of zoom, copying
-    // what Unity's own scene grid does: every 10x of zoom divides or multiplies the cell by ten,
-    // and the two neighbouring decades are drawn AT ONCE - the coarse one at full strength, the
-    // fine one fading in as the author zooms toward it. Two levels rather than one hard switch is
-    // the whole reason the transition is invisible; a single snapped step changes the whole
-    // viewport in one frame, which reads as the grid breaking rather than as the grid subdividing.
-    //
-    // The fade reaching zero BEFORE the decade boundary (FadeEnd, not 1) is doing two jobs at once:
-    // nothing pops when the step finally moves, and the fine level - the expensive one, ten lines
-    // per coarse one - is never drawn while it is too faint to read. That second job is what keeps
-    // the object count off the shared inframe reserve.
+    // The grid is infinite, the viewport is not: what is drawn is the intersection, recomputed per frame, and
+    // a line index maps to a world coordinate by multiplication. The count is CLAMPED, not thinned. The cell
+    // follows the zoom by whole decades, two at once (Docs/Editor/EDITOR_VIEWS.md).
 
-    /// <summary>
-    /// Which lines of an infinite world-space grid a camera rect actually contains, and which two
-    /// decades of cell the current zoom is between - the virtualization behind the editor's
-    /// viewport grid.
-    /// </summary>
+    /// <summary> Which lines of an infinite world-space grid a camera rect contains, and which two decades of
+    /// cell the current zoom is between: the virtualization behind the viewport grid. </summary>
     public static class GridMath
     {
         /// <summary> How many fine cells make one coarse one. Ten, because the grid copies the
@@ -83,10 +60,9 @@ namespace BH.Services.GameEditor.Utils
             public float SnapCell => FineOpacity >= SnapVisibilityThreshold ? FineCell : CoarseCell;
         }
 
-        // The authored size is the cell at the DEFAULT zoom, which is the same anchor every other
-        // on-screen size in the editor is stated against (CameraDragViewportSettings.DefaultSize).
-        // So a level authored on a half-unit grid still opens on a half-unit grid, and only actually
-        // zooming somewhere else moves it.
+        // The authored size is the cell at the DEFAULT zoom, the anchor every on-screen size is stated
+        // against (CameraDragViewportSettings.DefaultSize): a half-unit-grid level still opens on a half-unit
+        // grid.
 
         /// <summary>
         /// The two decades the current zoom sits between, given the author's own cell size and the
@@ -125,10 +101,8 @@ namespace BH.Services.GameEditor.Utils
         private static int FloorDivDecade(int value)
             => value >= 0 ? value / Decade : (value - (Decade - 1)) / Decade;
 
-        // Half a cell, not a whole one, and that is the point of having the grid drive the step at
-        // all: an author lines content up on the INTERSECTIONS and on the CELL CENTRES in equal
-        // measure (a square filling one cell is centred, a corner marker is on the crossing), and a
-        // full-cell step makes whichever of the two the object did not start on unreachable.
+        // Half a cell, not a whole one: an author lines content up on the INTERSECTIONS and the CELL CENTRES
+        // in equal measure, and a full-cell step makes whichever the object did not start on unreachable.
 
         /// <summary> Step a position drag snaps onto while the grid is on. </summary>
         public static float SnapStep(float cell) => cell * 0.5f;
@@ -163,11 +137,8 @@ namespace BH.Services.GameEditor.Utils
         public static float LinePosition(int firstIndex, int index, float cell)
             => (firstIndex + index) * cell;
 
-        /// <summary>
-        /// Lines to draw for one axis, given the camera's own extent on it. False means the grid is
-        /// not drawable there (no cell size, or so many lines that the axis would read as a fill) -
-        /// in which case nothing is drawn at all rather than a truncated half of it.
-        /// </summary>
+        /// <summary> Lines to draw for one axis. False means not drawable there (no cell size, or so many
+        /// lines it would read as a fill): nothing is drawn rather than a truncated half. </summary>
         public static bool TryResolveAxis(float min, float max, float cell, int maxLines,
             out int firstIndex, out int count)
         {

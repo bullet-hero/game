@@ -77,7 +77,7 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   a build without Steam leaves it null and the editor offers grading without the publish button.
   `Assets/Code/Specifics/CLAUDE.md` carries the identity, tag and limit rules.
   **`SteamRuntime` is the entire client lifecycle** (`Init`/`Shutdown`, one attempt per session,
-  `asyncCallbacks: false`), initialized **lazily, on the first question** - `BuildLevelSources` needs
+  `asyncCallbacks: false`), initialized on the **first question or when `RootScope` has resolved the spec**, whichever comes first - `BuildLevelSources` needs
   a source while the container is still being built, and every `IInitializable` runs after that. It
   pumps `SteamClient.RunCallbacks` once per frame for the whole session once the client is up
   (`PumpAsync`) - whoever chose that flag owes the pump - and `AwaitPumped` is only a plain await
@@ -168,7 +168,155 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   serving another build's level sources. It writes nothing: the scene on disk is untouched, which is
   why `Tools/Build/Assign Active Build Spec` is gone - it had to be remembered, and its answer
   travelled to every other machine as a scene diff.
+- **Reasoning behind the spec shapes** (the code keeps one line each):
+  - One asset per PAIR, not per channel with a platform list: the axes really cross (Steam on Windows
+    and on macOS differ in what a store page may link to). The collections are links, texts, assets and
+    level sources because a build differs in what it may show, say, display and read.
+  - `BuildSpecAssetEntry` is addressed by a string id, so a new per-build image is an inspector row; the
+    id is the stable part. `LevelSourceAsset` carries a KIND rather than a path (a workshop folder
+    depends on where the client is installed); its path override is for a fixed store location or a dev
+    build pointed at test content.
+  - `BuildSpecService` validates, and degrades toward "nothing extra" (no links, no overrides, no assets)
+    instead of throwing: a misconfigured build must still boot so someone can read its logs. Its
+    `BuildType` reads the SPECIFICATIONS because the asset is what the build was handed, and a mismatch
+    would otherwise name the wrong build.
+  - `BuildSpecResolver` is a static delegate, not a container service: `RootScope` needs the spec while
+    it is still building the container, and an Editor-only assembly may reference `Services.Shared` but
+    never the reverse.
+  - `BuildSpecText` is not `StringLocalized`: that type keeps its languages in auto-properties, which
+    Unity does not serialize, so it would reach the inspector as an empty box. Its `Key` is an ordinary
+    localization key so an override is addressable by the name the UI already asks for.
+  - `CommunityKeys` derives title and description keys from the link id, so the three cannot drift
+    apart; `LocalizationKeyAudit` scans source text and reports those keys as orphans in `Audit Orphan
+    Entries` (a lower-confidence report that deletes nothing). The id, not the built key, must be one
+    segment: an underscore adds a segment the grammar still accepts and files the link under a domain
+    nobody wrote. `CommunityLinkAsset` is its own asset because one link (Discord) is on every channel;
+    its URL may differ per language only as another page of the same site, a different SITE is a
+    different asset in a different channel.
+  - `GamePlatform.Undefined` is 0 where `GameDistributionChannel.Independent` is 0: a build with no
+    channel symbol genuinely is the independent one, while an unnamed platform is not "Windows".
+    Consoles, servers and WebGL are absent from the enum on purpose.
+  - `SiteLinks` holds the site base as a constant: `CommunityLink_website.asset` is reachable only
+    through a spec's own list, which a channel may omit, and the update window must not lose its link.
+- **Steam runtime and workshop scan details** (`Specifics.Steam` / `Specifics.Shared`):
+  - `SteamRuntime` is `Init` and `Shutdown`, one attempt per session (a client not running at start
+    will not have appeared one call later). `asyncCallbacks: false` because Facepunch's `true` spawns
+    a background dispatcher that would resume a query off the main thread; the per-frame pump runs for
+    the WHOLE session since Steam puts its own housekeeping through the same queue. It is called when
+    `RootScope` has resolved the spec (the app id arrives with the scene, so `BeforeSceneLoad` is too
+    early) and ahead of the first question: Steam decides what a session is in its first second and
+    Steamworks asks for init "as early as possible". Its `Application.quitting` handler is subscribed
+    unconditionally and early - an earlier handler's exception abandons the rest of a multicast list -
+    with `-=` first so domain-reload-off runs do not stack. In the Editor the client is shut down on
+    leaving Play mode, because Steam counts the Init-ing process as the running game and its Stop
+    button otherwise killed the Editor. Success is logged, so silence means "nothing asked".
+  - `SteamWorkshopItems` asks two ways. Off, the query is the answer; "no items" is an answer (ON
+    marks all of the disk `NotListed`) while a FAILED query is not an empty one - both modes list the disk
+    and mark every entry `Unverified`, never `NotListed` (a claim about the account) and never
+    `Confirmed`. `LocateContentFolder` tries `AppInstallDir` first, then `SteamInstallLocations`: a
+    table of guesses (data, not `#if`) once rejected and shipped because a build beside a library it
+    was not installed into is now a requirement. `SteamLibraryFolders` reads only the `"path"` values of
+    `libraryfolders.vdf`, surviving both historical shapes; the client's own root is always a library.
+    `SteamWorkshopMerge` compares by full path, case-insensitively (the file id is not on the disk half;
+    the cost is at worst a level listed twice, never hidden). `SteamWorkshopPath` locates content from
+    `<library>/steamapps/common/<game>`: up two folders, down into `workshop/content/<appid>`; going up one
+    or three lands on a real, wrong folder, which is why its test pins the COUNT and builds paths with
+    `Path.Combine` off a rooted prefix (`GetFullPath` follows the HOST's rules). It does not validate its
+    result: a wrong layout reads as "nothing subscribed". Unsubscribing releases only a folder named by
+    its file id, and only with a running client, or it would be downloaded again.
+  - `WorkshopTags`: tags describe (the Workshop's filters), key-values identify (`bhid` makes a second
+    publish an update, `mg` lets a client refuse an item before downloading). Media is no family - a
+    collection of only media is refused (`MediaOnly`) and gets no tag, since an "audio" filter would
+    list every collection whose prefab plays a sound. `WorkshopItemClassifier` reads the marker file
+    (a folder with both is a level: the older shape, which a stray manifest must not hide).
+    `SteamWorkshopPublisher`'s content descriptors are sent with every publish and never stored in the
+    level, so a copy does not carry the first author's answers.
+  - Discord: `DiscordRuntime` uses the unauthenticated half only; a Discord that is not running is
+    ordinary (first failure of a session logged once, later ones silent until a success). Updates are
+    throttled (`DiscordUpdateThrottle`: five per twenty seconds, then silently dropped) and coalesced
+    to the latest pending presence; statics reset on `SubsystemRegistration` and the presence is
+    cleared on leaving Play, or the Editor would stay "playing Bullet Hero". `DiscordActivityText` is
+    FINISHED text with value equality so an update equal to the last is dropped; a field over Discord's
+    limit rejects the whole activity, so `DiscordPresenceComposer` clamps. The menu ignores
+    `GameData.MetaInfo` (its background arena sets it too); a named level is one line, split into
+    details and state only when it would not fit; at most two buttons, the store page first, then the
+    Workshop item for a Workshop level and the community server otherwise.
 - Editor commands: `Tools/Build/Audit Build Specs` (duplicates, undefined platforms, which spec the
   active target resolves to, which required symbols are missing, and which spec Play mode will
   actually use). Generation has no menu item on purpose - it acts on the settings asset an author is
   looking at.
+
+## The Steam plugin gate
+
+Keeps the Steam binaries out of every build that is not a Steam build, the half a scripting symbol cannot
+do (`Services.Editor`'s `SteamPluginGate`, `SteamPluginBuildVerifier`, `SteamPluginCatalog`,
+`SteamPluginPolicy`).
+
+- **A plugin's only build-time axis is the PLATFORM.** `BH_BUILD_FREE` says nothing about which files are
+  packed, so a Windows/Independent build ships `steam_api64.dll` exactly as a Windows/Steam one does.
+  Define Constraints look like the answer and are not: Unity's issue tracker records that they are
+  offered on native plugins while only working on managed ones, and nothing here could notice a
+  constraint that quietly does nothing.
+- **The mechanism is `SetIncludeInBuildDelegate`** (what the deprecated
+  `BuildUtilities.RegisterShouldIncludeInBuildCallback` was folded into): it decides per plugin at BUILD
+  time and writes nothing to the `.meta`. Toggling `SetCompatibleWithPlatform` instead would cost a
+  reimport mid-build, a git diff, and a project left with a wrong importer whenever a build fails before
+  its restore (the reasoning `BuildSpecSceneProcessor` gives for rewriting the scene COPY).
+- **It runs on every domain load** (`[InitializeOnLoad]`): Unity keeps the delegates in a static map keyed
+  by asset path, marked `[AutoStaticsCleanupOnCodeReload]`, so a recompile clears every registration and
+  the next build silently packs everything. The channel is resolved INSIDE the delegate, once per plugin
+  per build, off the build target as `BuildSpecEditorResolver` does, so a profile switch needs no
+  recompile. A plugin imported after the last reload is not covered until the next one; that gap is left
+  open on purpose, because the verifier sweeps the output regardless.
+- **The verifier exists because the first half is unverifiable from inside**: the delegate is consulted by
+  native code and reports nothing, registrations are wiped by every reload, so every way it can stop
+  working looks like it working. It checks BOTH directions: a Steam build WITHOUT `steam_api64.dll` is the
+  worse failure (a `DllNotFoundException` in front of a player; store builds are the ones nobody
+  test-runs from the Editor). Presence is "at least one native", never "every one" (architecture,
+  scripting backend and link-time `.lib` stubs move what Unity copies). Removal is a WARNING, since the
+  artifact is already correct and a non-zero count only means the in-editor gate missed a plugin; a file
+  that could not be removed IS a failure. On macOS it runs before any external signing, because removing a
+  file from a signed `.app` invalidates the signature.
+- **The catalog is a folder scan**, not a list: the SDK ships ten binaries across four architectures and
+  renames them between releases, and a stale list would turn both halves into a no-op. Native and managed
+  are both gated, but only native can be VERIFIED: under IL2CPP a managed assembly is compiled into
+  `GameAssembly` and has no output file. A built player is matched BY FILE NAME, the only handle left
+  (`redistributable_bin/win64/steam_api64.dll` is flattened into `<Name>_Data/Plugins/x86_64/`); two
+  architectures of one library share a name (`libsteam_api.so`), hence a set.
+- **`SteamPluginPolicy` is shared on purpose**: two copies of "which channel ships Steam" or "where this
+  build's own files live" is how a guard passes while the artifact is wrong. The plugin-root test keeps
+  its separator (a bare `StartsWith` would claim `Facepunch.Steamworks.Extra`). A sweep may delete only in
+  the narrowest folder that can hold a native plugin (the `*_Data` next to the executable; a macOS `.app`
+  or Gradle project is already a directory, and the output path IS that folder).
+
+## Profile generator notes
+
+- **Profiling is one intent expressed twice**, which is why it belongs to the variant and not to the pair:
+  Debug gets Autoconnect Profiler (already a development build; connecting on launch catches a startup
+  frame), Release gets Android's Profileable Shell (new in 6.6, the only way a non-development Android
+  build is profilable by system tools, and Release is the only place honest numbers exist since Burst is
+  on there alone). `m_ProfileableShell` is Android-only, so it is guarded by platform and then REQUIRED;
+  a silent skip would hide Unity renaming the field. The same holds for the debug-symbol fields.
+- **The symbol enums are restated as ints**: `Unity.Android.Types.DebugSymbolLevel` and
+  `DebugSymbolFormat` live in a module assembly the generator does not reference. Both are bit flags
+  without `[Flags]` (level `None` 1, `SymbolTable` 2, `Full` 4; format `Zip` 1, `IncludeInBundle` 2,
+  `LegacyExtensions` 4), and ZERO is a member of neither, so writing 0 for "off" writes a value neither
+  can name. `SymbolTable` carries the function names a stack needs without Debug's line-level `.dbg.so`.
+- **macOS is Apple Silicon only**: a macOS profile defaults to a UNIVERSAL build and 6.6 deprecated Intel
+  macOS, so the default would ship a doubled binary whose second half is scheduled for removal. It is
+  made once here instead of in twelve inspectors. macOS ALONE: Windows profiles carry the same
+  `m_Architecture` property, but x64 against ARM64 there is the author's call, like compression. A
+  missing property is a hard failure, since a silent Universal build is what this exists to prevent.
+- **Platforms are addressed by GUID**, never `InstalledPlatformInfo.displayName` (Android's is `Android`
+  with a U+2122 in it, and names are re-spelled between versions). A wrong guid is caught twice: the
+  module list must contain it, and the profile built from it must report the expected `BuildTarget`.
+- **The profile generator owns no output folder or pair list**: `CreateBuildProfile` takes no path, Unity
+  keys each profile's remembered build path on its asset path, and the BuildSpec assets already answer
+  which pairs exist.
+- **`BuildSpecSceneProcessor` fails the build on a missing symbol unless it is a development build.**
+  The spec asset decides the content, the symbols decide which branch the code compiles as, and a store
+  build compiled as another store's branch is invisible until a player finds it. A quick local
+  development build straight off a classic platform is ordinary work and only warns. The player is
+  already written when the post-process runs, so it can refuse to call the build a success, not stop the
+  binary. `BuildSpecCatalog` reads the symbols the build WILL compile with rather than
+  `BuildSpecifications`, which lags a profile switch by one recompile.

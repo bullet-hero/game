@@ -16,18 +16,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // ONE SHARING SURFACE FOR EVERYTHING THAT CAN LEAVE THE DEVICE: the Publication tab hosts it for the
-    // open level, and the Library tab hosts it in a modal for a collection or a single resource. It owns
-    // the choice of destination and the run button; what a destination asks and checks is the
-    // destination's own (Services/Share), drawn into the body this view hands it.
-    //
-    // THE DESTINATION IS PICKED IN THE GENERIC SEARCH PICKER, not a dropdown, and it opens above every
-    // screen (EditorPickers.uxml), so the same modal serves Level Settings and the Library tab. The last
-    // choice is remembered per KIND of subject for the session - a collection and a level are shared
-    // differently, and a choice made for one is no guess for the other.
-    //
-    // THE RUN TAKES THE BUSY SLOT FOR ITS WHOLE LENGTH, picker included, and greys through a
-    // BusyButtonView whose predicate is the session's own CanRun.
+    // One sharing surface: the Publication tab hosts it for the open level, the Library tab in a modal. The
+    // destination is picked in the generic search picker, remembered per KIND of subject. The run holds the
+    // busy slot for its whole length, picker included (BusyButtonView over CanRun).
 
     /// <summary> The share surface: a destination, its controls and check, and the run button. </summary>
     public sealed class ShareView : IDisposable

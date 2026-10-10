@@ -25,3 +25,4 @@ layer-wide conventions. This file is folder-local.
   **Registered in `RootScope`**, not in the editor's scope where it started: Settings' profile
   transfer needs a picker on every screen. That is why this assembly references
   `StandaloneFileBrowser` (privately, through `Architecture/Services/Services.Shared.asset`).
+- **`LocalSettingsService`** (`local.json`, machine-local, never in a profile): `Docs/Architecture/LOCAL_SETTINGS.md`.

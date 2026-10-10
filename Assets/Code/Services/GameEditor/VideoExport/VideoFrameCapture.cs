@@ -14,26 +14,9 @@ using UnityEngine.Rendering;
 
 namespace BH.Services.GameEditor.VideoExport
 {
-    // A CAMERA OF ITS OWN, never the editor's. The editor camera is a free camera the author flies
-    // around; the level's camera is only ever an overlay there (InframeCameraRectService). This one
-    // is placed where the level's camera is, every frame, exactly as GameCameraService places the game
-    // one - and it renders into a texture this class owns, at the export's size rather than the
-    // window's, so the video does not depend on how big the editor window happens to be.
-    //
-    // IT IS EXCLUDED FROM THE UI COMPOSITE (OverlayUICompositeFeature.ExcludedCamera): a camera with a
-    // target texture still resolves a final target, so without that the editor UI and the letterbox
-    // bars would be drawn into every frame of the video.
-    //
-    // THE LETTERBOX IS camera.rect HERE, unlike the game, which keeps the camera full-screen because
-    // a moving rect reallocates URP's intermediate targets every frame. An export is offline: a frame
-    // that costs more costs time, not a dropped frame, and the rect keeps the picture undistorted
-    // without a second blit. The whole target is cleared black first, since a camera clears only
-    // its own rect.
-    //
-    // READBACK ORDER: the blit and the readback request ride ONE command buffer executed at the end
-    // of this camera's render, so the readback cannot overtake the frame it reads. Callbacks can
-    // arrive out of order across frames, so a small reorder buffer hands frames to the encoder
-    // strictly by index - ffmpeg's stdin has no notion of which frame it is being given.
+    // A camera of its OWN, excluded from the UI composite (OverlayUICompositeFeature.ExcludedCamera), with
+    // the letterbox as camera.rect. The blit and readback ride ONE command buffer; a reorder buffer hands
+    // frames to the encoder strictly by index. Docs/Architecture/VIDEO_EXPORT.md.
 
     /// <summary> Renders the level's camera view into a fixed-size texture and reads every armed
     /// frame back to the CPU, in order, for the encoder thread. </summary>

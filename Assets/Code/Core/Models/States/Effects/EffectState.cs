@@ -26,14 +26,9 @@ namespace BH.Core.Models.States
         [FormerlySerializedAs("Color")]
         public EffectColorState color;
 
-        // The curves and the gradient themselves live in LevelState's CurvesGroup, not here - a managed
-        // AnimationCurve cannot sit in a struct a job reads, and the 128-byte unmanaged mirrors that
-        // used to stand in for them capped a curve at 4 keys. What stays behind is their content
-        // hash, and it is not bookkeeping: EffectInstancesGroup versions a state by hashing these
-        // very bytes, so without it an edit of a curve would move no version, and GamePlayer's
-        // EffectsProvider would go on playing the old one until the object left and re-entered the
-        // frame. Write it through CurvesGroup.GetContentHash and nothing else, or the two
-        // stop agreeing about what "the same content" means.
+        // Curves and gradient live in LevelState's CurvesGroup; what stays is their content hash, and it is
+        // load-bearing: EffectInstancesGroup versions a state by hashing these bytes. Write it through
+        // CurvesGroup.GetContentHash only.
 
         /// <summary> Content hash of this effect's curves/gradient, which live in LevelState's
         /// CurvesGroup - see the note above. </summary>

@@ -8,11 +8,8 @@ using Unity.Mathematics;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// SelectionData - the picker's click-again-to-go-deeper walk. What is worth pinning is every
-    /// way the walk must NOT continue: a click somewhere else, a stack that changed under a still
-    /// cursor, and an index that would run past the results the collision pass actually produced.
-    /// Each of those, left unchecked, hands the author an object other than the one under the
-    /// cursor - which reads as the picker being broken rather than as a stale index.
+    /// SelectionData: the click-again walk must stop on another click, a changed stack or an index past the
+    /// results.
     /// </summary>
     [TestFixture]
     public class SelectionDataTests

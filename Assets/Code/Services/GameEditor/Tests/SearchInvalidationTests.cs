@@ -12,11 +12,8 @@ using BH.Services.Shared.Search.Models;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// SearchInvalidation's routing table: which operation invalidates which domain, and which of
-    /// them may be patched by id instead of rebuilt. The two facts worth pinning are that an
-    /// unrecognised operation falls back to rebuilding everything (correct, merely slow, and the
-    /// reason a new OpXxx elsewhere cannot silently desync the index), and that being
-    /// IObjectTargetedOperation is NOT the same as touching one object.
+    /// Which operation invalidates which domain; an unknown one rebuilds everything, and
+    /// IObjectTargetedOperation is not one object.
     /// </summary>
     public class SearchInvalidationTests
     {

@@ -8,24 +8,13 @@ using UnityEngine.UIElements;
 
 namespace BH.GameEditor.Composites.Fields
 {
-    // Two controls, one value, and both have to be right - a slider alone cannot express 3.47 and a
-    // number field alone never shows the author where 3.47 sits inside what is allowed.
-    //
-    // The number field is built here rather than turned on via Slider.showInputField, and that is
-    // the whole reason this type exists instead of a two-line helper: the built-in one clamps
-    // silently INSIDE the slider before any ChangeEvent leaves it, so the value the author actually
-    // typed never reaches us and there is nothing left to report. Owning the field is what makes
-    // ValueClampReporter able to say anything at all.
-    //
-    // A wide interval gets no slider. Position is +-10000 and the generic value range is +-1e6: at
-    // that width one pixel of travel is tens of units, so the slider is not an imprecise editor, it
-    // is a wrong one. The cutoff is the caller's (EditorSettings.Inspector.MaxSliderSpan), not a constant
-    // here, because it is a display preference rather than a property of the data.
+    // The number field is built here, not via Slider.showInputField: the built-in clamps inside the slider
+    // before any ChangeEvent leaves it, so ValueClampReporter would never see what was typed. A wide interval
+    // gets no slider (cutoff: EditorSettings.Inspector.MaxSliderSpan).
 
     /// <summary>
-    /// One float row bound to a <see cref="ValueRange"/>: a slider plus a number field for a narrow
-    /// interval, a number field alone for a wide or unbounded one. Every commit passes through
-    /// <see cref="ValueClampReporter"/>, so a value outside the SDK's own rule cannot leave here.
+    /// One float row bound to a <see cref="ValueRange"/>: a slider plus a number field for a narrow interval,
+    /// a number field alone otherwise. Every commit passes <see cref="ValueClampReporter"/>.
     /// </summary>
     public class BoundedFieldRow : VisualElement, IDisposable
     {
@@ -76,11 +65,8 @@ namespace BH.GameEditor.Composites.Fields
                 _slider.style.flexGrow = 1;
                 Add(_slider);
 
-                // `field1` HERE TOO, and it was the one control in this row that never got it: a
-                // number box beside the slider is the same number box as the one that replaces the
-                // whole row when the interval is too wide, so it cannot be left drawing Unity's own
-                // theme - a stock grey input next to a styled track is what "the styles never
-                // applied" looks like. The width stays inline; that is geometry, not appearance.
+                // `field1` here too: a stock-themed number box beside a styled track reads as "styles never
+                // applied". The width stays inline (geometry, not appearance).
                 _field = new FloatField { isDelayed = true };
                 _field.AddToClassList("field1");
                 _field.style.width = SliderFieldWidth;
@@ -120,21 +106,18 @@ namespace BH.GameEditor.Composites.Fields
             return range.Unit == null ? caption : $"{caption} {range.Unit}";
         }
 
-        // "The bound targets disagree about this number." Cleared by SetValueWithoutNotify below,
-        // because a row left flagged shows a dash over a perfectly good value for the rest of the
-        // session. The slider deliberately stays interactive while mixed: the first drag commits an
-        // absolute value to every target, which is the whole point of editing from a mixed state.
+        // "The bound targets disagree about this number"; cleared by SetValueWithoutNotify, as a stale flag
+        // shows a dash over a good value. The slider stays interactive while mixed: the first drag commits to
+        // every target.
         public void SetMixed(bool mixed)
         {
             MixedValueUI.Set(_field, mixed);
             MixedValueUI.Set(_slider, mixed);
         }
 
-        // Bind shows what the model actually holds, out of range included, and reports nothing: an
-        // existing level's bad number is not something the author just did, and rewriting it here
-        // would be an edit nobody asked for and no operation could undo. The slider cannot
-        // represent it, so it pins to its own bound while the field keeps the truth - the first
-        // real edit is what brings the two back together, through Apply.
+        // Bind shows the model's value untouched, out of range included, and reports nothing: it is not an
+        // author edit and no operation could undo a rewrite. The slider pins to its bound, the field keeps
+        // the truth.
         public void SetValueWithoutNotify(float value)
         {
             SetMixed(false);

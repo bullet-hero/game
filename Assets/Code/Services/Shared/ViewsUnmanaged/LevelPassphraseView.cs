@@ -8,19 +8,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.ViewsUnmanaged
 {
-    // ONE PROMPT, TWO SCREENS, and it is built by hand rather than registered in a scope for the
-    // reason LoadingImageView already is: both level browsers live in different assemblies with
-    // different scopes, and a shared modal that had to be registered twice would be two
-    // registrations that can disagree. Each browser constructs one over its own element.
-    //
-    // IT IS RAISED BEFORE THE SCOPE SWITCH, which is the whole design of the feature: the passphrase
-    // is cached first, so by the time the game or the editor starts loading, the level opens without
-    // anything downstream knowing it was ever protected. Asking afterwards would mean a prompt over
-    // a half-built screen, or a load that has to be unwound.
-    //
-    // THE LEVEL CARD STAYS VISIBLE BEHIND IT. metadata.json is never encrypted, so the name, the
-    // description and the cover are all readable without the passphrase - a prompt that blacked the
-    // level out would be hiding information it already has.
+    // ONE PROMPT, TWO SCREENS, built by hand like LoadingImageView (two browsers, two scopes). RAISED BEFORE
+    // THE SCOPE SWITCH: the passphrase is cached first, so nothing downstream knows the level was protected.
+    // The card stays visible behind it: metadata.json is never encrypted.
 
     /// <summary> Asks for a protected level's passphrase, and answers null when the author declines. </summary>
     public class LevelPassphraseView : IDisposable
@@ -72,11 +62,8 @@ namespace BH.Services.Shared.ViewsUnmanaged
 
             _root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
 
-            // ON A PHONE THE WINDOW ASKS INSTEAD, and this prompt is the reason it had to learn to
-            // mask: a focused field raises the system keyboard over the layout, and this one sits in
-            // the middle of the screen, so what it is asking for ends up underneath the keys being
-            // pressed. The window is a bar pinned to the top and carries the field's own
-            // isPasswordField with it, so the passphrase is no more visible there than it is here.
+            // On a phone the input window asks instead: the system keyboard would cover a centred field. The
+            // bar carries isPasswordField with it.
             if (_opener == null || !_opener.TryOpenFor(_field)) _field.Focus();
 
             _pending = new UniTaskCompletionSource<string>();

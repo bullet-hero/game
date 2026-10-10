@@ -9,48 +9,13 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // EVERY INSET IS A MARGIN, and the rest of this file follows from that one decision.
-    //
-    // The obvious implementation - pad the panel root and let the children fall inside it - does
-    // nothing here, and Unity's own documentation says why: an absolutely positioned element is offset
-    // "from the respective edges of its parent", with a computed width of
-    // `parent-width - left-offset - right-offset`. The parent's WIDTH, not its content box: Yoga lays
-    // an absolute child out against the border box and never subtracts the parent's padding. Every
-    // direct child of a screen root in this project is `position: absolute`, so a root padding is a
-    // silent no-op on all of them. A margin is honoured on both kinds of child and on both edges, so
-    // it is the only inset that works everywhere.
-    //
-    // From there the whole mechanism is one three-way decision, walked down from the root:
-    //
-    // - unmarked           -> inset it with a margin, and stop. Everything under it moved with it.
-    // - `safe-area-bleed`  -> DON'T inset it, and apply this same rule to its children. Its own box
-    //                         still reaches the physical edge, so a background or a dim overlay
-    //                         painted on it covers the cutout, while its content moves in.
-    // - `safe-area-ignore` -> leave it and its whole subtree alone.
-    //
-    // `bleed` therefore means both "I am a background" and "pass through me", which is what the
-    // transparent `TemplateContainer` of each screen in a `*Root.uxml` needs: it must not be inset as
-    // a block, because the opaque `bg1` container one level below it is what has to reach the edge.
-    // `ignore` is for a COORDINATE SURFACE whose geometry is read back - the editor's `input-camera`,
-    // or the context menu's backdrop, which places its menu with `style.left` from a pointer position.
-    //
-    // Neither class needs a stylesheet entry - both are read through `ClassListContains`, never
-    // matched by USS - unlike the orientation classes, which do need stylesheet entries.
-    //
-    // One thing an INSET element must not do is size itself with `width: 100%`: a percentage resolves
-    // against the parent, so the margin moves it without shrinking it and it overhangs by the inset.
-    // Size such an element with `inset: 0` (or let it grow), or mark it `safe-area-bleed` and let its
-    // children take the inset instead.
-    //
-    // Every edge is also floored at `SafeAreaInsets.MinInset`, so a screen that reports no cutout at
-    // all - every desktop monitor, and the edges of a phone the notch is not on - is still held off
-    // the physical edge. That is what makes this service worth ticking on PC, where `Screen.safeArea`
-    // is the whole screen and the walk would otherwise write four zeros forever.
+    // Every inset is a MARGIN (an absolute child ignores the parent's padding), walked with a three-way
+    // rule: unmarked = inset and stop, safe-area-bleed = pass through, safe-area-ignore = skip subtree.
+    // Why, the floor and the width trap: Docs/Architecture/UI_LAYOUT.md
 
     /// <summary>
     /// Keeps every registered screen inside <see cref="Screen.safeArea"/> and at least
-    /// <see cref="SafeAreaInsets.MinInset"/> off every edge, walking down from the panel root and
-    /// insetting the outermost element not marked as a background or a coordinate surface.
+    /// <see cref="SafeAreaInsets.MinInset"/> off every edge, insetting the outermost unmarked element.
     /// </summary>
     public class SafeAreaService : ITickable, IDisposable
     {
@@ -60,18 +25,11 @@ namespace BH.Services.Root.Services
         /// <summary> Marks a coordinate surface: it and its whole subtree are left alone. </summary>
         public const string IgnoreClass = "safe-area-ignore";
 
-        // Re-applying every frame instead of only when the safe area changes. The walk is cheap - it
-        // descends through bleed elements only and stops at the first element it insets, so it visits
-        // dozens of elements rather than the whole tree - and what it buys is that nothing depends on
-        // catching a layout or rotation event at the right moment, and an element built at runtime is
-        // inset the frame it appears. Turn it off and the insets are driven by `Screen` changes alone.
+        // Re-applied every frame: the walk is cheap and nothing depends on catching a layout event.
         private const bool ApplyEveryFrame = true;
 
-        // One line per screen, the first time it is actually inset, carrying the numbers the whole
-        // thing depends on. It is here because "nothing moved" has several causes that look identical
-        // on screen - no cutout reported (a plain Game view rather than the Device Simulator), a panel
-        // that has not been laid out yet, or no element the walk was willing to inset - and the line
-        // says which one it is.
+        // One line per screen on the first inset: "nothing moved" has look-alike causes (no cutout,
+        // not laid out yet, nothing the walk would inset).
         private const bool LogFirstApply = true;
 
         private readonly List<Binding> _bindings = new();
@@ -165,11 +123,7 @@ namespace BH.Services.Root.Services
             var root = binding.Root;
             if (root?.panel == null) return;
 
-            // The element a `PanelRenderer` hands back is the one the tree was loaded INTO, which is
-            // not guaranteed to be the one carrying the panel's size - a container whose children are
-            // all absolutely positioned measures zero. The panel's own visual tree always has the
-            // panel's dimensions, so it is what the fractions are multiplied by when the loaded root
-            // has not been laid out.
+            // The loaded root may measure zero (all children absolute); the panel's own tree has the size.
             var size = root.layout.size;
             var fallback = size.x <= 0f || size.y <= 0f;
             if (fallback) size = root.panel.visualTree?.layout.size ?? Vector2.zero;

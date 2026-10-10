@@ -4,14 +4,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE CLASSIFIER IS WHAT MAKES ONE REGISTRATION SERVE THE WHOLE GAME, so what it must not do is
-    // as important as what it must: an element carrying none of the control classes has to stay
-    // silent, or a press on a background, a panel or a drag surface would sound like a button and
-    // the feedback would stop meaning anything.
-    //
-    // The composed cases are the ones that actually broke in review: every close button is also an
-    // icon button and every dangerous toggle is also a checked button, so the chain's ORDER is the
-    // behaviour rather than an implementation detail.
+    // A control with no sound class stays silent; the chain's ORDER is the behaviour (close = icon button).
 
     /// <summary> Which sound a control's press makes, resolved from its USS classes. </summary>
     public class UiSoundClassifierTests
@@ -47,10 +40,7 @@ namespace BH.Services.Shared.Tests
             Assert.AreEqual(UiSound.Switch, sound);
         }
 
-        // A REAL TOGGLE IS ANSWERED HERE, not off its ChangeEvent<bool>, and the boot click is why:
-        // a value written from code raises exactly the change a press does, so SettingsView pushing
-        // the settings file into its controls made the game click at startup. The press itself lands
-        // on the checkmark two levels under the Toggle, which the ancestor walk covers.
+        // A real toggle is answered by the press, not ChangeEvent<bool> (a pushed value clicked at boot).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -177,10 +167,7 @@ namespace BH.Services.Shared.Tests
             Assert.IsFalse(UiSoundClassifier.TryResolveClick(current, out _));
         }
 
-        // A PRESS THAT DOES NOTHING MAKES NO SOUND. UI Toolkit does not run a disabled element's
-        // own handlers, but the event still reaches the handlers on its enabled ancestors - and the
-        // router listens on the panel root, the outermost of those. So a greyed-out button used to
-        // sound exactly like one that worked.
+        // A press on a disabled element reaches enabled ancestors (the router on the panel root): no sound.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

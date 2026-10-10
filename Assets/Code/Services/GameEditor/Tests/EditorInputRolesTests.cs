@@ -5,10 +5,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // The whole point of one table is that its rows can disagree, so every row is pinned here rather
-    // than only the interesting ones. Two halves in particular are regression surfaces: the mouse
-    // half of the viewport's roles worked before the finger half existed and must keep working
-    // identically, and the avatar's ownership must reach the viewport and nothing else.
+    // Every row of the table is pinned: the mouse half must keep working beside the finger half, and the
+    // avatar's ownership must reach the viewport and nothing else.
     public class EditorInputRolesTests
     {
         #region Viewport roles

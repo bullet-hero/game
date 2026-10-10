@@ -22,21 +22,9 @@ using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // THE LIST READS NOTHING BUT FILE NAMES, and that is the feature rather than an optimization: a
-    // level is seconds of deserialization, an author looking for the right copy opens this with a
-    // dozen of them in the folder, and a preview would mean paying for every one of them to answer a
-    // question the timestamp in the name already answers. `LevelBackupService` hands over
-    // `FileInfo`s, sorted newest first by that same name.
-    //
-    // TWO MODALS, ONE VIEW, because they are one decision taken in two steps: this list is a
-    // browser and picking a row commits nothing. The confirmation is a SIBLING element declared
-    // after this one in `LevelSettingsScreen.uxml` - sibling order is draw order, so a confirmation
-    // declared inside or before the browser would open underneath it. The shared
-    // `DangerousActionView` cannot serve here for the same reason one level up: it lives in
-    // `EditorScreen.uxml`, which this whole screen covers.
-    //
-    // What restoring actually does is `EditorService.RestoreBackupAsync` - a file copy plus an
-    // ordinary reload, under one busy slot. This view owns the question, never the answer.
+    // Lists file names only (newest first): a preview would deserialize every copy. The confirmation is a
+    // SIBLING declared after this one in LevelSettingsScreen.uxml (sibling order is draw order);
+    // DangerousActionView sits under this screen. Restore: EditorService.RestoreBackupAsync.
 
     /// <summary> The Level Settings backups browser: every automatic copy of the open level, and the
     /// confirmation in front of restoring one. </summary>
@@ -74,10 +62,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly KeybindingsService _keybindings;
         private IDisposable _cancelDisposable;
 
-        // THE NESTED CONFIRM GETS ITS OWN SUBSCRIPTION, taken while it is up and dropped when it
-        // closes. It is a plain element rather than a View, so nothing else would give Back a way
-        // to tell the two apart - and SubscribeCancelWindow hands the press to the most recently
-        // subscribed window, which is exactly the order these two are opened in.
+        // The nested confirm gets its own cancel subscription while up: SubscribeCancelWindow gives Back to
+        // the most recently subscribed window.
         private IDisposable _confirmCancelDisposable;
 
         private readonly CompositeDisposable _disposables = new(8);
@@ -174,10 +160,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void OnRefreshClicked(ClickEvent evt) => Refresh();
 
-        // The folder is where a restore that this modal cannot express happens: copying a copy out
-        // to keep it, or putting one somewhere else entirely. It is deliberately NOT created on
-        // demand - a level with no backups yet has nothing to look at, and an empty folder minted by
-        // a button press is a worse answer than the button being unavailable.
+        // The folder is where a restore this modal cannot express happens (copy out, put elsewhere). NOT
+        // created on demand: an empty folder minted by a press is worse than an unavailable button.
         private void OnOpenFolderClicked(ClickEvent evt)
         {
             var directory = GetBackupsDirectory();
@@ -260,11 +244,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var backup = _pending;
             if (backup == null) return;
 
-            // TWO DIFFERENT LOSSES, hence two questions. The confirmation already up asks about the
-            // FILE being replaced; this one asks about the edits in memory, which the reload after a
-            // restore throws away and which the confirmation's own text could only warn about. Asked
-            // after it, so the author is not made to answer about unsaved work for a restore they
-            // then cancel.
+            // Two losses, two questions: the confirmation asks about the FILE replaced, this one about the
+            // in-memory edits the reload discards. Asked after it, so a cancelled restore costs no answer.
             if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
 
             await _editor.RestoreBackupAsync(backup, token);

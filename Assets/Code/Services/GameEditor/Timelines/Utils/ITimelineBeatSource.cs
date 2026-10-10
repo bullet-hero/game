@@ -3,11 +3,8 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    /// <summary>
-    /// One grid line as a timeline draws it. Same split of responsibility as
-    /// <see cref="TimelineMarker"/>: the frame here is already in the OWNING timeline's frame space,
-    /// so the drawer never branches on whose space it is in.
-    /// </summary>
+    /// <summary> One grid line as a timeline draws it; the frame is already in the OWNING timeline's space,
+    /// as in <see cref="TimelineMarker"/>. </summary>
     public readonly struct TimelineBeat
     {
         public readonly int Frame;
@@ -27,16 +24,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
         }
     }
 
-    /// <summary>
-    /// Data source for BeatGridDrawer, the beat-grid counterpart of
-    /// <see cref="ITimelineMarkerSource"/>: the view collects the grid for the range it can show,
-    /// the drawer only paints it.
-    ///
-    /// Frame-ascending, like markers, and for the same reason - the drawer stops at the first line
-    /// past the viewport rather than scanning the whole list. Unlike markers, the list is not the
-    /// level's own data but something derived per redraw (BeatMath), so it is normal for it to be
-    /// rebuilt whenever the visible range changes.
-    /// </summary>
+    /// <summary> Data source for BeatGridDrawer, the beat twin of <see cref="ITimelineMarkerSource"/>.
+    /// Frame-ascending, so the drawer stops at the first line past the viewport; derived per redraw
+    /// (BeatMath), so rebuilt whenever the visible range changes. </summary>
     public interface ITimelineBeatSource
     {
         /// <summary> Bump on any change affecting what is drawn - the segments themselves, the

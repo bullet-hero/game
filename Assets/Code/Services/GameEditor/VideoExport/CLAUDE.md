@@ -96,3 +96,5 @@ degrading it.
   machine-local, not an SDK model, never part of a profile.
 - **`recordings/` outlives the level** and is a profile-transfer category (`Recordings`, off by
   default). `.tmp/` is swept at the start of every export.
+
+The design behind the run order, stepping, capture, sound and process start: `Docs/Architecture/VIDEO_EXPORT.md`.

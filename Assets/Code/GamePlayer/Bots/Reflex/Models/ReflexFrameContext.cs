@@ -2,10 +2,8 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Reflex.Models
 {
-    // The avatar's own half of the decision. Every speed here is ALREADY scaled by the level's player
-    // track (AvatarController.GetSpeedScale), because the bot's reach and the avatar's real step must
-    // come out of one formula - a hand-copied moveSpeed * dt diverges the first time PlayerEvents
-    // animates Size or Speed, and the failure looks like the bot simply misjudging distances.
+    // The avatar's own half of the decision. Every speed is ALREADY scaled by the level's player track
+    // (AvatarController.GetSpeedScale): reach and the avatar's real step must come from one formula.
 
     /// <summary>
     /// What the avatar can do this tick, as the bot needs to know it.

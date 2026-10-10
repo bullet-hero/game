@@ -28,22 +28,9 @@ using UnityEngine;
 
 namespace BH.Services.Menu.Services
 {
-    // THE ARENA IS AN INFRAME LEVEL PLAYED FOR REAL. Its hazards are inframe objects carrying a real
-    // ColliderId, emitted while the player watches; nothing about them is authored and no file is
-    // read. What it does need is a LEVEL, and only for the AVATAR: PlayerService.AllowInput (without
-    // which BaseAvatarService never even asks the bot for a frame), the LevelSimulated event that
-    // drives it, an advancing clock, and LevelStateBuilder.AddLevel - which is what registers every
-    // shape preset's TRIANGLES into LevelState.CompositeShapes and therefore what makes a preset
-    // ShapeId usable as a hitbox at all. All four come from _data.levelInitialized, and InitLevel is
-    // the only thing that sets it. So the level is empty and exists to be a clock and a stage.
-    //
-    // NO LOOP RANGE, on purpose: a wrap moves the playhead backwards, and a monotonic clock at 60 fps
-    // takes hours to reach MaxFrameDuration, which no menu session lasts.
-    //
-    // GameData IS how a level crosses from one scope to the next, and LevelView.Close already records
-    // what forgetting that costs - a ClearMeta on the way out left GameEntryPoint with a null
-    // LevelDirectory. So this claims the meta only when nothing else holds one, and gives it back
-    // only when the live one is still the one it set.
+    // The arena is an inframe level played for real: hazards are inframe objects with real ColliderIds.
+    // It needs a LEVEL only for the avatar (AllowInput, LevelSimulated, a clock, AddLevel's shape triangles),
+    // and no loop range. GameData claims the meta only if free (MENU_BACKGROUND_HISTORY.md, section 4).
 
     /// <summary>
     /// The menu's live arena: an empty level, a bot-driven avatar, and hazards emitted in real time.
@@ -153,18 +140,13 @@ namespace BH.Services.Menu.Services
                 await _playerService.InitLevel(token);
                 if (token.IsCancellationRequested || !_active) return;
 
-                // AFTER InitLevel, never before: EnsureLevelCapacity measures the level being loaded,
-                // and the arena's own hazards are not in it. Without this the pools discover the
-                // arena one frame after it exists, which costs a reallocation plus a "grown
-                // mid-playback" warning on every entry into the menu - the same call, for the same
-                // reason, BackgroundShapesService already makes.
+                // After InitLevel: EnsureLevelCapacity measures the loaded level, which lacks the arena's
+                // hazards, so the pools would regrow one frame later ("grown mid-playback").
                 _player.EnsureCapacity(new FrameCapacities(
                     FrameIndex.Reserved + _settings.maxHazards, 0, _settings.maxHazards, 0, 0, 0));
 
-                // Started for the DAMAGE and never for the outcome: nothing in this scope subscribes
-                // to GameDeath, and PlayerInfo.LifeCount is 0 (Immortality), so a hit spends its
-                // i-frames and its knockback and the arena carries on. That is what makes "a hit is
-                // decorative" a fact about the wiring rather than a promise.
+                // Started for the damage, never the outcome: nothing subscribes to GameDeath and LifeCount
+                // is 0 (Immortality), so a hit is decorative by wiring.
                 _gameCycleService.Start();
 
                 // Lazily, and only here: a session that never opens the arena - the player left the
@@ -232,10 +214,8 @@ namespace BH.Services.Menu.Services
             var attack = _attacks[attackIndex];
             if (attack.MaxHazardsPerWave > _field.FreeCount) return;
 
-            // Everything an attack reads is expressed as an offset from the CAMERA's centre, because
-            // that is the frame its hazards live in - they are parented to ObjectId.Camera. The
-            // avatar's own position is a world one, so it is converted here rather than in five
-            // presets.
+            // Attacks read offsets from the CAMERA's centre (hazards are parented to ObjectId.Camera), so
+            // the avatar's world position is converted once here, not in five presets.
             var camera = _player.LevelFrameState.FrameInstances.CameraTransform;
             var avatar = _avatarService.AvatarPosition - camera.position;
 

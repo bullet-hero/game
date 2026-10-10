@@ -20,10 +20,8 @@ using BH.Shared.Localization;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Lists the current level's Themes (Level.Resources.Themes / LevelState.Themes.Matrices). Same
-    /// shape as LevelShapesView - no file/URI/browse/reimport concept, themes are pure
-    /// in-editor-authored data - so this is a standalone View; Add/Edit both hand off to
-    /// ThemeEditorView, Remove goes straight through LevelThemesService.
+    /// Lists the level's Themes. Standalone (pure authored data, no file/URI): Add/Edit hand off to
+    /// ThemeEditorView, Remove goes through LevelThemesService.
     /// </summary>
     public class LevelThemesView : View
     {
@@ -142,10 +140,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = (ItemState)element.userData;
             state.OnEdit = () => _editor.OpenExisting(theme.ThemeId, theme.Name, theme.Matrix, theme.ColorNames, Refresh);
             state.OnExport = () => ExportTheme(theme.ThemeId);
-            // ASKED ONLY WHEN SOMETHING STILL POINTS AT IT - a resource nothing references is
-            // deleted straight through, since a confirmation that always appears is one an
-            // author learns to dismiss without reading. ResourceDeleteConfirmView's own header
-            // carries why this is not the app-wide DangerousActionView.
+            // Asked only when something still points at it: ResourceDeleteConfirmView.
             state.OnRemove = () =>
             {
                 var references = ResourceReferenceUtils.CountThemeReferences(_gameData.Level, theme.ThemeId);
@@ -167,11 +162,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private void OnAddClicked(ClickEvent evt) => _editor.OpenNew(Refresh);
         private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
 
-        // ONE EXPORT AT A TIME. The library service refuses to overwrite by testing for the
-        // file BEFORE writing it, so two presses both pass that test while the first write is
-        // still in flight - two concurrent writes to one path, and the entry added to the
-        // library list twice. The row button is pooled and rebound, so the busy slot is the
-        // whole guard here; there is no fixed button to grey.
+        // One export at a time: the library service tests for the file BEFORE writing, so two presses both
+        // pass and write one path twice. Rows are pooled, so the busy slot is the whole guard.
         private async void ExportTheme(ThemeId themeId)
         {
             if (!_busy.TryEnter(out var slot)) return;

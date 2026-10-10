@@ -2,22 +2,9 @@ using BH.SDK.Models.Enums.Controls;
 
 namespace BH.Services.Shared.Controls
 {
-    // WHICH DEVICE THE INTERFACE IS BEING DRIVEN BY, which is a different question from the one
-    // `ControlDeviceResolver` answers and must not be folded into it. That one decides who steers the
-    // AVATAR, and it is gated by the player's own checkboxes, by the platform and by what is plugged
-    // in - correctly, because a player who turned a pad off should not be steered by one. This one is
-    // about the person holding the thing: a pad switched off for gameplay still moves the menu, and
-    // in the menu the avatar is driven by a bot anyway.
-    //
-    // THE FIRST ANSWER IS NEVER ANNOUNCED. Arriving with a keyboard and a mouse is the overwhelming
-    // case and the least informative thing the game could say about itself, so the toast exists to
-    // report a CHANGE and there has not been one yet. In practice the first answer is almost always
-    // the mouse anyway - a pointer reports a delta within the first frames of a session - so picking
-    // a pad up afterwards is a change and is announced.
-    //
-    // Pure on purpose: no `Gamepad`, no `Time`, no panel. The service above it turns devices into
-    // `ControlDevice` values every frame and this decides what follows from them, which is the half
-    // worth pinning in a test.
+    // Which device drives the INTERFACE, not the avatar: not folded into ControlDeviceResolver (a pad
+    // switched off for gameplay still moves a menu). The first answer is never announced. Pure.
+    // CONTROLS_HISTORY.md s.15
 
     /// <summary>
     /// The last device the player used to drive the interface, and whether the latest answer is a

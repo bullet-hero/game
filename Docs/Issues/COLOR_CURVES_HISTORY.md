@@ -99,7 +99,7 @@ because it was migrated.
 What the 1.0 build *did* with those numbers is deliberately not reproduced - see §2. The authored
 value was always the honest one.
 
-**`.blob` does not migrate, by design** (`BlobDataSerializer`'s own header): a blob payload is read
+**`.blob` does not migrate, by design** (`BlobDataSerializer` checks only the file; domain questions belong to the root): a blob payload is read
 by generated code that *is* the type, so an older generation is not something a build can decode.
 `level.json` is the recovery path and is what the project's longevity promise is about.
 

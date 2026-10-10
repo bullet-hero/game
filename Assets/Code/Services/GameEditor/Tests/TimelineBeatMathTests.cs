@@ -119,10 +119,8 @@ namespace BH.Services.GameEditor.Tests
             TimelineBeatMath.CollectLocal(Segments(Segment(0, 600)), Framerate, 1,
                 FrameSpan.FromBounds(100, 200), result);
 
-            // The segment starts on the timeline's first frame, so its beats land on 1, 31, 61 ...
-            // and the three inside [100, 200) are 121, 151 and 181 - twenty-one, fifty-one and
-            // eighty-one frames into the span, which as LOCAL frames are those offsets past its own
-            // first one.
+            // Beats land on 1, 31, 61...; the three inside [100, 200) are 121, 151 and 181, i.e. offsets 21,
+            // 51, 81.
             CollectionAssert.AreEqual(new[] { F(21), F(51), F(81) },
                 result.ConvertAll(beat => beat.Frame));
         }

@@ -6,13 +6,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // The regression these exist for: the player band was declared at 0x0401-0x0403, which the audio
-    // band already occupied. Nothing reported it - a collision in the track id is invisible unless
-    // two families also share a RandomSource, and today they do not (Global's layer 0 / frame 0
-    // against ForTrack's layer and span start). So the defect was latent, would have become live the
-    // day any level-global feature drew from an audio-shaped source, and the fix was frozen forever
-    // at release. Reflection rather than a hand-written list because a hand-written list is exactly
-    // what failed to notice the first time.
+    // The player band was declared at 0x0401-0x0403, inside the audio band: a track-id collision is silent
+    // unless two families share a RandomSource. Reflection, not a hand-written list, which missed it.
 
     [TestFixture]
     public class RandomTracksTests

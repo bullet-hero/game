@@ -6,16 +6,9 @@ using BH.SDK.Utils;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // The two directly resource-level-editable fields are the root's Name and the root's own span
-    // DURATION, which is the template's whole timeline (see Prefab.Root) - the template's Objects/
-    // ObjectIdCounter are edited through Prefab Mode's own per-field/per-keyframe operations
-    // (scoped via LevelEditorOperation.TargetScope), not through a bulk "update" op.
-    //
-    // NEITHER FIELD IS PROPAGATED HERE. Both are template-owned halves of the root, so
-    // PrefabRootUtils.ApplyRoot writes them onto every placement - and this operation reaches that
-    // by being an IPrefabTargetedOperation, which is what makes LevelEditor.ResyncIfPrefabScoped
-    // resync the template's placements afterwards. Writing the placements from inside Redo/Undo as
-    // well would be a second implementation of the same rule, out of step with what a LOAD does.
+    // Directly editable: the root's Name and its span DURATION (the template's whole timeline, Prefab.Root);
+    // Objects go through Prefab Mode operations. Neither is propagated here: ApplyRoot does it, reached via
+    // IPrefabTargetedOperation, since a second implementation would drift from what a LOAD does.
     public class OpLevelUpdatePrefabResource : LevelEditorOperation, IPrefabTargetedOperation
     {
         public override string OperationNameKey => "op_level_update_prefab_resource";

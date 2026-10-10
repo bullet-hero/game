@@ -4,17 +4,9 @@ using BH.Services.Shared;
 
 namespace BH.Services.GameEditor.Services
 {
-    // Owns the "post-processing preview" editor toggle (see EditorView's "editor-postprocessing-active"
-    // button) - forwards straight to LevelPlayer.PostProcessingActive (PostProcessingProvider.ForceDisabled
-    // underneath), which forces the Volume's weight to 0 every frame regardless of the level's own
-    // Active keyframe. Dispose always resets it back to true (weight 1), so leaving the level editor
-    // (this scope tearing down) can never leave gameplay post-processing forced off behind it, no
-    // matter how the editor was exited.
-    //
-    // WHERE A SESSION STARTS is read ONCE, here, and never polled - the same split and the same shape
-    // GridModeService documents: changing the setting with the editor open would otherwise reach over
-    // and undo whatever the author had just toggled. EditorView reads Active when it builds its
-    // button, so nothing has to be pushed at it.
+    // The "post-processing preview" toggle: forwards to LevelPlayer.PostProcessingActive (Volume weight 0
+    // regardless of the level's Active keyframe); Dispose resets it to true. The start state is read ONCE,
+    // never polled (as GridModeService).
     public class EditorPostProcessingService : IDisposable
     {
         private readonly LevelPlayer _levelPlayer;

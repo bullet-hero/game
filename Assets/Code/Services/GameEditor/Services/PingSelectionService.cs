@@ -11,19 +11,9 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
-    // "Ping" is one press meaning "show me this object", and showing it means all three surfaces at
-    // once: the viewport frames it, the level timeline scrolls to its clip, the hierarchy scrolls to
-    // its row. The last two are NOT wired here - they already listen to SelectionRevealService, so
-    // this service pushes into that one channel rather than growing a second set of subscriptions
-    // that could drift out of step with the first (see SelectionRevealService.Reveal).
-    //
-    // WHY THE CURSOR IS NOT DERIVED: with several objects selected, each press walks to the next one,
-    // and the walk may only restart when the SELECTION itself changes - not when the frame changes,
-    // not when an operation reaffirms the selection, and not when the set is re-enumerated. So it is
-    // remembered, invalidated from SelectionService.OnChanged (the channel that fires on real
-    // mutations only, never on a reaffirm - read its own doc), and rebuilt lazily on the next press.
-    // Deriving "next" from the set itself is impossible anyway: a NativeHashSet has no order to be
-    // next in, which is also why PingCycle sorts.
+    // "Ping" frames the object in the viewport and reaches the timeline and hierarchy through
+    // SelectionRevealService.Reveal (one channel). The walk cursor is REMEMBERED, not derived (a
+    // NativeHashSet has no order; PingCycle sorts) and invalidated from SelectionService.OnChanged alone.
 
     /// <summary>
     /// The Ping action: frames the next selected object on the whole viewport and reveals it on the
@@ -46,13 +36,10 @@ namespace BH.Services.GameEditor.Services
 
         private readonly CompositeDisposable _disposables = new(1);
 
-        /// <summary> Whether there is anything to ping at all - what the toolbar button's enabled
-        /// state reads. It asks about the SELECTION, not about the current frame: an object outside
-        /// its span is still selected and still the thing the author means, and a button that
-        /// disabled itself as the playhead moved would read as the feature breaking. It is off
-        /// inside Prefab Mode: a ping resolves its target through LevelFrameState.FrameIds.Id2Index,
-        /// and a template's id is unique only within the template, so a coinciding number would fly
-        /// the camera to an unrelated level object. </summary>
+        /// <summary>
+        /// Whether there is anything to ping: asks about the SELECTION, not the frame. Off in Prefab Mode: a
+        /// template's id is unique only within it and would fly the camera to an unrelated level object.
+        /// </summary>
         public bool CanPing => _gameData.ValidLevel && _gameData.ActivePrefabId == null
                                                     && _selection.SelectedCount > 0;
 
@@ -117,11 +104,9 @@ namespace BH.Services.GameEditor.Services
         private bool IsInCurrentFrame(ObjectId objectId)
             => _player.LevelFrameState.FrameIds.Id2Index.ContainsKey(objectId);
 
-        // GlobalTransforms, not the authored keyframes: what the author is looking at is the composed
-        // frame value, parents and anchor stretching included - the same source the selection border
-        // and the gizmo handles read, for the same reason. The rect is taken as its CENTRE plus its
-        // rotated bounds rather than as position/size, since position is the PIVOT point and a
-        // rotated object no longer fits inside its own size (RectTransform2D.GetBoundsSize).
+        // GlobalTransforms, not authored keyframes (the composed value, as the border and gizmos read). The
+        // rect is its CENTRE plus rotated bounds: position is the PIVOT and a rotated object no longer fits
+        // its size (GetBoundsSize).
         private void FocusObject(ObjectId objectId)
         {
             var frameIndex = _player.LevelFrameState.FrameIds.Id2Index[objectId];

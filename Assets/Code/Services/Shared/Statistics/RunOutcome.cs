@@ -1,10 +1,7 @@
 namespace BH.Services.Shared.Statistics
 {
-    // HOW A RUN ENDED, and the reason it is an enum rather than a bool is the first trap in this
-    // whole subsystem: PlayerService.LevelStopped fires on a restart exactly as it does on a death
-    // or on reaching the end, because all three go through Stop(). A "did the player win" flag
-    // would therefore have to be inferred from state that has already moved, and a restart would
-    // read as whatever the avatar happened to be at the moment it was torn down.
+    // An enum, not a bool: LevelStopped fires on a restart exactly as on a death or the end, so a win flag
+    // would be inferred from state that has already moved. Close takes the outcome as an argument.
 
     /// <summary> How a run finished. </summary>
     public enum RunOutcome : byte

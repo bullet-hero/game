@@ -5,14 +5,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Elements
 {
-    // TWO NUMBERS THAT ARE ONE POINT, edited as one. A finger offset and an overlay's anchor are
-    // positions, and two sliders ask the player to think in axes about something they see as a place.
-    // The pad is a second face beside the fields it mirrors, never a replacement: the owner writes the
-    // picked point through those fields, so their binding stays the one writer and their numbers stay
-    // there for anyone who wants an exact value.
-    //
-    // Y IS UP inside the pad, the convention of every coordinate it has been given so far (a level's
-    // alignment, the touch offset) - UI Toolkit's own y runs down, and the flip lives here once.
+    // Two numbers that are ONE point, edited as one - a second face beside the fields, never a replacement:
+    // the owner writes through those fields. Y IS UP inside the pad (UI Toolkit's runs down); the flip lives
+    // here once.
 
     /// <summary> A square that picks a 2D point by dragging a knob inside it. </summary>
     [UxmlElement("XYPad")]

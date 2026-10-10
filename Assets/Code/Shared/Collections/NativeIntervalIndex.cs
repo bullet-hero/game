@@ -3,49 +3,9 @@ using Unity.Collections;
 
 namespace BH.Shared.Collections
 {
-    // WHICH VALUES COVER FRAME N, answered by a sorted array plus a max-end segment tree, and it
-    // exists because the interval tree it replaced could not be edited. NativeQuickIntervalTree is
-    // a centered tree built by recursive median partitioning: every Add marks it dirty and the next
-    // Query rebuilds ALL of it. Measured on 20 000 intervals, the shape of a real heavy level, in
-    // the Editor with Burst off - which is the configuration an author edits in:
-    //
-    //   one rebuild            ~28 ms      (~22 ms of it the node pass, ~6 ms the sort)
-    //   one Remove             ~0.8 ms     (it answers a removal by scanning every interval)
-    //   one Query              ~0.006 ms
-    //
-    // The timeline commits an operation per dragged FRAME, so trimming a clip on a heavy level paid
-    // ~23 ms per frame of the drag for a query worth six microseconds. Nothing about that is the
-    // tree's fault: it is a batch structure being asked to behave like a mutable one.
-    //
-    // WHAT THIS DOES INSTEAD. Entries are held sorted by From, and a max-of-To segment tree over
-    // that array is what makes a point query output-sensitive: a subtree whose maximum To is below
-    // the frame holds nothing that covers it, and a subtree whose leftmost From is above the frame
-    // holds nothing either, so a query descends only where an answer can be. Updating one entry's
-    // span is a binary search, a memmove and a linear pass over the maxima - no sort, no partition,
-    // no recursion over the whole set.
-    //
-    // A PREFIX MAX WOULD HAVE BEEN SIMPLER AND IS WRONG HERE. "Sorted by start, keep a running
-    // maximum end, walk back until the maximum drops below the frame" is the usual shortcut, and one
-    // object spanning the whole level - a background, which nearly every level has - holds that
-    // running maximum at the level's end forever, so every query degenerates into a scan of the
-    // entire prefix. The segment tree costs one extra array and cannot degenerate that way.
-    //
-    // TWO WRITE MODES, WHICH IS THE WHOLE POINT. Add APPENDS and marks the array unsorted, so
-    // loading a level is n appends and one sort rather than n insertions; Update and Remove work in
-    // place and keep everything valid, so an edit pays neither. Query builds first if anything is
-    // pending, exactly as the tree did, so forgetting to call Build is slow rather than wrong.
-    //
-    // ORDER OF RESULTS IS NOT PART OF THE CONTRACT, the same promise the tree made. Whoever needs
-    // one imposes it - see Services.GameEditor's FrameHierarchyOrder, which already has to.
-    //
-    // NOTHING DERIVED LIVES IN A PLAIN FIELD, and that is a correctness requirement rather than
-    // tidiness: this struct is COPIED into a job (LevelFrameStateBuilder captures it, BuildIdsJob
-    // queries the copy), and a copy shares the native containers while every ordinary field in it
-    // goes stale the moment the original is rebuilt. A cached leaf offset read by a stale copy makes
-    // the query treat internal nodes as leaves - it reports objects on frames they never occupied
-    // and reports some of them twice, which is exactly what the frame-build tests caught. So the
-    // leaf offset is DERIVED from the shared array's own length, and the sorted flag lives in a
-    // NativeReference, which is shared like everything else here.
+    // Sorted array plus a max-end segment tree; Add appends and marks unsorted, Query builds if pending.
+    // Not a prefix max: one level-wide object (a background) pins the running maximum, so it scans.
+    // Copied into jobs: nothing derived lives in a plain field (NATIVE_COLLECTIONS.md).
 
     /// <summary>
     /// Maps a point on a timeline to every value whose half-open span was registered as covering it.
@@ -78,10 +38,8 @@ namespace BH.Shared.Collections
         // would cost a second cache line per visit to save nothing.
         internal NativeList<Entry> Entries;
 
-        // Implicit segment tree over Entries, laid out as a perfect binary tree: Maxima[1] is the
-        // root, Maxima[LeafBase + i] is Entries[i].To, and a node's value is the maximum of its two
-        // children. Padded to a power of two so a child is 2*node and 2*node+1 with no arithmetic
-        // per level; the padding leaves hold int.MinValue and therefore prune immediately.
+        // Implicit perfect binary tree: Maxima[1] is the root, Maxima[LeafBase + i] is Entries[i].To.
+        // Padded to a power of two with int.MinValue leaves, which prune immediately.
         internal NativeList<int> Maxima;
 
         // Value -> its own span, so Remove and Update can find their entry by binary search instead
@@ -144,10 +102,8 @@ namespace BH.Shared.Collections
             Sorted = false;
         }
 
-        // IN PLACE, and this is the operation the whole type exists for: an editor drag calls it
-        // once per dragged frame. It removes and re-inserts at the sorted position rather than
-        // marking the array dirty, so nothing is sorted and nothing is partitioned - what it costs
-        // is two memmoves and one linear pass over the maxima.
+        // In place, once per dragged frame: remove and re-insert at the sorted position instead of
+        // marking dirty, so nothing is sorted or partitioned.
 
         /// <summary> Re-points an already-registered value at a new span. </summary>
         public void Update(int from, int to, TValue value)
@@ -183,12 +139,8 @@ namespace BH.Shared.Collections
 
             Spans[value] = new SpanBounds(from, to);
 
-            // ONLY WHAT MOVED, and this is what makes a drag affordable rather than merely cheaper
-            // than the tree was. The entry left one position and arrived at another, so every leaf
-            // outside the span between them holds exactly what it held before - and a one-frame drag
-            // moves an entry past a handful of neighbours, not past the array. Refreshing everything
-            // instead measured 3.3 ms per edit at 20 000 entries, which is most of a frame for a
-            // gesture that produces one of these per frame.
+            // Only the leaves between the old and new position can change, so refresh just that span
+            // (a full pass costs milliseconds per edit at 20 000 entries; NATIVE_COLLECTIONS.md).
             RefreshMaxima(position < index ? position : index, position < index ? index : position);
         }
 
@@ -368,10 +320,8 @@ namespace BH.Shared.Collections
             Maxima[0] = int.MinValue;
         }
 
-        // The patch, for when the shape did NOT change: rewrite the leaves in [firstIndex, lastIndex]
-        // and then every ancestor of them, level by level, which is a handful of nodes rather than
-        // the array. Falls back to the full pass when the leaf count moved, since then the ancestors
-        // of a leaf are not the nodes they were.
+        // Patch for an unchanged shape: rewrite the leaves in range, then each level of ancestors.
+        // Falls back to the full pass when the leaf count moved.
         private void RefreshMaxima(int firstIndex, int lastIndex)
         {
             if (NextPowerOfTwo(Entries.Length) != LeafBase)

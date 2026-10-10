@@ -2,14 +2,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // The whole of the auto-bind mode, as one predicate, and it is a file rather than a line inside
-    // InspectorShapeView for the reason ShapeMeshGraph's header records: a view here needs GameData
-    // and a live panel to construct, so anything decided inside one is unreachable from EditMode.
-    //
-    // The mode is a MODIFIER of one action - picking a shape - and never a state of an object. So it
-    // asks about the picked value and the preference, and about nothing else: not the object's
-    // current ColliderId, not whether the collision toggle beside it reads on. An author who wants
-    // the hitbox to follow the silhouette wants it to follow from wherever it was.
+    // The auto-bind mode as one predicate (views need GameData and a live panel, so not inside one). It is a
+    // MODIFIER of one action - picking a shape - never a state of an object: it asks about the picked value
+    // and the preference only, not the current ColliderId or the collision toggle.
 
     /// <summary>
     /// The editor's "collider follows shape" mode, expressed as the one question it answers.

@@ -4,32 +4,13 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Utils
 {
-    // A press on this handle is BOTH gestures until it proves otherwise, and the threshold is the
-    // only thing that separates them: under it the press is a click that toggles the panel, over it
-    // the press is a swipe.
-    //
-    // THIS TYPE OWNS THE POINTER OUTRIGHT, and the element it is given must have no `Clickable` on
-    // it (`EditorPanelsService.BindHandle` removes the Button's own). Sharing the pointer with that
-    // manipulator is what broke this twice: it captures on pointer-down, so capturing a second time
-    // here made UI Toolkit announce the first capture as lost - a `PointerCaptureOutEvent` one
-    // event after the press, correctly read as "someone took this from me", after which every move
-    // was ignored and the handle could be clicked but never dragged. It also releases on
-    // pointer-up BEFORE a callback registered after it is reached, so the capture-out arrived while
-    // the gesture was still being decided. One owner removes both questions.
-    //
-    // The pointer is CAPTURED rather than merely tracked, and it has to be: the handle moves with
-    // the panel edge underneath the finger, so without capture the element slides out from under
-    // the pointer on the first move and every event after it lands on whatever is now there.
-    //
-    // Deltas are measured against the press position and reported ABSOLUTELY (total travel since
-    // the press), never as per-move increments. The panel's width is clamped at both ends, so
-    // accumulating increments would let a drag that ran past a limit and came back leave the panel
-    // somewhere the finger no longer is.
+    // A press is BOTH a click and a swipe until the threshold proves otherwise. THIS TYPE OWNS THE POINTER:
+    // the element must carry no Clickable (BindHandle removes it), or the double capture raises
+    // PointerCaptureOutEvent. Deltas are TOTAL travel since the press. Docs/Editor/PANELS.md
 
     /// <summary>
-    /// The press gesture on a panel's handle: a click that toggles, or a swipe that reports its
-    /// total travel along one axis. Register once per element - the callbacks are permanent, and
-    /// the element must carry no <see cref="Clickable"/> of its own.
+    /// The press gesture on a panel's handle: a click that toggles, or a swipe that reports its total travel
+    /// on one axis. Register once per element; it must carry no <see cref="Clickable"/> of its own.
     /// </summary>
     public sealed class PanelSwipeHandle : IDisposable
     {
@@ -120,12 +101,9 @@ namespace BH.Services.Shared.Utils
             evt.StopPropagation();
         }
 
-        // Capture genuinely lost mid-gesture (a panel swap, a modal taking over). A drag settles
-        // exactly as a release does rather than snapping back to where it started - the author saw
-        // the panel move and it stays moved - while a press that never moved is CANCELLED: it was
-        // never completed, and a click is the one answer that would act on a gesture the author did
-        // not finish. A capture-out that leaves the capture with US is not a loss at all and must
-        // be ignored, or the very act of taking the pointer would end the gesture that just began.
+        // Capture lost mid-gesture: a drag settles as a release does, a press that never moved is CANCELLED
+        // (a click would act on an unfinished gesture). A capture-out that leaves the capture with US is no
+        // loss.
         private void OnPointerCaptureOut(PointerCaptureOutEvent evt)
         {
             if (_pointerId == -1) return;

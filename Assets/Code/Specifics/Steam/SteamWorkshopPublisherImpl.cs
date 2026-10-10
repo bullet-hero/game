@@ -10,24 +10,9 @@ using Steamworks.Ugc;
 
 namespace BH.Specifics.Steam
 {
-    // THE STEAM HALF OF A WORKSHOP UPLOAD. Everything that is not Steam - grading, staging a clean copy,
-    // the title and the preview - happened in Services.GameEditor's WorkshopPublishService before the
-    // request got here; this finds the item, fills an editor and submits it.
-    //
-    // IDENTITY IS OURS, NOT STEAM'S. The item to update is found by its `bhid` key-value tag among the
-    // items THIS user published, never by a published file id kept in a model: a file id stored in a
-    // level would travel with every copy of it, and a copy published by somebody else would then try to
-    // update the original. Found means update, not found means create - so a second press is an update
-    // and never a duplicate.
-    //
-    // OWNERSHIP IS CHECKED ANYWAY, although the query already asks for this user's items: an update of
-    // somebody else's item is refused by Steam as an opaque access error, and refused here with a reason.
-    //
-    // AN ITEM NEEDING THE LEGAL AGREEMENT IS A SUCCESS. The upload landed and the item exists; it stays
-    // hidden until the author accepts the agreement on its page, which the caller opens in the overlay.
-    //
-    // NOTHING HERE IS COVERED BY A TEST - it is a live client throughout. The limits and the tag
-    // vocabulary are Specifics.Shared's WorkshopRequestValidator and WorkshopTags, which are.
+    // Only the Steam half (grading, staging, preview: WorkshopPublishService). Identity is ours: found by the
+    // `bhid` key-value among THIS user's items, never a stored file id. Ownership is checked for a readable
+    // refusal; needing the legal agreement is a SUCCESS. Untestable.
 
     /// <summary> Publishes levels and collections to the Steam Workshop. </summary>
     public static class SteamWorkshopPublisherImpl

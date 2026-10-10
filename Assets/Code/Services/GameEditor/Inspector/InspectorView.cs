@@ -25,16 +25,9 @@ using BH.Shared.Profiling;
 
 namespace BH.Services.GameEditor.Inspector
 {
-    // Rebinds off the whole selection once, rather than binding per OnAdd. Two reasons, and the
-    // second is not optional:
-    //
-    // Multi-editing needs the set, not the last id - binding per OnAdd was "last one wins" and made
-    // an inspector that silently ignored everything but the most recently clicked object.
-    //
-    // And a per-id bind path runs once per id: SelectionService.OnChanged is the "the set really
-    // changed" channel (the after-every-edit replay is OnReaffirm, visual only), and the rebind is
-    // additionally coalesced onto the next frame so the DeselectAll + N x Select storm that
-    // EditorExtensions.ApplySelectionSnapshot produces on an Undo costs one rebind, not N + 1.
+    // Rebinds off the whole selection once, coalesced onto the next frame: per-OnAdd was "last one wins", and
+    // OnChanged (not OnReaffirm) is the "set really changed" channel. An Undo's N x Select storm costs one
+    // rebind.
 
     public class InspectorView : View
     {
@@ -173,12 +166,9 @@ namespace BH.Services.GameEditor.Inspector
             _placeholder.style.display = hasSelection ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
-        // THERE IS NO SECOND BIND PATH FOR PREFAB MODE, and there used not to be a choice: the
-        // selection was a no-op inside a template, so PrefabTimelineView bound this view by hand.
-        // Rebind already answers both scopes without a branch - it copies SelectionService, which is
-        // scope-relative, and splits against GameData.ActiveObjectScope, which IS the open template.
-        // ObjectId.PrefabRoot resolves like any other id there (SelectionBuckets.Split goes through
-        // ObjectScopeExtensions.TryGetObject), so the template's root binds like an ordinary object.
+        // One bind path for both scopes: Rebind copies the scope-relative SelectionService and splits against
+        // GameData.ActiveObjectScope (the open template in Prefab Mode), so ObjectId.PrefabRoot binds
+        // normally.
 
         private void UnbindAll()
         {

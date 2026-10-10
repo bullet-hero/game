@@ -5,9 +5,7 @@ using Unity.Mathematics;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// TimelinePickCycle - the click-again-to-go-deeper walk through the items under one point on a
-    /// timeline. The viewport's own walk (Models/SelectionData) is pinned by SelectionDataTests and
-    /// answers the same two questions; these are the timeline's half of the same rule.
+    /// TimelinePickCycle: the timeline's half of the click-again walk (the viewport's is SelectionDataTests).
     /// </summary>
     [TestFixture]
     public class TimelinePickCycleTests

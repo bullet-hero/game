@@ -14,12 +14,9 @@ namespace BH.Services.Shared
         private readonly LevelPlayer _player;
         private readonly GameData _gameData;
 
-        // A DEADLINE RATHER THAN A FLAG, because two windows can now overlap: a respawn opens one
-        // as a grace period (see Services.Game's CheckpointService) and the hit that ends it opens
-        // another. With a bool the shorter of the two cleared the longer one early, which reads as
-        // the avatar losing its immunity at a moment nothing explains. Time.time is the same real
-        // clock PlayerService measures deltas on, so a paused level does not stretch the window -
-        // which is what the window is for, a debounce on the RESPONSE rather than on level content.
+        // A DEADLINE, not a flag: a respawn grace window and the hit ending it overlap, and with a bool the
+        // shorter cleared the longer early. Time.time is PlayerService's clock, so a pause does not stretch
+        // the window.
         private float _damageBlockedUntil;
 
         /// <summary> Whether a collision right now would be ignored. </summary>
@@ -70,14 +67,9 @@ namespace BH.Services.Shared
             var until = Time.time + seconds;
             if (until > _damageBlockedUntil) _damageBlockedUntil = until;
         }
-        // NOT Start(): that one also raises GameAlive, which every screen reads as "a run began".
-        // A heal happens INSIDE a run that never stopped, so the only thing it may move is the
-        // count - the ring picks it up on its own, since GameAvatarService pushes SetLives every
-        // simulated frame rather than on an event.
-        //
-        // Refuses while dead on purpose. The only way to be dead here is with the result window up
-        // or a rewind in flight, and both of those routes restore the count themselves; topping it
-        // up from underneath them would hand the player a life the run had already ended on.
+        // NOT Start(): it raises GameAlive, which every screen reads as "a run began". A heal moves only the
+        // count (GameAvatarService pushes SetLives every frame). Refuses while dead: the result window and a
+        // rewind restore the count themselves.
 
         /// <summary> Refills the life count to what the launch gave the run. </summary>
         public void RestoreLives()
@@ -91,12 +83,9 @@ namespace BH.Services.Shared
             BHLogger.Log<GameCycleService>($"Restore lives, health={LifeCount}");
         }
 
-        // ZEN IS HIT, IT IS ONLY NEVER KILLED. It used to return here before anything happened, so
-        // a Zen run had no collisions at all - no shove, no shield, no hit counted - and read as a
-        // ghost walking through the level rather than as a player who cannot lose. The whole damage
-        // response now runs, debounce included; only the life count and the death are skipped.
-        // Walking through bullets is its own launch option (LevelPlayerInfo.NoCollision), which
-        // never reaches this method since the collider is sized to nothing.
+        // ZEN IS HIT, ONLY NEVER KILLED: the whole damage response runs (shove, shield, hit count, debounce);
+        // only the life count and the death are skipped. NoCollision (LevelPlayerInfo) never reaches this
+        // method.
 
         public void ProcessDamage(CollisionResult collisionResult)
         {

@@ -1,21 +1,9 @@
 ﻿
 namespace BH.Shared.Utils
 {
-    // The one place that knows what a localization key looks like in this project. It exists
-    // because the format is a RULE rather than a habit: every key is `<scope>_<domain>_<key>`, at
-    // least three segments, a single underscore between them and kebab-case inside one. The table
-    // used to carry `menu__quit-window__title` (double underscores), one entry with an EMPTY key
-    // and one duplicated key, and nothing in the project could have caught any of the three - which
-    // is the whole argument for a grammar something can be checked against.
-    //
-    // It lives in Shared rather than beside either of its callers because it has two on opposite
-    // sides of the project: the runtime hint service resolving a key, and the Editor tool validating
-    // the authoring CSV before it is ever imported. Shared is what both can see, and it is where
-    // this is testable besides.
-    //
-    // Header/Body are here rather than at the one call site that derives them because the invariant
-    // worth pinning is that a DERIVED key is itself a valid key - one segment deeper, which the
-    // "at least three" rule allows on purpose.
+    // The one place that knows the key grammar: `<scope>_<domain>_<key>`, kebab-case inside a segment
+    // (Assets/Addressables/CLAUDE.md). In Shared because the runtime hint service and the Editor
+    // validator both use it. Header/Body live here to pin that a derived key is itself a valid key.
 
     /// <summary> Validates and derives localization keys. Pure - no table, no Unity types. </summary>
     public static class LocalizationKeyFormat

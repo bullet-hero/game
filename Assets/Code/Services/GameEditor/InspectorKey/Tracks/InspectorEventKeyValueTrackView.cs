@@ -17,12 +17,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Event-domain (level-global) counterpart of InspectorKeyValueTrackView&lt;TValue,TKeyframe,
-    /// TValueViewImpl&gt;/InspectorAudioKeyValueTrackView&lt;...&gt; - same shape (one polymorphic
-    /// Value payload edited via one IValueView&lt;TValue&gt;), just Bind(frame) with no owner id at
-    /// all (one List&lt;TKeyframe&gt; for the whole level). Covers CameraPosition/CameraRotation/
-    /// CameraZoom/CameraPivot/Background (see the concrete leaves in this folder) - every event
-    /// track whose Keyframe has Ease and wraps exactly one IFloat/IVector2/IColor Value.
+    /// Event-domain counterpart of InspectorKeyValueTrackView: one polymorphic Value payload with Ease, bound
+    /// by bare frame. Covers CameraPosition/Rotation/Zoom/Pivot and Background.
     /// </summary>
     public abstract class InspectorEventKeyValueTrackView<TValue, TKeyframe, TValueViewImpl> : IInspectorEventKeyTrackView
         where TKeyframe : class, IKeyframe

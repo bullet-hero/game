@@ -13,23 +13,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views.Keybindings
 {
-    // The Keybindings tab. Rows are built in CODE from ShortcutCatalog rather than laid out in the
-    // .uxml: the catalog decides how many
-    // there are, so a hand-written row per shortcut would be a second place to keep in step and
-    // would go stale the first time a shortcut is added.
-    //
-    // It derives from View rather than from BaseControlsPanelView even though the two want almost
-    // the same contract, and the difference is not cosmetic: that base hard-codes its Settings to
-    // GameData.Settings.Controls and calls ControlService.ResetSession() inside every write, which a
-    // keybinding edit has no business doing.
-    //
-    // Nothing here saves. Every edit raises OnAnyChanged and SettingsView debounces the single file
-    // write, exactly like the Controls panels - a tab that saved for itself would turn one settings
-    // edit into a file write per keystroke.
-    //
-    // The service is rebuilt on every edit rather than only on save, so a rebound key answers
-    // immediately and the conflict marks below are computed against what the player would actually
-    // get, not against what is on disk.
+    // Rows are built in code from ShortcutCatalog (it decides how many). Derives from View, not
+    // BaseControlsPanelView: that base is wired to Settings.Controls and resets the control session on every
+    // write. Nothing saves here (OnAnyChanged, one debounced write); the service is rebuilt on every edit.
 
     /// <summary> The settings screen's Keybindings tab: one row per catalog shortcut, with capture,
     /// conflict marks and per-row reset. </summary>
@@ -96,14 +82,8 @@ namespace BH.Services.Root.Views.Keybindings
             BuildRows();
             _reset.SubscribeCallback<ClickEvent>(_ => ResetAll()).AddTo(_disposables);
 
-            // A PRESS ON THE OVERLAY CANCELS, and it is the only way out on a phone. Escape and
-            // Backspace both need a keyboard, and the whole point of this tab is that the device
-            // being configured may not have one - a capture started there could not be left at all,
-            // since the service reads Keyboard.current and there is none. A pointer is never a
-            // binding this can capture either way, so a press has nothing else it could mean here.
-            //
-            // PointerDown rather than Click: a click needs the press and the release on the same
-            // element, and the box under the finger is a Label the press may drift off.
+            // A press on the overlay cancels: the only way out on a phone, where Escape and Backspace do not
+            // exist. PointerDown, not Click: the press may drift off the Label under the finger.
             _capture.SubscribeCallback<PointerDownEvent>(OnCapturePressed).AddTo(_disposables);
 
             Push();
@@ -315,10 +295,8 @@ namespace BH.Services.Root.Views.Keybindings
             Changed();
         }
 
-        // ASKED FOR, and the emptiness check comes FIRST: a player with nothing rebound would
-        // otherwise be asked to confirm a no-op. Every rebind at once is not something the tab can
-        // put back, which is what separates this from the per-row reset beside each shortcut - that
-        // one restores one default and is left un-gated.
+        // Asked for, with the emptiness check FIRST (no confirm for a no-op). Gated because a bulk rebind
+        // cannot be put back; the per-row reset restores one default and stays un-gated.
         private void ResetAll()
         {
             if (Settings.Overrides.Count == 0) return;

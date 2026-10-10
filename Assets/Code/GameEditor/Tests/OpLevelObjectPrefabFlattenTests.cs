@@ -12,14 +12,8 @@ using UnityEngine.TestTools;
 
 namespace BH.GameEditor.Tests
 {
-    // Driven against a Prefab as TargetScope for OpLevelCreatePrefabObjectTests' reason: the
-    // operation skips its LevelState writes when the pinned scope is not level.Game, so the model
-    // half runs with no LevelState and no native collections.
-    //
-    // The property worth having a fixture for at all is the SECOND Redo. The chain is read off the
-    // very ObjectIds tables the first Redo clears, so an operation that recollected instead of
-    // caching would flatten the root and quietly leave every nested copy a placement on redo - which
-    // looks like nothing at all until the next resync writes over unrelated objects.
+    // The SECOND Redo is the point: the chain is read off ObjectIds tables the first Redo clears, so
+    // recollecting (not caching) leaves nested copies placements. Prefab as TargetScope.
     public class OpLevelObjectPrefabFlattenTests
     {
         private static OperationPool MakePool()
@@ -56,10 +50,8 @@ namespace BH.GameEditor.Tests
             return copy;
         }
 
-        // recursive defaults to TRUE here and to FALSE in the operation, and the disagreement is on
-        // purpose: the fixtures below were written against the chain behaviour and still describe
-        // it, while the editor's own default is now the one press an author asks for. The top-only
-        // fixtures pass it explicitly.
+        // recursive defaults to TRUE here and FALSE in the operation: these fixtures describe the chain
+        // behaviour.
         private static OpLevelObjectPrefabFlatten Rent(OperationPool pool, Prefab scope, ObjectId target,
             bool recursive = true)
         {

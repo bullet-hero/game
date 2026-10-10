@@ -5,18 +5,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // ONE MANAGER, SEVERAL LIFETIMES is what these pin. The app owns one UI Toolkit panel and one
-    // `ViewManager`; a screen is a subtree added into that panel and removed again, so unloading a
-    // screen may take down that screen's views and nothing else. Before that, unloading a screen
-    // meant `ViewManager.Clear()`, which was correct only because there was nothing else in the
-    // registry - the moment Settings and the loading screen moved to the root container, the same
-    // call would have taken them with it.
-    //
-    // The other half is teardown ORDER: a view releases what it claimed by touching its own
-    // elements, so the views have to be unregistered while their subtree is still parented.
-    //
-    // The registry is keyed by TYPE, which is why every probe below is its own class rather than
-    // three instances of one.
+    // One manager, several lifetimes: unloading a screen takes down its views only, and unregisters them
+    // while their subtree is still parented. Probes are separate classes (keyed by TYPE).
+    // Docs/TESTING-LOCKS.md
     [TestFixture]
     public class ViewLayerTests
     {

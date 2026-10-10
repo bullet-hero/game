@@ -94,10 +94,7 @@ namespace BH.Core.Tests
             }
         }
 
-        // The avatar re-applies its authored init data and skin every single frame under #if DEBUG
-        // (Services.Game/Services.GameEditor's OnLevelSimulated). A version that moved on every write
-        // made EffectsProvider Reinit and replay the graph at frame rate, which cut the walk trail
-        // down to one MaxScrubTime window.
+        // The avatar re-applies its data every frame under #if DEBUG: a version moving per write replays it.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -192,10 +189,7 @@ namespace BH.Core.Tests
                 group.Dispose();
             }
         }
-        // Curves left EffectState for CurvesGroup, and a version is a hash of the state's
-        // bytes - so without curvesHash an edit of a curve would move no version at all, and
-        // GamePlayer's EffectsProvider would go on playing the old curve until the object left and
-        // re-entered the frame. These two pin the hash in both directions.
+        // Curves live in CurvesGroup, so without curvesHash a curve edit would move no version at all.
 
         private static CurveValue Curve(float from, float to) => new(new List<CurveKeyframeValue>
         {

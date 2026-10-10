@@ -5,10 +5,7 @@ using NUnit.Framework;
 namespace BH.GameEditor.Tests
 {
     /// <summary>
-    /// OpLevelAudioTrackSplit.SplitOffsetTime - where inside the clip the right half of a cut
-    /// starts. A track carries two independent positions (where it sits on the level timeline, and
-    /// where its playhead sits inside the clip), and cutting one is exactly the moment the second
-    /// has to be advanced by what the left half consumed.
+    /// OpLevelAudioTrackSplit.SplitOffsetTime: where the right half starts inside the clip.
     /// </summary>
     [TestFixture]
     public class AudioTrackSplitTests

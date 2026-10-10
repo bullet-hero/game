@@ -23,32 +23,9 @@ using UnityEngine;
 
 namespace BH.Services.Root.Services.ProfileTransfer
 {
-    // THE WHOLE PLAYER, IN ONE ZIP AND BACK. What it exists for is a device the game cannot follow a
-    // player to on its own: a reinstall on Android wipes persistentDataPath, and an independent build
-    // and a store build of the same game cannot even update each other (different signing keys) - so a
-    // phone is the case this was built for, and a PC simply gets it for free.
-    //
-    // AN IMPORT NEVER WRITES INTO THE PROFILE UNTIL THE VERY END. It unpacks into profile-backups/
-    // staging/, refuses the whole archive if any document in it is from a newer build (Rule 11 - a
-    // newer file is refused, never degraded), builds the final trees there, writes the one backup of
-    // what it is about to replace, and only then swaps by rename (ProfileSwap). A failure anywhere
-    // before the swap leaves the profile exactly as it was; a failure during it is rolled back, now
-    // or at the next boot.
-    //
-    // SETTINGS ARE NOT SWAPPED LIKE A FOLDER. The game holds them live in memory, sub-objects handed
-    // out by reference, so they arrive the way GameSavesFlow writes them: PullSettings into the live
-    // instance, then a save. A phone's controls and graphics on a desktop - or the reverse - are worse
-    // than no settings at all, so those two groups stay local when the archive came from the other
-    // platform class (decided with the author).
-    //
-    // IMPORT AND RESTORE ARE MENU-ONLY; EXPORT IS NOT. A running level or an open editor holds level
-    // files and statistics open, and replacing them underneath would be undefined; exporting only
-    // reads (and flushes statistics first, so the archive is current).
-    //
-    // Statistics and settings follow GameSavesService: while saves are suppressed nothing may write
-    // them, so they cannot be imported; while newer files are on disk, memory holds defaults, so
-    // exporting them would carry the wrong numbers. Levels and the library are never gated, the same
-    // policy that service's own header states.
+    // The whole player in one zip and back. An import writes nothing into the profile until the final
+    // rename swap; settings arrive via PullSettings, not a folder swap; import is menu-only.
+    // Why, and the gating policy: Docs/Architecture/PROFILE_TRANSFER.md
 
     /// <summary> Exports the player's profile to a zip, imports one by replace or merge, and keeps the
     /// one backup an import takes. </summary>
@@ -191,10 +168,7 @@ namespace BH.Services.Root.Services.ProfileTransfer
             if (!_busy.TryEnter(out var slot)) return ProfileTransferOutcome.Of(ProfileTransferResult.Busy);
             using var _ = slot;
 
-            // CANCELLABLE WHILE PACKING, AND ONLY THEN. The archive is packed into staging and copied
-            // to the picked location once whole, so a cancel never leaves half a zip where the player
-            // asked for one - on Android a write stream commits to the picked document when it is
-            // disposed, failed or not. The copy out is quick and is not offered as cancellable.
+            // Cancellable while packing only: the zip is packed into staging, then copied once whole.
             using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token);
             using var session = _loading.Begin(LoadingStage.Exporting, cancel.Cancel);
 
@@ -536,10 +510,8 @@ namespace BH.Services.Root.Services.ProfileTransfer
             }
         }
 
-        // THE WHOLE FOLDER, not just the backup: profile-backups/ is the one place this feature writes,
-        // so emptying it is the complete answer to "take back the space profile transfers used". A
-        // journal of a half-done swap cannot be lost this way - RecoverIfInterrupted consumes it at
-        // boot, before any screen exists - and the busy slot keeps it from running under an import.
+        // The whole folder: profile-backups/ is the one place this feature writes. A swap journal is
+        // consumed at boot, and the busy slot keeps this from running under an import.
 
         /// <summary> Deletes <c>profile-backups/</c> whole. Returns the bytes freed, or -1 when another
         /// write holds the busy slot or the delete failed. </summary>
@@ -624,10 +596,8 @@ namespace BH.Services.Root.Services.ProfileTransfer
             public UserSettings Settings { get; }
         }
 
-        // EVERY DOCUMENT THE GAME WILL READ BACK IS READ HERE FIRST, so a newer one refuses the archive
-        // whole before anything is replaced - not the first time the menu opens the level. The library
-        // is not read: its readers already skip a newer file and say so, which is the documented
-        // behaviour for a collection and costs the player nothing else.
+        // Every document the game reads back is read here first, so a newer one refuses the archive whole.
+        // The library is not read: its readers already skip a newer file.
         private static Validation Validate(ProfilePaths paths, ProfileCategory categories,
             SerializationService serialization)
         {
@@ -823,10 +793,8 @@ namespace BH.Services.Root.Services.ProfileTransfer
             plan.Summary.Statistics = true;
         }
 
-        // ADD WHAT IS MISSING, KEEP WHAT IS THERE - nothing in the library, an autosave or a report has a
-        // timestamp a merge could compare, so a path the profile already holds stays as it is (decided
-        // with the author). A COLLECTION is one unit, never mixed file by file: half of one collection
-        // and half of another under one guid would be a collection neither side ever had.
+        // Add what is missing, keep what is there (nothing has a timestamp to compare); a COLLECTION
+        // is one unit, never mixed file by file.
         private static void PlanAddMissing(ApplyPlan plan, ProfileCategory category, string live, string unpacked)
         {
             if (!Directory.Exists(unpacked)) return;

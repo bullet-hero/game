@@ -1,10 +1,9 @@
 namespace BH.Services.GameEditor.Models
 {
-    /// <summary> Which piece of a gizmo handle set a given inframe render object represents.
-    /// Every piece is grabbable - grabbing ShaftX/ShaftY behaves identically to grabbing the
-    /// corresponding AxisX/AxisY head/box (GizmosInputService.TryHitTest translates a
-    /// ShaftX/ShaftY hit into AxisX/AxisY before returning, so nothing downstream needs to know
-    /// shafts exist as a separate case). </summary>
+    /// <summary>
+    /// Which piece of a gizmo handle set an inframe render object represents. A shaft hit is translated
+    /// to its axis head/box by GizmosInputService.TryHitTest, so nothing downstream sees it.
+    /// </summary>
     public enum GizmoHandlePart : byte
     {
         ShaftX,

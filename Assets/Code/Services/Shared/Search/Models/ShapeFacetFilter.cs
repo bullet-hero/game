@@ -2,24 +2,9 @@ using BH.SDK.Services.Shapes;
 
 namespace BH.Services.Shared.Search.Models
 {
-    // The shape picker's own filter, and the one place in this system that filters by what a thing IS
-    // rather than by where it came from or what state it is in. It can exist at all because a built-in
-    // ShapeId IS its parameters packed one axis per nibble (ShapeCatalogService) - the classification
-    // is already in the format, so this reads it instead of inventing a parallel one. That is also why
-    // a new form, a new thickness rung or a whole new axis costs the UI nothing: the option lists are
-    // enumerated from the catalogue, never written out.
-    //
-    // Every axis is NULLABLE and null means "any", which is not the same as a mask with every bit set:
-    // an author narrows one axis at a time, and a mask would have to be re-widened to every legal value
-    // of an axis whose legal values differ per form (EnumerateSectors is per-form).
-    //
-    // Slice and Variant are two fields but ONE control - see ShapeFacetBar. A variant is only
-    // meaningful for a quarter (ShapeParameters' own header), so a control offering "Second" while the
-    // sector reads "Full" would describe a shape that does not exist.
-    //
-    // Nothing here decodes an id. Accepts takes already-decoded parameters, so this struct stays pure
-    // and testable against the whole catalogue without a level, a registry or a panel; the decode
-    // lives in ShapeSearchProvider, which is the only thing holding an entry's payload.
+    // The shape picker's own filter, by what a thing IS: a built-in ShapeId is its parameters, one axis per
+    // nibble. Every axis is NULLABLE, null = any. Slice and Variant are ONE control (ShapeFacetBar).
+    // Accepts takes decoded parameters; the decode lives in ShapeSearchProvider.
 
     /// <summary> Which built-in shape parameters a picker currently accepts. </summary>
     public readonly struct ShapeFacetFilter

@@ -53,10 +53,9 @@ namespace BH.Core
             levelState.EffectInstances.AddGameDefined(_gameResources.EffectDataPresets, levelState.Curves);
         }
 
-        // seedOverride is whoever launched this run wanting one specific seed (the menu's and the
-        // editor's launch fields both feed it); LevelRules.NullSeed - the default - means they
-        // did not, and the level's own Seed, or a generated one, applies instead. Every other caller
-        // of AddLevel is an edit-time rebuild that has no launch to speak of, hence the default.
+        // seedOverride is whoever launched this run (menu or editor launch field); NullSeed means nobody did,
+        // and the level's own Seed or a generated one applies. Every other caller is an edit-time rebuild:
+        // hence the default.
         public void AddLevel(Level srcLevel, ref LevelState levelState, int seedOverride = LevelRules.NullSeed)
         {
             var job = BeginAddLevel(srcLevel, ref levelState, seedOverride);
@@ -65,19 +64,9 @@ namespace BH.Core
             }
         }
 
-        // THE STEPPED FORM IS THE ONLY FORM, and `AddLevel` above is one call of it with the budget
-        // switched off - which is the whole reason this is safe to have. Two implementations of a
-        // build this size would be two things to keep in step, and the one that runs in the editor's
-        // rebuild path is not the one a player would exercise. With `NoBudget` the object sweep runs
-        // to the end on the first step, so the sequence of calls is exactly what it was before this
-        // existed; `Core.Tests`' `LevelBuildJobTests` pins that.
-        //
-        // WHY IT IS STEPPED AT ALL: `Building` is the one stage of a load that is synchronous main
-        // thread work, so for as long as it is one call there is nothing to cancel and nothing to
-        // report - and on a heavy level it is a visible freeze rather than a wait. Yielding between
-        // batches is the same shape `WarmBotDriver` uses for the bake and `OperationHistoryJumpService`
-        // uses for a history walk, for the same mechanical reason: `ref LevelState` cannot cross an
-        // `await`, so the driver lives where `GameData` does and calls back in once per frame.
+        // The stepped form is the ONLY form: AddLevel is one call of it with the budget off (pinned by
+        // LevelBuildJobTests). `ref LevelState` cannot cross an `await`, so the driver calls back once per
+        // frame. Docs/Architecture/LEVEL_PLAYBACK.md
 
         /// <summary> A build in progress. Held by the driver between frames. </summary>
         public sealed class LevelBuildJob
@@ -166,13 +155,9 @@ namespace BH.Core
 
             job.Finished = true;
 
-            // Placed PrefabObject instances are already fully materialized, permanent objects living
-            // directly in srcLevel.Game.Objects (see BH.Core.Services.PrefabMaterializer) - there is
-            // nothing prefab-specific left to resolve at load time.
-            //
-            // Rebuilt ONCE, after the whole sweep, and that is what NativeIntervalIndex's two write
-            // modes are for: every AddDefault above appended without ordering anything, so this is
-            // the single sort that pays for all of them. Rebuilding per batch would pay it per batch.
+            // Placed PrefabObject instances are already materialized, permanent objects in
+            // srcLevel.Game.Objects. Rebuilt ONCE, after the sweep: every AddDefault appended unsorted, so
+            // this is the single sort.
             levelState.Ids.RebuildObjects();
 
             AddAudio(job.Level, ref levelState, job.Framerate);
@@ -201,11 +186,9 @@ namespace BH.Core
             levelState.Settings.SetDefault();
         }
 
-        // THE DECISION LIVES HERE BECAUSE THE RECOMMENDED NUMBER DOES. LevelState.Shrink is the
-        // mechanism and says nothing about when; ResourceSettings.InstancesCapacity is what a level
-        // is normally built for, and this is the only class holding both. The object map is the
-        // proxy for all eleven collections beside it - they grow together, being keyed by the same
-        // ObjectIds.
+        // The decision lives here because the recommended number does: LevelState.Shrink is the mechanism,
+        // and this is the only class holding it beside ResourceSettings.InstancesCapacity. The object map
+        // proxies all eleven.
 
         /// <summary> Hands a closed level's native buffers back, when what they reserved has stopped
         /// bearing any relation to what the next level will want. </summary>
@@ -229,11 +212,9 @@ namespace BH.Core
             levelState.Instances.AddInframe(objectId, ObjectType.RectObject, visible, transform);
         }
 
-        // An overlay says WHICH SHAPE it is and, almost always, nothing about a texture: it wants an
-        // arrow, a ring, a bar, and a flat colour on it. So textureResourceId defaults to Null (no
-        // image, just the tint) and opaque stays opt-in and last, keeping every existing call site's
-        // transparent path - see ShapeInstancesGroup.AddInframe for what asking for the opaque one
-        // takes on, and for why colliderId is the one argument with no default.
+        // An overlay says WHICH SHAPE it is and almost never a texture: textureResourceId defaults to Null,
+        // and opaque stays opt-in and last (see ShapeInstancesGroup.AddInframe, also why colliderId has no
+        // default).
 
         /// <summary> Adds one inframe shape with a single flat colour. </summary>
         public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool active,
@@ -304,13 +285,9 @@ namespace BH.Core
             levelState.TextInstances.Remove(objectId, levelState.Texts);
         }
 
-        // The two frame ranges written here are deliberately NOT the same span, and swapping them is
-        // silent. Frame2Id decides which frames the object is visible on, so it takes the RESOLVED
-        // span - clipped by every ancestor. Instances (RectInstance.startFrame) is the base every
-        // keyframe of this object is stored local to, so it takes the AUTHORED one: clipping that
-        // would slide the whole animation earlier instead of just hiding the part the parent cut off.
-        //
-        // See FrameSpanFitMath's header for why the authored span is what the model stores.
+        // The two ranges are NOT the same span, and swapping them is silent: Frame2Id takes the RESOLVED
+        // span, RectInstance.startFrame the AUTHORED one (keyframes are local to it). Root CLAUDE.md,
+        // "Frames, spans".
 
         /// <summary> Adds one object to the runtime state, visible over its resolved span. </summary>
         public void AddObject(RectObject obj, IObjectScope scope, ref LevelState levelState, int framerate,
@@ -325,11 +302,9 @@ namespace BH.Core
             {
                 case ShapeObject shapeObject:
                     levelState.Instances.AddDefault(shapeObject, ObjectType.ShapeObject, framerate);
-                    // Resolved here rather than per frame because the pool an object renders from
-                    // is fixed for its whole lifetime. It has to run AFTER the theme groups AND the
-                    // texture maps are built - a ThemeRef colour is only decidable against the real
-                    // matrices (Level.Resources.Themes alone would miss every game-defined theme),
-                    // and the texture's own opacity comes from ResourceId2TextureOpaque.
+                    // Resolved here, not per frame: an object's pool is fixed for its lifetime. It must run
+                    // AFTER the theme groups AND the texture maps (ThemeRef is decidable only against the
+                    // real matrices).
                     levelState.ShapeInstances.AddDefault(shapeObject, framerate, levelState.Themes.Matrices);
                     break;
                 case EffectObject effectObject:
@@ -358,15 +333,9 @@ namespace BH.Core
             levelState.Ids.RemoveDefault(objectId);
         }
 
-        // Split off RemoveObject so the whole-level teardown can reuse it without the span removal -
-        // see IdsGroup's teardown pair for why that one call is what made closing a heavy level
-        // quadratic. Everything below is a hash-map removal and stays O(1) per object.
-        //
-        // THE SPAN REMOVAL BELONGS TO THE CALLER, and putting it back here is the exact regression
-        // that made this split a no-op for a whole release: the extraction kept the trailing
-        // Ids.RemoveDefault, so RemoveObjects still paid one full interval-tree scan per object and
-        // volcano (19341 objects) took as long to close as it took to open. RemoveObject asks for the
-        // span itself; RemoveObjects drops every span in one ClearSpans.
+        // Split off RemoveObject so the whole-level teardown reuses it without the span removal. THE SPAN
+        // REMOVAL BELONGS TO THE CALLER: a trailing Ids.RemoveDefault here makes RemoveObjects pay a scan per
+        // object again (NATIVE_COLLECTIONS.md, "Teardown is a pair").
         private void RemoveObjectInstance(ObjectId objectId, ref LevelState levelState)
         {
             switch (levelState.Instances.ObjectTypes[objectId])
@@ -391,11 +360,8 @@ namespace BH.Core
             }
         }
 
-        // Resource-level Add/Remove for a single EffectData (see EffectInstancesGroup - EffectState
-        // is a shared resource keyed by EffectId, not per-ObjectId data), used by
-        // OpLevelAddEffectResource/OpLevelRemoveEffectResource (Level Settings' effect manager)
-        // instead of the AddObject/RemoveObject path, which only ever touches per-ObjectId
-        // Instances.
+        // Resource-level Add/Remove of one EffectData (EffectState is a shared resource keyed by EffectId),
+        // used by the Level Settings effect manager instead of the per-ObjectId AddObject/RemoveObject path.
         public void AddEffectResource(EffectId effectId, EffectData effectData, ref LevelState levelState,
             int framerate)
         {
@@ -422,16 +388,9 @@ namespace BH.Core
 
         // Private
 
-        // Torn down off Instances rather than off Ids.Frame2Id: an object authored entirely outside
-        // its parent plays on no frame and so never enters the interval tree, but it is still fully
-        // added everywhere else - reading the roster off Frame2Id would leak exactly those objects.
-        // Inframe objects are skipped because they belong to the editor, not to the level being
-        // closed (see LevelStateBuilder's AddInframe* path).
-        //
-        // The SPANS are dropped in one call rather than inside the loop, and that is the difference
-        // between a level swap and a hang: RemoveDefault removes from the interval tree by scanning
-        // it, so N of them cost O(N^2) - see IdsGroup's teardown pair. Nothing about the loop needs
-        // the tree to shrink as it goes, since the whole of it is going.
+        // Torn down off Instances, not Frame2Id: an object authored outside its parent plays on no frame yet
+        // is fully added. Inframe objects are skipped (the editor's). Spans are dropped in ONE call after the
+        // loop.
         internal void RemoveObjects(ref LevelState levelState)
         {
             var ids = levelState.Instances.ObjectTypes.GetKeyArray(Allocator.Temp);
@@ -460,11 +419,8 @@ namespace BH.Core
             audioGroup.Clear();
         }
 
-        // Both tiers land in the same group and are indistinguishable afterwards, which is what lets
-        // one ShapeId field reference either, and both expand exactly the coordinates they store -
-        // the same ones their render mesh was built from. Nothing normalizes on the way through:
-        // that is what makes a hitbox agree with its art by construction rather than by two call
-        // sites remembering the same transform.
+        // Both tiers land in one group, indistinguishable afterwards, so one ShapeId field references either.
+        // Nothing normalizes on the way through: the hitbox agrees with its art by construction.
 
         private void AddCompositeShapes(Level srcLevel, ref CompositeShapeGroup compositeShapeGroup)
         {

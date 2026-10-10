@@ -3,19 +3,9 @@ using Unity.Collections;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // THE FRAME'S OWN ID ORDER IS NOT AN ORDER. LevelFrameState.FrameIds.Ids is whatever the span
-    // index emitted, and that is nobody's promise by design - NativeIntervalIndex says so in its own
-    // header, exactly as the interval tree before it did. The order it happens to produce shifts
-    // whenever the index is rebuilt or an entry is moved, and objects sharing one span (every set of
-    // children materialized from one prefab placement) move as a block when it does.
-    //
-    // So the order is imposed here instead, and a membership query owes nobody one.
-    //
-    // Layer-first is what an author reads the list as - it is the draw order. Layer is parent-relative (see LayerMath.GetGlobalLayer), so comparing
-    // SIBLINGS by their own layer is comparing their effective ones, and this is only ever used
-    // inside one sibling group. The id breaks the tie, which is what makes the result total: without
-    // it two objects on one layer would be left in whatever order they arrived in, which is the very
-    // thing this exists to stop.
+    // The frame's own id order is not an order (LevelFrameState.FrameIds.Ids is whatever the span index
+    // emitted). Layer-first is the draw order, and since Layer is parent-relative, comparing SIBLINGS by it
+    // compares effective layers; the id makes the result total.
 
     /// <summary> The order rows are shown in inside one sibling group of the frame hierarchy. </summary>
     public static class FrameHierarchyOrder

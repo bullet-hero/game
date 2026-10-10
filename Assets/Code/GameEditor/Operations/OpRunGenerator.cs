@@ -12,22 +12,9 @@ using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations
 {
-    // One operation for EVERY Content/Modifier generator, present and future. A generator can create,
-    // edit and delete objects, add resources and rewrite level-global tracks in a single run, so
-    // there is no per-field operation to route it through - the same reasoning that made
-    // OpLevelFixRules a whole-aggregate swap. The difference is that a generator run knows exactly
-    // what it touched: GeneratorContext journals every mutation into a GeneratorChangeLog, so undo
-    // costs what the run cost, not what the level weighs (see the SDK's GeneratorChangeLog header).
-    //
-    // The generator runs ONCE, on the first Redo. Every later Redo/Undo replays that journal instead
-    // of re-running it - re-running would mint fresh ObjectIds on each redo, so anything holding an
-    // id from before (selection, an inspector, another operation in the undo stack) would silently
-    // point at nothing.
-    //
-    // LevelState is rebuilt wholesale around the change, exactly like OpLevelFixRules: a generator
-    // may touch objects, resources, audio and camera/post-processing tracks in one go, and there is
-    // no incremental path that covers all of those. RemoveLevel has to run BEFORE the model changes
-    // (it reads the level's current Resources to decide what leaves LevelState) and AddLevel after.
+    // One operation for EVERY Content/Modifier generator. It runs ONCE, on the first Redo; later Redo/Undo
+    // replay the GeneratorChangeLog its context journaled (a rerun would mint fresh ObjectIds). LevelState is
+    // rebuilt wholesale: RemoveLevel BEFORE the model changes (it reads Resources), AddLevel after.
 
     /// <summary> Runs one Content/Modifier generator as a single undoable step. </summary>
     public class OpRunGenerator : LevelEditorOperation
@@ -115,22 +102,17 @@ namespace BH.GameEditor.Operations
             var context = CreateContext(level);
             if (context == null)
             {
-                // Belt and braces - the UI already disables a LevelScope generator in Prefab Mode
-                // (see Services.GameEditor's GeneratorsView). Landing here means something bypassed
-                // that check, and an empty journal keeps the undo stack consistent instead of
-                // half-applying a run that can't work.
+                // Belt and braces: the UI already disables a LevelScope generator in Prefab Mode
+                // (GeneratorsView); an empty journal keeps the undo stack consistent.
                 BHLogger.LogError<OpRunGenerator>(
                     $"{_generator.NameKey} needs level scope but ran against a Prefab template - skipped");
                 _log = new GeneratorChangeLog();
                 return;
             }
 
-            // THE ONE BULK CREATE THAT CANNOT COUNT ITSELF FIRST. A paste knows how many objects it
-            // copies and a materialize knows its template's size, but what a generator produces is
-            // decided inside the run - so the reservation is for a whole scope's object budget,
-            // which is the most any single run may legitimately add. Until a counter is within that
-            // budget of the end of the id space this costs nothing, and once it is, refusing the run
-            // outright is the only way to be sure it does not commit half of itself.
+            // The one bulk create that cannot count itself first: what a run produces is decided inside it,
+            // so a whole scope's budget is reserved (BulkRunReserve); near the end of the id space the run is
+            // refused.
             if (!ObjectIdBudget.TryReserve(context.Counter, ObjectIdBudget.BulkRunReserve,
                     $"Running generator {_generator.NameKey}"))
             {
@@ -143,11 +125,8 @@ namespace BH.GameEditor.Operations
             _createdIds = result.CreatedIds;
         }
 
-        // TargetScope/TargetCounter are pinned by Services.GameEditor's EditorExtensions.Execute
-        // before this first Redo (see LevelEditorOperation.TargetScope's own doc comment), which is
-        // what makes Prefab Mode work here for free: the context simply carries whichever scope was
-        // active. The level case has to combine Level.Game with Level.Settings explicitly - unlike a
-        // Prefab, which is its own scope AND its own id counter.
+        // TargetScope/TargetCounter are pinned before the first Redo, so Prefab Mode works for free; the
+        // level case combines Level.Game with Level.Settings (a Prefab is its own scope AND counter).
         private GeneratorContext CreateContext(Level level)
         {
             var scope = TargetScope ?? level.Game;

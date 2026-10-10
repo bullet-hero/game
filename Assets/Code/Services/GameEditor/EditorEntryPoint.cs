@@ -52,12 +52,9 @@ namespace BH.Services.GameEditor
 
             if (_gameData.IsEditorRoundTrip && _gameData.ValidLevel && _gameData.MetaInfo.IsValid())
             {
-                // THE RETURN LEG HAS TO RUN FROM A STARTABLE, not from an Initialize. It ends in
-                // ObserveStart, which fires LevelStarted synchronously, and EditorAvatarService
-                // subscribes to that in its own Initialize - VContainer runs every IInitializable
-                // before any IStartable, so an entry point is the first moment every subscriber of
-                // this scope is in place. Firing it from another Initialize would depend on the
-                // registration order inside EditorScope, which nothing else here relies on.
+                // The return leg runs from a STARTABLE: it ends in ObserveStart, which fires LevelStarted
+                // synchronously, and EditorAvatarService subscribes in its own Initialize; VContainer runs
+                // every IInitializable before any IStartable.
                 _playerService.ResumeEditingExistingLevel(_gameData.EditorPlayback);
 
                 // Read BEFORE the handoff is consumed: PlayerInfo is the options Back to Options restores.
@@ -90,14 +87,9 @@ namespace BH.Services.GameEditor
             return UniTask.CompletedTask;
         }
 
-        // ValueClampReporter is static because a clamp happens inside a VisualElement, which nothing
-        // injects into - so this is where the editor claims it, and the only place in the project
-        // that does. Routed to UserLogger rather than BHLogger so the message lands in the console
-        // the author already has open next to the field they just typed into.
-        //
-        // Restored on Dispose for the same reason EditorAudioMuteService restores its mute flag:
-        // the scope outlives nothing, but the static does, and leaving it pointing at a disposed
-        // UserLogger would make the next screen's first clamp report into a dead object.
+        // ValueClampReporter is static (a clamp happens inside a VisualElement nothing injects into); the
+        // editor claims it, routed to UserLogger so the message lands in the console beside the field.
+        // Restored on Dispose: the static outlives the scope.
         private void BindValueClampReporter()
         {
             _previousClampSink = ValueClampReporter.Sink;
@@ -107,16 +99,9 @@ namespace BH.Services.GameEditor
             ValueClampReporter.Enabled = _gameData.Settings.GameEditor.Interface.LogValueClamps;
         }
 
-        // AN EDITOR SESSION READS ITS AUDIO, it does not only play it: the timeline draws a waveform
-        // out of AudioClip.GetData and the playhead seeks to an exact frame, and a clip kept
-        // compressed answers neither - GetData returns nothing at all and a seek lands on the
-        // nearest packet. So the editor decodes on every platform, phone included, and pays the
-        // memory the game declines to (Core's AudioLoadPlanner has the numbers).
-        //
-        // Claimed here rather than in EditorScope because it must be set BEFORE a level is opened,
-        // and GameData.SetMeta is what splices it into the ResourceContext. Restored on Dispose for
-        // the same reason the clamp reporter above is: GameData outlives this scope, and leaving the
-        // editor's answer on it would carry ~90 MB a track into every level played afterwards.
+        // An editor session READS its audio (waveform via AudioClip.GetData, exact-frame seeks), which a
+        // compressed clip cannot answer, so it decodes on every platform (AudioLoadPlanner has the numbers).
+        // Set BEFORE a level opens (GameData.SetMeta); restored on Dispose, as GameData outlives the scope.
         private void ClaimAudioLoadMode()
         {
             _previousAudioLoadMode = _gameData.AudioLoadMode;

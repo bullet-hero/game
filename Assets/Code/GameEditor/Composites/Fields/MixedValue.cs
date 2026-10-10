@@ -3,11 +3,8 @@ using System.Collections.Generic;
 
 namespace BH.GameEditor.Composites.Fields
 {
-    // Which parts of a multi-field editor the selected targets disagree on. A single bool is not
-    // enough and never was: three selected positions can share an X and differ in Y, and the
-    // honest reading of that is "8" beside a dash, not two dashes. Type is a fourth, independent
-    // axis - the same three positions can all be a plain Vector2Value and differ only in numbers,
-    // or one of them can be a RandomRect while the others are not.
+    // Which parts of a multi-field editor the targets disagree on. A bool is not enough: positions may share
+    // X and differ in Y ("8" beside a dash). Type is a fourth, independent axis.
 
     [Flags]
     public enum ValueMixedMask
@@ -32,9 +29,7 @@ namespace BH.GameEditor.Composites.Fields
     public static class MixedValue
     {
         /// <summary>
-        /// True (with the shared value) when every item agrees. An empty set has nothing to
-        /// disagree about, so it reports agreement on <c>default</c> - callers that care about
-        /// "nothing bound" check the count themselves, exactly as they already do.
+        /// True (with the shared value) when every item agrees; an empty set agrees on <c>default</c>.
         /// </summary>
         public static bool TryGetCommon<TItem, TField>(IReadOnlyList<TItem> items, Func<TItem, TField> select,
             out TField common, IEqualityComparer<TField> comparer = null)

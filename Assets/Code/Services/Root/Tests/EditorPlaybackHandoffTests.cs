@@ -3,15 +3,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // THE DEFAULT IS THE CASE WORTH PINNING. An Editor -> Game -> Editor round trip hands the
-    // editor back two numbers the run had been writing, and the failure this type closes is not a
-    // wrong number - it is the run's number arriving as if it were the author's. So the uncaptured
-    // handoff has to answer with the level's own start and normal speed rather than with whatever
-    // the caller already held, and a CheckpointService slowdown left mid-fall (speedModifier zero)
-    // is the case that made it visible.
-    //
-    // Pure and static for the same reason FullscreenToggleTests is: no engine, no PlayData, no
-    // scope - the whole decision is two fields and a bool.
+    // An uncaptured handoff answers with the level's own start and normal speed, never the run's numbers.
     public class EditorPlaybackHandoffTests
     {
         [Test]

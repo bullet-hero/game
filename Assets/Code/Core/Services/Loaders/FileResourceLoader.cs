@@ -16,15 +16,8 @@ namespace BH.Core.Services.Loaders
 {
     public class FileResourceLoader : IResourceLoader, IDisposable
     {
-        // The timeout is the PLAYER's (UserSettings.General.ResourceWebTimeout), held as the live
-        // group rather than as a captured number so a change reaches the next request with nothing
-        // to push - the same arrangement TexturesGraphicsSettings already has. It used to come off
-        // ResourceSettings, a project asset, while the settings screen wrote the player's copy and
-        // nothing ever read it (docs/issues/EDITOR_SETTINGS_HISTORY.md).
-        //
-        // Seconds, and UnityWebRequest.timeout is an int, so the float is rounded at this one
-        // boundary; a value below one second would mean "no timeout" to UnityWebRequest, which is
-        // the opposite of what asking for a short one means, hence the floor of 1.
+        // Player's timeout (UserSettings.General.ResourceWebTimeout), live; rounded to int seconds, floor 1
+        // (0 means "no timeout" to UnityWebRequest). Why: Docs/Architecture/RESOURCES.md
 
         private readonly GeneralSettings _settings;
 

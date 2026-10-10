@@ -6,10 +6,8 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// TimelineNavigationMath. The two properties that matter: an arrow only ever reaches what is
-    /// inside its own 90 degree cone (the circle cut by its diagonals), and the answer is measured
-    /// in pixels rather than in frames and lanes - so it does not change with zoom, and it does
-    /// change when a timeline's lane height does.
+    /// TimelineNavigationMath: an arrow reaches only its own 90 degree cone, measured in pixels
+    /// (zoom-independent).
     /// </summary>
     [TestFixture]
     public class TimelineNavigationMathTests

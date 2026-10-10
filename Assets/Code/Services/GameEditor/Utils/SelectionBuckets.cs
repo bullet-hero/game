@@ -7,16 +7,9 @@ using BH.SDK.Utils;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // Splitting a selection by object type is the whole of the Object tab's routing, and it is the
-    // one part of that routing testable without a live UI Toolkit panel - hence a static here
-    // rather than a private method on InspectorView, the same reason PanelLayoutMath and
-    // ShapeMeshGraph live outside the things that draw them.
-    //
-    // A heterogeneous selection keeps EVERY type's foldout: three shapes and one text object show
-    // the shared Rect fields over all four, the shape foldout over the three, and the text foldout
-    // over the one. Hiding the type foldouts unless the selection is uniform was the obvious
-    // alternative and is worse - it silently removes the shape editors from the commonest mixed
-    // selection there is.
+    // Splitting a selection by object type is the Object tab's whole routing, out of InspectorView so
+    // EditMode can test it. A heterogeneous selection keeps EVERY type's foldout: hiding them unless uniform
+    // would remove the shape editors from the commonest mixed selection.
 
     public static class SelectionBuckets
     {

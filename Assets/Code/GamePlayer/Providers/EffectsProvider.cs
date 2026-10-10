@@ -241,26 +241,9 @@ namespace BH.GamePlayer.Providers
             SetEffectsActive(0);
         }
 
-        // WHERE AN EFFECT CAN BE CLICKED, ASKED PER CLICK AND NEVER CACHED. An effect's rect is zero
-        // unless something authored a size onto it (BH.Shared.defaults.size), and a zero rect is not a
-        // target - so the editor's picker tests the box the particles actually occupy instead
-        // (PickObjectsJob.EffectBounds, filled by SelectionService immediately before the pick). This
-        // is main-thread managed work and costs nothing while nobody is clicking; a player build never
-        // calls it at all.
-        //
-        // Renderer.bounds is the world-space AABB of everything one instance draws - one call, no
-        // system enumeration - and both shipped graphs recompute it per frame from the live particles
-        // (boundsMode: 2, Automatic). It is comparable with a click position directly: the pool's
-        // transforms are written straight from GlobalTransforms under a root nobody moves.
-        //
-        // The three skips are what keeps a stale box out of the map, since a box in the wrong place is
-        // worse than no box at all - anything skipped simply falls through to the object's own rect.
-        // A hidden slot's graph is frozen where it was left; a culled one stopped recomputing bounds
-        // when it left the screen (m_CullingFlags is CullDefault); an empty one has nothing on screen
-        // to aim at and reports whatever it last held.
-        //
-        // The id comes from the FRAME rather than from _effectIds: that array is cleared on acquire
-        // and release and only rewritten by UpdateProperties, which skips hidden slots entirely.
+        // WHERE AN EFFECT CAN BE CLICKED, asked per click, never cached: a zero rect is no target, so the
+        // picker tests the box the particles occupy (PickObjectsJob.EffectBounds). Hidden, culled and empty
+        // slots are skipped (stale box); the id comes from the FRAME.
 
         /// <summary> Writes every live effect's drawn bounds into the map, keyed by the object owning
         /// the slot. Returns how many were written. </summary>
@@ -328,13 +311,9 @@ namespace BH.GamePlayer.Providers
 
         // Steps
 
-        // The seed does NOT belong here, even though this is where a slot is first switched on. A
-        // pool slot changes hands whenever the frame's dense effect index is reassigned, and that
-        // happens with the COUNT UNCHANGED all the time - one object leaves the frame as another
-        // enters. Seeding on the way up therefore left the newcomer replaying with its predecessor's
-        // seed, and the same object drew a different scatter depending on how the count moved around
-        // it. UpdateProperties owns it now: it is the one place that sees an identity change,
-        // whichever way the count went.
+        // The seed does NOT belong here: a pool slot changes hands whenever the dense effect index is
+        // reassigned, with the COUNT unchanged, so seeding on the way up gave a newcomer its predecessor's
+        // seed. UpdateProperties owns it: the one place that sees an identity change.
         private void SetEffectsActive(int count)
         {
             if (_currentCount < count) // to enable
@@ -403,14 +382,9 @@ namespace BH.GamePlayer.Providers
                 var id = state.FrameIds.Ids[index];
                 var effectId = state.FrameEffectInstances.EffectData[effectIndex].EffectId;
 
-                // _effectIndexes was allocated, resized, disposed and read - and assigned nowhere,
-                // so it held 0 for every slot forever. Both halves of that were wrong and in
-                // opposite directions: a slot wanting asset 1 re-assigned visualEffectAsset on
-                // EVERY identity/version change (each assignment tears the graph down and
-                // reallocates its GPU buffers - it never converged), while a slot wanting asset 0
-                // compared 0 against 0 and was never assigned an asset at all, keeping whatever the
-                // pooled prefab happened to carry. Hence the unknown sentinel: the first pass over
-                // a fresh slot must assign, whichever index it is.
+                // The unknown sentinel is needed: a slot wanting asset 1 must not re-assign visualEffectAsset
+                // on every change (each assignment tears the graph down), and one wanting asset 0 must be
+                // assigned the first time, whichever index it is.
                 var assetIndex = GetAssetIndex(ref properties);
                 if (_effectIndexes[effectIndex] != assetIndex)
                 {
@@ -420,12 +394,9 @@ namespace BH.GamePlayer.Providers
 
                 var supportMask = GetSupportMask(effect, assetIndex);
 
-                // Process effect only if its identity changed.
-                // Effect properties doesn't need to update every frame, only once.
-                // Case 1: the slot held ObjectId.Null, it was just handed this object
-                // Case 2: the slot held another object, in previous frame it was active different properties
-                // Case 3: the state behind the same object was edited (or the object was pointed at
-                //   another EffectId) - the version is what catches both, see EffectControlData.StateVersion
+                // Properties are pushed once, on a change. Case 1: the slot held ObjectId.Null. Case 2: it
+                // held another object. Case 3: the state behind the same object was edited or re-pointed -
+                // the version catches both (EffectControlData.StateVersion).
                 var stateVersion = state.FrameEffectInstances.EffectData[effectIndex].StateVersion;
                 var versionChanged = _effectVersions[effectIndex] != stateVersion;
                 var identityChanged = _effectIds[effectIndex] != id;
@@ -435,11 +406,9 @@ namespace BH.GamePlayer.Providers
                     _effectIds[effectIndex] = id;
                     _effectVersions[effectIndex] = stateVersion;
 
-                    // Only on an identity change, and only here: a graph latches startSeed at
-                    // Reinit, so writing it while the same object keeps playing would restart its
-                    // streams mid-flight. The Reinit this branch asks for through RequestResimulate
-                    // happens later in the frame (EffectCommandBuffer.Playback), so the write lands
-                    // before the latch either way.
+                    // Only on an identity change: a graph latches startSeed at Reinit, so writing it
+                    // mid-flight would restart its streams. The Reinit asked for via RequestResimulate
+                    // happens later in the frame.
                     if (identityChanged)
                         effect.startSeed = state.FrameEffectInstances.EffectData[effectIndex].RandomSeed;
 
@@ -454,12 +423,9 @@ namespace BH.GamePlayer.Providers
                     SetOverrides(effect, effectId, ref properties, nextMask);
                     _masks[effectIndex] = nextMask;
 
-                    // The graph has already played whatever it played with the old data - pushing
-                    // new properties changes nothing that is on screen right now. Rewind and replay
-                    // up to the current moment instead, which is what an author editing an effect
-                    // under a paused playhead expects to see. A slot that just came through
-                    // AcquireSlot is already reinited and at time zero, so this costs it one extra
-                    // Reinit.
+                    // The graph already played with the old data, so pushing new properties changes nothing
+                    // on screen: rewind and replay to the current moment, which is what editing under a
+                    // paused playhead expects.
                     RequestResimulate(effectIndex);
                 }
 
@@ -533,19 +499,9 @@ namespace BH.GamePlayer.Providers
             }
         }
 
-        // The per-frame mask is "which properties are OVERRIDDEN", not "which properties CHANGED" -
-        // EffectMath's Get* helpers build it from an is-this-non-default test per sub-property. Used
-        // as a dirty mask it re-pushes the same unchanged values every frame, which is free for a
-        // float and fatal for these four: SetAnimationCurve and SetGradient bake their argument
-        // into GPU memory on every call, SetTexture rebinds one and SetMesh rebinds a vertex/index
-        // buffer, so a static effect leaked four
-        // curve bakes per frame until the device ran out - measured as kgsl_sharedmem_alloc
-        // returning ENOMEM after ~4 seconds, with the Adreno command-submission failures that
-        // precede it being the symptom rather than the cause.
-        //
-        // Excluding them from the per-frame path loses nothing: a curve, gradient or texture is
-        // CONTENT, so it can only change through EffectControlData.StateVersion, and a moved version
-        // already re-pushes every property through the identity branch above.
+        // The per-frame mask is "OVERRIDDEN", not "CHANGED": as a dirty mask it re-pushes unchanged values
+        // every frame, fatal for curve, gradient, texture and mesh (each call bakes or rebinds GPU memory:
+        // ENOMEM after ~4 s). They are CONTENT: only StateVersion changes them, via the identity branch.
 
         /// <summary> Every property whose assignment allocates or rebinds GPU memory rather than
         /// writing a value into the effect's constant data. Constant - the property table is
@@ -565,10 +521,8 @@ namespace BH.GamePlayer.Providers
             return mask;
         }
 
-        // Whether the graph exposes a property depends on the ASSET alone, and there are two of
-        // them, so the answer is cached per asset instead of asked per push - see
-        // EffectMath.GetSupportedMask. Built lazily rather than in the constructor because a
-        // VisualEffect has to be carrying the asset before it can be asked about it.
+        // Cached per asset, not asked per push (EffectMath.GetSupportedMask). Built lazily: a VisualEffect
+        // has to carry the asset before it can be asked about it.
         private FixedBitArray64 GetSupportMask(VisualEffect effect, int assetIndex)
         {
             if (_assetSupportBuilt[assetIndex]) return _assetSupportMasks[assetIndex];
@@ -579,10 +533,9 @@ namespace BH.GamePlayer.Providers
             return mask;
         }
 
-        // Only a property the CURRENT graph exposes is reset on the graph itself, which is what
-        // keeps a slot that just swapped assets from writing into a name the new asset does not
-        // have. Nothing else happens here any more - a curve is the registry's object, shared by
-        // every slot playing that effect, so there is nothing per-slot to hand back.
+        // Only a property the CURRENT graph exposes is reset, so a slot that just swapped assets never writes
+        // into a name the new asset lacks. Curves are the registry's shared objects: nothing per-slot to hand
+        // back.
         private static void ResetOverrides(VisualEffect effect, FixedBitArray64 disableMask,
             FixedBitArray64 supportMask)
         {
@@ -640,11 +593,9 @@ namespace BH.GamePlayer.Providers
             _enabled[effectIndex] = visible;
         }
 
-        // pause is what makes Simulate the only thing that advances a graph - the level's own clock
-        // drives playback, scrubbing included, so Unity's must not. resetSeedOnPlay is what Unity
-        // uses to make every play different; the level format promises the opposite, so it goes off
-        // once per pooled instance and the graph runs on whatever startSeed UpdateProperties last
-        // wrote (EffectControlData.RandomSeed, derived from the object's own layer/start frame).
+        // Paused so that Simulate alone advances a graph (the level's clock drives playback, scrubbing
+        // included). resetSeedOnPlay goes off once per instance: the graph runs on the startSeed
+        // UpdateProperties last wrote.
         private void Construct(VisualEffect effect)
         {
             effect.pause = true;

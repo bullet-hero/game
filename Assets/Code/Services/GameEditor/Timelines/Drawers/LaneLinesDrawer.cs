@@ -8,19 +8,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    /// <summary>
-    /// Horizontal grid lines in the main container, one per lane - the lane-axis counterpart to
-    /// FrameLinesDrawer. Register right after FrameLinesDrawer (before TimelineItemsDrawer) so
-    /// lines stay BEHIND items regardless of pool lazy-growth order (same z-order reasoning as
-    /// FrameLinesDrawer's own doc comment).
-    ///
-    /// Two placement modes share one class since positioning is the only thing that differs:
-    ///   Centered - one line through the middle of each real lane [MinLane, MaxLane).
-    ///     Used by LocalTimelineView (Config.Default) to mark each field track's center row.
-    ///   Boundaries - one line at every lane edge, INCLUDING the two outer edges (top of
-    ///     MinLane, bottom of MaxLane - 1) - MaxLane - MinLane + 1 lines total.
-    ///     Used by LevelTimelineView (Config.DefaultBoundaries) to separate Layer rows.
-    /// </summary>
+    /// <summary> Horizontal grid lines, one per lane; the lane-axis twin of FrameLinesDrawer (register right
+    /// after it, so lines stay behind items). Centered = a line through each lane's middle (Local);
+    /// Boundaries = every lane edge including both outer ones (Level). </summary>
     public sealed class LaneLinesDrawer : ITimelineDrawer
     {
         public enum LineMode
@@ -29,17 +19,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             Boundaries
         }
 
-        // ONE EDGE IN THE WHOLE TIMELINE MEANS SOMETHING, and it is the one the avatar sits on:
-        // everything on lane 0 draws behind the player, everything from lane 1 up draws in front
-        // of it. That is a fact about the LEVEL rather than about this view, so it is drawn rather
-        // than left to be remembered - as the avatar's own blue, which is the only colour in the
-        // editor that already means "the player".
-        //
-        // The colour is derived here instead of becoming a field on EditorSettings, for the reason
-        // that asset's own header gives: a new field on it deserializes as default out of every
-        // existing copy, i.e. a transparent black line nobody can see and nobody can explain. It
-        // mirrors AvatarSkinState's colorBackground (AvatarSettings.asset is the authoritative
-        // copy of that struct - this is a mirror, and only the hue is load-bearing).
+        // The edge the avatar sits on: lane 0 draws behind the player, lane 1 up in front; drawn in the
+        // avatar's blue. Derived here, not an EditorSettings field (it would read back transparent black);
+        // mirrors AvatarSkinState.colorBackground, of which only the hue is load-bearing.
         private static readonly Color AccentColor = new(0.5137255f, 0.7607844f, 0.9568628f, 0.65f);
         private const float AccentWidthPx = 2f;
 
@@ -62,16 +44,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         private float _lastContentWidth = -1f; // we touch width only when it actually changes (invalidates layout)
 
-        /// <summary> laneSource: optional - when given, ITimelineLaneSource.IsHeaderLane(lane)
-        /// suppresses the line for that lane entirely (see EventsTimelineView's group-header
-        /// lanes). Global/Local/AudioTimelineView pass null - every lane gets a line, same as
-        /// before this parameter existed. </summary>
-        /// <summary> accentLane: the lane whose top edge is drawn in the avatar's colour - the
-        /// boundary between what draws behind the player and what draws in front of it. Boundaries
-        /// mode only, since a centered line marks a lane rather than an edge between two.
-        /// accentOnly: draw NOTHING but that one line, into the lane strip beside the timeline
-        /// rather than into the content - the same edge, stated on the axis that names the lanes.
-        /// One class owns both so the two can never land on different pixels. </summary>
+        /// <summary> laneSource (optional): IsHeaderLane(lane) suppresses that lane's line. accentLane: the
+        /// lane whose top edge draws in the avatar's colour (the behind/in-front boundary), Boundaries mode
+        /// only. accentOnly: draw only that line, into the lane strip beside the timeline, so both land on
+        /// the same pixels. </summary>
         public LaneLinesDrawer(Config config, ITimelineLaneSource laneSource = null,
             int accentLane = NoAccentLane, bool accentOnly = false)
         {
@@ -131,10 +107,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 _active.Remove(lane);
             }
 
-            // 2) rent missing + positioning
-            // Centered: shift down by half a lane (minus half the line's own thickness, so the
-            // line's visual center - not its top edge - lands exactly on the lane's midpoint).
-            // Boundaries: no shift - lane N's edge sits exactly at the top of lane N.
+            // Centered shifts by half a lane minus half the line's thickness; Boundaries shifts nothing.
             var centerOffset = _config.mode == LineMode.Centered
                 ? laneHeight * 0.5f - _config.lineWidthPx * 0.5f
                 : 0f;

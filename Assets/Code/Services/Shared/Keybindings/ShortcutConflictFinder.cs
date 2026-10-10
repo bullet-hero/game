@@ -2,19 +2,8 @@ using System.Collections.Generic;
 
 namespace BH.Services.Shared.Keybindings
 {
-    // What counts as a conflict is narrower than "two shortcuts share a key", and both narrowings
-    // are load-bearing:
-    //
-    //   Context - the same key legitimately means two things on two screens, because only one of
-    //   them is ever up. Reporting that would train the player to ignore the warning.
-    //
-    //   Kind - a Hold consumes nothing. Holding Ctrl is not an event anyone claims, so the
-    //   multi-select modifier and the timeline's pan modifier BOTH shipping on Ctrl is the design,
-    //   not a collision, and a held modifier never collides with a pressed shortcut that uses it.
-    //
-    // The finder reports; it never repairs. Which of two shortcuts should move is a decision only
-    // the person who bound them can make, and the same reasoning GraphIssue records for level
-    // validation applies here.
+    // A conflict is narrower than a shared key: only within one context, and a Hold never conflicts
+    // (consumes nothing). It reports and never repairs - the player decides which shortcut moves.
 
     /// <summary> Two or more shortcuts that would fire on the same press on the same screen. </summary>
     public readonly struct ShortcutConflict

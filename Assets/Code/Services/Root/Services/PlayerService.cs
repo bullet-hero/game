@@ -57,11 +57,8 @@ namespace BH.Services.Root.Services
         public IObservable<bool> LevelSimulated => _levelSimulated;
         public IObservable<PlayData> LevelTimeSimulated => _levelTimeSimulated;
 
-        // The playhead's CONTENT changed while its number stood still - an edit, an undo, a step
-        // of a history jump, a reseed. Nothing about the frame index can notice that, so anything
-        // caching what a frame contains has to be told. Every editor path that mutates a level
-        // already routes through ForceUpdate, which is why one observable here covers all of them
-        // without Services.Root learning that GameEditor exists.
+        // The playhead's CONTENT changed while its number stood still (edit, undo, reseed); every editor
+        // mutation routes through ForceUpdate, so Services.Root need not know GameEditor.
 
         /// <summary> The current frame has to be re-read: its content changed underneath it. </summary>
         public IObservable<Unit> ForceUpdated => _forceUpdated;
@@ -70,12 +67,8 @@ namespace BH.Services.Root.Services
             LevelStateBuilder levelStateBuilder, ResourceSettings resourceSettings, UserLogger userLogger,
             ILoadingProgress loading, LowMemoryService lowMemory)
         {
-            // THE SECOND TRIGGER, AND IT CANNOT BE THE FIRST. A warning arrives whenever the OS says
-            // so, which is usually mid-level - and a trim compacts and renumbers native collections
-            // the jobs are reading, so the only safe moment is the one DisposeLevel already is. What
-            // this catches is the session sitting in a menu with the heaviest level of the evening
-            // still reserved underneath it, which the close-time path deliberately skipped because
-            // the next level looked likely to want it.
+            // The second trim trigger, never the first: a trim under running jobs is unsafe, so it takes
+            // the DisposeLevel-safe moment. Docs/Architecture/LEVEL_PLAYBACK.md
             _lowMemorySubscription = lowMemory.Triggered.Subscribe(_ =>
             {
                 if (_data.levelInitialized) return;
@@ -124,15 +117,8 @@ namespace BH.Services.Root.Services
             _registryManager.UnregisterGameDefined();
         }
 
-        // THE TWO STAGES ARE REPORTED HERE, not by the callers, and the line that moved is the one
-        // that was wrong: both of them reported `Building` AFTER this method returned, so the whole
-        // main-thread LevelState build ran under a screen still saying `Resources`. That is the exact
-        // confusion `ILoadingProgress`' own header warns about - `Building` is the stage the spinner
-        // stops moving in, so it has to be up WHILE it does.
-        //
-        // It also makes the two halves separately measurable, which is what a heavy level needed:
-        // waiting on a level's own audio and images is a different problem from the build, and one
-        // stage covering both said nothing about which.
+        // The two stages are reported HERE, not by callers: Building must be up while the build runs.
+        // Docs/Architecture/LEVEL_PLAYBACK.md
 
         public async UniTask InitLevel(CancellationToken token = new())
         {
@@ -141,11 +127,8 @@ namespace BH.Services.Root.Services
 
             _gameData.AssertAll();
 
-            // CANCELLING HERE MUST LEAVE `LevelState` UNTOUCHED, which is what makes the abandon path
-            // above this a one-liner: nothing has been added yet, so nothing has to be taken out, and
-            // `IsInitialized` stays false so no caller mistakes a half-load for a load. What DOES
-            // have to be undone is the images and audio that arrived before the press - the registry
-            // is app-wide and would otherwise carry a cancelled level's resources into the next one.
+            // Cancelling here must leave LevelState untouched and undo the images and audio that already
+            // arrived (the registry is app-wide).
             _loading.Report(LoadingStage.Resources);
             try
             {
@@ -160,11 +143,8 @@ namespace BH.Services.Root.Services
 
             _loading.Report(LoadingStage.Building);
 
-            // THE ONE PLACE THAT KNOWS BOTH NUMBERS - what is reserved and what the level about to be
-            // built wants. Between two heavy levels it declines and nothing is copied; between a heavy
-            // one and a light one it trims ONCE, here, instead of trimming at the close and growing
-            // back through this very build. It runs before the build for that reason: a trim compacts
-            // and renumbers, which is only safe while nothing has been added.
+            // The one place that knows both numbers; trims only here, before the build (a trim renumbers,
+            // safe only while nothing is added). Docs/Architecture/LEVEL_PLAYBACK.md
             _levelStateBuilder.ShrinkLevelState(ref _gameData.LevelState, _gameData.Level.Game.Objects.Count);
 
             // Highest tier of seed resolution - the launch screen's own field, if the player filled
@@ -178,18 +158,8 @@ namespace BH.Services.Root.Services
 
             Apply(_gameData.PlayerInfo);
 
-            // THE FLAG IS RAISED BEFORE THE EVENT THAT ANNOUNCES IT, and it used to be raised two
-            // lines after. Every surface guarding on `PlayData.levelInitialized` -
-            // FrameHierarchyView.UpdateFrame among them - therefore returned early from inside the
-            // very notification meant to rebuild it. The failure only showed when a level was opened
-            // from INSIDE the editor: entering the editor builds its screens after the load, so they
-            // read the model directly and never needed the event, while switching levels left the
-            // object list drawing the previous one. LevelTimelineView survived by accident, guarding
-            // on LevelState.Initialized instead, which the build sets.
-            //
-            // Restart still comes AFTER, keeping LevelInitialized ahead of the LevelStarted its
-            // Stop/Resume pair raises - a subscriber that rebuilds itself per run has always been
-            // able to assume the level it is rebuilding for was announced first.
+            // Raised BEFORE the event that announces it: subscribers guard on levelInitialized.
+            // Restart stays after, so LevelInitialized precedes LevelStarted.
             _data.levelInitialized = true;
             ObserveInitialize();
             Restart();
@@ -197,18 +167,8 @@ namespace BH.Services.Root.Services
             ResetLoopRange();
         }
 
-        // ONE OBJECT AT A TIME, AND THE `ref` IS WHY THE LOOP IS HERE. `LevelStateBuilder.StepAddLevel`
-        // takes `ref LevelState`, and a `ref` local cannot live across an `await` - so the driver has
-        // to sit where the state itself does, calling back in once per frame. That is the same shape
-        // `OperationHistoryJumpService` records for a history walk, and the bake's for the same
-        // reason one layer up.
-        //
-        // A CANCELLED BUILD IS FINISHED BEFORE IT IS UNDONE. Half a level in `LevelState` is not a
-        // state anything here can tear down safely - `RemoveLevel` walks what was ADDED, and what was
-        // added would be missing its interval tree, its audio and its composite shapes. Running the
-        // rest with no budget costs at most what was left of a stage measured at 0.6 s on the
-        // heaviest level in the corpus, and buys an unwind that is the ordinary one rather than a
-        // second, half-tested path.
+        // One object per frame, here, because a ref LevelState cannot cross an await. A cancelled build
+        // is finished before it is undone (RemoveLevel walks only what was added). LEVEL_PLAYBACK.md
 
         /// <summary> Builds the level into <see cref="GameData.LevelState"/> across frames. </summary>
         private async UniTask BuildLevelAsync(int seedOverride, CancellationToken token)
@@ -263,35 +223,18 @@ namespace BH.Services.Root.Services
             // inframe object left behind, so a text id can never carry into the next level.
             _gameData.LevelState.Texts.Clear();
 
-            // NOT TRIMMED HERE, and that is the point of the split. A level change is close-then-open,
-            // so a trim at the close is undone by the open: the same collections grow straight back,
-            // by doubling, one reallocation per doubling. The decision moved to InitLevel, which is
-            // the only place that knows what is about to be built - see the call there and Core's
-            // LevelStateShrinkPolicy. A close with nothing following holds its buffers until the next
-            // load or a low-memory warning, which is what that subscription in the constructor is for.
+            // Not trimmed here on purpose: close-then-open would grow the buffers straight back.
+            // The decision is InitLevel's (LevelStateShrinkPolicy).
         }
 
         public void Tick()
         {
-            // NOTHING IS SIMULATED BEFORE InitGame, and this guard is what says so. LevelState's
-            // native collections are allocated there, while ticking starts the moment the container
-            // is built - and RootEntryPoint reaches InitGame only after two awaits (the settings
-            // file and the statistics file, both real requests). So there is a window of at least
-            // one frame where this ran against an unallocated state, and BOTH branches below call
-            // Simulate: the else branch is not a safe path, it is the same jobs over an empty level.
-            //
-            // It surfaced as "Frame2Id.Intervals has not been assigned or constructed" out of
-            // BuildIdsJob - a scheduling error rather than a null, since the collection is a struct.
-            // The same window reopens after a domain reload in Play mode, which is why this is a
-            // lifecycle check rather than a one-off ordering fix.
+            // Nothing is simulated before InitGame: LevelState is unallocated for at least one frame
+            // after the container is built (and again after a Play-mode domain reload).
+            // Both branches below call Simulate. Docs/Architecture/LEVEL_PLAYBACK.md
             if (!_data.initialized) return;
 
-            // NOTHING IS SIMULATED WHILE THE LEVEL IS BEING BUILT, and that guard is what made the
-            // build steppable at all. `Building` yields the frame back between batches so it can be
-            // cancelled and report a number, and both branches below call `Simulate` - over a
-            // `LevelState` holding half a level whose per-frame buffers have not been grown yet
-            // (EnsureLevelCapacity runs after the build). Not advancing the clock here is correct
-            // rather than incidental: the level is not being played, it is being assembled.
+            // Nothing is simulated while building: the state holds half a level with ungrown buffers.
             if (_building) return;
 
             ProcessTime();
@@ -320,18 +263,13 @@ namespace BH.Services.Root.Services
         }
 
         /// <summary>
-        /// Preallocates the per-frame buffers for the level being loaded, so playback doesn't have to
-        /// grow them (and stutter) on its heaviest frame. The level's own stored hint is only ever a
-        /// lower bound - it may be stale, or written by a tool that measured something else - so the
-        /// real peak is always measured here as well.
+        /// Preallocates the per-frame buffers for the level being loaded. The level's stored hint is only
+        /// a lower bound, so the real peak is always measured here as well.
         /// </summary>
         private void EnsureLevelCapacity()
         {
-            // Measured with the SAME verdicts the renderer will use - LevelState was populated by
-            // AddLevel just above, so every shape already carries its resolved opaque/transparent
-            // decision. Without the resolver every Auto object (the default) counts as transparent,
-            // which leaves the opaque pool at its recommended size and drops the overflow on the
-            // heaviest frame - the exact stutter this preallocation exists to prevent.
+            // Measured with the renderer's own verdicts (shaders resolved), or Auto objects count as
+            // transparent and the opaque pool is undersized.
             var shaders = _gameData.LevelState.ShapeInstances.Shaders;
             var measured = FrameCapacities.FromHint(LevelCapacityUtils.GetPeakUsage(_gameData.Level,
                 shape => shaders.TryGetValue(shape.ObjectId, out var opaque) && opaque));
@@ -341,15 +279,8 @@ namespace BH.Services.Root.Services
             // the editor and the player avatar create live - those are never part of the level file
             // and are added on top of whatever it holds.
             var inframe = _resourceSettings.InframeCapacity;
-            // The whole shape reserve goes to the TRANSPARENT pool, not split between the two:
-            // every inframe object is an editor overlay - gizmo handles, selection borders,
-            // marching ants - and every one of them is drawn on alpha and above content, so they
-            // take AddInframe's transparent default. Reserving opaque slots for them would
-            // allocate a pool nothing here can enter. (The menu background is inframe too and does
-            // ask for opaque, but it lives outside any level and never reaches this reserve.)
-            //
-            // Effects and texts take their own, far smaller numbers rather than this one - a slot
-            // there is a GameObject instantiated at load, not a buffer entry. See ResourceSettings.
+            // The whole inframe reserve is TRANSPARENT: every inframe object is an alpha overlay.
+            // Effects and texts take their own smaller numbers (ResourceSettings).
             var reserve = new FrameCapacities(FrameIndex.Reserved + inframe, 0, inframe,
                 _resourceSettings.InframeEffectsCapacity, _resourceSettings.InframeTextsCapacity, 0);
 
@@ -367,16 +298,11 @@ namespace BH.Services.Root.Services
             _data.loopEndFrame = FrameRules.NoFrame;
         }
 
-        // Editor -> Game round trip fast path (see GameData.IsEditorRoundTrip): the level is
-        // already loaded/added into LevelState (EditorService skipped DisposeLevel on the way
-        // out) - just apply the chosen player options and (re)start playback instead of a
-        // redundant disk reload + registry reload that InitLevel would otherwise do.
+        // Editor -> Game round trip fast path (GameData.IsEditorRoundTrip): the level is already in
+        // LevelState, so only apply the player options and restart.
         public void ResumeExistingLevel(LevelPlayerInfo playerInfo)
         {
-            // The one thing this fast path cannot skip: LevelState already carries whatever seed the
-            // editor session resolved, which is not what this launch asked for. Re-resolving here
-            // covers all three cases at once - the launch field wins if set, the level's own seed
-            // otherwise, and a fresh one when neither is, exactly as a full InitLevel would.
+            // LevelState carries the seed the editor session resolved, not this launch's: re-resolve.
             _gameData.LevelState.Settings.Seed =
                 SettingsGroup.ResolveSeed(playerInfo.Seed, _gameData.Level.Settings.Seed);
 
@@ -385,18 +311,9 @@ namespace BH.Services.Root.Services
             Restart();
         }
 
-        // THE RETURN LEG, and the two of them are a pair: ResumeExistingLevel hands a level the
-        // editor still holds to a RUN, this hands it back to an EDITOR SESSION. It exists because
-        // PlayData and the lifecycle flags below are root state that survives the scope swap, while
-        // everything that would re-establish them lives in InitLevel - which the round trip skips on
-        // purpose. Without it the editor came back with playInframe cleared by the game screen's own
-        // Stop(), which is a state nothing in that session sets again: MarchingLinesPool stops
-        // expanding its dashes, so the camera rect, the selection outline and the gizmo handles all
-        // go quiet at once, and the inframe clock reports a zero delta forever.
-        //
-        // THE INVARIANT THIS KEEPS is that playInframe is true in every scope that is not mid-
-        // teardown. Pause is the one thing allowed to clear it, and only for as long as a run is
-        // paused; an exit must put it back, which Exit() does and Stop() does not.
+        // The return leg: PlayData and the lifecycle flags survive the scope swap but InitLevel is skipped.
+        // Invariant: playInframe is true in every scope not mid-teardown; Exit() restores it, Stop()
+        // does not. Docs/Architecture/LEVEL_PLAYBACK.md
 
         /// <summary> Hands a level already in LevelState back to an EDITOR session, paused, with the
         /// playhead and speed the author left - see <see cref="ResumeExistingLevel"/>. </summary>
@@ -420,11 +337,7 @@ namespace BH.Services.Root.Services
             ForceUpdate();
         }
 
-        // Deliberately ignores both authored tiers: this is "roll another one", and honouring
-        // Level.Settings.Seed here would make the button do nothing on exactly the levels whose
-        // randomness an author most wants to preview. It changes no model data and is not undoable -
-        // the runtime seed is playback state, not level content, so the level stays as authored and
-        // reloading it resolves the seed from scratch again.
+        // Ignores both authored tiers on purpose ("roll another one"); playback state, not undoable.
 
         /// <summary> Rolls a fresh runtime seed for the loaded level and re-renders the frame. </summary>
         public uint RegenerateSeed()
@@ -472,12 +385,7 @@ namespace BH.Services.Root.Services
             Resume();
         }
 
-        // THE TWO WAYS BACK TO A CHECKPOINT, and which one a caller wants is decided by whether the
-        // run ended. RestartFrom is Restart with a frame other than zero - it goes through
-        // Stop/Resume, so LevelStopped/LevelStarted fire and everything that rebuilds itself per run
-        // (the avatar, the life count, the result screen) does. SeekFrame moves the playhead of a run
-        // that is still going: nothing is torn down, and a screen watching LevelStopped is never told
-        // a run ended that did not.
+        // RestartFrom goes through Stop/Resume (the run ended); SeekFrame moves a live run's playhead.
 
         /// <summary> Restarts playback from <paramref name="frame"/> instead of the level's start. </summary>
         public void RestartFrom(int frame)
@@ -558,32 +466,18 @@ namespace BH.Services.Root.Services
         public int FrameDuration => _gameData.Level.Settings.FrameDuration;
         public int Framerate => _gameData.Level.Settings.Fps;
 
-        // FrameDuration is a COUNT, so the length goes through the COUNT conversion: a level of N
-        // frames lasts exactly N/framerate seconds, which is also the time of its end boundary. It
-        // must NOT go through ToTime, which takes a frame POSITION and subtracts the origin - that
-        // would report the level one frame short. This used to be an integer division of
-        // FrameDuration by Framerate, which truncated every level whose length wasn't a whole
-        // number of seconds down to the previous one (90 frames at 60fps reported 1s, not 1.5s)
-        // and made GameService cut playback short by up to a second.
+        // FrameDuration is a COUNT: use the count conversion, not ToTime (a position, one frame short).
 
         /// <summary> Level length in seconds, i.e. the time of its end boundary. </summary>
         public float SecondsDuration => FrameUtils.ToSecondsCount(FrameDuration, Framerate);
 
-        // Progress measures from the first frame rather than from the frame number itself - on frame
-        // one nothing has played yet, which is the same thing the old zero-based frame number said by
-        // accident - and it divides by the span between the first frame and the LAST, so the end of
-        // the level reads as 1 rather than as (N-1)/N. Both halves of that live in FrameRules; this
-        // used to spell the division out and was the reason a completed level reported 99.9%.
+        // From the first frame over the span to the LAST frame, so the end reads 1. Both halves: FrameRules.
         public float GetLevelProgress(int frame) => FrameRules.ProgressOf(frame, FrameDuration);
         public float GetLevelProgress() => GetLevelProgress(_data.frameLevel);
         public float GetLevelPercent(int frame) => GetLevelProgress(frame) * 100f;
         public float GetLevelPercent() => GetLevelProgress() * 100f;
 
-        // Populated externally (see PlayData.loopRangeActive) - GameEditor's EditorPanelsService is
-        // the only current writer, computing either the whole level [0, FrameDuration] or, while the
-        // Local timeline tab is focused on a single selected object, that object's own
-        // [StartFrame, EndFrame]. Without this, playback just ran timeLevel past FrameDuration
-        // forever with nothing pausing or wrapping it back.
+        // Populated externally (PlayData.loopRangeActive); EditorPanelsService is the only writer.
         private void ApplyLoop()
         {
             if (!_data.loopRangeActive || !_data.playLevel) return;
@@ -600,35 +494,14 @@ namespace BH.Services.Root.Services
             }
             else
             {
-                // Parked on the last FRAME, not on the end boundary: loopEndFrame is exclusive, so
-                // its own time converts back to a frame that is one past the end of the timeline -
-                // a level of 90 frames would sit on frame 90, which no timeline, ruler or interval
-                // tree has a cell for.
+                // Parked on the last FRAME: loopEndFrame is an exclusive boundary, one past the last cell.
                 _data.timeLevel = FrameUtils.ToTime(_data.loopEndFrame - 1, Framerate);
                 Pause();
             }
         }
 
-        // A STOPPED CLOCK REPORTS A ZERO DELTA, AND THE else BRANCH IS THE WHOLE OF THAT. PlayerTime
-        // is the inframe clock's SNAPSHOT, and while playInframe was false it simply was not
-        // rewritten - so it went on carrying the delta of a frame that was no longer happening,
-        // frozen Time and all. That pair is not a paused clock, it is a contradiction: every window
-        // test downstream reads a Time that never advances, so a window that was open when the pause
-        // landed stays open forever, while every `speed * DeltaTime` step reads a live delta and
-        // keeps moving.
-        //
-        // The avatar is where it showed. AvatarMovement.Step has two branches that supply a direction
-        // of their OWN rather than taking one from the input - the knockback and the dash - so
-        // AvatarInput.None, which is all a gated BaseAvatarService hands out, did not stop either of
-        // them. A hit therefore shoved the avatar at KnockoutSpeed for as long as the pause menu was
-        // open, over a level whose effects and both counters had visibly stopped. A dash did the same
-        // only when it was launched from a standstill: DashHadMove scales a steered dash by the input
-        // still being held, so an empty input already took that one to zero. Nothing about any of it
-        // is device-specific - it is only easiest to meet on a pad, where Cancel sits beside the dash
-        // button.
-        //
-        // Writing it every frame rather than only on the transition, because this is a snapshot of a
-        // clock rather than an event: whoever reads it next frame must see the state it is in now.
+        // A stopped clock reports a ZERO delta, written every frame (a snapshot, not an event): a stale
+        // delta kept knockback and dash moving under the pause menu. Docs/Architecture/LEVEL_PLAYBACK.md
 
         private void ProcessTime()
         {
@@ -649,12 +522,8 @@ namespace BH.Services.Root.Services
             }
         }
 
-        // The last cell of a level of N frames is N; N + 1 is the end BOUNDARY, and simulating
-        // it means every consumer downstream (the interval tree query, the timeline cursor, the frame
-        // label) is handed a frame the timeline has no cell for. Time can legitimately run past that
-        // boundary - nothing pauses playback unless a loop range is set, and PlayData.timeLevel is
-        // free-running - so the clamp belongs here, at the one place time becomes a frame number,
-        // rather than at each of those consumers.
+        // Clamped to the last cell here, the one place time becomes a frame number: timeLevel may run
+        // past the end boundary, which has no cell.
 
         private bool _forceFrameChanged;
 

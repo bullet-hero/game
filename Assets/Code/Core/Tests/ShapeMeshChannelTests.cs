@@ -7,12 +7,8 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // Every vertex channel past POSITION exists for consumers that cannot supply it themselves:
-    // Unlit2D_*.shader derives positionOS.xy + 0.5 itself and reads no channel at all, while a VFX
-    // graph's mesh output has the vertex stream as its only source. The UV must match the shader's
-    // formula exactly, or a shape drawn as a particle wears its texture differently from the same
-    // shape drawn as an object - hence the literal formula below, unnormalized, since the 31 presets
-    // reaching past [-0.5, 0.5] are supposed to sample past [0, 1] as well.
+    // Channels past POSITION serve consumers that cannot supply them (a VFX mesh output). The UV is the
+    // shader's literal formula, unnormalized: the 31 presets past [-0.5, 0.5] sample past [0, 1] too.
 
     public class ShapeMeshChannelTests
     {
@@ -49,10 +45,7 @@ namespace BH.Core.Tests
             }
         }
 
-        // Normal and tangent exist for the same consumer the UV does, and are the reason a mesh
-        // output draws these at all - a particle system handed a mesh missing them rendered nothing,
-        // with no error anywhere. Nothing in the game reads either, so only a test can notice them
-        // going missing.
+        // Normal and tangent: a particle system handed a mesh without them rendered nothing, silently.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -83,10 +76,8 @@ namespace BH.Core.Tests
             }
         }
 
-        // The one that actually decides whether these meshes render anywhere but this game. Authored
-        // geometry is counter-clockwise; Unity's front face is clockwise; the two shape materials set
-        // _Cull Off, so nothing in the game could ever have caught the mismatch - a plain
-        // MeshRenderer and a VFX mesh output both drew nothing at all.
+        // Authored geometry is counter-clockwise, Unity's front face is clockwise, and both shape materials
+        // set _Cull Off, so only a plain MeshRenderer or a VFX mesh output exposes it (drew nothing).
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -162,10 +153,7 @@ namespace BH.Core.Tests
             }
         }
 
-        // The shape of ShapeMeshRegistry.EmptyMesh, which is what an effect authored with ShapeId
-        // Null pushes into its graph - VisualEffect.SetMesh throws on null, so "draw nothing" has to
-        // be a real mesh with real buffers and zero rasterized area. Building it must not degenerate
-        // into a mesh Unity drops a channel from, since a mesh output binds the vertex stream whole.
+        // ShapeMeshRegistry.EmptyMesh must be a real mesh (SetMesh throws on null) that keeps every channel.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

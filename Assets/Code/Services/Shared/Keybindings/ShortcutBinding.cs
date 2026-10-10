@@ -5,19 +5,9 @@ using UnityEngine.InputSystem;
 
 namespace BH.Services.Shared.Keybindings
 {
-    // One resolved alternate: the key the engine will report, plus the modifiers that must be held
-    // with it. This is the RUNTIME form - the stored form is the string, and the two are kept apart
-    // on purpose, so a key name the engine does not know degrades to "unbound" instead of throwing
-    // and taking a settings file down with it.
-    //
-    // Pressed and held bindings compare their modifiers by DIFFERENT rules, and both live here
-    // because both are properties of the binding rather than of whoever is matching:
-    //
-    //   Press  - exact equality. Ctrl+Shift+P must not also fire whatever sits on Ctrl+P, and a bare
-    //            T must not fire while Ctrl is down. Exactness is what removes the need for any
-    //            longest-match tie-break: at most one binding can match a given frame.
-    //   Hold   - subset. A wheel modifier refines a gesture that is already happening, and Ctrl+wheel
-    //            has to keep panning whether or not Shift happens to be down as well.
+    // RUNTIME form: a stored string that names no known key degrades to "unbound" instead of throwing.
+    // Press compares modifiers by EXACT equality (one binding per frame), Hold by SUBSET (Ctrl+wheel keeps
+    // panning with Shift down). Why: Docs/Architecture/KEYBINDINGS.md
 
     /// <summary> One key plus its modifiers, resolved against the engine's key table. </summary>
     public readonly struct ShortcutBinding : IEquatable<ShortcutBinding>

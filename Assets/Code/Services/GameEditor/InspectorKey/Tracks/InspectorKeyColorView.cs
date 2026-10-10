@@ -1,4 +1,5 @@
 using BH.GameEditor.Composites.Fields;
+using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Values;
@@ -26,25 +27,38 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
-    /// <summary>
-    /// Handles the single shared "Color" foldout for BOTH object types that have a Color track -
-    /// TextObject (plain Color4Key.Value: IColor) and ShapeObject (IColor4X4Key: 1/2/4 corners
-    /// depending on Color4X4KeyType). Unlike every other track this can't be two separate
-    /// InspectorKeyValueTrackView leaves, since both would fight over the same Foldout - only one
-    /// of {TextObject, ShapeObject} is ever bound at a time anyway (a given ObjectId is only
-    /// ever one concrete type), so one class owning the Foldout outright is simpler and correct.
-    ///
-    /// The shape (Color4X4KeyType) shown for a ShapeObject's Color key is derived purely from
-    /// the bound keyframe's own GetModelType() - there's no more author-facing switch for it (the
-    /// old "keyframe-type" DropdownField was removed from EditorScreen.uxml in favor of the
-    /// keyframe-prev/keyframe-next navigation buttons; see InspectorKeyView).
-    /// </summary>
+    /// <summary> The one "Color" foldout shared by TextObject (a single Color4Key) and ShapeObject
+    /// (IColor4X4Key, 1/2/4 corners) - two leaves would fight over the same Foldout. A ShapeObject
+    /// also picks its corner layout (Color4X4KeyType) with the "Gradient" dropdown built here in
+    /// code; the layout is never derived, since a new key only copies its neighbour's. </summary>
     public class InspectorKeyColorView : IInspectorKeyTrackView
     {
         private enum Mode { None, Text, Texture }
 
+        // The offered values, in the order the dropdown lists them - the wrapper reads the selection
+        // back BY INDEX into this, never by parsing the (translated) text.
+        private static readonly Color4X4KeyType[] ShapeValues = (Color4X4KeyType[])Enum.GetValues(typeof(Color4X4KeyType));
+
+        private const string KeyShape = "editor_keyframe-color_layout";
+
+        // One caption per shown corner, per layout, in the corner order TryGetCorner and
+        // BuildShapeKeyframeFromCorners already use. A single colour needs no caption.
+        private static readonly string[] HorizontalCaptions =
+            { "editor_keyframe-color_left", "editor_keyframe-color_right" };
+        private static readonly string[] VerticalCaptions =
+            { "editor_keyframe-color_bottom", "editor_keyframe-color_top" };
+        private static readonly string[] CornerCaptions =
+        {
+            "editor_keyframe-color_bottom-left", "editor_keyframe-color_bottom-right",
+            "editor_keyframe-color_top-left", "editor_keyframe-color_top-right",
+        };
+
         private readonly Foldout _foldout;
+        private readonly DropdownField _shape;
+        private readonly LocalizedEnumDropdown<Color4X4KeyType> _shapeChoices;
+        private readonly Label[] _cornerLabels;
         private readonly Color4ValueView[] _colorViews;
+        private readonly LocalizedBinder _binder;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
@@ -68,7 +82,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorKeyColorView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker, ILocalizedText text)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker, ILocalizedText text,
+            LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-color-foldout");
             _foldout.Clear();
@@ -77,6 +92,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _editor = editor;
             _operationPool = operationPool;
             _gameData = gameData;
+            _binder = binder;
 
             // Two fields, not one: ShapeObject.Colors and TextObject.Colors share the wire key
             // "clr" but are separate declarations and so separate ids. Both are passed because one
@@ -86,9 +102,27 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _foldout.Add(overrideToggle);
             _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, ModificationFields.ShapeColors, ModificationFields.TextColors);
 
+            _shape = new DropdownField(text.Get(KeyShape));
+            _shapeChoices = new LocalizedEnumDropdown<Color4X4KeyType>(_shape, text, ShapeValues);
+            binder.BindLabel(_shape, KeyShape);
+            _shape.AddToClassList("dropdown1");
+            _shape.style.flexGrow = 1;
+            _shape.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
+            _shape.style.display = DisplayStyle.None; // shape mode only, see BindShape
+            _foldout.Add(_shape);
+            _shapeChoices.Register().AddTo(_disposables);
+            _shape.SubscribeCallbackValue(OnShapeChanged).AddTo(_disposables);
+
+            _cornerLabels = new Label[4];
             _colorViews = new Color4ValueView[4];
             for (var i = 0; i < 4; i++)
             {
+                var label = new Label();
+                label.AddToClassList("text1");
+                label.style.display = DisplayStyle.None;
+                _cornerLabels[i] = label;
+                _foldout.Add(label);
+
                 var view = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, text);
                 view.style.flexGrow = 1; // stretch to the Foldout's full width (VisualElements don't grow by default)
                 _colorViews[i] = view;
@@ -145,6 +179,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             RefreshCommonEase();
 
             _foldout.style.display = DisplayStyle.Flex;
+            _shape.style.display = DisplayStyle.None;
             ShowCorners(1);
             _cornerColors[0] = keyframe.Value;
             _colorViews[0].SetGlobalFrame(_globalFrame);
@@ -159,6 +194,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             RefreshCommonEase();
             _currentShape = keyframe.GetModelType();
 
+            // Value first, flag second, and the flag cleared when the targets agree - see MixedValueUI.
+            var mixed = false;
+            for (var i = 1; i < _targets.Count && !mixed; i++)
+                mixed = Keyframe(_targets[i]) is IColor4X4Key other && other.GetModelType() != _currentShape;
+            _shapeChoices.SetValueWithoutNotify(_currentShape);
+            _shape.showMixedValue = mixed;
+            _shape.style.display = DisplayStyle.Flex;
+
             _foldout.style.display = DisplayStyle.Flex;
             ApplyShape(keyframe);
         }
@@ -170,6 +213,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             foreach (var view in _colorViews)
                 view.Unbind();
+            _shape.style.display = DisplayStyle.None;
             _foldout.style.display = DisplayStyle.None;
         }
 
@@ -291,9 +335,61 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         }
         private void ShowCorners(int count)
         {
+            var captions = count switch
+            {
+                2 => _currentShape == Color4X4KeyType.Vertical ? VerticalCaptions : HorizontalCaptions,
+                4 => CornerCaptions,
+                _ => null,
+            };
             for (var i = 0; i < _colorViews.Length; i++)
-                _colorViews[i].style.display = i < count ? DisplayStyle.Flex : DisplayStyle.None;
+            {
+                var shown = i < count;
+                _colorViews[i].style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+
+                // A hidden corner forgets its colour, so a layout switch seeds it afresh from the
+                // first corner instead of resurrecting whatever another keyframe left there.
+                if (!shown) _cornerColors[i] = null;
+
+                var label = _cornerLabels[i];
+                _binder.Unbind(label);
+                if (shown && captions != null)
+                {
+                    _binder.BindText(label, captions[i]);
+                    label.style.display = DisplayStyle.Flex;
+                }
+                else label.style.display = DisplayStyle.None;
+            }
         }
+
+        // A layout switch keeps the corners that stay visible and seeds each new one from the first,
+        // so a fresh gradient starts flat. Applied to every bound keyframe, like any colour edit.
+        private void OnShapeChanged(ChangeEvent<string> evt)
+        {
+            if (!IsBind || _mode != Mode.Texture) return;
+
+            _currentShape = _shapeChoices.Value.Value;
+            var seed = _cornerColors[0] ?? Color4Value.white;
+            var count = CornerCount(_currentShape);
+            for (var i = 0; i < count; i++)
+                _cornerColors[i] ??= seed.Copy();
+
+            using (var group = _editor.BeginGroup(_operationPool, _gameData))
+            {
+                AddEdits(group);
+                group.Commit();
+            }
+
+            // Re-read rather than trust the edit: a locked editor refuses it, and the dropdown has
+            // to fall back to the layout the keyframe really holds.
+            BindShape();
+        }
+
+        private static int CornerCount(Color4X4KeyType shape) => shape switch
+        {
+            Color4X4KeyType.Horizontal or Color4X4KeyType.Vertical => 2,
+            Color4X4KeyType.BariCentrical => 4,
+            _ => 1,
+        };
 
         public void AddSetEase(GroupBuilder builder, EaseType ease)
         {
@@ -356,6 +452,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public void Dispose()
         {
             _disposables.Dispose();
+            _shapeChoices.Dispose();
             foreach (var view in _colorViews)
                 view.Dispose();
         }

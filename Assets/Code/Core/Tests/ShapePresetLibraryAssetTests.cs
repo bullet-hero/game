@@ -7,11 +7,8 @@ using UnityEditor;
 
 namespace BH.Core.Tests
 {
-    // THE ASSET IS GENERATED OUTPUT, and that is exactly why it is asserted against: nothing reviews
-    // three megabytes of emitted YAML, and every consumer of an entry reads a DIFFERENT half of it -
-    // rendering takes the baked Mesh, collision and every editor preview take Vertices/Indices
-    // through Triangles. A half that came back empty would therefore leave a shape that draws in the
-    // game and is invisible in the editor's own previews, with nothing failing anywhere.
+    // The asset is generated output nobody reviews, and consumers read different halves: rendering the baked
+    // Mesh, collision and previews Vertices/Indices. An empty half is invisible in the editor, silently.
 
     /// <summary> The built-in shape library asset carries both halves of every entry. </summary>
     [TestFixture]
@@ -63,16 +60,9 @@ namespace BH.Core.Tests
             }
         }
 
-        // WHAT THE ENTRY'S TRIANGLE CACHE MAY NEVER DO, pinned by poisoning it exactly the way Unity
-        // did: an EMPTY cache is not an answer. The entry is filled by the engine - the object
-        // exists holding its initializers' empty lists before _indices arrives - so a read landing
-        // in that window used to cache zero triangles and hand them out forever, leaving a preset
-        // that draws perfectly and cannot be hit.
-        //
-        // Reflection because there is no public seam and there should not be one: the cache is an
-        // implementation detail whose only contract is that it agrees with the indices. That is
-        // what this asserts, and it is machine-independent - EveryEntry_HasGeometry above catches
-        // the same defect only on a machine whose imported artifact already carries the poison.
+        // An EMPTY triangle cache is not an answer: the engine fills an entry after its initializers ran, so
+        // a read in that window cached zero triangles forever. Reflection on purpose (no public seam, and
+        // machine-independent, unlike EveryEntry_HasGeometry).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

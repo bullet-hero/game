@@ -9,21 +9,9 @@ using UnityEngine;
 
 namespace BH.Core.Models.Levels
 {
-    // THE LEVELS THE GAME ITSELF SHIPS. LevelSourceIds.Builtin has named this since ILevelSource was
-    // written and nothing implemented it; this is what does.
-    //
-    // A builtin level is an ORDINARY LEVEL FOLDER that happens to live inside the build - the same
-    // files in the same shape as one in persistentData, byte for byte, including a level.json whose
-    // resources use ResourceUriType.LevelPath. Nothing rewrites uris and nothing is imported into
-    // Unity: what makes that work is that a level resolves its files against a BASE (see
-    // ResourceContext.LevelBase), and this source hands over a StreamingAssets uri as that base
-    // instead of a folder path. That is the whole trick, and it is why a copy of a builtin level is
-    // an exact copy rather than an approximation.
-    //
-    // IT IS NOT WRITABLE, and everything downstream reads that rather than a special case: the
-    // editor asks ILevelSource.IsWritable before opening a level and offers to copy one that says
-    // no. The level's own LevelMetaInfo also has a null LevelDirectory, which is what makes "the
-    // editor cannot open this" structural rather than remembered.
+    // The levels the game ships: ORDINARY level folders resolved against a StreamingAssets base
+    // (ResourceContext.LevelBase), nothing rewritten. Not writable: the editor offers a copy.
+    // LEVEL_BROWSER.md
     public class StreamingAssetsLevelSource : ILevelSource
     {
         /// <summary> Where the shipped catalogue lives, relative to StreamingAssets. </summary>
@@ -53,22 +41,15 @@ namespace BH.Core.Models.Levels
         {
             var indexPath = FileNames.LevelDirectory + "/" + IndexFileName;
 
-            // `logFailures: false` SUPPRESSES THE TRANSPORT'S REPORT, NOT THE FACT. A missing index
-            // is a 404 to UnityWebRequest, and WebRequestUtils logged the whole exception object for
-            // it - a stack trace, once per level browser opening, five times in an ordinary session,
-            // for a file whose absence is a sentence. The sentence is below; only this caller knows
-            // enough to write it, which is why the layer underneath is told to keep quiet.
+            // logFailures: false suppresses the transport's report, not the fact: a missing index is a 404
+            // and a logged exception per browser opening. Only this caller can write the sentence below.
             var json = await WebRequestUtils.LoadText(
                 PathUtils.GetPath(BasePathType.StreamingAssets, indexPath), Timeout, token,
                 logFailures: false);
             var index = BuiltinLevelIndex.Parse(json);
 
-            // ONCE PER SESSION, because the message is about the BUILD rather than about this scan:
-            // "this build ships no builtin levels" cannot become true or false between two openings
-            // of the level browser, so saying it five times says it four times too many. An index
-            // that EXISTS and is broken is the opposite case and reports every time, from
-            // BuiltinLevelIndex.Parse - a file that cannot be read is a fault, a file that is not
-            // there is a fact about what was packed.
+            // Once per session: "this build ships no builtin levels" is about the BUILD. A broken index that
+            // EXISTS reports every time (BuiltinLevelIndex.Parse): unreadable is a fault, absent is a fact.
             if (index?.Levels == null)
             {
                 if (_reportedMissingIndex) return;

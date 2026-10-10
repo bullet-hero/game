@@ -16,12 +16,9 @@ namespace BH.GameEditor.Operations.LevelKeyframes
         protected override NativeSortedList<int, ThemeKeyState> GetGroup(ref LevelState levelState) => levelState.Themes.Keyframes;
         protected override ThemeKeyState ToState(ThemeKeyframe keyframe, int framerate) => new(keyframe, framerate);
 
-        // Deliberately always ThemeId.Null, not the base class's "seed from nearest neighbor"
-        // default - a fresh Theme keyframe should read as explicitly unset rather than silently
-        // inheriting whichever theme happens to be nearby. FrameMath.GetTheme/GetMatrix falls back
-        // to ThemeMatrix.Default for Null (or any unregistered) ThemeId, and
-        // InspectorEventKeyThemeView's button shows "(none)" for it - so this is never a crash risk,
-        // just an explicit "pick a theme" prompt to the author.
+        // Always ThemeId.Null, not the nearest neighbour: a new Theme key should read as explicitly unset.
+        // Null falls back to ThemeMatrix.Default (FrameMath.GetTheme) and the inspector shows "(none)": no
+        // crash risk.
         protected override ThemeKeyframe BuildNewKeyframe(Level level, int frame) =>
             new(ThemeId.Null, frame, FrameRules.DefaultEase);
 

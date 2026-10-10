@@ -6,20 +6,9 @@ using BH.Services.GameEditor.Utils;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
-    // The two halves every keyframe track view repeats once a selection can hold several keys:
-    // gathering the keyframes the bound targets actually point at, and fanning one field edit back
-    // out over all of them as a single undo step.
-    //
-    // Gathering SKIPS a target it cannot resolve rather than aborting. A selection can outlive the
-    // keyframe it named - an Undo removes one, a Move changes its identity - and one stale entry
-    // must not blank the editor for the others. (The single-target views this replaced returned
-    // early on exactly that condition, which was correct only because there was nothing else to
-    // show.)
-    //
-    // Fanning out builds a FRESH keyframe per target rather than reusing one instance: a keyframe
-    // carries its own Frame, so a shared instance would move every selected key onto the
-    // representative's frame - a silent collapse, since Frame is unique per track
-    // (RuleCollectionUnique) and the losers would simply overwrite each other.
+    // Gathering SKIPS a target it cannot resolve (a selection outlives its key after an Undo or a Move).
+    // Fanning out builds a FRESH keyframe per target: a shared one would collapse every key onto one Frame.
+    // Docs/Editor/INSPECTOR.md, "KeyTrackMultiEdit".
 
     public static class KeyTrackMultiEdit
     {

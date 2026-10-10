@@ -7,43 +7,8 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // THE ONE WARNING THE OS EVER GIVES, AND NOTHING WAS LISTENING. `Application.lowMemory` is the
-    // only notice Android and iOS hand an app before the kernel decides for it: Android's
-    // onTrimMemory and iOS's jetsam pressure notification both arrive here. On iOS there is no
-    // second warning - the next step is the process being killed - so an app that ignores it has
-    // exactly one strategy for running out of memory, which is to die.
-    //
-    // WHY IT IS APP-WIDE AND WHY IT ONLY BROADCASTS. What has to be dropped under pressure lives in
-    // the screen scopes: the editor's operation history, its waveform cache, a level's decoded
-    // audio. Root cannot name any of them (it is BELOW them, and EditorScope is a child that may not
-    // even exist), so this owns the engine-level half - the part no screen can do twice - and hands
-    // the rest out as an event, the same inversion every other Root service uses to reach upward.
-    // A subscriber drops what it can; this then makes the drop actually give memory back.
-    //
-    // ORDER IS LOAD BEARING: subscribers, then GC, then UnloadUnusedAssets. UnloadUnusedAssets frees
-    // only assets no live managed object still points at, so running it before the collection would
-    // walk a heap still full of dead wrappers and free almost nothing - and it is the expensive half,
-    // so it must not be paid twice.
-    //
-    // DEBOUNCED, BECAUSE THE CALLBACK ARRIVES IN STORMS. Android fires onTrimMemory repeatedly while
-    // pressure lasts, and UnloadUnusedAssets is a stall measured in hundreds of milliseconds on a
-    // phone - answering every one of them turns a memory warning into a hang, which is the failure
-    // the player actually notices. The first one in a window is answered in full and the rest are
-    // counted and dropped.
-    //
-    // AND IT NEVER SWEEPS INSIDE A RUNNING LEVEL, which is the second gate and the more expensive
-    // decision of the two. A September 2026 device capture caught two of these mid-level: 715 ms in
-    // GarbageCollectAssetsProfile and 163 ms in GC.Collect, one 735 ms frame and one 523 ms frame in
-    // thirty-three seconds of play. A rhythm level cannot absorb that - the audio keeps running
-    // while the frame does not, so the run is lost whatever the memory situation was, and the player
-    // reads it as the game breaking rather than as the phone being full. The warning is HELD instead
-    // and answered the moment playback stops, which on every path is a screen change or a pause -
-    // both moments where a stall is already expected.
-    //
-    // THE COST OF THAT IS EXPLICIT AND IS NOT SMALL: under genuine pressure the process can now be
-    // killed during a level, where answering the warning might have talked the OS out of it. That is
-    // the trade being made - a certain broken run against an uncertain kill - and the right fix for
-    // the underlying pressure is to need less memory, not to sweep more.
+    // Answers Application.lowMemory: subscribers, then GC, then UnloadUnusedAssets (that order is load
+    // bearing), debounced, and held while a level runs. Docs/Architecture/MEMORY_PRESSURE.md.
 
     /// <summary>
     /// Answers the platform's low-memory warning: tells every screen to drop what it can, then makes
@@ -93,11 +58,7 @@ namespace BH.Services.Root.Services
             _triggered.Dispose();
         }
 
-        // Static and argument-taking rather than reading the clock and the playhead itself, so both
-        // gates are one rule that can be exercised without a running player - the shape
-        // FullscreenToggleService.Next uses for the same reason. ONE rule rather than two, because a
-        // warning held through a level has to re-ask both questions when the level ends: a sweep
-        // that happened nine seconds ago is still too recent, however long the run lasted.
+        // Static so both gates are one rule testable without a player, re-asked when a held warning ends.
 
         /// <summary> Whether a warning being considered at <paramref name="now"/> gets a full sweep:
         /// never while a level is playing, and never inside the debounce window of the last one.
@@ -105,11 +66,8 @@ namespace BH.Services.Root.Services
         public static bool ShouldSweep(float lastSweepTime, float now, bool levelPlaying)
             => !levelPlaying && now - lastSweepTime >= MinSecondsBetweenSweeps;
 
-        // A held warning is answered from the tick rather than from a PlayerService event, because
-        // "the level stopped" is not the only way the gate opens - a pause, a seek that clears
-        // playLevel and a screen swap all do, and each would be a separate subscription reaching
-        // upward out of a layer that deliberately has none. One bool compared per frame is cheaper
-        // than any of them.
+        // A held warning is answered from the tick: the gate opens by pause, seek or screen swap too, and a
+        // subscription for each would reach upward out of a layer that has none.
         public void Tick()
         {
             if (!_pending) return;

@@ -45,16 +45,13 @@ namespace BH.Services.GameEditor
         [SerializeField] private LevelEditorSettings _levelEditorSettings;
         [SerializeField] private CameraDragViewportSettings _cameraDragViewportSettings;
 
-        // Locked horizontal, whatever the player set and whatever the open level prefers - including
-        // for the preview player, which runs a level inside this scope. The editor's docked panels
-        // have no vertical layout, and its viewport is a hole in them rather than a letterboxed
-        // frame, so EditorCameraService's full-screen camera assumes a landscape window.
+        // Locked horizontal whatever the player or the level prefers (also for the preview player): the
+        // docked panels have no vertical layout and the viewport is a hole in them, so EditorCameraService
+        // assumes landscape.
         protected override OrientationContext OrientationContext => OrientationContext.Editor;
 
-        // The editor answers to its own fader, and to a much shorter list of sounds: the global
-        // UiSoundRouter goes silent here entirely, and EditorSoundService says only what an edit
-        // RESULTED in. An author works in this screen for hours, so a click under every press is
-        // fatigue rather than feedback.
+        // The editor answers to its own fader and a shorter list of sounds (UiSoundRouter is silent here;
+        // EditorSoundService says what an edit RESULTED in): hours of work make a click per press fatigue.
         protected override UiSoundScale UiSoundScale => UiSoundScale.Editor;
 
         protected override void ConfigureChild(IContainerBuilder builder, ViewLayer layer)
@@ -116,10 +113,9 @@ namespace BH.Services.GameEditor
             // question about input (what a position drag snaps onto).
             builder.Register<GridModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GridOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            // The collider overlays: one per selected object, always on, and the global view behind
-            // its own session toggle. Two services rather than one mode with two scopes - see
-            // ColliderViewModeService's header on why "what does this hit" and "what hits anything"
-            // are different questions.
+            // Collider overlays: one per selected object, always on, plus the global view behind a session
+            // toggle. Two services, as "what does this hit" and "what hits anything" are different questions
+            // (ColliderViewModeService).
             builder.Register<SelectionColliderOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ColliderViewModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ColliderOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -146,10 +142,9 @@ namespace BH.Services.GameEditor
             builder.Register<TimelineFoldService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ClipboardService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
-            // The search stack, bottom-up: navigation (what choosing a result does), one source per
-            // domain, the registry collecting them, the index they fill, the service querying it.
-            // Sources register AsImplementedInterfaces so SearchSourceRegistry's IEnumerable<ISearchSource>
-            // resolves without naming any of them - adding a domain is a registration and nothing else.
+            // The search stack, bottom-up: navigation, one source per domain, the registry, the index, the
+            // service. Sources register AsImplementedInterfaces, so a new domain is a registration and
+            // nothing else.
             builder.Register<EditorCommandRegistry>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SearchNavigationService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<CommandSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -249,10 +244,9 @@ namespace BH.Services.GameEditor
             // the whole editor UI - see UIFocusUtils.DisableFocusNavigation.
             UIFocusUtils.DisableFocusNavigation(root);
 
-            // Two consumers, two unrelated questions - EditorAvatarService gates avatar input on this
-            // element having UI Toolkit focus (see UIFocusUtils.IsFocusInside), EditorInputCameraView
-            // frames Ping/Camera into the screen area it occupies. Queried once, up here, since the
-            // view registrations below already need it.
+            // Two consumers, two questions: EditorAvatarService gates avatar input on this element's focus
+            // (UIFocusUtils.IsFocusInside), EditorInputCameraView frames Ping/Camera into its area. Queried
+            // once, as the registrations below need it.
             var inputPanelElement = root.Q<VisualElement>("input-panel");
 
             builder.RegisterView<EditorView>(root, "editor-screen");

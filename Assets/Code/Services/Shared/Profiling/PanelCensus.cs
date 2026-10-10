@@ -4,19 +4,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Profiling
 {
-    // THE METRIC A TIMER CANNOT PRODUCE. UI Toolkit's per-frame `UpdatePanels` walk visits every
-    // element in the panel - including every subtree at `display: none`, which is laid out and drawn
-    // for nobody but is still walked. That cost is proportional to the SIZE of the tree and shows up
-    // in a marker nobody owns: it is inside the engine, not inside our code, so no ProfilerMarker we
-    // place can attribute it. Counting elements is what attributes it.
-    //
-    // Measured before this existed, by hand: the editor screen held 18 318 elements, 18 211 of them
-    // in closed windows, and detaching those took the main thread from 8.08 ms to 3.51 ms. The
-    // menu's own numbers were 2 329 and 2 293. Docs/Plans/UI_PANEL_COST_PLAN.md is the record.
-    //
-    // PURE, AND SEPARATE FROM THE SERVICE THAT DRIVES IT, for the reason `Services.Shared`'s
-    // Statistics folder gives about its own halves: the walk is decidable and therefore testable,
-    // while the thing that decides when to walk lives in a scope with no test assembly of its own.
+    // The metric a timer cannot produce: the engine's UpdatePanels walk visits every element, `display: none`
+    // subtrees included, and no marker of ours wraps it. Counting attributes it. Pure, separate from its
+    // driving service (no test assembly there). Numbers: Docs/PROFILING.md
 
     /// <summary> What one view's subtree costs the panel walk. </summary>
     public readonly struct ViewCensusEntry
@@ -74,9 +64,7 @@ namespace BH.Services.Shared.Profiling
         }
 
         /// <summary>
-        /// One entry per registered view. Subtrees NEST - a screen's entry contains the entries of
-        /// everything inside it - so the numbers must not be summed; each answers "what does this
-        /// view hold", which is the question a reader has when deciding what to detach.
+        /// One entry per registered view. Subtrees NEST, so the numbers must not be summed.
         /// </summary>
         public static void Collect(IEnumerable<View> views, List<ViewCensusEntry> buffer)
         {

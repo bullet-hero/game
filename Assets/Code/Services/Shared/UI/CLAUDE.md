@@ -63,3 +63,5 @@ layer-wide conventions. This file is folder-local.
   field and open its menu. `ValueChips` does the same for an `IntegerField` (one press per common
   number) and copies the field's enabled state on `Refresh`. Neither hears a silent push, so the owner
   calls `Refresh` after every push.
+
+Traps and measurements behind these widgets (busy button, context menu, segmented faces, tab arrows, gestures, modals): `Docs/Architecture/SHARED_UI.md`; directional focus: `Docs/Architecture/UI_NAVIGATION.md`.

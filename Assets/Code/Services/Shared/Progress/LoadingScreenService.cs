@@ -7,34 +7,18 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Progress
 {
-    // APP-WIDE ON PURPOSE, AND THAT IS THE WHOLE MECHANISM. A level load spans a screen swap: the menu
-    // panel is destroyed the moment `ScopeManager.Load` is called, and the incoming screen's panel is
-    // built one or more frames later (see `RootChildLifetimeScope`). No view can hold the state across
-    // that, so the state lives here and every screen's `LoadingScreenView` reads it back on build -
-    // which is what makes a loading screen appear on the NEW screen without anyone pushing it there.
-    //
-    // Sessions nest by COUNTING rather than by replacing, because one player-visible operation is
-    // several nested ones in code: `ScopeManager.Load` opens the outer session, `LevelLoaderService`
-    // opens `Reading` and `Validating` inside it, and `PlayerService` reports `Resources` after that.
-    // Replacing would end the screen at the first inner Dispose, half a second into a five-second load.
+    // App-wide on purpose: a level load spans a screen swap, so no view can hold the state; each
+    // LoadingScreenView reads it back on build. Sessions nest by COUNTING, not replacing, or the first inner
+    // Dispose would end the screen. Why: Assets/Code/Services/Shared/Progress/CLAUDE.md
 
-    // IT ALSO TIMES WHAT IT NAMES, and that is here rather than in each caller because this is the
-    // only place that sees every transition of every load, including the ones that span a screen
-    // swap. "A heavy level takes a minute" was investigated twice from the source alone before
-    // anyone measured which stage the minute was in - see Docs/issues/LOADING_VOLCANO_HANDOFF.md.
-    //
-    // Accumulated PER STAGE rather than per transition, since one load legitimately visits a stage
-    // more than once, and printed as one line when the outermost session closes. A Stopwatch and an
-    // array of doubles per load is not a cost worth gating behind a build symbol - the const is
-    // there to silence the line, not to remove the measurement.
+    // It also times what it names (the only place seeing every transition), accumulated PER STAGE and printed
+    // when the outermost session closes. Why timing exists: Docs/Issues/LOADING_VOLCANO_HANDOFF.md
 
     /// <summary> Owns whether a loading screen is up and which stage it names. </summary>
     public class LoadingScreenService : ILoadingProgress, IDisposable
     {
-        // static readonly rather than const, and that is the whole reason: a const makes whichever
-        // branch it is not taking UNREACHABLE, so the compiler warns (CS0162) on the switch's own
-        // guard in every position but one - a switch that has to be flipped to be read cannot also
-        // be the thing that breaks a clean build.
+        // static readonly, not const: a const makes the untaken branch UNREACHABLE and warns (CS0162) on the
+        // switch's own guard.
 
         /// <summary> Print one line per finished load, naming what each stage took. </summary>
         private static readonly bool LogStageTimings = true;
@@ -71,10 +55,8 @@ namespace BH.Services.Shared.Progress
         /// <see cref="LoadingStage.None"/> when the last session closes. </summary>
         public IObservable<LoadingStage> Changed => _changed;
 
-        // A NUMBER IS OFFERED BY A STAGE, NEVER DEMANDED OF ONE. Every stage but Baking is one sweep
-        // with no honest halfway point, so they never call ReportProgress and this stays negative for
-        // the whole of an ordinary load - which is what keeps the screen looking exactly as it did
-        // before this existed. See LoadingStage's own header for why a bar over the rest is a lie.
+        // A number is OFFERED by a stage, never demanded: only Baking has an honest halfway point, so this
+        // stays negative for an ordinary load. See LoadingStage for why a bar over the rest is a lie.
 
         /// <summary> How far the current stage has got, in [0, 1], or <see cref="NoProgress"/> when
         /// it has no honest number. </summary>
@@ -114,12 +96,8 @@ namespace BH.Services.Shared.Progress
             SetProgress(normalized < 0f ? NoProgress : math.saturate(normalized));
         }
 
-        // A CANCEL IS A PROPERTY OF THE OPERATION, NOT OF THE SCREEN, so it arrives with the session
-        // that opened it and leaves with it - there is no way to be left showing a button that
-        // cancels something already finished. Nested sessions may each bring their own; the innermost
-        // one wins, which is the same rule the stage follows, and closing it restores nothing because
-        // an operation whose inner step is cancellable and whose outer step is not is a shape nothing
-        // here has. If one appears, this is where it would be stacked rather than replaced.
+        // A cancel belongs to the OPERATION, so it arrives with its session and leaves with it. Nested ones
+        // may each bring one and the innermost wins; closing restores nothing (no such shape exists yet).
 
         /// <summary> Opens a session the player may abandon. Disposing it clears the offer. </summary>
         public IDisposable Begin(LoadingStage stage, Action cancel)
@@ -140,27 +118,16 @@ namespace BH.Services.Shared.Progress
             cancel();
         }
 
-        // THE ONE SESSION THAT IS NOT LEXICAL, hence its own named pair rather than a `using`. A screen
-        // swap is opened by `ScopeManager.Load` and closed by the INCOMING screen's entry point - two
-        // different classes, with the old screen's container disposed and the new one's built in
-        // between, so no `IDisposable` handle can be threaded from one to the other. Putting it on
-        // `Load` rather than on each caller is what makes every transition covered without anyone
-        // having to remember.
-        //
-        // IT OPENS BEFORE THE OUTGOING SCREEN IS TORN DOWN, which is also where the clock starts:
-        // unloading a screen takes its whole container with it - a loaded level included - and that is
-        // the slowest part of leaving a run. Opening it after the teardown, as this used to, both hid
-        // the wait it exists to cover and left it out of every number reported below.
+        // The one session that is not lexical: opened by `ScopeManager.Load`, closed by the INCOMING screen's
+        // entry point, so no `IDisposable` can be threaded. It opens BEFORE the outgoing screen is torn down,
+        // where the clock starts: that teardown is the slowest part of leaving a run.
 
         /// <summary> Opens the loading session that spans a screen swap. </summary>
         public void BeginScreenLoad(LoadingStage stage = LoadingStage.Unloading)
             => BeginScreenLoad(stage, null);
 
-        // THE SWAP'S OFFER OUTLIVES EVERY STAGE INSIDE IT, which is what makes one Cancel cover a
-        // whole level load. The stages a load walks through - Reading, Resources, Building - each
-        // open a NESTED session and none of them brings a cancel of its own, and a nested session
-        // that offers nothing leaves the outer offer standing (see SetCancel's header). So the button
-        // appears once, when the swap starts, and stays until the incoming screen lowers the screen.
+        // This offer outlives every stage inside the swap (nested sessions bring none, see SetCancel), so one
+        // Cancel covers a whole level load.
 
         /// <summary> Opens the loading session that spans a screen swap, offering a way out of it.
         /// </summary>
@@ -201,10 +168,8 @@ namespace BH.Services.Shared.Progress
             _progressChanged.OnNext(progress);
         }
 
-        // The cancel offer changes what the screen SHOWS, so it raises the same signal a stage change
-        // does rather than a second one nobody would remember to subscribe to. A view redrawing itself
-        // on a stage it has already drawn costs one comparison; a view that never hears about the
-        // button appearing costs the player the only way out of a bake.
+        // The cancel offer changes what the screen SHOWS, so it raises the same signal a stage change does; a
+        // redundant redraw costs one comparison, a missed one costs the player the only way out of a bake.
         private void SetCancel(Action cancel)
         {
             if (_cancel == cancel) return;
@@ -215,10 +180,7 @@ namespace BH.Services.Shared.Progress
 
         private void SetStage(LoadingStage stage)
         {
-            // The same unwind `BusyGateService.Dispose` records: a session handed to an async operation
-            // is released by that operation's `finally`, which on quit runs after the root scope
-            // disposed this service. Nobody is listening to a dead screen, so the stage change it would
-            // have announced is dropped rather than thrown over.
+            // Same unwind as `BusyGateService.Dispose`: a session released by an async `finally` after quit.
             if (_disposed) return;
 
             if (Stage == stage) return;

@@ -26,13 +26,8 @@ namespace BH.Core.Models.Groups
         /// NullVersion. </summary>
         public NativeHashMap<EffectId, uint> StateVersions;
 
-        // Every write that touches States takes the curves group too, and that is the whole point
-        // rather than an inconvenience: an effect's curves live in LevelState's CurvesGroup (managed,
-        // because this group is handed to BuildInstancesJob and must stay unmanaged) while the rest of
-        // it lives here, and a caller that could update one without the other would eventually forget.
-        // Making it a parameter of these methods is what turns "keep the two in sync" from a rule into
-        // something the signature enforces. Passing it by value is safe - all of its state is behind
-        // references (see CurvesGroup's own header).
+        // Every write touching States takes the curves group too: making it a parameter turns "keep the two
+        // in sync" from a rule into a signature. By value is safe - its state is behind references.
 
         public void AddGameDefined(IReadOnlyList<EffectDataPresetScriptable> effects, CurvesGroup curves)
         {
@@ -77,12 +72,9 @@ namespace BH.Core.Models.Groups
             Instances.Remove(objectId);
         }
         
-        // A preset authors its curves as Unity's own types (see EffectDataPresetScriptable) and its
-        // serialized EffectState carries whatever curvesHash it was saved with - which is nothing,
-        // for an asset made before the split. Converting here and re-stamping the hash is what keeps
-        // a preset's version answering for its curves the same way a level effect's does. The
-        // particle shape rides along for a related reason: a Guid needs SerializableGuid to survive
-        // a Unity asset, and that is a managed class, so it is stored beside the state too.
+        // A preset authors curves as Unity types, and its saved EffectState has no curvesHash (older asset):
+        // convert and re-stamp here. The particle shape rides along: a Guid needs SerializableGuid in an
+        // asset.
         public void AddState(EffectDataPresetScriptable effectScriptable, CurvesGroup curves)
         {
             var effectId = effectScriptable.EffectId;
@@ -119,21 +111,8 @@ namespace BH.Core.Models.Groups
             StateVersions[effectId] = GetVersion(effectState);
         }
 
-        // A version is the state's CONTENT, hashed - not a count of how many times it was written.
-        // A counter reads as equivalent until something re-applies the same data every frame: the
-        // avatar's debug path (Services.Game/Services.GameEditor's OnLevelSimulated, #if DEBUG)
-        // re-applies its authored init data and skin on every single frame, and a counter turns each
-        // of those into a fresh edit, so GamePlayer's EffectsProvider Reinits the graph and replays
-        // it from zero at frame rate - which collapses the avatar's walk trail to whatever fits in
-        // one MaxScrubTime window. Content addressing makes re-applying identical data free.
-        // A 32-bit collision would mean one edit reaching the graph only once the object leaves and
-        // re-enters the frame; nothing is corrupted by it, and ForceRefreshAll repairs it.
-        //
-        // Two write paths on top of that, and the difference is not stylistic: the avatar's per-frame
-        // pose (AvatarData.SetRun) genuinely differs every frame, so no hash would save it - it must
-        // NOT touch the version at all, or the graph Reinits every frame and the avatar is left with
-        // no particles. Those states reach the VisualEffect through EffectInstance.UpdateMask,
-        // which is exactly what the inframe dirty mask exists for.
+        // A version is the state's CONTENT, hashed, not a write count: a counter turns the avatar's per-frame
+        // re-apply into an edit and the graph Reinits at frame rate. The avatar's pose must NOT touch it.
 
         /// <summary> Content write: an authored edit of the state. A changed version makes
         /// GamePlayer's EffectsProvider re-push the properties and replay the effect; rewriting

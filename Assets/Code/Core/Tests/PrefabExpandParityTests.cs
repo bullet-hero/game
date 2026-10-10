@@ -8,19 +8,9 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // TWO IMPLEMENTATIONS OF ONE THING, AND THIS IS WHAT KEEPS THEM ONE. A placement's copies are
-    // written at edit time by BH.Core.Services.PrefabMaterializer, which MINTS their ids, and
-    // rebuilt at load time by BH.SDK.Utils.PrefabVirtualizationUtils, which READS them back out of
-    // placement.ObjectIds. They have to agree object for object, or a level looks different after a
-    // save than it did before one - silently, because both halves are individually correct.
-    //
-    // They are not one function because they cannot be: the expander is SDK code (the SDK reads a
-    // level on its own - an archive import, a future server) and the SDK cannot
-    // reference Core, while the materializer needs LevelState and a host id counter. So the
-    // agreement is pinned by a test instead, and this is it.
-    //
-    // THE COMPARISON IS THE WHOLE Level, by the generated Equals, rather than a list of fields: the
-    // failure this exists to catch is a field nobody thought to check.
+    // The materializer (Core, mints ids) and the expander (SDK, reads placement.ObjectIds) are two
+    // implementations of one thing the SDK cannot share with Core; they must agree object for object.
+    // Compared as the WHOLE Level by the generated Equals: the failure is a field nobody checked.
 
     /// <summary> Load-time expansion produces exactly what edit-time materialization wrote. </summary>
     public class PrefabExpandParityTests

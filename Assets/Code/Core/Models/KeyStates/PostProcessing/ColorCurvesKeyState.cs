@@ -8,12 +8,8 @@ using BH.Shared.Utils;
 
 namespace BH.Core.Models.KeyStates.PostProcessing
 {
-    // THE ONE POST-PROCESSING KEY STATE THAT CARRIES NO VALUES, and that is the whole point of it:
-    // a ColorCurves key's payload is eight AnimationCurves, which cannot live in an unmanaged struct
-    // inside a NativeSortedList that BuildPostProcessingJob takes as a field. The curves live in
-    // LevelState.ColorCurves (Core's ColorCurvesGroup, managed, keyed by this same frame); what
-    // stays here is exactly what the blend is computed FROM - which keyframes bracket the playhead,
-    // and how far between them it sits.
+    // Carries no values: eight AnimationCurves cannot live in an unmanaged struct in a NativeSortedList. They
+    // live in LevelState.ColorCurves keyed by this frame; this holds what the blend is computed FROM.
     [Serializable]
     public struct ColorCurvesKeyState : IKeyframeState, IPostProcessingActiveState
     {

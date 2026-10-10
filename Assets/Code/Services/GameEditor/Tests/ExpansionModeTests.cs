@@ -6,9 +6,7 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// ExpansionMode.Next - the order one fold button steps through. Two views press that button,
-    /// so the order is declared once; what these pin is that it really is a CYCLE, since a Next
-    /// that dead-ended would leave a surface on a rung nothing can press it off.
+    /// ExpansionMode.Next must be a CYCLE: a dead end would strand a surface on a rung nothing can leave.
     /// </summary>
     public class ExpansionModeTests
     {

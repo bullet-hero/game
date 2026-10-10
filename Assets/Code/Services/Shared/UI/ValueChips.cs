@@ -6,14 +6,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    // THE COMMON ANSWERS, ONE PRESS EACH, beside the field that still takes any number. A frame-rate
-    // cap is nearly always one of a handful of refresh rates, and typing "144" into a field on a phone
-    // is the slowest way to say it. Like SegmentedDropdown this owns no value: a chip writes the
-    // field's `value`, whose own ChangeEvent reaches the binder, and a chip is lit only while the field
-    // holds exactly its number - anything else typed by hand lights none, which is the honest reading.
-    //
-    // A field gated off (a cap that means nothing while vsync is on) takes its chips with it: Refresh
-    // copies the field's own enabled state rather than owning a second rule about when it applies.
+    // Common answers, one press each, beside a field that still takes any number. Owns no value (a chip
+    // writes the field); lit only while the field holds exactly its number. Refresh copies the field's
+    // enabled state.
 
     /// <summary> A row of preset numbers for an IntegerField. </summary>
     public sealed class ValueChips : IDisposable

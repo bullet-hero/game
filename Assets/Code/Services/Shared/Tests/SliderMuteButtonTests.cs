@@ -4,20 +4,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // A mute stores no flag of its own - "is it muted" is read back off the slider, and the level to
-    // come back to is remembered only for the session. These tests are here for the two ways that
-    // arrangement can quietly go wrong: an unmute with nothing to restore (muted at load, or muted a
-    // second time from zero) landing on silence, and the glyph disagreeing with a slider somebody
-    // else wrote - the settings screen pushes its sliders from the file, so the class it wears has to
-    // follow the slider rather than the click.
-    //
-    // NOTHING IS DISPATCHED HERE, and that is a property of the harness rather than a shortcut: UI
-    // Toolkit sends no event to an element that is not on a panel, and an EditMode test has none -
-    // so a ClickEvent goes nowhere and `slider.value = x` raises no ChangeEvent either. The decision
-    // is reached through `Toggle`/`Refresh`, which is exactly what the two callbacks call and the
-    // reason they are public. No layout is asserted for the same reason - no rect is ever computed;
-    // where the button is INSERTED is asserted instead, since that is the whole reason this type
-    // exists rather than a Button authored beside the slider in the .uxml.
+    // Mute stores no flag: unmute with nothing to restore must not land on silence, and the glyph follows
+    // the slider. No panel, so nothing is dispatched; where the button is INSERTED is asserted.
+    // Docs/TESTING-LOCKS.md
     [TestFixture]
     public class SliderMuteButtonTests
     {

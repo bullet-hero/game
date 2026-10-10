@@ -5,16 +5,9 @@ using BH.SDK.Rules;
 
 namespace BH.GameEditor.Utils
 {
-    // A beat segment is addressed by its own StartFrame rather than by a list index or an id of its
-    // own, and that is the same identity every level-global keyframe already uses (KeyId is track +
-    // frame). It works for exactly one reason: segments may not overlap, so no two of them can start
-    // on the same frame. The cost is the one the keyframe tracks already pay - an edit that moves a
-    // segment changes its identity, so whoever held it re-selects at the new start (the same
-    // reselect-after-move dance EventsTimelineView does for keyframes).
-    //
-    // The list is kept sorted by start on insert. Nothing in the format demands it - the analyzer
-    // does not assume an order - but a sorted list makes "the segment before this frame" and the
-    // whole timeline's drawing order free rather than a sort per redraw.
+    // A segment is addressed by its StartFrame (as KeyId is track + frame): segments may not overlap, so no
+    // two start together. An edit moving one changes its identity, so the holder re-selects. Kept sorted on
+    // insert (the format does not require it).
 
     /// <summary> Lookup/insert helpers over a level's <see cref="BeatSegment"/> list. </summary>
     public static class BeatSegmentUtils

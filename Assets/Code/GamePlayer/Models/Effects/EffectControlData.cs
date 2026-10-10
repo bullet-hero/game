@@ -5,10 +5,8 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GamePlayer.Models.Effects
 {
-    // RandomSeed rides along here rather than being derived inside EffectsProvider because a VFX
-    // graph is seeded once, at Reinit, from the pool slot - and the pool slot knows an effect index,
-    // not the object's layer or start frame. BuildInstancesJob has both in hand already, so the seed
-    // is computed where the inputs are and carried the rest of the way as plain data.
+    // RandomSeed is computed in BuildInstancesJob, which has the layer and start frame; the pool slot knows
+    // only an effect index. It is carried here as plain data because the VFX graph is seeded once, at Reinit.
 
     public struct EffectControlData
     {
@@ -34,12 +32,9 @@ namespace BH.GamePlayer.Models.Effects
         /// </summary>
         public uint StateVersion;
 
-        // These two are the graph's own spawn shape, and EffectTimeData needs them to know how far
-        // back a replay actually has to reach (see its ReplayStart). They ride along instead of being
-        // read off EffectProperties in the job, because that struct is ~800 bytes and the simulate job
-        // has no reason to touch it. Both come straight from the properties built for the same frame -
-        // Loop gates BOTH spawners in the graph (constant rate when set, a single burst when not), so
-        // the pair is the whole answer to "can anything spawned before this window still be alive".
+        // The graph's own spawn shape, read by EffectTimeData.ReplayStart; carried here because the simulate
+        // job has no reason to touch EffectProperties (~800 bytes). Loop gates BOTH spawners, so the pair
+        // says whether anything spawned before the replay window can still be alive.
 
         /// <summary> Longest lifetime a particle of this effect can be given. Zero means unknown -
         /// the replay then covers the whole history, as it always did. </summary>

@@ -6,19 +6,9 @@ using BH.Shared.Logging;
 
 namespace BH.Core.Utils
 {
-    // THE NAME FOLLOWS THE BYTES, NEVER THE SOURCE FILE'S OWN EXTENSION. Both halves of that are
-    // load-bearing:
-    //
-    // - The format reserves TWO names (FileNames.LogoFileNamePng/Jpg) and nothing probes for either
-    //   - LevelLoaderService loads exactly the uri LevelMeta.LevelLogo holds. So whichever name the
-    //   file lands under is the name that has to be written into the metadata, in the same step.
-    // - A picker hands back a path on desktop and a `content://` document on Android, and neither
-    //   is obliged to carry a truthful extension. The decoder sniffs bytes, so a mislabelled file
-    //   still PLAYS - but it lies to every tool that opens the level folder afterwards, each of
-    //   which reads that name as a fact about the file.
-    //
-    // A level has exactly one cover, so placing one deletes the other name rather than leaving two
-    // files with one reference: that is what the old single-name overwrite gave for free.
+    // The name follows the BYTES, never the source extension (a content:// document need not tell the truth).
+    // Nothing probes for either name: LevelLoaderService loads exactly LevelMeta.LevelLogo, so write it back.
+    // A level has exactly one cover: placing one deletes the other name.
 
     /// <summary>
     /// Where a level's cover file goes, and under which of the two names the format reserves.

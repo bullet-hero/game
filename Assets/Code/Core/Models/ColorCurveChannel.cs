@@ -1,10 +1,8 @@
 namespace BH.Core.Models
 {
     /// <summary>
-    /// The eight curves of a ColorCurves keyframe, as an index rather than eight names - which is
-    /// what lets everything downstream (the side table, the blend, the provider, the inspector's
-    /// rows) be one loop instead of eight copies of the same line. The order is the order URP's own
-    /// component declares them in, and <see cref="ColorCurveChannels.Count"/> is what closes it.
+    /// The eight curves of a ColorCurves keyframe as an index, so the side table, blend, provider and
+    /// inspector are one loop; URP's declaration order, closed by <see cref="ColorCurveChannels.Count"/>.
     /// </summary>
     public enum ColorCurveChannel : byte
     {

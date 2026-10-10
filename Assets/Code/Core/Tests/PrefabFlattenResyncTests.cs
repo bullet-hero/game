@@ -8,20 +8,9 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // THE ONE FAILURE MODE FLATTENING CAN INTRODUCE, AND IT IS SILENT AND DESTRUCTIVE.
-    //
-    // A template holding a nested placement materializes FLAT: the nested placement is copied into
-    // the host as an ordinary entry that still happens to be PrefabObject-typed, and its own
-    // ObjectIds table names ids in the TEMPLATE's scope rather than the host's.
-    // PrefabMaterializer.FindPlacements skips such a copy for exactly one reason - its id appears as
-    // a VALUE in the outer placement's ObjectIds. Flatten the outer placement without taking the copy
-    // with it and that reason is gone: the copy reads as a genuine placement, and the next resync of
-    // the inner template runs `hostScope.Objects[outerId] = refreshed` over template-scope ids that
-    // in the level belong to entirely unrelated objects.
-    //
-    // Nothing throws and nothing is reported. That is why this fixture drives the real materializer
-    // rather than asserting on the flatten's own output, which the SDK's PrefabFlattenUtilsTests
-    // already covers.
+    // Flattening a nested placement without taking its copy leaves a PrefabObject whose ObjectIds name ids of
+    // the TEMPLATE's scope; FindPlacements skips it only while its id is a VALUE in the outer ObjectIds.
+    // Silent and destructive, so this drives the real materializer.
     public class PrefabFlattenResyncTests
     {
         private static PrefabMaterializer Materializer()
@@ -68,10 +57,8 @@ namespace BH.Core.Tests
             outer.Objects.Add(nested.ObjectId, nested);
             materializer.MaterializePlacement(nested, outer, outer, level, false, ref levelState);
 
-            // A hand-placed object taking the very id the nested placement's remap table names. That
-            // table is in the TEMPLATE's id space and ids are minted per scope, so a collision like
-            // this is the ordinary case rather than a contrived one - the id is read off the table
-            // rather than guessed, since which number it lands on is the counters' business.
+            // A hand-placed object takes an id the nested remap table names (ids are minted per scope, so
+            // a collision is ordinary); the id is read off the table, not guessed.
             var collidingId = ObjectId.Null;
             foreach (var innerOuterId in nested.ObjectIds.Values)
                 collidingId = innerOuterId;

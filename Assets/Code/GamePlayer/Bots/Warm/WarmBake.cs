@@ -20,40 +20,9 @@ using BH.Shared.Utils;
 
 namespace BH.GamePlayer.Bots.Warm
 {
-    // THE WARM BOT'S WHOLE COST, AND THE ONLY THING IN THIS PROJECT THAT LOOKS AT A LEVEL ALL AT ONCE.
-    //
-    // Five phases, run in order, each one sliced across frames so the loading screen keeps animating
-    // and the player keeps a way out:
-    //
-    //   CALIBRATE - build a handful of frames spread across the level to see how big its camera and
-    //            its avatar actually are, and resolve the stride from that. It comes FIRST because
-    //            the stride decides how much memory the sweep takes, so nothing can be allocated
-    //            until it has run. See WarmMath.StrideForCell for why guessing is not an option.
-    //   SWEEP  - build every planning frame into one scratch state and rasterize its clearance grid.
-    //            Thousands of Builds. This is where nearly all the time goes.
-    //   PLAN   - relax a cost-to-end backwards over those grids, one layer per slot. No Builds at all,
-    //            and cheap enough to be a rounding error against the sweep.
-    //   TRACE  - walk that field forwards from where the avatar stands, turning it into waypoints,
-    //            spending the dash where it buys a cheaper cell, then smoothing the staircase that
-    //            answering in cells necessarily produces.
-    //   VERIFY - replay the route through the REAL movement model against the REAL narrowphase, one
-    //            level frame at a time. A second Build pass, and the only reason the bot may claim
-    //            anything about damage at all.
-    //
-    // WHY A STEP MACHINE RATHER THAN AN async METHOD: every phase reads `ref LevelState`, and a ref
-    // cannot cross an await. So the loop lives in the caller - which is one line - and the phases
-    // live here, where they belong. `Step` also times its own slice, so this assembly never learns
-    // that a loading screen exists.
-    //
-    // MEMORY IS TAKEN FOR THE BAKE AND GIVEN BACK AT THE END OF IT, which is the opposite of the rule
-    // ReflexLookahead states in its own header, and deliberately so. That rule is right for a ring of
-    // thirty grids reused every tick; these are thousands of grids read exactly once, tens of
-    // megabytes of them, and holding them for the session would cost more than the rest of the game.
-    // What survives a bake is the WarmRoute, which is a few hundred kilobytes.
-    //
-    // NOTHING HERE TOUCHES THE LIVE FRAME STATE. It builds into a scratch of its own, exactly as the
-    // reflex lookahead does, which is what lets a bake run between a level being built and its first
-    // frame being drawn.
+    // The warm bot's whole cost: CALIBRATE (resolve the stride before allocating), SWEEP (a grid per slot),
+    // PLAN (backwards DP), TRACE (waypoints), VERIFY (replay). A step machine, since a ref LevelState
+    // cannot cross an await; scratch state of its own; memory released after the bake. WARM_BOT.md s3.
 
     /// <summary> Works a damage-free route out of a whole level, a slice of a frame at a time. </summary>
     public sealed class WarmBake : IDisposable
@@ -83,13 +52,8 @@ namespace BH.GamePlayer.Bots.Warm
         private readonly System.Diagnostics.Stopwatch _clock = new();
         private readonly System.Diagnostics.Stopwatch _slice = new();
 
-        // A WINDOW'S BUDGET IS BAKE TIME, NOT WALL TIME, and a stopwatch could not express that. The
-        // bake yields the frame every few milliseconds so the loading screen keeps animating, so wall
-        // time counts every frame handed back to Unity - and one flight of a 90-slot window is a few
-        // hundred rebuilt frames, which at an 8 ms slice is seconds of wall clock for well under a
-        // second of work. A 2000 ms wall budget was therefore spent before the FIRST hypothesis ever
-        // finished: every window on volcano closed with `0 hypotheses` and kept the route it opened
-        // on, hits and all. Accumulating the slices measures what the setting means it to measure.
+        // A window's budget is BAKE time, not wall time: the yields to the loading screen would spend a wall
+        // budget before the first hypothesis finished (WARM_BOT.md section 3, "Repair").
         private double _windowWorkMs;
 
         /// <summary> How many distinct windows the repair pass may work on before the bake keeps
@@ -118,10 +82,7 @@ namespace BH.GamePlayer.Bots.Warm
         private int _verifiedHits;
         private int _repairPasses;
 
-        // COUNTED BECAUSE ITS ABSENCE WAS INVISIBLE. The dash branch was unreachable for the life of
-        // this bot and nothing said so - the corpus trace reads the REFLEX bot's dash counter, which
-        // on a warm run is a driver nobody asks. A number in the bake line is what makes "the dash is
-        // not firing" a fact rather than a suspicion.
+        // Counted because its absence was invisible: the corpus trace reads the REFLEX bot's dash counter.
         private int _dashes;
 
         // The replay's own avatar, carried across slices. It is not an AvatarController - that type
@@ -144,38 +105,16 @@ namespace BH.GamePlayer.Bots.Warm
         private WarmWaypoint[] _windowBase;
         private WarmWaypoint[] _windowBest;
 
-        // THE CHECKPOINTS TRAVEL WITH THE WAYPOINTS, and forgetting that is a silent corruption. A
-        // checkpoint is the replay's state at a slot boundary FOR A PARTICULAR ROUTE; restoring the
-        // best flight's waypoints while leaving the last flight's checkpoints behind leaves the two
-        // disagreeing, and the next window to anchor inside this one rewinds onto a state that never
-        // belonged to the route it is about to fly.
+        // The checkpoints travel with the waypoints: a checkpoint is the replay's state for a particular
+        // route, so restoring the best flight's waypoints must restore ITS checkpoints.
         private AvatarMovement[] _windowBaseChecks;
         private AvatarMovement[] _windowBestChecks;
         private AvatarMovement _windowBestExit;
         private int _windowsClosed;
 
-        // WHERE THE FLIGHTS BEFORE THIS ONE WERE HIT, AND HOW WIDE A BERTH THIS ONE MUST GIVE THEM.
-        // A hypothesis that only re-ran the same planner would return the same route; this is what
-        // makes the next one a different question.
-        //
-        // IT USED TO BE ONE MARK, WITH NO SLOT, AND THAT IS WHY MORE HYPOTHESES BOUGHT NOTHING.
-        // `MarkTaboo` sat behind `if (!_hasTaboo)`, so a window recorded exactly one point - the
-        // first hit of attempt 0 - and `ClearTaboo` ran only when the window opened or closed. So
-        // attempts 1 and 2 carried a BIT-IDENTICAL taboo and differed from each other only in how
-        // far back the anchor reached. Tripling `MaxRepairPasses` measured as doing nothing at all,
-        // on every level, and that is the mechanism: the search was not short of attempts, it was
-        // short of new questions.
-        //
-        // And it had no time coordinate, so one hit penalised that world point in EVERY slot of a
-        // window - up to `RepairSlotsBefore * MaxRepairPasses + After` = 210 slots, half a minute of
-        // level. On a level whose camera does not move that bans a corridor for its whole length
-        // rather than banning a moment in it.
-        //
-        // Now: several marks, each carrying the slot it happened on, accumulated across the
-        // hypotheses of one window and cleared with the window. A mark is still a PENALTY the size
-        // of a hit rather than a ban, for the reason the repair header already gives - a corridor
-        // the route must pass through is exactly where a hit happens, and banning it outright makes
-        // the window unsolvable rather than better.
+        // Where earlier flights were hit, and the berth this one gives them: several marks, each with its
+        // slot, accumulated across a window (one slot-less mark made more hypotheses buy nothing). A PENALTY
+        // the size of a hit, not a ban. WARM_BOT.md section 3, "Repair".
 
         /// <summary> How many hits one window remembers. Small on purpose: the marks exist to make
         /// the next hypothesis a different question, not to describe the level. </summary>
@@ -222,10 +161,8 @@ namespace BH.GamePlayer.Bots.Warm
         /// <summary> Planning slots the level was cut into. </summary>
         public int SlotCount => _slotCount;
 
-        // ONE SLICE OF ONE FRAME. The budget is wall clock rather than a work count because what is
-        // being protected is the FRAME, and the three phases cost wildly different amounts per unit -
-        // a Build is milliseconds, a plan layer is microseconds. Counting work would need three
-        // different counts tuned against three different machines; a clock needs none.
+        // One slice of one frame. Wall clock, because what is protected is the FRAME and the phases cost
+        // wildly different amounts per unit (a Build is milliseconds, a plan layer microseconds).
 
         /// <summary> Advances the bake for up to <paramref name="budgetMs"/> milliseconds. </summary>
         /// <returns> Whether there is more to do. </returns>
@@ -288,18 +225,8 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Calibrate
 
-        // WHAT A CELL IS WORTH IN WORLD UNITS IS A PROPERTY OF THE LEVEL, NOT OF THE SETTINGS, and
-        // until it is known the stride cannot be. A camera 20 units across and one 107 units across
-        // are both ordinary here, and they need strides five times apart before the plan can move at
-        // all - so the honest order is measure, then decide, then allocate.
-        //
-        // FIVE FRAMES, SPREAD, AND A MEDIAN. One frame is not enough: a level that opens zoomed out
-        // on a title card would be planned for the whole of its length against that one frame. The
-        // median is what makes a zoom stunt a sample rather than the answer.
-        //
-        // IT COSTS FIVE BUILDS. Against the thousands the sweep pays that is nothing, and it usually
-        // SAVES far more than it costs, since a stride raised from 2 to 10 is five times fewer slots
-        // to build.
+        // A cell's worth in world units is a property of the LEVEL, so the order is measure, decide the
+        // stride, allocate. Five frames and a median: a title card must not be the answer. WARM_BOT.md s3.
 
         private void CalibrateSample(ref LevelState state)
         {
@@ -402,24 +329,11 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Sweep
 
-        // THE HEAD SLOT IS BUILT LIKE EVERY OTHER ONE, unlike the reflex bot's ring - which rasterizes
-        // its head from the LIVE frame because that frame is exactly what the collision pass is
-        // testing this tick. There is no live frame here: the bake runs before the level starts, so
-        // every slot including the first is a future one.
+        // The head slot is built like every other: the bake runs before the level starts, so no live frame.
 
-        // ONE SUB-SAMPLE PER CALL, not one slot, so the wall-clock budget still bounds a slice. A
-        // slot's grid is cleared by its FIRST sub-sample and every later one is rasterized into it
-        // without clearing - the grid is an atomic minimum, so what accumulates is the lowest
-        // clearance any sampled frame of the slot had. That is a swept volume rather than a snapshot,
-        // and it is the difference between a plan that can see a bullet crossing a cell inside one
-        // slot and one that cannot.
-        //
-        // EVERY SUB-SAMPLE IS RASTERIZED IN THE SLOT'S OWN CAMERA, which is the first frame's. A grid
-        // is addressed in exactly one camera - the plan turns its own cells back into world points
-        // through it - so a later frame's geometry has to be laid over that same frame. The objects
-        // are at their true world positions either way; what a moving camera costs is only that
-        // something which left the slot's view is not represented, and the avatar is clamped inside
-        // that view anyway.
+        // ONE sub-sample per call so the slice budget bounds it; the slot's FIRST clears the grid and later
+        // ones rasterize into it (an atomic MIN: a swept volume). All in the slot's OWN camera, since a grid
+        // is addressed in exactly one. WARM_BOT.md section 3, "Sweep".
 
         private void SweepSlot(ref LevelState state)
         {
@@ -538,11 +452,8 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Plan
 
-        // BACKWARDS, ONE LAYER PER SLOT, and the direction is what removes the predecessor array. A
-        // forward relaxation would have to remember which cell each cell came from - another whole
-        // slots x cells buffer, doubling what the bake holds - while a backward one lets the trace
-        // re-ask "which reachable cell has the lowest cost-to-end" a slot at a time, for the price of
-        // one kernel scan per waypoint rather than per cell.
+        // BACKWARDS, one layer per slot: that is what removes the predecessor array, since the trace re-asks
+        // "which reachable cell has the lowest cost-to-end" a slot at a time.
 
         private void PlanLayer()
         {
@@ -618,11 +529,8 @@ namespace BH.GamePlayer.Bots.Warm
         {
             _clock.Restart();
 
-            // THE FIRST WAYPOINT IS THE AVATAR'S EXACT POSITION, not its cell centre. Snapping it
-            // moved the very first target by up to half a cell - on a wide camera most of a world
-            // unit - so the follower's first act was a sprint sideways onto a point nothing had asked
-            // it to stand on. Every LATER waypoint is a cell centre, because that is what the plan
-            // answers in; smoothing is what takes them off the grid again.
+            // The first waypoint is the avatar's EXACT position: snapping it moved the first target by up to
+            // half a cell. Every later one is a cell centre, because that is what the plan answers in.
             _waypoints[0] = new WarmWaypoint(0, _context.StartPosition);
 
             Walk(0, _slotCount - 1, _settings.PlanWithDash);
@@ -664,13 +572,8 @@ namespace BH.GamePlayer.Bots.Warm
                 var cell = WarmMath.WorldToCell(from + offset, _settings.Resolution, next.Camera);
                 var point = WarmMath.CellToWorld(cell, _settings.Resolution, next.Camera);
 
-                // CostAt rather than the raw field, so a hypothesis carrying a taboo actually steers
-                // around it - the taboo has to reach the step that is taken, not only the cost the
-                // step is compared by.
-                //
-                // Plus what the move itself costs, which decides NOTHING except a tie - and a tie is
-                // most of an open stretch, where the scan order would otherwise pick one corner of
-                // the kernel and the opposite corner a slot later. See WarmMath.StepPenalty.
+                // CostAt, not the raw field, so a taboo reaches the step actually taken. Plus what the move
+                // costs, which decides only a tie (most of an open stretch): see WarmMath.StepPenalty.
                 var cost = CostAt(nextSlot, point, forgiveHit)
                            + WarmMath.StepPenalty(math.length(point - from), span,
                                _settings.StepBias);
@@ -683,39 +586,11 @@ namespace BH.GamePlayer.Bots.Warm
             return bestPoint;
         }
 
-        // SMOOTHING IS A LOOK, AND IT IS NOT ALLOWED TO COST ANYTHING ELSE. The trace answers in
-        // cells, so every leg runs along one of eight directions and two slots landing on one cell
-        // produce a waypoint pair with no distance between them - which is exactly what a ninety
-        // degree turn and a shiver in place look like on screen. Neither is a planning defect; both
-        // are the staircase, and the staircase is what this takes off.
-        //
-        // A CANDIDATE IS ACCEPTED ONLY IF THE COST FIELD SAYS THE REST OF THE LEVEL IS NO WORSE FROM
-        // IT, and only if both of its legs stay inside what the avatar can walk in a slot. The first
-        // test is what keeps the promise: inside a flat region every neighbour shares one cost-to-end
-        // and the point is free to move, while anywhere near a hazard the cheaper cell wins and the
-        // point does not move at all. The second is what keeps the route flyable - a smoothed point
-        // that shortened one leg by lengthening the other past the reach would produce a target the
-        // follower cannot get to in time.
+        // Smoothing is a look and may cost nothing else: a candidate is accepted only if the cost field says
+        // the rest of the level is no worse from it AND both legs stay walkable in a slot (WARM_BOT.md s3).
 
-        // TWO PROPOSALS PER WAYPOINT PER PASS, and they answer different halves of the same defect.
-        //
-        //   THE LAPLACIAN PULL takes the staircase off. The trace answers in cells, so every leg runs
-        //   along one of eight directions - which is what a ninety degree turn and a shiver in place
-        //   look like on screen.
-        //
-        //   THE CLEARANCE PUSH takes the route off the obstacle, at SUB-CELL resolution, and it is
-        //   the one that makes a coarse grid survivable. The plan inflates the avatar by half a cell
-        //   diagonal so a cell centre may stand for its whole cell - on volcano that was an
-        //   effective radius of 2.17, measured at the twelve sampling radii that setting once carried
-        //   and against the 0.2 hitbox that shipped with them (the hitbox is 0.15 now, and at the
-        //   radii it carries today the cap no longer binds at all) - so the grid sees a wall wherever
-        //   a human sees a corridor. Reading the field BETWEEN its samples finds the ridge down the middle of that
-        //   corridor, which is exactly the line a player takes. See WarmMath.SampleCoord.
-        //
-        // NEITHER MAY OVERRULE THE PLAN. Both are accepted only when the cost field says the rest of
-        // the level is no worse from the new point, and only when both legs stay inside what the
-        // avatar can walk in a slot. Inside one cell the cost is constant, so the push is free to
-        // slide anywhere within it - which is precisely where the grid is blind and nowhere else.
+        // Two proposals per waypoint per pass: the Laplacian pull takes the staircase off, the clearance
+        // push moves the point at SUB-CELL resolution (WarmMath.SampleCoord). Neither may overrule the plan.
 
         /// <summary> Turns the traced staircase into a line an avatar can walk, and moves it off the
         /// obstacles the grid was too coarse to place exactly. The endpoints never move: they are
@@ -779,11 +654,8 @@ namespace BH.GamePlayer.Bots.Warm
             _waypoints[slot] = new WarmWaypoint(here.Frame, candidate, here.Dash);
         }
 
-        // ONE DEFINITION OF "HOW FAR A DASHING SLOT GETS", because the trace picks its candidate with
-        // it and the smoothing pass then re-checks the leg against it - two spellings of that product
-        // is how a route comes to hold a leg the walk that produced it would have rejected. The dash's
-        // own travel is AvatarMovement.GetDashReach by construction (DashSpeed * DashTime * scale),
-        // clamped here to what fits inside one slot, with the rest of the slot walked.
+        // ONE definition of "how far a dashing slot gets": the trace picks with it and smoothing re-checks
+        // against it. The dash's travel is AvatarMovement.GetDashReach, clamped to what fits in one slot.
 
         /// <summary> How far one slot gets by spending the dash in it. </summary>
         private float DashSpan(in WarmSlot here, float slotSeconds)
@@ -802,11 +674,8 @@ namespace BH.GamePlayer.Bots.Warm
 
             var distanceSq = math.distancesq(from, to);
 
-            // A DASHING SLOT HAS A FLOOR AS WELL AS A CEILING, and the floor is the smoothing pass's
-            // business alone: the trace never plans a leg under it (see Walk), but a smoothed point
-            // that shortened one would leave a dash flag on a leg the game refuses to dash - and the
-            // plan already counted that dash's i-frames. Rejecting the candidate keeps the leg the
-            // trace verified rather than silently downgrading it to a walk.
+            // A dashing slot has a FLOOR too, the smoothing pass's business: a smoothed point that shortened
+            // a leg below it would leave a dash flag on a leg the game refuses. Reject, keep the leg.
             if (here.ControlsEnabled && _waypoints[slot].Dash)
             {
                 var fraction = AvatarMovement.ResolveDashFraction(math.sqrt(distanceSq),
@@ -824,10 +693,8 @@ namespace BH.GamePlayer.Bots.Warm
                 WarmMath.WorldToCell(world, _settings.Resolution, _slots[slot].Camera),
                 _settings.Resolution);
 
-        // ONE DEFINITION OF "HOW FAT IS THE AVATAR TO THE PLAN", because the cost field was built
-        // with it and every question asked about that field has to use the same number. It is the
-        // real radius plus the sampling margin - the inflation that lets one cell CENTRE stand for
-        // its whole cell - and it is deliberately not what the sub-cell reader below uses.
+        // ONE definition of "how fat is the avatar to the plan": the real radius plus the sampling margin.
+        // The cost field was built with it, so every question about that field uses it.
 
         /// <summary> The radius the cost field was relaxed against, in a slot. </summary>
         private float PlanRadius(int slot)
@@ -838,21 +705,9 @@ namespace BH.GamePlayer.Bots.Warm
         }
 
 
-        // WHAT THE FINISHED ROUTE ACTUALLY STANDS IN AND CROSSES, measured rather than hoped for.
-        // It reads the grids that are still in memory and changes nothing; the whole point is to
-        // decide, from one corpus run, whether the plan's optimism lives in where the route STOPS
-        // or in how it GETS there - and those have entirely different fixes.
-        //
-        // A LEG IS CHARGED THE WAY THE DP DOES NOT CHARGE IT. The reach kernel is one cell
-        // diagonal, so a step is either orthogonal or diagonal; a diagonal one passes through the
-        // two cells that share its corner, and neither is read by `BestNext`, which asks only about
-        // the cell it leaves and the cell it lands on. A leg counts here when both of its ENDS are
-        // clear and one of those shared cells is not - i.e. exactly the case the cost field cannot
-        // express.
-        //
-        // A dash leg is skipped only while the dash's OWN i-frames cover the whole slot: crossing on
-        // protection the route is entitled to use may not be charged, and a window that lapses inside
-        // the slot it opened in is protection the route never had. See DashCoversSlot.
+        // What the finished route stands in and crosses, measured off the grids still in memory. A leg is
+        // charged the way the DP does not charge it (a diagonal's shared corner cells). A dash leg is skipped
+        // only while its OWN i-frames cover the whole slot (DashCoversSlot). WARM_BOT.md s3, hit counts.
         private void MeasureRoute()
         {
             _routeStandHits = 0;
@@ -871,13 +726,8 @@ namespace BH.GamePlayer.Bots.Warm
 
                 var next = _waypoints[slot + 1].Position;
 
-                // A DASHED LEG IS FREE ONLY WHILE ITS OWN i-FRAMES LAST, and skipping every one of
-                // them outright stopped being true when the floor under a dash fell to one world
-                // unit of reach: the plan now spends dashes whose scaled window does not reach the
-                // end of the slot they are spent in. Such a leg's corner cut is charged like a
-                // walk's, which is the direction a DIAGNOSTIC has to fail in - this counter is read
-                // as evidence for whether a crossing cost is worth building, and over-claiming what
-                // the dash covers would argue against building one on strength it never had.
+                // A dashed leg is free only while its OWN i-frames last; a diagnostic must fail towards
+                // over-charging, or it argues against a crossing cost on strength it never had.
                 if (_waypoints[slot].Dash && DashCoversSlot(slot, here, next, slotSeconds)) continue;
 
                 if (IsLethalCell(slot, here) || IsLethalCell(slot, next)) continue;
@@ -959,26 +809,9 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Verify
 
-        // THE ONLY REASON THIS BOT MAY CLAIM ANYTHING ABOUT DAMAGE. Everything before it reasons about
-        // a grid whose cells are several times wider than the avatar; this replays the route through
-        // AvatarMovement - the same function the player's own avatar is moved by - and asks the same
-        // narrowphase the damage path asks. A hit here is ground truth.
-        //
-        // A HIT IS AN EVENT WITH A DURATION, AND GETTING THAT WRONG COST THE REPAIR PASS ITS WHOLE
-        // BUDGET. GameCycleService.ProcessDamage takes one life and then BLOCKS damage for
-        // AvatarRules.DamageTimeout - a whole second - so a level that parks the avatar inside a wall
-        // for a second and a half costs one life, not ninety. The replay counted every frame of every
-        // overlap, so it reported 25 to 31 hits on volcano where the run took 3, and the windows spent
-        // their hypotheses on phantoms. It now blocks exactly as the game blocks, and it reproduces
-        // the shove as well: AvatarController.Damage throws the avatar away from the collision point
-        // for damageTime, answering no input, so a replay that kept following the route through that
-        // was measuring a position the game will never be in.
-        //
-        // ONE THING IT KNOWINGLY DOES NOT REPRODUCE, stated rather than hidden: IT STEPS AT THE
-        // LEVEL'S FRAMERATE, not at the display's. A player at 165 fps takes smaller steps towards the
-        // same targets, and the chase converges rather than diverging, so the positions agree to well
-        // under the avatar's own radius - but they are not identical, and this is the reason "zero
-        // damage" is qualified as "to within measurement error".
+        // The only reason this bot may claim anything about damage: it replays the route through
+        // AvatarMovement against the narrowphase the damage path asks, counting hits as the game counts
+        // them. Steps at the LEVEL's framerate: "zero damage" holds within measurement error.
 
         private void VerifyFrame(ref LevelState state)
         {
@@ -1003,40 +836,12 @@ namespace BH.GamePlayer.Bots.Warm
 
             _verifyMs += _clock.Elapsed.TotalMilliseconds;
 
-            // THE POSITION IS TESTED BEFORE IT IS STEPPED, BECAUSE THAT IS WHAT THE GAME DOES, and
-            // getting this backwards is why the verifier and the run disagreed in BOTH directions.
-            //
-            // The game's tick, read off LevelPlayer.Simulate and GameAvatarService.OnLevelSimulated:
-            // Simulate(N) builds the geometry of frame N and immediately calls ForceUpdateData, which
-            // collides the CircleData ALREADY STORED - and that circle was written at the end of the
-            // previous tick, by UpdateOverlap, from the position the avatar stepped to on frame N-1.
-            // Only afterwards does OnLevelSimulated drive the avatar to its frame-N position and
-            // store the new circle. So the game always tests a position against geometry ONE FRAME
-            // NEWER than it.
-            //
-            // The verifier used to build frame N, step to position N, and collide the two together -
-            // in sync, which reads like the more correct thing and is not the thing being verified.
-            // At 60 fps that is 0.167 world units of walking and 0.833 of dashing or knockback -
-            // the two share a speed - against an avatar radius of 0.15: between one and five whole
-            // hitboxes. Every contact
-            // decided at the margin turns on which frame's geometry was asked, and the SIGN depends
-            // on whether the hazard was closing or leaving - which is exactly why the corpus showed
-            // the verifier finding MORE hits than the run took on two levels and FEWER on a third.
-            //
-            // Damage lands before the step here too, again as the game has it: AvatarController
-            // .Damage is called from inside Simulate, and the knockback it starts is spent by the
-            // step that follows in the same tick.
-            //
-            // WHAT IS STILL ONE FRAME OFF, stated rather than hidden: the game also decides the
-            // RADIUS - zero while i-framed - at the end of the previous tick, while these gates are
-            // evaluated with this frame's clock. That is a fraction of a frame at a window boundary
-            // and can only matter for a hit landing on the exact tick a dash's invulnerability opens
-            // or closes; the position error above was up to four hitboxes.
+            // The position is tested BEFORE it is stepped: the game collides the circle stored last tick
+            // against geometry one frame NEWER; damage lands before the step too. The radius gate is still
+            // one frame off. WARM_BOT.md section 3, "Verify".
 
-            // THE THREE GATES THE GAME ITSELF APPLIES, in the same order and for the same reasons.
-            // A hidden avatar has no radius; a dashing one has its radius zeroed by
-            // GameAvatarService; and one inside its damage timeout has the collision IGNORED by
-            // GameCycleService rather than merely survived.
+            // The three gates the game applies, in its order: hidden (no radius), dashing (radius zeroed),
+            // inside the damage timeout (collision IGNORED, not merely survived).
             var radius = _context.RadiusAt(here);
             if (radius > 0f && !_replay.InInvulnerability(time, AvatarRules.DashInvulnerabilityTime)
                             && !_replay.DamageBlocked(time))
@@ -1046,10 +851,8 @@ namespace BH.GamePlayer.Bots.Warm
 
                 if (hit.IsCollided)
                 {
-                    // Aimed exactly as AvatarController.Damage aims it - away from the collision
-                    // point, captured once rather than re-aimed per frame, since a shove that chased
-                    // its source would become a pursuit and the source is ordinary level content that
-                    // may be gone a frame later.
+                    // Aimed exactly as AvatarController.Damage aims it, once: a shove that chased its source
+                    // would become a pursuit, and the source may be gone a frame later.
                     _replay = _replay.Damage(time, _replay.Position - hit.CollisionPoint);
 
                     if (!_windowOpen)
@@ -1077,11 +880,8 @@ namespace BH.GamePlayer.Bots.Warm
 
             _verifyFrame += _settings.VerifyStride;
 
-            // A ROLLED-BACK PERCENTAGE IS THE HONEST READING, and the monotonic one this replaced was
-            // the worse of the two mistakes. Clamping it forward made a window being re-flown look
-            // like a bake that had stopped dead - the number sat still for as long as the hypotheses
-            // took, which on a dense level is tens of seconds. Letting it walk backwards says what is
-            // actually happening: this stretch is being tried again, further back each time.
+            // A rolled-back percentage is the honest reading: clamping it forward made a window being
+            // re-flown look like a bake that had stopped dead.
             Progress = 0.6f + 0.4f * math.saturate(
                 (_verifyFrame - FrameRules.MinFrame) / (float)_context.FrameDuration);
 
@@ -1097,38 +897,19 @@ namespace BH.GamePlayer.Bots.Warm
                 ? _replay.Position
                 : RouteTarget(_verifyFrame);
 
-            // THE RUN OPENS WITH AN ARRIVAL THE AVATAR CANNOT STEER THROUGH, and the replay has to
-            // sit through it or it is verifying a route from a frame the game never plays.
-            // AvatarController refuses BOTH the steering and the dash while its presence ramp runs
-            // (AvatarRules.SpawnTime, 0.3 s from the level starting), so a replay that walked those
-            // frames left the real avatar behind by everything the route covers in them - and then
-            // certified the rest of the level against a position the game reaches late or not at
-            // all, since a route running at walking speed is never caught up with.
-            //
-            // Only the START is modelled. A checkpoint respawn opens another ramp, and the bake
-            // plans ONE clean pass rather than a run with deaths in it - there is no respawn in a
-            // route for the same reason there is no life count in one.
-            //
-            // The hit counting is deliberately NOT gated on it, even though the ramp is invulnerable
-            // too: the ramp is real SECONDS while this clock is the level's, so the two only agree
-            // at speed 1, and counting a hit the game would have ignored is the under-claiming
-            // direction this whole pass is required to fail in.
+            // The run opens with an arrival the avatar cannot steer or dash through (AvatarRules.SpawnTime),
+            // and the replay sits through it. Only the START is modelled. Hit counting is NOT gated: the
+            // ramp is real seconds against the level clock, and over-counting is the safe direction.
             var steerable = here.ControlsEnabled && time >= AvatarRules.SpawnTime;
 
-            // THE DASH IS LAUNCHED HERE OR THE VERIFICATION IS OF A DIFFERENT ROUTE. The repair pass
-            // plans around crossing something with i-frames; a replay that walked those slots instead
-            // would report the hit the dash exists to avoid, and the repair would go round again
-            // chasing a route it already had. The cooldown is asked exactly as the avatar asks it, so
-            // a dash the game would swallow is swallowed here too.
+            // The dash is launched here or the verification is of a different route; the cooldown is asked
+            // exactly as the avatar asks it, so a dash the game would swallow is swallowed here too.
             if (steerable && IsDashingAt(_verifyFrame)
                           && !_replay.InDash(time)
                           && _replay.CanDash(time))
             {
-                // THE SAME QUESTION THE GAME ASKS, THROUGH THE SAME METHOD. A route point nearer than
-                // MinDashFraction of the reach is not dashable at all, and one nearer than the full
-                // reach is a SHORTER dash - shorter i-frames and a shorter cooldown with it. A
-                // verifier that launched a full dash where the game would launch a third of one would
-                // certify a crossing the game cannot make.
+                // The same question the game asks, through the same method: below MinDashFraction there is no
+                // dash, and a shorter one has shorter i-frames and a shorter cooldown.
                 var fraction = AvatarMovement.ResolveDashFraction(
                     math.length(target - _replay.Position),
                     AvatarMovement.GetDashReach(_context.SpeedsAt(here).Scale));
@@ -1142,32 +923,9 @@ namespace BH.GamePlayer.Bots.Warm
             _replay = _replay.Step(steerable, target, float2.zero,
                 _context.SpeedsAt(here), time, dt, out _);
 
-            // THE SECOND HALF OF THE COOLDOWN, AND LEAVING IT OUT WOULD STOP THE REPLAY DASHING AFTER
-            // ITS FIRST ONE. A dash is released by the cooldown AND by a frame having been sampled
-            // while touchable since the last one (AvatarMovement.ExposedSinceDash), which is what
-            // makes the gap between the i-frames and the cooldown survive a low frame rate. The game
-            // counts that frame inside AvatarController.UpdateAvatar, immediately after the same
-            // Step and with the same window, so this sits in the same place for the same reason.
-            //
-            // IT IS COUNTED PER VERIFIED FRAME, so a coarse VerifyStride counts fewer of them than
-            // the game will - the plan then believes the dash returns no sooner than it really does,
-            // which is the under-claiming direction this whole pass is required to fail in.
-            // THE GAME CLAMPS THE AVATAR INTO THE CAMERA EVERY FRAME AND THE REPLAY DID NOT, so the
-            // two drifted apart exactly where the drift is largest. `AvatarMovement` deliberately
-            // does not contain the clamp - its own header says so, and `BaseAvatarService
-            // .ClampToCameraView` is where it lives - which means a replay built on `AvatarMovement`
-            // has to add it back or it is simulating an avatar the game cannot produce.
-            //
-            // The scale is not cosmetic: a knockback runs at `AvatarRules.KnockoutSpeed` (50) for
-            // `DamageTime` (0.15 s), i.e. 7.5 world units - a full dash. The game spends
-            // that against the frame
-            // border; the replay flew the whole of it, and then walked back to the route from a
-            // point the avatar could never have been at, for the whole second of `DamageTimeout`
-            // during which it asks the narrowphase nothing.
-            //
-            // The camera is THIS FRAME's, not the slot's - the game reads the frame it is on - and
-            // the radius is the REAL one rather than the i-frame zero: an untouchable avatar is
-            // still bounded by the frame, which is the same distinction GameAvatarService draws.
+            // ExposedSinceDash is the second half of the cooldown, counted per VERIFIED frame (a coarse
+            // VerifyStride under-claims). The game CLAMPS the avatar into this frame's camera every frame
+            // and AvatarMovement does not, so the replay adds it back (real radius). WARM_BOT.md section 3.
             _replay = _replay.Advance(CollisionUtils.ClampCircleInRect(
                 _replay.Position, _context.RadiusAt(here),
                 _scratch.FrameInstances.CameraTransform));
@@ -1209,39 +967,9 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Repair
 
-        // A HIT OPENS A WINDOW, AND THE WINDOW IS FLOWN SEVERAL WAYS BEFORE THE BEST ONE IS KEPT.
-        //
-        // The version this replaced re-planned on the first hit and rewound - which sounds the same
-        // and is not, for two reasons that both showed up as the loading screen sitting at one
-        // percentage for half a minute:
-        //
-        //   IT RE-RAN THE SAME COMPUTATION. The walk is deterministic, so a second attempt over
-        //   the same window produced the same route, and a third produced it again. Three attempts,
-        //   one answer, three times the cost. A retry is only worth anything if it asks a DIFFERENT
-        //   question, which is what the hypotheses below are.
-        //
-        //   IT COULD NOT COMPARE. Abandoning a flight at its first hit tells you that it was hit, not
-        //   how badly - so a hypothesis that would have been hit once was indistinguishable from one
-        //   that would have been hit five times, and there was nothing to pick between them when the
-        //   attempts ran out.
-        //
-        // So: every flight runs to the window's END and is scored by the hits it takes; the best
-        // scoring flight is restored when the attempts or the clock run out. Two triggers, exactly as
-        // asked for - a flight that was hit moves to the next hypothesis, and running out of
-        // hypotheses or of time keeps the optimum of everything found and walks on.
-        //
-        // EACH HYPOTHESIS REACHES FURTHER BACK, up to RepairSlotsBeforeMax. A hit is usually the
-        // consequence of a decision taken well before it - the route committed to the wrong side of
-        // something a second earlier - so widening the window is what lets the planner unmake that
-        // decision instead of rearranging the last few slots in front of an unavoidable wall.
-        //
-        // THE DASH IS AVAILABLE HERE TOO, and it used to be available ONLY here - which meant a
-        // route the plan got right the first time never dashed at all. See Walk: both the first trace
-        // and every hypothesis spend it the same way, against the same walk-only cost field.
-        //
-        // GIVING UP IS AN OUTCOME, NOT A FAILURE. The bot still plays the best route found; the report
-        // says how many times it expects to be touched, and the player is told. That is decision 1 of
-        // the plan: zero damage is the objective, not the launch condition.
+        // A hit opens a window, flown several ways to its END and scored by hits; the best flight is kept
+        // when attempts or clock run out. Each hypothesis reaches further back. Giving up is an OUTCOME, not
+        // a failure: the best route plays and the report says what to expect. WARM_BOT.md s3, "Repair".
 
         /// <summary> Starts working on the stretch around a hit. False when repair is switched off or
         /// its global ceiling is reached, in which case the hit is simply counted. </summary>
@@ -1269,15 +997,8 @@ namespace BH.GamePlayer.Bots.Warm
             _windowWorkMs = 0d;
             ClearTaboo();
 
-            // ATTEMPT 0 FLIES THE ORIGINAL PLAN, so what the hypotheses have to beat is measured
-            // rather than assumed - without it a route hit once could be replaced by one hit twice
-            // and nothing would notice.
-            //
-            // IT FLIES FROM THE FIRST ANCHOR, NOT FROM THE FLOOR, and the comparison stays fair
-            // because of what the forward pass already proved: it reached this hit without finding an
-            // earlier one, so the stretch between the floor and any anchor is hit-free in the base
-            // route AND is re-planned by no hypothesis that starts after it. Identical and empty on
-            // every flight, it can be left out of all of them.
+            // Attempt 0 flies the ORIGINAL plan, so what the hypotheses must beat is measured. From the first
+            // anchor, not the floor: the stretch before it is hit-free and re-planned by no hypothesis.
             _windowAnchor = WarmMath.RepairAnchor(hitSlot, 0, _settings.RepairSlotsBefore,
                 _windowFloor);
             RewindTo(_windowAnchor);
@@ -1298,10 +1019,8 @@ namespace BH.GamePlayer.Bots.Warm
 
             var elapsed = _windowWorkMs;
 
-            // TRIGGER 1 - this flight was hit, so try a different hypothesis. TRIGGER 2 - there are no
-            // hypotheses left, or this window has had its share of the clock. The clock matters as
-            // much as the count: a window whose every hypothesis is expensive is exactly the one that
-            // held the percentage still, and no number of attempts bounds that on its own.
+            // Two triggers: this flight was hit (next hypothesis), or hypotheses or the window's clock ran
+            // out. The clock matters as much as the count: expensive hypotheses held the percentage still.
             var exhausted = _windowAttempt >= _settings.MaxRepairPasses
                             || elapsed >= _settings.RepairWindowMs;
 
@@ -1371,12 +1090,8 @@ namespace BH.GamePlayer.Bots.Warm
             }
         }
 
-        // A TABOO IS HOW A HYPOTHESIS DIFFERS FROM ITS PREDECESSOR, and it is a PENALTY rather than a
-        // ban. Banning the cells around a hit can make a window unsolvable - a corridor the route has
-        // to pass through is exactly where a hit happens - and an unsolvable window returns nothing
-        // rather than something worse. A penalty the size of a hit means the planner goes around when
-        // going around exists and straight through when it does not, which is the same shape every
-        // other cost in this file has.
+        // A taboo is how a hypothesis differs from its predecessor, and a PENALTY, not a ban: a corridor the
+        // route must pass through is where a hit happens, and a ban makes the window unsolvable.
 
         private void MarkTaboo(int slot, in WarmSlot here)
         {
@@ -1423,58 +1138,20 @@ namespace BH.GamePlayer.Bots.Warm
                 }
             }
 
-            // ONE HIT'S WORTH, NOT THE WHOLE COST. The field is cost-to-END, so it may carry hits
-            // from anywhere in the rest of the level; the i-frames cover the crossing being made
-            // right now, and nothing else. Subtracting the penalty for this cell is what "this
-            // particular hit does not count" means arithmetically, and it leaves every later hit in
-            // the number exactly as it was - which is what stops a dash buying a route that is worse
-            // once the window closes.
+            // One hit's worth, not the whole cost: the field is cost-to-END, and the i-frames cover only the
+            // crossing made now, so later hits stay in the number (a dash cannot buy a worse route).
             if (forgiveHit && IsLethalCell(slot, world)) cost -= _settings.HitPenalty;
 
             return cost;
         }
 
-        // ONE FORWARD WALK, USED BY BOTH THE FIRST TRACE AND EVERY REPAIR HYPOTHESIS. It was two,
-        // and the difference between them was the whole of point one: the trace could not dash, so a
-        // route that was never hit never dashed at all - the dash existed only as an answer to a
-        // verified hit, which on a level the plan gets right the first time is never. A bot promised
-        // to use everything it has to avoid damage may not keep a tool in reserve for a failure.
-        //
-        // THE COST FIELD IS STILL WALK-ONLY, and that is what keeps this honest rather than
-        // optimistic. The backward relaxation cannot model a cooldown - a cooldown is a state
-        // dimension and multiplying every layer of a whole-level DP by it is exactly the memory this
-        // design cannot afford - so a dash here is taken OPPORTUNISTICALLY against a plan that
-        // assumed none: it is spent only where the cell it reaches is strictly cheaper than the one
-        // walking reaches, which can only ever improve on the field the plan was measured against.
-        //
-        // THE COOLDOWN IS ROUNDED UP so the plan can never ask for a dash the game would swallow. A
-        // route that assumed a dash it does not get is a route that walks into what it meant to
-        // cross, which is worse than never having dashed.
+        // ONE forward walk for the first trace and every repair hypothesis. The cost field is still WALK-ONLY
+        // (a cooldown is a state dimension), so a dash is taken opportunistically where the cell it reaches
+        // is strictly cheaper. The cooldown is rounded UP: never ask for a dash the game would swallow.
 
-        // THE DASH IS SPENT ON THE HARD PLACES AND NOWHERE ELSE, and that is a change of criterion
-        // rather than of degree. It used to be spent whenever dashing reached a cheaper cell than
-        // walking, which is a comfort trade - so on a corpus level the bot either burned the cooldown
-        // on nothing or, as measured, never dashed at all. Neither is what the dash is for.
-        //
-        // WHAT IT IS FOR IS THE i-FRAMES. For dashInvulnerabilityTime the avatar cannot be hit, so a
-        // stretch the plan calls lethal costs the route NOTHING to cross - and the shipped numbers
-        // make that enormous: 0.3 s of invulnerability against a 0.133 s slot on volcano, and a reach
-        // of 6.65 world units against 1.33 walking. The verifier has honoured i-frames since the
-        // first version; only the planner never asked for them.
-        //
-        // BOTH HALVES ARE NOW SCALED BY THE DASH ACTUALLY PLANNED. A dash is one shape times
-        // AvatarMovement.DashFraction, so a leg shorter than the full reach buys proportionally
-        // shorter i-frames and a leg under AvatarRules.MinDashFraction of it buys no dash at all.
-        // Both are asked through AvatarMovement's own methods rather than restated here.
-        //
-        // So the rule is: if the walk is about to be hit and the dash is up, dash - and while the
-        // window is open, judge every candidate by where it LEAVES the route rather than by what it
-        // crosses (CostAt's forgiveHit). The cooldown is scalar state in a forward walk, which is the
-        // whole reason this can live here and not in the backward relaxation.
-        //
-        // IT CANNOT MAKE THINGS WORSE ON PURPOSE: the dash is taken only when the forgiven cost beats
-        // what walking into the hit would cost, so a dash that would land somewhere worse is not
-        // taken and the cooldown is kept for the next hard place.
+        // The dash is spent on the HARD places only, for its i-frames (a lethal stretch costs nothing to
+        // cross), both halves scaled by the dash fraction actually planned. If the walk is about to be hit
+        // and the dash is up, dash; it is taken only when the forgiven cost beats walking. WARM_BOT.md s3.
 
         /// <summary> Traces the route forward across one stretch, spending the dash to cross what
         /// would otherwise be a hit. </summary>
@@ -1490,22 +1167,13 @@ namespace BH.GamePlayer.Bots.Warm
             var position = _waypoints[from].Position;
             var slotSeconds = WarmMath.SlotSeconds(_stride, _context.Framerate);
 
-            // THE COOLDOWN IS THE FULL CONSTANT WHILE THE i-FRAMES ARE PER DASH, and the asymmetry is
-            // the under-claiming direction rather than an oversight. Both windows scale with
-            // AvatarMovement.DashFraction, so a short dash comes back SOONER than this asks for - a
-            // plan built on the full cooldown can only ever skip a dash the game would have allowed,
-            // which costs reach. The i-frames go the other way: claiming the full window for a third
-            // of a dash crosses a lethal stretch on protection that lapses halfway, so that one is
-            // resolved from the fraction of the dash actually planned, below.
+            // The cooldown is the FULL constant while the i-frames are per dash (under-claiming direction).
+            // A short dash comes back sooner than this asks (costs reach), but a full window claimed for a
+            // third of a dash would cross a lethal stretch on protection that lapses halfway.
             var cooldownSlots = WarmMath.CooldownSlots(AvatarRules.DashCooldown, slotSeconds);
 
-            // A FLAG RATHER THAN A SENTINEL SLOT, and the sentinel is why this bot never dashed once
-            // in a whole corpus run. `lastDashSlot` started at int.MinValue and the guard read
-            // `slot - lastDashSlot >= cooldownSlots` - which for slot 0 is `0 - int.MinValue`, an
-            // int32 overflow that wraps straight back to int.MinValue. The comparison is then false
-            // for every slot, `mayDash` never goes true, and the branch that spends the dash is
-            // unreachable by arithmetic. Nothing reported it: a bot that never dashes looks exactly
-            // like a bot that never needs to.
+            // A FLAG, not a sentinel slot: `slot - int.MinValue` overflows int32, so the cooldown guard was
+            // false for every slot and the dash branch unreachable (WARM_BOT.md section 3, "Trace").
             var lastDashSlot = 0;
             var hasDashed = false;
             var invulnerableUntil = -1;
@@ -1543,12 +1211,8 @@ namespace BH.GamePlayer.Bots.Warm
                     dashed = BestStep(position, walk, here, next, slot + 1, true,
                         DashSpan(here, slotSeconds), true);
 
-                    // THE SAME QUESTION THE GAME ASKS, THROUGH THE SAME METHOD, and the planner has to
-                    // ask it too or it plans a dash that is never launched. A leg shorter than
-                    // AvatarRules.MinDashFraction of the reach is refused outright by
-                    // AvatarController and by the verifier alike - so the candidate was chosen with
-                    // the hit FORGIVEN and would then be walked into at full cost. Refusing the spend
-                    // here drops back to `walked`, which was chosen without that forgiveness.
+                    // The same question the game asks, through the same method: a leg under MinDashFraction
+                    // is refused by the game, so drop back to `walked` (chosen without the hit forgiven).
                     fraction = AvatarMovement.ResolveDashFraction(math.length(dashed - position),
                         AvatarMovement.GetDashReach(_context.SpeedsAt(here).Scale));
 
@@ -1560,10 +1224,8 @@ namespace BH.GamePlayer.Bots.Warm
                     lastDashSlot = slot;
                     hasDashed = true;
 
-                    // THE WINDOW IS THIS DASH'S, NOT THE CONSTANT'S. A leg of a third of the reach
-                    // buys a third of the i-frames, and on a stride where the full window covers two
-                    // slots that one covers none - which is the honest answer and the one the
-                    // verifier will produce when it replays this slot.
+                    // The window is THIS dash's, not the constant's: a third of the reach buys a third of the
+                    // i-frames, and the verifier will produce exactly that when it replays this slot.
                     invulnerableUntil = slot + WarmMath.InvulnerableSlots(
                         AvatarRules.DashInvulnerabilityTime * fraction, slotSeconds);
 

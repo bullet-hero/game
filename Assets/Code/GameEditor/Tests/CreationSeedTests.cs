@@ -17,24 +17,12 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // WHAT A CREATION WRITES ONTO THE OBJECT IT MAKES, which is the whole of the per-type half of
-    // this rule: the fallback for an empty Sizes track is zero (BH.Shared.defaults.size), so a type
-    // that wants an extent has to be given one at creation and a group node has to be left without
-    // one. Both halves fail silently in opposite directions - a shape created without the seed simply
-    // never appears, and a rect given one stops being the extentless node the hierarchy treats it as.
-    //
-    // Text carries a second seed of its own, its font size, for a reason that is not the same one -
-    // see the section at the bottom.
-    //
-    // Driven against a Prefab as TargetScope for OpLevelCreatePrefabObjectTests' reason: every
-    // creation skips its LevelState writes when the pinned scope is not level.Game, so the model
-    // half runs with no LevelState and no native collections behind it.
+    // What a creation writes onto its object: an empty Sizes track is zero, so a shape must be seeded and a
+    // rect left extentless (both fail silently). Text also seeds a font size. Prefab as TargetScope.
     public class CreationSeedTests
     {
-        // BuildNewKeyframe is protected, and a derived class in this assembly is the way the rest of
-        // these fixtures reach one (see KeyframeOperationTests). It must stay constructible with no
-        // arguments - OperationPool's static constructor instantiates every LevelEditorOperation in
-        // the AppDomain, this one included.
+        // BuildNewKeyframe is protected, so a derived class reaches it; keep it constructible with no
+        // arguments (OperationPool's static constructor instantiates every operation).
         private sealed class SizeKeyProbe : OpKeySize
         {
             public ScaKey Build(RectObject obj, int frame) => BuildNewKeyframe(obj, frame);
@@ -167,10 +155,8 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(9f, size.Y, 1e-4f);
         }
 
-        // A TEXT ALSO GETS A FONT SIZE, and the rect it lays out in does not answer for it: an empty
-        // FontSizes track falls back to TextRules.FontSize_Fallback whatever the block measures. The
-        // key is an AUTO one, which is what makes a new text fit the rect it was drawn into and stay
-        // fitting when that rect is resized - a plain key would need re-authoring every time.
+        // A text also gets a font size: an empty FontSizes track falls back to FontSize_Fallback, and an AUTO
+        // key keeps fitting when the rect is resized.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

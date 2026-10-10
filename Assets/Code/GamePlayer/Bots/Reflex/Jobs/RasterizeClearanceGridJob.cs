@@ -15,34 +15,13 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Reflex.Jobs
 {
-    // One frame's colliders turned into one slot's clearance grid: for every cell, how far the nearest
-    // collider is, saturated at the influence radius.
-    //
-    // It SCATTERS over shapes rather than gathering over cells, and that is the difference between
-    // affordable and not. Gathering is O(cells * shapes) with a triangle loop inside - 576 cells over
-    // 500 shapes is 288k tests for ONE slot of ONE tick. Scattering is bounded by the influence
-    // radius instead: a shape touches (2R / cellSize)^2 cells and no more, whatever else is on screen.
-    //
-    // Scattering per TRIANGLE was considered and rejected, though its bounds are tighter: every
-    // triangle would re-inflate by R independently, so a 128-triangle collider would cost 128 discs
-    // instead of one - strictly worse for exactly the shapes that motivate the idea.
-    //
-    // The iteration itself is NOT this job's own invention: the four guards below are copied from
-    // CollisionCircleShapeJob, and the reason is in ShapeIndexSpace's own header. A loop over a plain
-    // count sees the opaque pool only, and a bot that cannot see transparent objects walks into them
-    // with nothing on screen or in a log to explain it.
+    // One frame's colliders turned into one slot's clearance grid (saturated at the influence radius).
+    // It SCATTERS over shapes, not gathers over cells, and iterates with CollisionCircleShapeJob's four
+    // guards: a plain-count loop sees the opaque pool only. Docs/Bots/REFLEX_BOT.md section 2.
 
-    // THE GATE IS A DEBUGGING SWITCH, AND THESE JOBS OBEY IT LIKE EVERY OTHER ONE. Exempting them was
-    // tried and reverted: the number it produced was right and the shape was wrong. `BH_USE_BURST` is
-    // absent from Player Settings because Burst-compiled code is what a debugger cannot step into -
+    // Gated on BH_USE_BURST like every job here: Burst code is what a debugger cannot step into -
     // NOT for the VFX bug that BuildInstancesJob's TODO blamed for years, which is fixed - so a job
-    // that ignores the define is a job the author cannot step into on the day they need to.
-    //
-    // What the exemption measured is worth keeping, because it is the difference between the two
-    // configurations and it is enormous: on weathergirl this job costs 2.8 us per cell managed and
-    // about a fortieth of that compiled - `raster max 22.20 ms` against `0.56`, on the same 7500-cell
-    // tick. A SHIPPED BUILD HAS BURST ON, so a frame budget argued from a define-off measurement is
-    // off by a factor of forty. See Docs/Bots/REFLEX_BOT.md.
+    // that ignores the define cannot be stepped into. REFLEX_BOT.md section 5: 22 ms managed, 0.6 compiled.
 #if BH_USE_BURST
     [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low,
         Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
@@ -77,22 +56,13 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
         // reason. Correctness across the overlap comes from the atomic below, not from the ranges.
         [NativeDisableParallelForRestriction] public NativeArray<int> Cells;
 
-        // WALL-CLOCK CANNOT ANSWER "DID THAT OPTIMISATION HELP", AND MEASURING IT TAUGHT THAT THE HARD
-        // WAY: run in a background Editor, this job's per-tick MAXIMUM tripled under a change that can
-        // only ever skip work, because an unfocused Unity is throttled and the max then measures the
-        // OS scheduler rather than the job. The mean stayed put, which is the tell.
-        //
-        // These two are a function of the level, the seed and the tick alone, so two builds are
-        // comparable whatever the machine was doing. [0] counts cells ENTERED (survivors of the two
-        // skips), [1] counts closest-point solves, which is where the time actually goes. One
-        // Interlocked.Add per shape rather than per test, so the counting cannot distort what it
-        // measures.
+        // Wall-clock cannot judge an optimisation (an unfocused Unity is throttled), so Work is a function
+        // of level, seed and tick alone: [0] cells entered, [1] closest-point solves. One Interlocked.Add
+        // per shape, so counting cannot distort what it measures. REFLEX_BOT.md section 2.
 
-        /// <summary> Deterministic work tally: [0] cells entered, [1] triangle solves, [2] shapes
-        /// that survived the four guards, [3] CAS retries lost to contention. The last two exist
-        /// because the first two could not explain the milliseconds: a tick doing 7686 cell visits
-        /// took 22 ms, which is 2.8 us a cell and cannot be arithmetic. What they separate is
-        /// SCHEDULING (many dead indices) from CONTENTION (many shapes fighting over 576 cells). </summary>
+        /// <summary> Deterministic work tally: [0] cells entered, [1] triangle solves, [2] shapes that
+        /// survived the four guards, [3] CAS retries lost; the last two separate SCHEDULING (many dead
+        /// indices) from CONTENTION (many shapes fighting over the cells). </summary>
         [NativeDisableParallelForRestriction] public NativeArray<long> Work;
 
         /// <summary> Triangles a shape may cache in world space for its own footprint. The built-in
@@ -118,28 +88,15 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             var halfExtents = math.abs(transform.FullSize) * 0.5f;
             var rotation = transform.rotation;
 
-            // Fetched unconditionally, because the two sides of the box need it for different reasons
-            // and only one of them is optional - see the branch below.
-            //
-            // AN EMPTY SLICE MUST DISABLE BOTH, not run them. RefineByTriangles answers "distance to
-            // the nearest triangle", and a soup with no triangles is infinitely far from everything -
-            // so a collider whose id resolves to nothing here would be erased from the field entirely
-            // rather than merely measured coarsely. The box is the fallback, and the box is never
-            // wrong in the dangerous direction.
+            // Fetched unconditionally: the box's two sides need it for different reasons. AN EMPTY SLICE
+            // MUST DISABLE BOTH refinements - no triangles is infinitely far, which erases the collider;
+            // the box is the fallback and is never wrong in the dangerous direction.
             var triangles = CompositeShapes.GetSlice(colliderId);
             var hasTriangles = triangles.Length > 0;
             math.sincos(rotation, out var sin, out var cos);
 
-            // THE SAME TRIANGLES, ONCE PER SHAPE INSTEAD OF ONCE PER CELL. The soup is authored in the
-            // collider's LOCAL space and every cell that consults it needs it in world space, so the
-            // walk below used to call LocalToGlobalFast per (cell, triangle) - transforming three
-            // points each time, for a shape whose transform does not change across its own footprint.
-            // A 32-gon outline is 64 triangles and an ordinary collider covers a handful of cells, so
-            // that is several hundred transforms per shape to produce sixty-four distinct results.
-            //
-            // Nothing about the answer changes. A stack buffer big enough for the built-in catalogue
-            // holds them; a soup larger than it falls back to the old path rather than growing, since
-            // a level-authored composite shape has no bound and a job has no allocator.
+            // Triangles are authored in LOCAL space: transformed once per shape, not once per cell. A soup
+            // larger than the stack buffer falls back to per-cell transforms (a job has no allocator).
             var cached = stackalloc TriangleShapeState[MaxCachedTriangles];
             var bounds = stackalloc float4[MaxCachedTriangles];
             var cachedCount = 0;
@@ -169,12 +126,9 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
                 var cell = new int2(x, y);
                 var cellIndex = SlotBase + ReflexMath.CellIndex(cell, Resolution);
 
-                // A CELL THIS SHAPE CANNOT IMPROVE IS A CELL IT MUST NOT PAY FOR, and until now every
-                // shape paid for all of them. The grid is an atomic MIN, so the only thing a shape can
-                // do to a cell is lower it; a shape whose own answer is already the larger one changes
-                // nothing, and the work to find that out was the triangle walk.
-                //
-                // Two skips, cheapest first. Both are exact - neither drops a write the old code made.
+                // A cell this shape cannot improve is a cell it must not pay for: the grid is an atomic MIN,
+                // so a shape whose answer is already the larger one changes nothing. Both skips are exact
+                // (bar the ULP caveat below).
                 var current = SkipSettledCells ? ReadCell(cellIndex) : int.MaxValue;
 
                 // At the floor already (encoded 0 IS clearance -InfluenceRadius, see EncodeClearance),
@@ -186,40 +140,15 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
                 var distance = ReflexMath.SignedBoxDistance(point, centre, halfExtents, rotation);
                 if (distance >= InfluenceRadius) continue;
 
-                // The box CONTAINS the shape, so its distance is a lower bound on whatever the
-                // triangles would refine it to - both outside (the refinement only ever grows it) and
-                // inside (InsideBoxDistance returns either this same depth or a positive hole
-                // distance). A lower bound that already loses to what is stored can never win.
-                //
-                // NOT BIT-EXACT, and the difference is worth naming rather than claiming otherwise:
-                // EncodeClearance stores `clearance + InfluenceRadius`, so decoding it back is a
-                // float32 round trip and the comparison is against a value that can be a ULP off.
-                // Physically that is nothing - it is a distance field in world units - but the run is
-                // chaotic, so two builds either side of this land on different trace fingerprints.
+                // The box CONTAINS the shape, so its distance is a lower bound on the refined one, inside and
+                // out. NOT bit-exact: EncodeClearance round-trips through float32, so a stored value can be a
+                // ULP off - enough to change a chaotic run's trace fingerprint (REFLEX_BOT.md section 5).
                 if (SkipSettledCells
                     && distance >= ReflexMath.DecodeClearance(current, InfluenceRadius)) continue;
 
-                // THE TWO SIDES OF THE BOX ASK DIFFERENT QUESTIONS, AND ONLY ONE OF THEM IS OPTIONAL.
-                //
-                // Outside, the box is merely PESSIMISTIC - it reports a sliced shape as nearer than it
-                // is, which costs the bot some room and never costs it a life. That is a refinement,
-                // it stays behind UseTriangleDistance, and it is off by default because it is where
-                // nearly all the cost is: every cell within the influence radius of every collider,
-                // walking a soup that reaches 64 triangles for a 32-gon outline. Measured on
-                // weathergirl at 28 ms in the worst tick and 4 ms on average, against 1 ms without.
-                //
-                // Inside, the box is WRONG, and a hollow collider turns that into a catastrophe.
-                // weathergirl frames its whole stage with a 148x90 "Custom 4-gon Outline" - a border
-                // filling 45% of its own bounding box - so every cell of the room inside it read as
-                // several units DEEP in a lethal object. The field saturated onto its floor across the
-                // entire screen, every cell tied, and the bot stood still inside a phantom while the
-                // real triangles never touched it. So this half is never optional. It is also the
-                // cheap half: it asks "am I in the shape at all" and stops at the first triangle that
-                // contains the point, which for a filled shape is the first one tested.
-                //
-                // Zero back means yes, and the box's own depth stands - the triangle metric has no
-                // depth to offer, and flattening the interior to zero would undo section 9.3. Anything
-                // positive means the point is in a HOLE, and that distance is the truth.
+                // The two sides of the box ask different questions, and only the OUTSIDE (pessimistic, behind
+                // UseTriangleDistance) is optional. INSIDE the box is WRONG for a hollow collider (a phantom
+                // filling the room), so it always runs. REFLEX_BOT.md section 2 has the numbers.
                 if (hasTriangles)
                 {
                     if (distance <= 0f)
@@ -259,10 +188,8 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             Interlocked.Add(ref *(basePtr + 3), Retries);
         }
 
-        // The world AABB of the collider's own rotated box, grown by the influence radius, mapped into
-        // this slot's uv and taken as a cell rectangle. Four corners rather than two, because a
-        // rotated CAMERA turns a world-aligned box into a rotated quad in uv - taking the min and max
-        // of two corners would clip a shape's footprint on the diagonal.
+        // World AABB of the rotated box grown by the influence radius, in this slot's uv, as FOUR corners:
+        // a rotated camera turns it into a rotated quad, and two corners would clip the diagonal.
 
         private bool TryResolveCellRange(in RectTransform2D transform, out int2 min, out int2 max)
         {
@@ -286,12 +213,8 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
 
             if (uvMax.x < 0f || uvMax.y < 0f || uvMin.x > 1f || uvMin.y > 1f) return false;
 
-            // THE GRID IS THE ONLY BOUND, and a per-shape cap on top of it was a real bug rather than
-            // a saving. A cap trimmed a screen-filling collider to its middle columns and left the
-            // outer ones holding the "clear" value they were initialized with - so the bot sat inside
-            // a lethal object, in the part of it the rasterizer had been told not to look at, and
-            // nothing anywhere reported a thing. Cost is bounded by shrinking the GRID instead, which
-            // makes every shape cheaper without making any of them wrong.
+            // THE GRID IS THE ONLY BOUND: a per-shape cap trimmed a screen-filling collider to its middle
+            // columns and left the rest "clear" while the bot sat inside it. Shrink the grid instead.
             min = ReflexMath.ClampCell(ReflexMath.UvToCell(uvMin, Resolution), Resolution);
             max = ReflexMath.ClampCell(ReflexMath.UvToCell(uvMax, Resolution), Resolution);
 
@@ -309,16 +232,9 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
 
             for (var i = 0; i < count; i++)
             {
-                // THE WALK IS ONLY CHEAP WHEN A TRIANGLE CONTAINS THE POINT, and the case that made
-                // this job spike is the one where none does. A HOLLOW collider - weathergirl frames
-                // its whole stage with a 148x90 outline filling 45% of its own box - leaves every cell
-                // of the room inside it uncontained, so each of them walked the entire soup at full
-                // price: hundreds of cells times sixty-four closest-point solves, measured at 30 to
-                // 66 ms in a tick against under 2 ms of average.
-                //
-                // A box test is four compares and it rejects exactly the triangles that cannot win.
-                // Nothing about the answer changes - the bound is the true distance to the triangle's
-                // own bounding box, which no point of the triangle can beat.
+                // The walk is cheap only when a triangle contains the point; a HOLLOW collider makes every
+                // cell walk the whole soup (30-66 ms a tick). A bounds reject is exact: it is the true
+                // distance to the triangle's bounding box, which no point of the triangle can beat.
                 if (cachedCount > 0 && RejectedByBounds(point, bounds[i], best)) continue;
 
                 var global = cachedCount > 0
@@ -359,11 +275,8 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             return toShape > 0f ? toShape : boxDepth;
         }
 
-        // Lock-free min over a shared cell. The encoding is what makes it one CompareExchange rather
-        // than a lock: over non-negative floats the signed int order IS the float order, and
-        // ReflexMath.EncodeClearance folds every value that is not a positive float onto +0 - see its own
-        // note for why the sign bit is the whole trap. Interlocked inside a job is already this
-        // folder's established pattern (CollisionCircleShapeJob's hit counter).
+        // Lock-free min over a shared cell: over non-negative floats the signed int order IS the float
+        // order, and EncodeClearance folds everything else onto +0 (the sign bit is the whole trap).
 
         /// <summary> The cell as it stands, racily. Only ever used to SKIP work: another thread
         /// lowering it between this read and the write can only make the skip more correct, and the

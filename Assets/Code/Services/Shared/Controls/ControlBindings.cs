@@ -4,13 +4,9 @@ using UnityEngine.InputSystem.Controls;
 
 namespace BH.Services.Shared.Controls
 {
-    // The format's own bindable sets (KeyBindingMask, GamepadButtonMask, MouseButton) turned into the
-    // engine's controls. The masks are named by POSITION rather than by symbol on purpose - South, not
-    // Cross or A - so a player switching gamepad brands keeps the binding they set and only the glyph
-    // changes. This file is where that promise is kept.
-    //
-    // WasPressedThisFrame rather than isPressed everywhere: a dash is an edge, and reading the level
-    // would re-fire it every frame the button is held.
+    // The SDK's bindable masks turned into engine controls. Masks are named by POSITION (South, not Cross or
+    // A) so a pad-brand switch keeps the binding. Edges use WasPressedThisFrame: a dash is an edge, not a
+    // level.
 
     /// <summary>
     /// Reads the SDK's binding masks against live Input System devices.

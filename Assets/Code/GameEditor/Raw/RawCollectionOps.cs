@@ -10,17 +10,9 @@ using Newtonsoft.Json;
 
 namespace BH.GameEditor.Raw
 {
-    // Structural edits to a collection, the half of Raw that +/- drives. Every method reports its
-    // refusal instead of throwing, because every one of them can legitimately fail on data the author
-    // is allowed to have produced (a fixed-size array, a key already taken) and Raw answers that with
-    // a message in the row, never with an exception through the UI.
-    //
-    // The one rule that is not obvious: a dictionary whose value carries its own key (the whole
-    // DictionaryAsListConverter family - ObjectId -> RectObject, ThemeId -> ThemeData, ...) serializes
-    // as a plain array with the key DROPPED and recovered from the value on read. So an entry inserted
-    // under a key the value does not itself carry saves fine and comes back filed somewhere else.
-    // SyncKeyProperty is what stops that, and it runs on insert rather than on save because by save
-    // time nothing knows which key the author chose.
+    // Every method reports a refusal (fixed-size array, taken key) as a message in the row, never an
+    // exception. SyncKeyProperty runs on INSERT: DictionaryAsListConverter drops the key on save and recovers
+    // it from the value, so an entry filed under another key comes back elsewhere (Raw/CLAUDE.md).
 
     /// <summary> Insert/remove over a Raw collection node, by reflection. </summary>
     public static class RawCollectionOps
@@ -177,10 +169,8 @@ namespace BH.GameEditor.Raw
             }
         }
 
-        // Only the three id families a level can actually mint are handled here; anything else falls
-        // through to the author typing a key. Guessing a key for a resource dictionary would be worse
-        // than asking - a texture id with no file behind it is a dangling reference either way, and at
-        // least a typed one was a decision.
+        // Only the three id families a level mints are handled; anything else is typed by the author. A
+        // guessed texture id is a dangling reference either way, and a typed one was at least a decision.
 
         /// <summary> A free key for a dictionary, or false when the author has to supply one. </summary>
         public static bool TryMintKey(RawNode node, Level level, out object key, out string error)
@@ -270,9 +260,8 @@ namespace BH.GameEditor.Raw
         }
 
         // The scope that owns a dictionary's ObjectId namespace: a Prefab template mints from itself,
-        // everything else from the level. Numbering is scope-relative (every IObjectScope starts at 1),
-        // so taking the level's counter for a template's own Objects would hand out an id that is
-        // already in use inside it.
+        // everything else from the level (numbering is scope-relative, so the level's counter would hand out
+        // ids already used inside).
         private static IObjectIdCounter FindIdCounter(RawNode node)
         {
             for (var current = node?.Parent; current != null; current = current.Parent)

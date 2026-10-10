@@ -3,15 +3,8 @@ using System.Globalization;
 
 namespace BH.Shared.Localization
 {
-    // HOW A LANGUAGE IS NAMED IN A PICKER, and there are two pickers (Settings > General and the
-    // quick setup) that used to disagree: one listed bare codes, the other native names with no code.
-    //
-    // A LANGUAGE IS NAMED IN ITSELF, NOT IN THE UI'S LANGUAGE - "Русский (ru)" reads the same whether
-    // the game is in English or Chinese, because the row a player hunts for when the game is in a
-    // language they cannot read has to be readable to them. The code follows it so the two agree.
-    //
-    // "System" is the one row that IS localized, and its code is the locale drawn right now: a player
-    // on "System" sees "System (en)" and learns what the device resolved to.
+    // A language is named in itself ("Русский (ru)"), whatever the UI language, so the row a player hunts
+    // for stays readable. "System" is the one localized row; its code is the locale drawn right now.
 
     /// <summary> Captions for a language picker: "Русский (ru)", "System (en)". </summary>
     public static class LanguageLabels

@@ -16,36 +16,16 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
-    // EVERY STRING IN THIS FILE IS DELIBERATELY ENGLISH, and it is the one overlay that stays so.
-    // This is a diagnostics readout - frame times, instance counts, GC heap - read while reproducing
-    // a stutter and pasted into a bug report, where an English label is what makes the numbers
-    // comparable between the author, a tester and a device log. Nothing here is a sentence a player
-    // is meant to read, and translating it would make two reports of the same problem unmatchable.
+    // EVERY STRING HERE IS DELIBERATELY ENGLISH: a diagnostics readout pasted into bug reports, where a
+    // translation would make two reports of one problem unmatchable.
 
-    // Registered once, in RootChildLifetimeScope, so every screen gets it without each scope opting
-    // in - a diagnostics readout that is missing from exactly the screen being diagnosed is worse
-    // than useless. It is deliberately NOT a managed View: it belongs to no navigation stack, nothing
-    // ever shows or hides it but the setting itself, and a Back press must never reach it.
-    //
-    // Three separate cadences, and each is a cost decision rather than a preference. Frame times are
-    // sampled every tick, because a stutter that lands between two reads never happened as far as the
-    // reader is concerned. The text is rebuilt ten times a second, because rebuilding a label's text
-    // every frame makes UI Toolkit re-lay-out the panel every frame and the overlay starts showing its
-    // own cost. The level walk runs once a second, because it is O(objects) and the editor routinely
-    // holds tens of thousands of them - a number that changes only when the author edits something can
-    // afford to lag by a second, and per-frame counters cannot.
-    //
-    // Nothing here runs while the overlay is hidden, which is the ordinary case - and the three
-    // blocks under the frame line carry a switch of their own (UserSettings.Interface, all off by
-    // default), so the level walk is not merely drawn less often but skipped outright while its
-    // block is off.
+    // Not a managed View (no stack, only the setting shows it, Back never reaches it). Cadences are cost
+    // decisions: frame times every tick, text at 10 Hz (a per-frame label rewrite re-lays-out the panel), the
+    // O(objects) level walk once a second and skipped outright while its block is off.
 
     /// <summary>
-    /// The diagnostics readout drawn over every screen: frame timings, how much of each per-frame
-    /// buffer this frame actually used, how big the loaded level is, and process memory - the frame
-    /// line always, the other three each behind their own setting. Purely
-    /// informational and never interactive - the whole tree stays picking-mode Ignore, so a click
-    /// lands on whatever is underneath it.
+    /// The diagnostics readout drawn over every screen: frame timings, buffer use, level size and process
+    /// memory (frame line always, the rest each behind a setting). Never interactive: picking-mode Ignore.
     /// </summary>
     public class StatsOverlayView : View, IInitializable, ITickable
     {
@@ -157,10 +137,9 @@ namespace BH.Services.Root.ViewsUnmanaged
 
         private void OnSettingsChanged(UserSettings settings) => Apply(settings);
 
-        // Alignment is stored the way level content is authored (0,0 lower-left, Y up), so the flip
-        // into UI Toolkit's own space is UIMath's. The element is then placed at that fraction of the
-        // screen and pulled back by the same fraction of ITSELF, which is what makes 1,1 park the
-        // overlay's own top-right corner in the screen's - a plain left/top would push it off screen.
+        // Alignment is stored as level content is (0,0 lower-left, Y up) and flipped by UIMath. The element
+        // sits at that fraction of the screen and is pulled back by the same fraction of ITSELF, so 1,1 parks
+        // its own top-right corner in the screen's.
         private void Apply(UserSettings settings)
         {
             var options = settings.Interface;
@@ -281,15 +260,9 @@ namespace BH.Services.Root.ViewsUnmanaged
             _level.text = _builder.ToString();
         }
 
-        // Profiler's totals are the process' own, not this level's, and they read zero in a player
-        // built without the profiler - a zero here means "not measurable", never "nothing allocated".
-        // THE ONE BLOCK THAT DOES NOT EXIST IN A RELEASE BUILD. `Profile.Available` is a const, so
-        // everything guarded by it folds away there - the labels stay in the uxml (markup is not
-        // compiled per symbol) but nothing ever fills or shows them.
-        //
-        // It reads the SAME markers the Profiler window does, through `Profile`, rather than timing
-        // anything itself: a readout with its own private clock would be a second answer, free to
-        // disagree with the window and with a `.raw` capture taken from the same session.
+        // Profiler totals are the process', not the level's, and read zero in a player without the profiler
+        // (zero means not measurable). The one block absent from a release build: Profile.Available is const.
+        // Reads the SAME markers as the Profiler window, never a clock of its own.
         private void RefreshProfiling()
         {
             if (!Profile.TrySampleReadout(out var readout)) return;

@@ -118,7 +118,7 @@ gets its own instance:
     Prefab Mode; see `GameEditor`'s CLAUDE.md "Prefab Mode / `TargetScope`" section). `GameData`
     deliberately does NOT track which specific `PrefabObject` placement Prefab Mode was entered
     through any more - Prefab Mode is a data editor over the template's own `Objects`, with no live
-    preview tied to any specific placement (`PrefabTimelineView`'s own header comment).
+    preview tied to any specific placement (`Docs/Editor/PREFAB_MODE.md`).
     `PrefabModeService` still keeps its own local `ActivePlacement`/`ActivePrefab` for breadcrumb/
     UI-label purposes only.
   - **THIS PAIR IS WHAT "WHICH IDS" MEANS.** An `ObjectId` is unique only inside its own scope, and
@@ -237,3 +237,5 @@ gets its own instance:
   added to them, so the menu opened with a dead backdrop and dead item clicks and no press could
   close it. Both `DisposeImpl`s `Clear()` rather than `Dispose()` now, so a re-initialize works at
   all; the adoption is gone.
+
+Why these root types are shaped as they are (round-trip handoff, damage deadline, saves mode): `Docs/Architecture/GAME_STATE.md`.

@@ -13,11 +13,8 @@ namespace BH.Services.GameEditor.InspectorAudio.Groups
 {
     public class InspectorAudioReverbView : InspectorAudioEffectGroupView<OpLevelAudioTrackReverb, AudioReverb>
     {
-        // Every hint key is spelled as a whole literal so LocalizationKeyAudit can see it;
-        // the effect's own WINDOW key is authored in EditorScreen.uxml instead, since only
-        // the UXML scan asks for a header/body pair. Public and static so
-        // InspectorAudioSpecsTests can check each Default against the SDK without a panel -
-        // the view itself needs a LevelEditor and is out of EditMode's reach.
+        // Hint keys are whole literals (LocalizationKeyAudit); the effect WINDOW key is in
+        // EditorScreen.uxml. Public and static so InspectorAudioSpecsTests can check each Default.
         public static readonly FieldSpec[] Specs =
         {
             new FieldSpec("Dry Level", AudioRules.Reverb.DryLevel_Min, AudioRules.Reverb.DryLevel_Max,

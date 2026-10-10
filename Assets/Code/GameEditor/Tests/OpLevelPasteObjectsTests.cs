@@ -8,10 +8,7 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // Driven against a Prefab template as TargetScope on purpose: every operation here skips its
-    // LevelState writes when the pinned scope is not level.Game (see GameEditor's CLAUDE.md on
-    // Prefab Mode), which is what lets the model half be exercised without building a LevelState
-    // and its native collections. The paste's own model logic is identical either way.
+    // Prefab as TargetScope skips the LevelState writes, so the model half runs without native collections.
     public class OpLevelPasteObjectsTests
     {
         private static Dictionary<ObjectId, RectObject> CreateSource()
@@ -131,10 +128,8 @@ namespace BH.GameEditor.Tests
             Assert.IsTrue(scope.Objects.ContainsKey(new ObjectId(50)));
         }
 
-        // The reason the operation caches what it created: an id handed out on the first Redo is
-        // that object's identity from then on. Minting fresh ones on a replay would leave anything
-        // that referenced the pasted objects - a selection snapshot, a later edit in the same undo
-        // buffer - pointing at nothing.
+        // The operation caches what it created: a replay must keep the ids, or selections and later edits
+        // dangle.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

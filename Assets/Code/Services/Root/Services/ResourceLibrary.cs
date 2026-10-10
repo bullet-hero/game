@@ -39,19 +39,9 @@ namespace BH.Services.Root.Services
         }
     }
 
-    // ONE LIBRARY, FOUR KINDS, SEVERAL ROOTS. Prefabs, themes, shapes and effects each had a service of
-    // their own that was the same class four times over - one writable folder, read file by file - and
-    // collections made them multi-root: the personal library under resources/<kind>/ is still the one
-    // place `Save` writes to, and every readable collection contributes its own entries of that kind,
-    // read by CollectionsService and never re-read here.
-    //
-    // THE SAME ID MAY BE OFFERED TWICE - a template the player saved and a collection that ships it -
-    // so an entry is identified by the pair (where, id), and `ById` is a convenience that keeps the
-    // FIRST entry per id, the personal library winning. That is what the level editor's id lookups
-    // and the search index want; a browser lists every entry.
-    //
-    // A NEWER FILE IS LEFT OUT, and so is one whose payload disagrees with its own name: the player's
-    // files are the player's to update or rename, not a modal per file.
+    // One library, four kinds, several roots: the personal library is the only place Save writes; every
+    // readable collection contributes entries (read by CollectionsService). An entry is (where, id);
+    // ById keeps the FIRST per id. A newer file, or one whose payload disagrees with its name, is left out.
 
     /// <summary> A device-wide library of one data-resource kind, over the personal library and every
     /// collection. </summary>
@@ -193,10 +183,8 @@ namespace BH.Services.Root.Services
             Rebuild();
         }
 
-        // AN EDIT IS WRITTEN WHERE THE ENTRY LIVES, unlike Save, which refuses to overwrite: Save is the
-        // "export from a level" gesture, where an existing file means somebody else's resource under the
-        // same id, while this is the Library's own editor writing back the entry it opened. A personal
-        // file keeps the format it already has, so an edit never leaves a .json beside the old .blob.
+        // Unlike Save (which refuses to overwrite), an edit writes where the entry lives, in the format
+        // it already has - never a .json beside the old .blob.
 
         /// <summary> Writes an edited or new model where it belongs: over its file in the personal
         /// library when <paramref name="collection"/> is null, otherwise into that collection of the

@@ -6,10 +6,8 @@ namespace BH.Shared.Tests
 {
     public class NativePoolTests
     {
-        // Reports every hook call through NativeReference<int> counters (instead of instance
-        // fields on the struct itself) since TPolicy is stored by value inside NativePool - a
-        // copy taken before that point wouldn't observe further mutations, but a NativeReference
-        // is itself just a pointer, so it stays observable across the copy.
+        // Counts through NativeReference<int>: TPolicy is stored by value, so a plain field would not
+        // observe mutations made after the copy.
         private struct CountingPolicy : INativePoolPolicy<int>
         {
             public NativeReference<int> NextValue;

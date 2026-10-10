@@ -13,9 +13,8 @@ using NUnit.Framework;
 namespace BH.GameEditor.Tests
 {
     /// <summary>
-    /// The beat-grid operations' own logic: what refuses an overlap, what a cut does to the phase,
-    /// and that every Undo puts back exactly what was there. Beat segments never reach LevelState
-    /// (editor-only data, like Markers), so a default one is all these need.
+    /// Beat operations: what refuses an overlap, what a cut does to the phase, that Undo restores everything.
+    /// A default segment suffices (beat segments never reach LevelState).
     /// </summary>
     [TestFixture]
     public class BeatSegmentOperationTests

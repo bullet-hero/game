@@ -8,10 +8,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // THREE PROPERTIES MAKE THE SCREEN HONEST, and each one fails silently in the UI: a preset that
-    // does not match what it just wrote shows Custom the moment it is pressed; a fresh install that
-    // matches no preset opens Quick Setup with nothing selected; and an axis that writes another
-    // axis' field makes pressing one row visibly un-press another.
+    // A preset matches what it wrote, a fresh install matches none, an axis writes only its own field.
     public class QuickSetupPresetsTests
     {
         private static readonly PlatformKind[] Platforms = { PlatformKind.Desktop, PlatformKind.Mobile };

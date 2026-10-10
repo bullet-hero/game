@@ -42,10 +42,8 @@ namespace BH.Services.GameEditor.UI
             _right = right;
             _scrub = scrub;
 
-            // THE MOUSE HALF, AND ONLY WHERE THERE IS A MOUSE. It is not merely useless on a phone:
-            // UI Toolkit sends compatibility mouse events for the primary touch, so the dragger
-            // starts from a finger and then never receives the MouseUp that ends it - see
-            // PointerScrubService.IsMobile for the whole mechanism and what it cost.
+            // Mouse dragger only where there is a mouse: a touch's compatibility mouse events start it
+            // without ever delivering the MouseUp. See PointerScrubService.IsMobile.
             if (!_scrub.IsMobile)
             {
                 _dragger = new FieldMouseDragger<float>(this);

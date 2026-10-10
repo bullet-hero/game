@@ -3,13 +3,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GamePlayer.Models
 {
-    // Deliberately NOT a CollisionResult, even though the picker walks triangles now too. That one
-    // answers "what did the player hit" and carries the contact point; this one answers "what is
-    // under the cursor" and carries the draw order, because what the picker does with a stack is
-    // order it front to back and cycle through it - a question the contact point cannot answer. The
-    // two also disagree about what counts as a hit at all: damage is the COLLIDER alone, while a
-    // click is the collider or the drawn shape, and falls back to the rect where there is neither
-    // (see PickObjectsJob) - selectability is not lethality.
+    // Not a CollisionResult: that answers "what did the player hit" (the COLLIDER alone, with a contact
+    // point); this answers "what is under the cursor" (draw order; collider or drawn shape, else the rect -
+    // PickObjectsJob).
 
     /// <summary> One object found under a picking point, with what decides its place in the stack. </summary>
     public readonly struct PickResult

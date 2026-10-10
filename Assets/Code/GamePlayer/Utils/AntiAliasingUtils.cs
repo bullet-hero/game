@@ -4,14 +4,8 @@ using UnityEngine.Rendering.Universal;
 
 namespace BH.GamePlayer.Utils
 {
-    // Same contract as RenderScaleUtils, for the same reason: these write to the live
-    // UniversalRenderPipelineAsset, which is a shared project asset, so in the Editor the change
-    // survives exiting Play mode until the next domain reload. Every caller pairs a set with a
-    // restore, and nothing here marks the asset dirty, so the change never reaches disk.
-    //
-    // MSAA lives on the asset rather than on the camera because URP has no per-camera sample count -
-    // the camera only chooses a POST-PROCESS method (FXAA/SMAA/TAA), which is a different question
-    // and a different field (UniversalAdditionalCameraData.antialiasing).
+    // Same contract as RenderScaleUtils: these write to the live (shared) UniversalRenderPipelineAsset, so
+    // every caller pairs a set with a restore. MSAA lives on the asset: URP has no per-camera sample count.
 
     /// <summary> Reads and writes the active render pipeline's MSAA sample count and HDR switch.
     /// Every method is a no-op returning false when the active pipeline is not URP, so callers need

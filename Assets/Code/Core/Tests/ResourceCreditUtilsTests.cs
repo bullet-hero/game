@@ -13,12 +13,8 @@ using MetaAuthor = BH.SDK.Models.Meta.Author;
 
 namespace BH.Core.Tests
 {
-    // Two decisions live here and both fail quietly on somebody else's data. WHICH record gets the
-    // line: a level whose sfx are resources too must not have one of them announced as its music,
-    // and a level authored before the flag existed must still credit its musician - which is what
-    // the single-audio fallback is for, not convenience. And WHAT the line says: a record can carry
-    // a title without authors, authors without a title, or neither, and the last one has to produce
-    // an empty string rather than a dangling "Music: ".
+    // WHICH record gets the line (sfx resources must not be announced as music; the single-audio fallback
+    // credits pre-flag levels) and WHAT it says (title or authors missing, or both: no dangling "Music: ").
     public class ResourceCreditUtilsTests
     {
         private sealed class Text : ILocalizedText

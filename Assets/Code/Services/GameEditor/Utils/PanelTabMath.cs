@@ -2,12 +2,9 @@ using System;
 
 namespace BH.Services.GameEditor.Utils
 {
-    /// <summary>
-    /// The selection half of "hide a tab that has nothing to show" (<see cref="Services
-    /// .EditorPanelsService"/>), kept out of the service for the reason <see cref="PanelLayoutMath"/>
-    /// is: it is a decision over a handful of booleans, and inside a class that needs a live
-    /// <c>TabView</c> it could only be exercised by standing the whole editor up.
-    /// </summary>
+    /// <summary> The selection half of "hide a tab that has nothing to show" (<see
+    /// cref="Services.EditorPanelsService"/>), out of the service so a decision over a few booleans needs no
+    /// live <c>TabView</c> to test. </summary>
     public static class PanelTabMath
     {
         // Staying put whenever the current tab is still available is the whole point: the author's

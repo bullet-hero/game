@@ -4,14 +4,9 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    /// <summary>
-    /// Downsampled min/max amplitude "peaks" for one AudioClip, with every channel folded into a
-    /// single waveform - each bucket's Min/Max is the overall min/max across ALL of the clip's
-    /// channels for that span (not just channel 0, and not an averaged/summed downmix, which could
-    /// cancel out of-phase content). AudioWaveformElement draws this as one bipolar band using both
-    /// sides of its rect: top for positive peaks, bottom for negative. Each bucket covers
-    /// SamplesPerBucket consecutive samples.
-    /// </summary>
+    /// <summary> Downsampled min/max peaks for one AudioClip, every channel folded into ONE band (per-bucket
+    /// min/max across all channels; a downmix could cancel out-of-phase content). Each bucket covers
+    /// SamplesPerBucket samples. </summary>
     public sealed class AudioWaveformPeaks
     {
         public readonly int Frequency;
@@ -30,14 +25,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
         }
     }
 
-    /// <summary>
-    /// Lazily builds and caches AudioWaveformPeaks per AudioClip, so every LevelTrack referencing
-    /// the same AudioResourceId (clip) reuses one computation instead of re-reading samples every
-    /// repaint. Clips this failed to read from (see BuildPeaks) are remembered too, so a broken
-    /// clip isn't retried on every Draw. Owned by AudioTimelineView - Clear() on every level load,
-    /// since a closed level's AudioClips get unregistered/unloaded and shouldn't be kept alive by
-    /// this cache's dictionary keys.
-    /// </summary>
+    /// <summary> Lazily builds and caches AudioWaveformPeaks per AudioClip, failures too, so a broken clip
+    /// is not retried every Draw. Owned by AudioTimelineView and cleared on every level load, so unloaded
+    /// clips are not kept alive by its keys. </summary>
     public sealed class AudioWaveformCache
     {
         // ~5ms of audio per bucket at 48kHz - fine-grained enough that even a fully zoomed-in
@@ -70,23 +60,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
             return true;
         }
 
-        // Reads the clip's full sample data in one GetData call - simplest correct implementation
-        // (no chunk-boundary bookkeeping) at the cost of a transient buffer as large as the clip's
-        // raw sample data; acceptable since this runs once per clip (cached after) in an editor-only
-        // tool, not per frame. Every channel is folded into the same Min/Max (see AudioWaveformPeaks
-        // doc comment). Returns null if the clip has no channel/sample data, or GetData fails.
-        //
-        // THE ONE WAY THIS FAILS IN PRACTICE IS A CLIP HELD COMPRESSED. GetData answers nothing for
-        // a clip whose samples are not resident, and a level's music is loaded under whatever
-        // Core's AudioLoadPlanner resolved - so an editor session that somehow came up on
-        // AudioLoadMode.CompressedInMemory has no waveform anywhere and no way to find out why. It
-        // used to return null in silence and be remembered as failed, which is how that went
-        // unnoticed for a month.
-        //
-        // DO NOT DIAGNOSE THIS BY loadType. For a clip Unity did not import, the property reports an
-        // importer default rather than what the clip actually holds - measured, both ways round, in
-        // Docs/Issues/BUILTIN_LEVELS_HISTORY.md. It is logged beside loadState because the pair is
-        // still worth having in a bug report, not because either can be trusted alone.
+        // One GetData call (transient buffer the size of the clip; once per clip, cached). Null on no data
+        // or failure, in practice a clip held COMPRESSED (AudioLoadPlanner). Do NOT diagnose by loadType
+        // alone: it reports an importer default for a clip Unity did not import (BUILTIN_LEVELS_HISTORY.md).
         private static AudioWaveformPeaks BuildPeaks(AudioClip clip)
         {
             var channels = clip.channels;

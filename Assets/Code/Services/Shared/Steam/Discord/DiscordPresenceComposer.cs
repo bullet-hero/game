@@ -51,28 +51,9 @@ namespace BH.Services.Shared.Steam.Discord
         }
     }
 
-    // WHAT A FRIEND MAY SEE, decided in one place. There is no in-game switch for any of this: user
-    // settings are a versioned SDK model, so a bool there is a generation bump, and Discord already
-    // owns the off switch (its own activity privacy setting). Privacy is therefore built into WHAT is
-    // shown instead:
-    //
-    // - a level is NAMED only when it is already public - a Workshop item or a level shipped with the
-    //   game. A local level may be an unpublished draft, and its name is the author's business;
-    // - the editor never names the level being edited, and a play test started from the editor reads
-    //   as editing, not as playing;
-    // - the menu ignores `GameData.MetaInfo` entirely: the menu's background arena sets it too, and
-    //   that is not a level the player is playing.
-    //
-    // A NAMED LEVEL IS ONE LINE - "Playing: <name> - <authors>" - and splits into details + state only
-    // when that line would not fit Discord's limit. `root_discord_playing` is a Smart entry taking the level
-    // name as `{0}`, so a translation decides the word order.
-    //
-    // TWO BUTTONS AT MOST (Discord's limit), so they are ranked: the Steam store page always comes
-    // first - it is the one that turns a friend's curiosity into a player - and the second slot is
-    // the Workshop item for a Workshop level, the community server otherwise.
-    //
-    // The limits are Discord's activity object limits; a field over one is rejected by Discord as a
-    // whole, so they are enforced here, where they can be tested.
+    // What a friend may see, decided here and tested; no in-game switch (Discord owns the off switch). The
+    // limits are Discord's activity limits: one field over rejects the whole update, so they are enforced
+    // here. Privacy, button ranking, line splitting: Assets/Code/Specifics/CLAUDE.md, "Steam/Discord/".
 
     /// <summary> Turns what the player is doing into the Rich Presence text Discord shows. </summary>
     public static class DiscordPresenceComposer

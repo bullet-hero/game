@@ -6,24 +6,15 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Utils
 {
-    /// <summary>
-    /// Resolves a ShapeId to its triangle geometry / display name, for read-only preview via
-    /// ShapePreviewCanvas and inspector/picker labels. Both tiers are dictionary lookups now -
-    /// game-defined against ShapePresetLibraryScriptable's own index, user-defined against the
-    /// level's Resources.CompositeShapes. It used to LINEAR-SCAN the game-defined list, which was
-    /// survivable while that list was 78 entries long and is not at 497. A Guid id has no range
-    /// shortcut to pick a tier ahead of time, so game-defined is always tried first.
+    /// <summary> Resolves a ShapeId to its triangle geometry or display name for read-only previews and
+    /// labels. Both tiers are dictionary lookups (game-defined: the library's own index; user-defined:
+    /// Resources.CompositeShapes). A Guid has no range shortcut for the tier, so game-defined is tried first.
     /// </summary>
     public static class ShapePreviewUtils
     {
-        // Neither branch applies an offset of its own, and that is the fix rather than an omission.
-        // This used to shift a built-in preset by VisualPivot - 0.5, so the preview showed a shape
-        // sitting somewhere neither the renderer nor collision put it. Both now read the authored
-        // coordinates, which is exactly what the mesh is built from.
-        //
-        // Nothing draws outside the canvas's box any more either: a built-in shape is AABB-centred
-        // and inside [-0.5, 0.5] by construction, and a level's own geometry is clamped into the
-        // same box by ShapeGeometryUtils.Sanitize.
+        // Neither branch applies an offset of its own: renderer and collision both read the authored
+        // coordinates. A built-in shape is AABB-centred inside [-0.5, 0.5] and a level's geometry is clamped
+        // into it (Sanitize).
 
         public static IEnumerable<(Vector2 P1, Vector2 P2, Vector2 P3)> GetTriangles(
             GameResources gameResources, GameData gameData, ShapeId shapeId)
@@ -59,10 +50,8 @@ namespace BH.Services.GameEditor.Utils
             }
         }
 
-        // A raw ShapeId is a Guid string - not something a small inspector/picker label can show
-        // readably, so resolve it to whatever name is actually available: the generated catalogue
-        // name (Hexagon_S4_2_T8_I, which decodes what the shape IS), or the user-defined
-        // CompositeShape's authored ShapeName.
+        // A raw ShapeId is a Guid string a label cannot show: resolve it to the generated catalogue name
+        // (Hexagon_S4_2_T8_I decodes the shape) or the CompositeShape's authored ShapeName.
         public static string GetDisplayName(GameResources gameResources, GameData gameData, ShapeId shapeId)
         {
             if (!shapeId.IsEnabled()) return "(none)";
@@ -76,10 +65,9 @@ namespace BH.Services.GameEditor.Utils
             return "(missing)";
         }
 
-        // The same two lookups, minus the placeholder answers. Those belong to a PICKER CELL, which
-        // draws the shape beside them - "(unnamed)" next to a preview is enough to pick by. A caller
-        // with no preview (a picker button's own text) needs the id instead, and false is what lets
-        // it fall back to one; see ReferenceNameService.
+        // The same lookups minus the placeholder answers, which belong to a PICKER CELL (it draws the shape
+        // beside them). A caller with no preview (a picker button) needs the id instead; false lets it fall
+        // back (ReferenceNameService).
 
         /// <summary> The shape's own name, when it has one - the catalogue name for a game-defined
         /// preset, the authored ShapeName for a level's own. </summary>

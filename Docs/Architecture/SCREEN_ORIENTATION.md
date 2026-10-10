@@ -49,6 +49,16 @@ outside - the game only reports it. `Core`'s `OrientationMath` owns both answers
   handedness and leave a player holding the phone the other way upside down; the four
   `Screen.autorotateTo*` flags plus `AutoRotation` are the only way to say an axis. Enable before
   disable - the permitted set may never be momentarily empty. `Unlock` is a WRITE, not a skip.
+- **`OrientationService` polls and gates every write; it is the sibling of `SafeAreaService`.** It takes
+  roots through Register/Unregister (so an EditMode test builds it with no panel). The resolved lock is
+  computed every frame and WRITTEN only when it moved: a `Screen.orientation` or autorotate write can
+  force an Android configuration change and surface recreation, and (through `OverlayUIPanelService`'s
+  size check) a rebuild of the UI render texture; the class flip is gated because it is a restyle plus
+  relayout. Boot is the first tick, not an `IInitializable` and not a `SettingsApplier` hook (unlike
+  `AntiAliasingApplier`, whose write rebuilds URP targets so something must own the moment): polling is
+  the only thing that catches the two inputs raising no settings event - the live screen and the loaded
+  level. A change logs one line carrying every input, since "nothing rotated" has four look-alike causes
+  (plain Game view instead of Device Simulator, desktop platform kind, a level override, context Shell).
 - **Layout is driven by `.portrait` / `.landscape` on the panel root** - exactly one present, written
   off the MEASURED aspect with a hysteresis band around 1:1, so a narrow desktop window gets the
   portrait layout with nothing actuated. Both classes exist because **USS has no `:not()`**. It goes

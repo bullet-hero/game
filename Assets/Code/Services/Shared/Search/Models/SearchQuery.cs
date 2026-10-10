@@ -2,23 +2,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.Services.Shared.Search.Models
 {
-    // One value describing everything a search asks for, so a palette mode and a locked picker differ
-    // by the CONTENTS of this struct rather than by which code path they take.
-    //
-    // LockedDomains is the whole reason a picker can be built on a palette's engine. It does not
-    // filter anything itself - Domains already does - it records which part of the filter the author
-    // may not change, so the UI draws that chip unremovable and nothing can widen it. Without it a
-    // picker asking for a ShapeId could be talked into handing its caller something else entirely.
-    //
-    // SpanFilter answers both "at this frame" and "in this range": a single frame is a one-frame span,
-    // and overlap against it is exactly visibility at that frame. It is INTERNAL - set by a caller,
-    // never typed by an author and never drawn as a chip - because it is how a picker narrows global
-    // data to the part its own field is about, not a preference about searching.
-    //
-    // TWO FIELDS ARE DELIBERATELY NOT CHECKED BY Accepts: ExcludeSubtreeRoot needs the scope's parent
-    // chain, ShapeFacets needs a ShapeId decode. Both would drag a level, a registry or a catalogue
-    // into a struct whose whole value is being pure - so the source that owns that knowledge applies
-    // them through ISearchScopedFilter instead.
+    // One value for everything a search asks for: a palette and a locked picker differ by CONTENTS only.
+    // LockedDomains records what the author may not change (a lock only NARROWS); SpanFilter is internal.
+    // Accepts skips ExcludeSubtreeRoot and ShapeFacets (they need a level or catalogue): ISearchScopedFilter.
 
     /// <summary> Everything one search asks for. </summary>
     public readonly struct SearchQuery
@@ -38,10 +24,7 @@ namespace BH.Services.Shared.Search.Models
         /// <summary> Drop this object and every descendant of it (an object may not become its own parent). </summary>
         public readonly ObjectId ExcludeSubtreeRoot;
 
-        // SEPARATE FROM ExcludeSubtreeRoot although a parent picker sets both to the same object,
-        // because they are two different questions about it: one is "what may not be my parent by
-        // graph shape", the other "what may not be my parent by depth budget". A picker that
-        // excluded a subtree for some other reason would want the first and not the second.
+        // SEPARATE from ExcludeSubtreeRoot: "not my parent by graph shape" vs "by depth budget".
 
         /// <summary> Drop candidates that would push a chain past LevelRules.MaxObjectDepth once
         /// this object - with everything under it - is parented to them. </summary>

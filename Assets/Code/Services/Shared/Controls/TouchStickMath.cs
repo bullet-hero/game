@@ -2,13 +2,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Controls
 {
-    // The on-screen stick's one piece of arithmetic, pulled out of TouchscreenDriver so it can be tested
-    // without a touchscreen: everything else in that driver is finger bookkeeping against the Input
-    // System, and the deflection is the part a player actually feels.
-    //
-    // Travel is a PIXEL distance by design: a thumb moves the same physical distance whatever the
-    // screen's aspect is, so this one measurement stays in pixels while the positions around it are
-    // screen fractions.
+    // The stick's deflection, separate from TouchscreenDriver so it is testable. Travel is a PIXEL distance
+    // (a thumb moves the same distance on any aspect) while the positions around it are screen fractions.
 
     /// <summary>
     /// How far an on-screen stick reads as deflected, from its origin and the finger on it.

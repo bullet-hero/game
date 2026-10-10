@@ -9,12 +9,9 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.VideoExport.Ffmpeg
 {
-    // ONE PROBE PER APP SESSION, which is why the result is STATIC while the service is an editor-scope
-    // singleton: leaving the editor and coming back must not start ffmpeg a dozen more times. Refresh
-    // is the explicit "Check again", and setting or clearing the manual path refreshes too.
-    //
-    // The probe itself is FfmpegProbeRunner, Unity-free; this owns only the cache, the manual path in
-    // local.json, the main-thread inputs and the event.
+    // One probe per app SESSION, so the result is STATIC while the service is an editor-scope singleton.
+    // Refresh is "Check again"; the manual path refreshes too. FfmpegProbeRunner (Unity-free) probes; this
+    // owns the cache, the local.json path, the main-thread inputs and the event.
 
     /// <summary> The editor's view of ffmpeg: cached probe result, manual path, change event. </summary>
     public sealed class FfmpegProbe : IDisposable

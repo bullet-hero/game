@@ -108,10 +108,8 @@ namespace BH.Core.Models.States
             type = EffectColorType.Value;
         }
 
-        // The two gradient-taking constructors are gone with the field: a gradient is content and
-        // lives in LevelState's CurvesGroup, so "make a gradient colour state" is now two writes at two
-        // different addresses and cannot be one constructor call. Set the type here, write the
-        // gradient there.
+        // No gradient-taking constructors: a gradient is content in LevelState's CurvesGroup, so a gradient
+        // colour state is two writes at two addresses. Set the type here, write the gradient there.
 
         /// <summary> A gradient-typed colour state. The gradient itself goes into
         /// CurvesGroup under the same EffectId. </summary>

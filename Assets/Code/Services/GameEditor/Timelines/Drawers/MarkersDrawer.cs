@@ -7,33 +7,14 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    // Two constraints pull this drawer's registration position in opposite directions, and the way
-    // they are reconciled is the one non-obvious thing here. A drawer creates ALL of its layers in
-    // Initialize, and layer creation order is z-order per container - so one registration index has
-    // to satisfy both containers at once. The line must sit BELOW the clips/points (it is context,
-    // not content), which forces registration before TimelineItemsDrawer; that in turn puts the flag
-    // layer below FrameTextDrawer's, where a full-height flag would end up behind the frame numbers.
-    // The flag is therefore anchored to the BOTTOM of the ruler instead of filling it - the numbers
-    // sit above it and the two never overlap, so their relative z-order stops mattering. This is the
-    // same trick, for the same reason, that TimeArrowDrawer.CreateFrameBar documents.
-    //
-    // Splitting this into two separate drawers (one per container) would buy the freedom to register
-    // them at different indices, at the cost of duplicating the whole pool/diff loop - rejected: the
-    // bottom-anchored flag makes the freedom unnecessary.
+    // The line must sit below the clips, so this registers before TimelineItemsDrawer, which puts the flag
+    // layer below FrameTextDrawer's: the flag is anchored to the ruler's BOTTOM to stay clear of the numbers.
+    // Rejected: two drawers, one per container (they duplicate the pool/diff loop). See Drawers/CLAUDE.md.
 
-    /// <summary>
-    /// Draws the level's markers on top of a timeline: a thin full-height line in the main container
-    /// and a small colored flag at the bottom of the frame ruler (containerHorizontal), both taking
-    /// their color from the marker's own Marker.Color4. Purely informational - every element is
-    /// PickingMode.Ignore, so the ruler still scrubs and clips still take their own clicks.
-    ///
-    /// Frames come from an ITimelineMarkerSource already expressed in the owning timeline's own
-    /// frame space (see TimelineMarkerMath) - this drawer never converts and never reads the level.
-    ///
-    /// Virtualization follows FrameTextDrawer: only markers inside the viewport (+ overscan) hold a
-    /// live element, the rest wait in the pool. The source list is frame-ascending, so the scan
-    /// stops at the first marker past the right edge instead of walking all of them.
-    /// </summary>
+    /// <summary> Draws the level's markers: a thin full-height line in the main container and a small flag
+    /// at the ruler's bottom, both in Marker.Color4. Informational (PickingMode.Ignore); frames arrive in
+    /// the owning timeline's space (TimelineMarkerMath). The source is frame-ascending, so the scan stops at
+    /// the right edge. </summary>
     public sealed class MarkersDrawer : ITimelineDrawer
     {
         private readonly Config _config;
@@ -72,10 +53,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var frameWidth = _config.pixelsPerFrame * context.Scale;
             if (frameWidth < 1e-3f) return;
 
-            // A version bump can mean a recolor or a reframe of a marker that stayed visible, and
-            // neither shows up in the frame->element diff below. Dropping everything is what makes
-            // the pass idempotent (see ITimelineDrawer's Draw contract) - the pool keeps the cost
-            // to a display flip, and this only runs on a real data change, not on scroll or zoom.
+            // A version bump can recolour or reframe a visible marker, which the frame->element diff misses;
+            // dropping everything keeps the pass idempotent, and the pool makes it a display flip.
             var version = _source.MarkerVersion;
             if (version != _lastMarkerVersion)
             {

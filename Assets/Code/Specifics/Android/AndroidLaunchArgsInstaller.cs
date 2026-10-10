@@ -5,18 +5,9 @@ using UnityEngine;
 
 namespace BH.Specifics.Android
 {
-    // THE ANDROID HALF OF `LaunchArgsResolver.PlatformArgs`. A phone is started by an intent, not a
-    // command line, so the arguments ride in one string extra and are split exactly like a typed line:
-    //
-    //   adb shell am start -S -n com.vertoker.BulletHero/com.unity3d.player.UnityPlayerGameActivity
-    //       -e bh "--frame-stats --editor"
-    //
-    // `bh` RATHER THAN UNITY'S OWN `unity` EXTRA: that one is the engine's, read for its single-dash
-    // switches, and whether a player sees it in `Environment.GetCommandLineArgs()` is not something
-    // this project controls. A key of our own is read by us and by nobody else.
-    //
-    // Read LAZILY, when `LaunchArgsService` asks - once, while the root container is built, at which
-    // point the activity exists. Installing touches no JNI at all.
+    // The Android half of `LaunchArgsResolver.PlatformArgs`: arguments ride in one string extra `bh` (not
+    // Unity's own `unity`, which is the engine's), split like a typed line. Read LAZILY, when
+    // LaunchArgsService asks; installing touches no JNI.
 
     /// <summary> Installs the intent's `bh` extra as launch arguments. </summary>
     internal static class AndroidLaunchArgsInstaller

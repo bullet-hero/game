@@ -19,15 +19,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Services.Share
 {
-    // THE ONE DESTINATION EVERY SUBJECT HAS, and the only one a phone has: a file (or, for a level, a
-    // folder) the author sends by whatever means they like. A level keeps every export mode it had on the
-    // Dangerous tab, passwords included; a collection, and a single resource packed as a collection of
-    // one, go out as a .zip or a .tar.gz.
-    //
-    // ITS CHECK IS THE "SHARING BY HAND" PROFILE (PublishProfile.CreateOpen), the loosest one: it asks for
-    // no licence at all, since what the author hands to whom by hand is theirs to decide, and what is left
-    // is the structural half of the report (a missing file, a broken closure). Errors still block; the
-    // Workshop's licence rules belong to the Workshop destination alone.
+    // The one destination every subject has and the only one a phone has. Its check is the loosest profile
+    // (PublishProfile.CreateOpen): structural report only, errors still block. Licence rules belong to the
+    // Workshop.
 
     /// <summary> Sends a level, a collection or one resource as an archive. </summary>
     public sealed class ArchiveShareDestination : IShareDestination

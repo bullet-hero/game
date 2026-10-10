@@ -5,16 +5,8 @@ using UnityEditor;
 
 namespace BH.Core.Tests
 {
-    // Rendering and collision read a shape's geometry from two DIFFERENT places - the baked Mesh
-    // through ShapeMeshRegistry, the triangle soup through LevelState.CompositeShapes - so a shape
-    // whose triangles never made it into the group still draws, and still draws in the editor's own
-    // collider preview, while being unhittable. That failure is silent by construction, and this is
-    // what makes it loud: the whole built-in library is poured into a group sized exactly as the
-    // shipped ResourceSettings sizes it, then every entry is read back.
-    //
-    // The capacities are deliberately the SMALL shipped ones (16 lists / 16 elements) rather than
-    // round numbers: 497 shapes into a 16-list map is hundreds of grow-and-move steps inside
-    // NativeFlattenedList, which is the only part of this path that can lose or truncate a sub-list.
+    // Render reads the baked Mesh, collision the triangle soup: a shape missing from the group still draws
+    // but is unhittable. The SMALL shipped capacities (16/16) are deliberate: they force the grow-and-move.
 
     /// <summary> Every built-in shape survives the fill LevelStateBuilder.AddCompositeShapes does. </summary>
     [TestFixture]

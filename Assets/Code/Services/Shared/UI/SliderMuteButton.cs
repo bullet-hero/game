@@ -4,23 +4,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    // A MUTE IS NOT A SECOND SETTING, and that is the whole design: there is no "muted" flag
-    // anywhere in UserSettings, because a volume of 0 already IS silence and a stored bool beside it
-    // is a second answer to one question - the pair can disagree, and the one that reaches the mixer
-    // wins whatever the UI draws. So this button writes the slider, the slider writes the setting,
-    // and "is it muted" is READ BACK from the value rather than remembered (the same discipline
-    // CheckpointMath keeps for which checkpoint a run has reached).
-    //
-    // What IS remembered is the level to come back to, and only for the session: a mute captures the
-    // slider's current value and an unmute puts it back, falling back to the slider's own high value
-    // when there is nothing to restore (muted at load, or muted twice from zero). It is deliberately
-    // not persisted - a player who left the game silent gets it back silent, which is what the
-    // setting they saved says.
-    //
-    // It INSERTS ITSELF into the slider, after the label and before the track, because that gap is
-    // the only place in the row that is empty at every width: the caption column is a fixed share
-    // (--size-slider-label-width) and the words in it are short. A sibling in the row would land
-    // left of the caption instead, which is the one position that pushes every label out of line.
+    // A mute is NOT a second setting: volume 0 already IS silence, so "muted" is READ BACK from the value.
+    // The level to restore lives for the session only. It INSERTS ITSELF after the label: the only gap empty
+    // at every width (--size-slider-label-width).
 
     /// <summary> An icon button that mutes one <see cref="Slider"/> to its low value and restores
     /// the value it had. Owns no state the settings model can disagree with - "muted" is read off

@@ -15,13 +15,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // Findings come from EditorSettings.Templates.RuleIssueItem (RuleIssueItem.uxml) so the row can be
-    // laid out in UI Builder; the journal rows below stay hand-built, being a single label with
-    // nothing to arrange.
-    //
-    // The handler-in-MakeItem / state-in-BindItem split is the same one every other ListView here
-    // uses (see LevelThemesView): ListView pools its rows, so registering a callback per bind would
-    // stack one more handler on that row each time it scrolled past.
+    // Findings come from RuleIssueItem.uxml (laid out in UI Builder); the journal rows stay hand-built.
+    // Handlers go in MakeItem and state in BindItem (ListView pools rows; see LevelThemesView).
 
     /// <summary>
     /// The Level Settings "Rules" tab: run the SDK analysis over a draft of the level, fix findings

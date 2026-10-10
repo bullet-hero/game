@@ -4,10 +4,8 @@ using BH.SDK.Models.Resources;
 
 namespace BH.GameEditor.Operations
 {
-    // Only the REFERENCE is undoable, never the image file itself. Setting a logo copies the picked
-    // file into the level folder as logo.png, and that copy is a filesystem write with no inverse -
-    // exactly like BaseLevelResourceView copying a texture in. Removing therefore clears the Uri and
-    // leaves the file where it is, so an undo has something to point back at.
+    // Only the REFERENCE is undoable: setting a logo copies the file into the level folder as logo.png (a
+    // write with no inverse). Removing clears the Uri and leaves the file.
 
     /// <summary>
     /// Which image LevelMeta.LevelLogo points at - the level's cover, shown in every level browser.

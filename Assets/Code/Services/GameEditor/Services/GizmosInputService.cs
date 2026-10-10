@@ -258,7 +258,8 @@ namespace BH.Services.GameEditor.Services
                         var axisDirLocal = isX ? new float2(1f, 0f) : new float2(0f, 1f);
                         var axisDirWorld = axisDirLocal.RotateVector(objectTransform.rotation);
                         var t = math.dot(worldDelta, axisDirWorld);
-                        localDelta = axisDirLocal.RotateVector(rotationSelf) * t / parentTransform.scale;
+                        localDelta = GizmosMath.SafeDivide(axisDirLocal.RotateVector(rotationSelf) * t,
+                            parentTransform.scale);
                     }
 
                     var value = drag.BaseFloat2 + localDelta;
@@ -488,8 +489,8 @@ namespace BH.Services.GameEditor.Services
             var localPoint = (worldPosition - transform.position).RotateVector(-transform.rotation);
             var isX = shaftPart == GizmoHandlePart.ShaftX;
 
-            var length = isX ? transform.scale.x : transform.scale.y;
-            var thickness = isX ? transform.scale.y : transform.scale.x;
+            var length = math.abs(isX ? transform.scale.x : transform.scale.y);
+            var thickness = math.abs(isX ? transform.scale.y : transform.scale.x);
             var halfWidth = thickness * 0.5f * config.hitSizeOffset.x;
             var margin = thickness * config.hitSizeOffset.y;
 
@@ -637,14 +638,6 @@ namespace BH.Services.GameEditor.Services
         }
 
         private static RectTransform2D ResolveParentTransform(ObjectId objectId, ref LevelFrameState levelFrameState)
-        {
-            var frameIds = levelFrameState.FrameIds;
-            if (!frameIds.Id2Index.TryGetValue(objectId, out var index)) return RectTransform2D.Default;
-
-            var parentFrameIndex = frameIds.ParentFrameIndexes[index];
-            if (parentFrameIndex < 0) return RectTransform2D.Default;
-
-            return levelFrameState.FrameInstances.GlobalTransforms[parentFrameIndex];
-        }
+            => GizmosOverlayService.ResolveParentTransform(objectId, ref levelFrameState, out _);
     }
 }

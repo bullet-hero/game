@@ -14343,6 +14343,58 @@ MonoBehaviour:
     m_Key: root_discord_playing
     m_Metadata:
       m_Items: []
+  - m_Id: 41671785597362176
+    m_Key: editor_keyframe-color_bottom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785664471040
+    m_Key: editor_keyframe-color_bottom-left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785664471041
+    m_Key: editor_keyframe-color_bottom-right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785664471042
+    m_Key: editor_keyframe-color_layout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785664471043
+    m_Key: editor_keyframe-color_left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785664471044
+    m_Key: editor_keyframe-color_right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785664471045
+    m_Key: editor_keyframe-color_top
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785664471046
+    m_Key: editor_keyframe-color_top-left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785664471047
+    m_Key: editor_keyframe-color_top-right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785668665344
+    m_Key: enum_color4-x4-key-type_bari-centrical
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785668665345
+    m_Key: enum_color4-x4-key-type_horizontal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785668665346
+    m_Key: enum_color4-x4-key-type_value
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41671785668665347
+    m_Key: enum_color4-x4-key-type_vertical
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -126,6 +126,18 @@ live value makes a long drag accelerate into nonsense.
 - **No steppers in the inspector.** Space in landscape is worth more than the buttons; the step keys
   live in the input window, where there is room for them.
 - **No keyboard-height inset.** The top anchor removes the question rather than answering it.
+- **No declared rows.** The arrows walk a ROW (`FieldInputRow`) so a Vector2/Vector3 is typed in one go;
+  the row is DISCOVERED as the pressed field's nearest ancestor holding more than one field, capped at
+  two levels up (the X/Y/Z container of a composite, never the panel holding twenty of them). Declaring
+  siblings would touch about forty call sites and both `.uxml` screens, and go stale on the first
+  rearrangement, while the visual tree already knows.
+- **Parsing is invariant culture, both ways** (`FieldInputTarget`): a level's numbers travel through
+  `level.json` and this window, and a comma-decimal device must not write a value the file cannot hold.
+  The soft keyboard's decimal key is the platform's own, so a comma typed there is accepted and
+  normalized.
+- **Masking is its own answer, not a `FieldInputKind` member.** The one masked field is a passphrase;
+  masking is not a keyboard choice (a password takes the ordinary letter keyboard), and folding the two
+  would make "which layout" and "hide the glyphs" one decision.
 
 ## 8. The bug the first version shipped with: one lost up-event latched the whole screen
 

@@ -67,15 +67,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             return AngleUnits.ToDisplay(keyframe.Angle, _settings);
         }
 
-        // THE INDICATOR SHOWS WHAT THIS KEYFRAME ACTUALLY ROLLS, resolved exactly the way playback
-        // resolves it rather than re-derived: the authored IFloat becomes the same `FloatKeyState`
-        // the jobs read, and `StateValuesExtensions.GetFloat` answers it against the same
-        // `RandomSource.Key(track, GLOBAL frame)` `FrameMath.GetGlobalFloat` builds. One resolver,
-        // so the arrow cannot disagree with the object on screen.
-        //
-        // The frame in the key is the GLOBAL one - keyframes are stored local to the object's span,
-        // and `FrameMath` converts before keying. Getting that wrong is invisible until a level with
-        // a non-zero span start rolls differently in the editor than it plays.
+        // Resolved exactly as playback does: FloatKeyState + StateValuesExtensions.GetFloat against
+        // RandomSource.Key(track, GLOBAL frame). The frame is the GLOBAL one (keys are local to the span,
+        // FrameMath converts): a wrong frame shows only on a level with a non-zero span start.
         private void DrawAngle(IFloat angleRadians, int localFrame)
         {
             _circularAngle.SetAngle(angleRadians, ResolveRandom(angleRadians, localFrame));

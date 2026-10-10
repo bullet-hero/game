@@ -29,10 +29,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly AppAudioService _editorAudio;
         private readonly EditorSettings _editorSettings;
 
-        // The AudioSource currently assigned to a given row's play button - playing OR paused
-        // (a stopped/never-started row has no entry). Reused PlayEnable/PlayDisable icon pair -
-        // same "toggled on/off" convention this project already uses for e.g. CollisionEnable/
-        // CollisionDisable - there's no separate two-bar pause glyph in the sprite library.
+        // The AudioSource assigned to a row's play button, playing OR paused (a stopped row has no entry).
+        // The PlayEnable/PlayDisable icon pair is the toggle convention (no two-bar pause glyph exists).
         private readonly Dictionary<VisualElement, AudioSource> _playing = new();
 
         // See LevelTexturesView's _resources field comment - same reason (Dictionary itemsSource

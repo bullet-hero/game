@@ -12,11 +12,8 @@ using BH.Shared.Localization;
 namespace BH.GameEditor.Composites.Values
 {
     /// <summary>
-    /// IValueView&lt;ILicense&gt; - NoSpecified (no fields) / Typical (one preset dropdown) / Custom
-    /// (name + url + text, and nothing else). Same shape and the same Operation-agnostic contract as
-    /// StringValueView, and like it, queries pre-existing named elements off whatever root it is
-    /// given rather than owning a template - so the level's own license block and the per-resource
-    /// one can be the same code against two pieces of markup.
+    /// IValueView&lt;ILicense&gt;: NoSpecified / Typical (preset dropdown) / Custom (name, url, text). It
+    /// queries named elements off a given root, so the level and per-resource licence blocks share the code.
     /// </summary>
     public class LicenseValueView : IValueView<ILicense>
     {

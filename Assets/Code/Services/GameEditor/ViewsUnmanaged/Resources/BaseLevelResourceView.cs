@@ -27,13 +27,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Common list/add/remove/reimport/preview wiring for a single level resource category
-    /// (Textures, Fonts, Audios - see LevelTexturesView/LevelFontsView/LevelAudiosView).
-    /// Subclasses only supply the type-specific glue (which list, how to read/label an entry,
-    /// which LevelResourcesService calls to make, and - optionally - a preview, since not every
-    /// resource type has one; the default BindPreview/UnbindPreview are no-ops). Generic over the
-    /// concrete resource id type (AudioResourceId/FontResourceId/TextureResourceId, ...) so
-    /// subclasses work with their own id end-to-end, no TypedResourceId wrap/unwrap at the boundary.
+    /// Shared list/add/remove/reimport/preview wiring for one resource category; subclasses supply the
+    /// type-specific glue and an optional preview. Generic over the id type: no TypedResourceId wrapping.
     /// </summary>
     public abstract class BaseLevelResourceView<TId> : View where TId : struct, IPrimitiveInt
     {
@@ -58,10 +53,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly AsyncRunner<ClickEvent> _addRunner;
         private readonly CompositeDisposable _disposables = new(16);
 
-        // Every VisualElement MakeItem ever produced - the ListView pool reuses these for the
-        // lifetime of the view, so this is also "every currently-existing row", used to force
-        // preview cleanup (e.g. stop playing audio) when the whole view is hidden, not just when
-        // an individual row is unbound.
+        // Every VisualElement MakeItem produced (the ListView pool reuses them): lets a hidden view force
+        // preview cleanup (stop audio), not only an unbind.
         private readonly List<VisualElement> _pooledElements = new();
 
         protected BaseLevelResourceView(GameData gameData, LevelResourcesService resourcesService,
@@ -84,15 +77,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Text = text;
 
             _list = Root.Q<ListView>(listName);
-            // THE CHOICES ARE BUILT HERE, NOT AUTHORED IN THE UXML, and that is what makes them
-            // translatable at all: a `choices=` attribute is three CLR member names and no key can
-            // reach them. `LocalizedEnumDropdown` fills the list from `EnumKeys` and refills it when
-            // the language changes, falling back to the member's own name for a key the table does
-            // not carry yet - so the worst case is exactly what was shown before.
-            //
-            // The three values are named rather than taken from the enum: `Undefined` is the absence
-            // of an answer and `StreamingAssets` names content the GAME ships, neither of which a
-            // level resource may be.
+            // Choices are built here, not authored in the UXML: `choices=` holds CLR names no key can reach.
+            // LocalizedEnumDropdown fills from EnumKeys and refills on a language change. `Undefined` (no
+            // answer) and `StreamingAssets` (game content) are left out.
             _uriType = new LocalizedEnumDropdown<ResourceUriType>(Root.Q<DropdownField>(uriTypeName),
                 text, UriTypes);
             _uri = Root.Q<TextField>(uriName);
@@ -114,10 +101,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             base.InitializeImpl();
             _uriType.Register().AddTo(_disposables);
 
-            // SEEDED, because `LocalizedEnumDropdown.Value` starts at `default(TEnum)` and this
-            // enum's default is `Undefined` - the one value that names no source at all. The field
-            // itself opens on row 0 (`index="0"` in the markup), so without this the dropdown reads
-            // "Level path" while Create is told the author picked nothing.
+            // SEEDED: LocalizedEnumDropdown.Value starts at default(TEnum) = `Undefined`, while the field
+            // opens on row 0 ("Level path"); otherwise Create is told nothing was picked.
             _uriType.SetValueWithoutNotify(ResourceUriType.LevelPath);
             _browse.SubscribeCallback<ClickEvent>(OnBrowseClicked).AddTo(_disposables);
             _add.SubscribeCallback<ClickEvent>(_addRunner.CallAsync).AddTo(_disposables);
@@ -152,10 +137,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _list.RefreshItems();
         }
 
-        // The remove/reimport/preview click handlers are wired ONCE per pooled element here (not
-        // in BindItem, which runs every time a row is rebound to a different index/resource) -
-        // wiring `clicked +=` directly inside BindItem would stack a new handler on every rebind
-        // without ever removing the old one. BindItem only repoints ItemState's delegates.
+        // Click handlers are wired ONCE per pooled element here, not in BindItem (a handler per rebind would
+        // stack); BindItem only repoints ItemState's delegates.
         private VisualElement MakeItem()
         {
             var element = _editorSettings.Templates.LevelResourceItem.Instantiate();
@@ -192,10 +175,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             BindPreview(element, state, resourceId);
         }
 
-        // A resource's UGC record is edited from the resource itself rather than from a separate
-        // list on the Metadata tab: a record is only ever about one resource, and a list that has to
-        // be kept in step with the actual resources is a list that can drift out of step with them.
-        // ResourcesMeta stays where it is - only who opens the editor changed.
+        // A resource's UGC record is edited from the resource itself: a record is about one resource, and a
+        // separate list would drift out of step. ResourcesMeta stays where it is.
         private void OpenMetadata(TId resourceId)
         {
             if (!GameData.ValidLevel) return;
@@ -234,12 +215,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             UnbindPreview(element, (ItemState)element.userData);
         }
 
-        // A REIMPORT IS A WRITE INTO THE REGISTRY, so it takes the single busy slot like every
-        // other one. It is the only resource action that never did: the row button fired
-        // `ReimportImpl(...).Forget()` with nothing in front of it, and two presses ran
-        // RemoveUserTexture/AddUserTexture twice over the same id - the second Remove landing on an
-        // entry the first had already taken out, and both Adds registering a BatchMaterialID under
-        // it, which is exactly the desync ReimportTexture's own comment exists to prevent.
+        // A reimport writes into the registry, so it takes the busy slot; two unguarded presses ran
+        // RemoveUserTexture/AddUserTexture twice over one id (a second Remove on a gone entry, two
+        // BatchMaterialIDs).
         private async UniTask ReimportImpl(TId resourceId)
         {
             if (!_busy.TryEnter(out var slot)) return;
@@ -260,11 +238,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private ResourceUriType GetUriType() => _uriType.Value.Value;
 
-        // ANDROID PUTS A `content://` URI IN THIS FIELD, and that is legal for `LevelPath` and
-        // nothing else: `LevelResourcesService.ResolveUri` COPIES a LevelPath resource into the
-        // level folder, so the uri only has to survive until that copy. `AbsolutePath` keeps the
-        // string forever and a document grant does not, which is why the picker is offered for one
-        // and not the other where paths are not real.
+        // Android puts a `content://` URI here, legal for `LevelPath` only: ResolveUri COPIES that resource
+        // into the level folder, so the uri need only survive until then. `AbsolutePath` keeps the string and
+        // a document grant does not.
         private async void OnBrowseClicked(ClickEvent evt)
         {
             var uriType = GetUriType();
@@ -305,21 +281,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected abstract UniTask<bool> Add(ResourceUriType uriType, string uri, CancellationToken token);
         protected abstract void Remove(TId resourceId);
 
-        // WHAT STILL POINTS AT THIS, asked before the delete rather than discovered after it.
-        // Zero is the default and means "this family cannot be referenced at all", which is
-        // the honest answer for a tab that has not been taught to count - never a claim that
-        // nothing does.
+        // What still points at this, asked before the delete. Zero is the default and means "this family
+        // cannot be referenced", never a claim that nothing does.
 
         /// <summary> How many places in the level still reference this resource. </summary>
         protected virtual int CountReferences(TId resourceId) => 0;
 
-        // THE QUESTION IS ASKED ONLY WHEN THE ANSWER IS NOT ZERO. A resource nothing points
-        // at is deleted straight through - a confirmation that always appears is one an
-        // author learns to dismiss without reading, and then the one that mattered goes with
-        // it. Undo puts the resource back either way - and its licensing record with it, at the
-        // index it held, which is the only thing that makes deleting the record alongside the
-        // resource safe at all (ResourceMetaSync). What undo does NOT put back is the file it was
-        // imported from, which is why this asks at all.
+        // Asked only when the count is not zero (an always-shown dialog is dismissed unread). Undo restores
+        // the resource and its licensing record at its index (ResourceMetaSync), but NOT the imported file.
         private void AskRemove(TId resourceId)
         {
             var references = CountReferences(resourceId);

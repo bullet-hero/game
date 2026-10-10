@@ -13,11 +13,8 @@ using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // Fonts are a LIST domain: a font is told apart by its name, not by a thumbnail, and a wrapping
-    // grid of 64px cells showing nothing would be worse than a row that says what the font is called.
-    //
-    // Licensing is shown only for game-defined fonts, as before: a level's own font is described by
-    // its ResourceMeta record, which the author edits on the Metadata tab.
+    // A LIST domain (a font is told apart by name, not thumbnail). Licensing shows only for game-defined
+    // fonts; a level's own is its ResourceMeta record.
 
     /// <summary> Built-in font presets and the level's own fonts. </summary>
     public class FontSearchProvider : BaseSearchProvider

@@ -3,26 +3,15 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    /// <summary>
-    /// Paints one LevelTrack's waveform into its clip's "timeline-item-content" slot (see
-    /// TimelineItemsDrawer.ItemElement.Content / AudioTimelineView.DrawWaveform, which is the only
-    /// place SetData/Clear are called). One true bipolar band across the full height, centered on
-    /// its own middle - AudioWaveformPeaks already folds every channel into a single Min/Max, so
-    /// this always renders as one waveform using both sides of the rect (top for positive peaks,
-    /// bottom for negative), same as a standard DAW's mono waveform. "Bipolar" means both edges of
-    /// each bucket's real min AND max are drawn, not a folded/one-sided magnitude.
-    /// StartFrac/EndFrac (fractions of this element's own width) mark the sub-range that actually
-    /// has clip data to draw - see AudioTimelineView.DrawWaveform for how OffsetTime/clip length
-    /// carve that range out of the full clip rectangle; outside it, nothing is drawn.
-    /// </summary>
+    /// <summary> Paints one LevelTrack's waveform into its clip's "timeline-item-content" slot
+    /// (AudioTimelineView .DrawWaveform is the only caller of SetData/Clear): one bipolar band, both edges
+    /// of each bucket's real min AND max. StartFrac/EndFrac, fractions of this element's width, mark the
+    /// sub-range that has clip data. </summary>
     public sealed class AudioWaveformElement : VisualElement
     {
-        // Painter2D tessellates each Fill() into a mesh capped at 65535 vertices (UIToolkit's
-        // TempMeshAllocator) - one column per screen pixel blows past that at high zoom (a
-        // several-thousand-pixel-wide clip already gets close). Capping columns bounds vertex
-        // count regardless of zoom; beyond this many columns, extra zoom just widens each column's
-        // own drawn step rather than adding real resolution - AudioWaveformCache's buckets (~5ms
-        // each) are already coarser than what this cap can show for anything but a tiny clip.
+        // Painter2D meshes cap at 65535 vertices (UIToolkit's TempMeshAllocator), so columns are capped;
+        // beyond it extra zoom only widens each column's step (cache buckets, ~5 ms, are coarser than the
+        // cap shows).
         private const int MaxColumnsPerChannel = 2048;
 
         private AudioWaveformPeaks _peaks;
@@ -77,11 +66,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
             var painter = ctx.painter2D;
             painter.fillColor = _color;
 
-            // Both its real min and max are drawn (not a folded magnitude), centered on the rect's
-            // own middle - walks the top edge (per-column max) left-to-right, then the bottom edge
-            // (per-column min) back right-to-left, so the closed path traces the actual waveform
-            // outline (the same technique any bipolar waveform renderer uses to get a single
-            // fillable silhouette).
+            // Both real min and max are drawn about the rect's middle: the top edge (per-column max) left to
+            // right, then the bottom edge (min) back, closing a fillable silhouette.
             var centerY = height * 0.5f;
             var columns = Mathf.Clamp(Mathf.RoundToInt(xEnd - xStart), 1, MaxColumnsPerChannel);
             var columnWidth = (xEnd - xStart) / columns; // >= 1px only when the cap above kicked in
@@ -112,12 +98,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
             painter.Fill();
         }
 
-        // Aggregates every bucket the column's own [clipTime0, clipTime1) span actually covers,
-        // rather than sampling the nearest one - avoids aliasing/flicker when zoomed out enough
-        // that one column covers many buckets. At extreme zoom-in, several consecutive columns can
-        // legitimately land on the SAME bucket (AudioWaveformCache buckets are ~5ms; a narrow
-        // column can cover less than that) - that's real bucket-level resolution, not a bug, and
-        // shows up as a repeated flat step rather than smooth interpolation between neighbors.
+        // Aggregates every bucket the column's span covers (no aliasing zoomed out). Zoomed in, consecutive
+        // columns can land on the SAME bucket (~5 ms): real resolution, shown as a flat step.
         private void SamplePeak(int column, int columns, out float peakMin, out float peakMax)
         {
             var clipTime0 = Mathf.Lerp(_startClipTime, _endClipTime, column / (float)columns);

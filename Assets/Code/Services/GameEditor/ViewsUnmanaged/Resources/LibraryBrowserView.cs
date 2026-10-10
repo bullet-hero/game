@@ -18,19 +18,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
-    // THE FOUR LIBRARY BROWSERS WERE ONE CLASS FOUR TIMES, differing in a name expression and a
-    // dictionary. With collections they would also have had to learn sources, filtering, read-only rows
-    // and closure imports four times over, so the class is written once and each kind supplies only
-    // what is genuinely its own: its row template, its list element and how one of its models is named.
-    //
-    // A ROW IS AN ENTRY, NOT AN ID. The same id can be offered by the personal library and by a
-    // collection at once, and they may differ; picking a row imports THAT entry, from its own
-    // collection, with everything it needs (CollectionImportService), and a row whose source the
-    // author filtered out is simply not listed.
-    //
-    // SOURCE CHIPS ARE BUILT HERE, IN CODE, into a row inserted under the title - the level browser's
-    // shape (LevelBrowserView.BuildSourceChips) on a smaller scale: one toggle per source that currently
-    // offers anything, all on, and the last one on cannot be switched off.
+    // One class for the four library browsers; each kind supplies its row template, list element and naming.
+    // A row is an ENTRY, not an id (the same id may differ between sources): picking imports THAT entry with
+    // its closure (CollectionImportService). Source chips are built in code; the last one on stays on.
 
     /// <summary> A modal browser over one kind of the device library, personal and collections alike. </summary>
     public abstract class LibraryBrowserView<TId, TModel> : View where TModel : class

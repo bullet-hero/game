@@ -22,34 +22,9 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // THE INVARIANT EVERY UNDO IN THE EDITOR RESTS ON, AND THE ONE NOTHING CHECKED. There are 209
-    // concrete operations; each writes the level in Redo and is trusted to put it back in Undo, and
-    // an Undo that puts back ALMOST everything is silent - the author sees the shape return and
-    // finds out weeks later that a field did not. Two properties say it without knowing what any
-    // given operation does:
-    //
-    //   Redo then Undo leaves the level Equals-identical to what it was;
-    //   Redo, Undo, Redo leaves it identical to a single Redo.
-    //
-    // Both are checkable because `Level` carries a generated deep `Equals` over its whole graph
-    // (ModelGenerator, every [GenerateModel] type), so the comparison restates nothing.
-    //
-    // THE FIXTURE IS A PREFAB TEMPLATE, AND THAT IS WHAT MAKES THIS POSSIBLE AT ALL. Four operation
-    // families gate their LevelState writes on the pinned scope being `level.Game` (see GameEditor's
-    // CLAUDE.md on Prefab Mode), so pinning a Prefab instead exercises the whole MODEL half with
-    // `default(LevelState)` and no native collections, no registries and no loaded project - the
-    // same trick OpLevelPasteObjectsTests already uses. The prefab is put INTO
-    // `level.Resources.Prefabs`, so an edit inside it is an edit inside the level and one
-    // `Level.Equals` still covers it.
-    //
-    // WHAT THIS DELIBERATELY IS NOT is one sweep over all 209. Arguments here are not values a
-    // factory can invent - they are references into state the fixture has to seed first, several
-    // operations take a live RegistryManager or a whole resource aggregate, and roughly 120 of them
-    // write into a LevelState unconditionally and would meet an uninitialised native collection. So
-    // this drives the families it can drive and `EveryOperationFamily_IsDrivenOrExcused` names every
-    // family it cannot, with the reason. That last test is the point of the file: a new operation in
-    // a driven family is covered the day it is written, and a new FAMILY fails the sweep until
-    // somebody decides which of the two it is.
+    // Redo then Undo leaves the level Equals-identical, and Redo/Undo/Redo equals one Redo, swept over the
+    // families the fixture can drive; EveryOperationFamily_IsDrivenOrExcused names the rest. Design:
+    // Docs/Architecture/LEVEL_OPERATIONS.md
 
     /// <summary> Redo/Undo round trips, swept over the operation families whose model half can be
     /// exercised against a Prefab scope, plus the accounting of every family that cannot. </summary>
@@ -136,10 +111,8 @@ namespace BH.GameEditor.Tests
             return null;
         }
 
-        // The family is the DIRECT child of LevelEditorOperation in the chain, i.e. the intermediate
-        // base an operation was written against. An operation with no intermediate base at all is
-        // one of the bespoke ones, and those are ONE bucket rather than 49 - which is what lets a
-        // single excuse entry describe them.
+        // The family is the DIRECT child of LevelEditorOperation in the chain; operations with no
+        // intermediate base are one bespoke bucket.
 
         /// <summary> The family an operation belongs to, named the way `Excused` names one. </summary>
         private static string FamilyOf(Type type)
@@ -192,10 +165,8 @@ namespace BH.GameEditor.Tests
                 seeded = (RectObject)Activator.CreateInstance(objectType);
                 seeded.ObjectId = new ObjectId(ObjectIdValue);
                 seeded.Name = "seeded";
-                // NOT THE DEFAULT SPAN, which starts on the timeline's own first frame and is
-                // therefore a degenerate fixture: a field bounded by the distance to frame 1 - a
-                // placement's PlacementOffset is the one - has no room to move there, so every
-                // candidate clamps back and the sweep reports an operation that works.
+                // Not the default span: it starts at frame 1, so a field bounded by the distance to it
+                // (PlacementOffset) has no room and the sweep reports a working operation.
                 seeded.Span = new FrameSpan(10, 20);
                 prefab.Objects.Add(seeded.ObjectId, seeded);
                 prefab.ObjectIdCounter = ObjectIdValue + 1;
@@ -204,12 +175,8 @@ namespace BH.GameEditor.Tests
             return new Fixture { Level = level, Meta = new LevelMeta(), Scope = prefab, Object = seeded };
         }
 
-        // THROUGH THE REAL POOL, not through Activator alone: an operation reaches its collaborators
-        // in Construct - the state builder, the prefab materializer, and the editor's own settings,
-        // which the creations read for what a new object measures - and a bare CreateInstance leaves
-        // every one of them null. One pool for the whole fixture, since building one reflects over
-        // every operation type in the AppDomain; nothing is released back into it, so each case still
-        // gets an instance of its own.
+        // Through the real pool: collaborators arrive in Construct, not via Activator. One pool, since
+        // building it reflects over every operation.
         private static OperationPool _pool;
 
         [OneTimeSetUp]
@@ -232,11 +199,7 @@ namespace BH.GameEditor.Tests
             return operation;
         }
 
-        // A THROW IS REPORTED AS A FAILURE OF ITS OWN OPERATION, never allowed to escape. A driver
-        // sweeps dozens of leaves, so an exception leaving this method aborts the whole sweep and
-        // names nothing - which is exactly what an ArgumentOutOfRangeException out of a keyframe
-        // list did while the value family was being paired by the wrong key. Nothing here asserts,
-        // so the catch cannot swallow one.
+        // A throw is reported as a failure of its own operation, so one bad leaf does not abort the sweep.
 
         /// <summary> Runs Redo/Undo/Redo and reports what broke, or null. Both halves of the contract
         /// are checked here so every driver states them once. </summary>
@@ -291,10 +254,8 @@ namespace BH.GameEditor.Tests
 
         #region Value candidates
 
-        // CANDIDATES RATHER THAN A VALUE, because what an operation needs is a value DIFFERENT from
-        // the one the fixture already holds, and which one that is depends on the field: `true` is a
-        // change for WordWrap and a no-op for Active. The driver walks the list until the level
-        // moves, and reports a type whose whole list was a no-op.
+        // Candidates, not a value: it must DIFFER from what the fixture holds (true changes WordWrap, not
+        // Active).
         private static IReadOnlyList<object> Candidates(Type type)
         {
             if (type == typeof(bool)) return new object[] { true, false };
@@ -440,15 +401,9 @@ namespace BH.GameEditor.Tests
             Assert.IsEmpty(failures, Report(failures));
         }
 
-        // A KEYFRAME FAMILY NEEDS NO SEEDING FOR ITS ADD, and that is what let this one be driven at
-        // all: `InitAdd` builds the keyframe itself through the leaf's own `BuildNewKeyframe`, so
-        // the fixture supplies nothing. Remove and Move then seed themselves - the Add commits, and
-        // the frame it left behind is what the other two act on.
-        //
-        // All three are checked per operation because they are three different bodies with three
-        // different caches: Add remembers nothing, Remove caches the keyframe it took (or Undo has
-        // nothing to put back), and Move is a Remove and an Insert whose Undo has to run them in the
-        // opposite order.
+        // Add needs no seeding (InitAdd builds through BuildNewKeyframe); Remove and Move seed themselves.
+        // All three are checked: Add caches nothing, Remove caches the keyframe, Move's Undo reverses Remove
+        // and Insert.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -605,30 +560,9 @@ namespace BH.GameEditor.Tests
         /// legal data. </summary>
         private const int KeyframeFrame = 3;
 
-        // THE VALUE FAMILY IS SEEDED BY ITS OWN STRUCTURAL TWIN, AND THE PAIRING IS BY NAME - which
-        // is the project's own stated convention ("one keyframe field = one OpKeyXxx/OpKeyXxxValue
-        // pair", GameEditor's CLAUDE.md) rather than a guess. Pairing by GENERIC ARGUMENTS was tried
-        // first and is ambiguous exactly where it matters: AnchorMin and AnchorMax close over the
-        // same three types, so the lookup seeded one track and the operation then edited the other,
-        // which surfaced as an index-out-of-range from deep inside the base rather than as anything
-        // readable. The three types are still compared - as a CONSISTENCY check on the pair, which
-        // is what that comparison is actually good for.
-        //
-        // THE REPLACEMENT IS THE SEEDED KEYFRAME ITSELF, COPIED, WITH ITS EASE MOVED - and every
-        // other way of building one was tried first and is wrong here. A default-constructed
-        // keyframe is what the structural twin already seeded (it builds from the object's own
-        // current value, and the fixture object holds defaults), so Redo overwrote a keyframe with
-        // its own equal and RoundTrip correctly reported that it proved nothing; and two of the
-        // thirteen cannot be constructed at all, their TKeyframe being an INTERFACE - `IColor4X4Key`
-        // and `IFontSizeKey` are polymorphic keyframe families, so which concrete class a track
-        // holds is a content decision the track already made. Reading the seeded instance back
-        // answers both: the concrete type comes from the list, and `Ease` is a field EVERY keyframe
-        // family here carries, so one uniform edit is a real value edit for all thirteen.
-        //
-        // The list is reached through the operation's own protected `GetKeyframes` rather than by
-        // naming the object's property, for the reason SeedKeyframe already gives: the track a leaf
-        // owns is that leaf's own answer, and a second way of finding it is a second thing to keep
-        // in step.
+        // The value family is seeded by its structural twin, paired BY NAME (generic arguments are ambiguous:
+        // AnchorMin and AnchorMax close over the same types). The replacement is the seeded keyframe copied
+        // with Ease moved: a default one equals the seed, and two TKeyframe types are interfaces.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -714,16 +648,9 @@ namespace BH.GameEditor.Tests
             Assert.IsEmpty(failures, Report(failures));
         }
 
-        // CREATING AN OBJECT IS THE ONE FAMILY THE PLAIN ROUND TRIP CANNOT JUDGE, and the reason is
-        // a design decision rather than a defect: Redo MINTS an id off TargetCounter, and Undo
-        // deliberately does NOT wind the counter back. Winding it back would let the next create
-        // take the id the undone one is still holding in its cache, and the redo-after-undo that
-        // cache exists for would then re-add a collision. So a created-then-undone level is not
-        // Equals-identical to what it was - it carries a counter one higher - and asserting
-        // otherwise would be asserting a bug into existence.
-        //
-        // What IS the contract, and what this checks instead: Undo removes exactly what Redo added,
-        // and a second Redo re-adds THE SAME object under THE SAME id without minting again.
+        // Creation is judged separately: Undo does not wind the id counter back (the cache would re-add a
+        // collision), so the level is not Equals-identical. Contract: Undo removes what Redo added, a second
+        // Redo re-adds the same object under the same id.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -819,10 +746,7 @@ namespace BH.GameEditor.Tests
 
         #endregion
 
-        // THE ACCOUNTING, and the reason the drivers above are allowed to be partial. Every concrete
-        // operation belongs to a family; a family is either driven here or named in `Excused` with
-        // the reason it is not. A new operation in a driven family is covered the day it is written;
-        // a new family is uncovered and says so.
+        // Every concrete operation belongs to a family that is driven or named in Excused with a reason.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

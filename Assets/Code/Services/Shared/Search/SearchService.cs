@@ -7,18 +7,9 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.Shared.Search
 {
-    // Query -> ranked results. Everything expensive is upstream (SearchIndexService collects,
-    // SearchMatcher scores); what lives here is the part that has to happen per keystroke: filter,
-    // score, and keep the best N.
-    //
-    // Results are selected by BOUNDED INSERTION rather than by sorting the matches. The palette opens
-    // on an empty query, which matches everything, so on a level near LevelRules.MaxObjects a sort
-    // would order 262 144 rows to show twenty. Insertion into a list already capped at the display
-    // limit is linear in the candidates and constant in memory.
-    //
-    // A superseded query stops rather than finishing: a new call cancels the previous one's token, the
-    // same shape ObjectSearchService used before this replaced it. The caller owns the results list,
-    // and a cancelled call never touches it.
+    // The per-keystroke part only: filter, score, keep the best N by BOUNDED INSERTION - an empty query
+    // matches everything and a sort would order LevelRules.MaxObjects rows to show twenty. A new call cancels
+    // the previous token, and a cancelled call never touches the caller's results list.
 
     /// <summary> Runs a SearchQuery against the index and ranks what it finds. </summary>
     public class SearchService : IDisposable
@@ -56,10 +47,8 @@ namespace BH.Services.Shared.Search
             _cts.Dispose();
         }
 
-        // onPartial fires every time another domain has finished collecting, with the ranked results
-        // SO FAR. The whole set is re-ranked each time rather than merged in: ranking is global (a
-        // late object can outrank an early command), so appending would leave the list in an order
-        // that depends on which domain happened to finish first.
+        // onPartial re-ranks the whole set each time, never merges: ranking is global, so the order must not
+        // depend on which domain finished first.
 
         /// <summary>
         /// Fills <paramref name="results"/> with the best matches for <paramref name="query"/>,
@@ -138,18 +127,8 @@ namespace BH.Services.Shared.Search
             if (results.Count > limit) results.RemoveAt(results.Count - 1);
         }
 
-        // Score first, then the domain's own catalogue order, then by name.
-        //
-        // A "game-defined before user-defined" tier used to sit between the first two, and removing it
-        // is why every resource provider now numbers its two tiers with ONE running counter: an
-        // untouched picker has to open in the order its grid used to draw, and the only honest place
-        // for that fact is the catalogue position itself. An origin is not a rank - `SearchEntry
-        // .Origin` came back as a FILTER the picker's chips write, and nothing here reads it.
-        //
-        // SearchEntry.Order is compared WITHIN ONE DOMAIN only. A catalogue position is a fact about
-        // one collection - shape 0 is the square because that is where the shape catalogue starts -
-        // and it says nothing about how that shape ranks against a command or an object, which is
-        // exactly what the palette would have it decide if the domains were compared across.
+        // Score, then the domain's own catalogue Order, then name. Order is compared WITHIN ONE DOMAIN only.
+        // Origin is not read here (a filter, not a rank): every provider numbers both tiers with one counter.
         private static bool IsBetter(in Result candidate, in Result other)
         {
             if (candidate.Match.Score != other.Match.Score)
@@ -163,19 +142,15 @@ namespace BH.Services.Shared.Search
         }
     }
 
-    // A filter SearchQuery cannot express, because answering it means walking the model. Excluding an
-    // object's own subtree is the case that exists: a parent picker must not offer the object being
-    // reparented or any of its descendants, and deciding that needs the scope's parent chain. Keeping
-    // it out of SearchQuery.Accepts is what keeps that struct pure and testable without a level.
+    // A filter SearchQuery cannot express because it walks the model (an object's own subtree). Keeping it
+    // out of SearchQuery.Accepts keeps that struct pure.
 
     /// <summary> A source that applies a filter of its own on top of the query's. </summary>
     public interface ISearchScopedFilter
     {
         /// <summary>
-        /// Called once per query, before any entry is asked about - the same split
-        /// ISearchLiveTagSource.PrepareLiveTags makes, and for the same reason: a filter whose answer
-        /// needs a measurement over the whole scope (a moved subtree's height, say) takes it here,
-        /// so Accepts stays a walk of one parent chain rather than a scan per candidate.
+        /// Called once per query before any entry is asked, like ISearchLiveTagSource.PrepareLiveTags: a
+        /// whole-scope measurement is taken here so Accepts stays one parent-chain walk.
         /// </summary>
         void PrepareScopedFilter(in SearchQuery query);
 
@@ -191,9 +166,8 @@ namespace BH.Services.Shared.Search
     public interface ISearchLiveTagSource
     {
         /// <summary>
-        /// Called once per query, before any entry is asked about. This is where a source that needs
-        /// a lookup structure builds it - ResolveLiveTags runs per entry, so anything more than a
-        /// hash probe in there is a scan of the frame's contents repeated once per indexed object.
+        /// Called once per query before any entry is asked: build a lookup structure here, because
+        /// ResolveLiveTags runs per entry and anything beyond a hash probe becomes a scan per object.
         /// </summary>
         void PrepareLiveTags();
 

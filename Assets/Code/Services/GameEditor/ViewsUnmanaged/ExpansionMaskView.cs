@@ -18,19 +18,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // WHAT THE MIDDLE RUNG MEANS, and nothing else. The fold button on the frame hierarchy and on
-    // the two object timelines cycles Expanded -> Partial -> Collapsed; HOLDING it opens this, which
-    // edits the one mask every one of those surfaces resolves Partial against.
-    //
-    // IT EDITS A SETTING, NOT VIEW STATE, so it saves the way every other editor-scope settings
-    // write does - DebounceSave plus GameData.SettingsChanged, the pair InspectorShapeView's link
-    // toggle and EditorSettingsView both go through. That second call is what reaches
-    // ExpansionService, and through it the exception reset and the Notify that repaints whatever is
-    // open behind this window. There is deliberately no Apply button and no push back into the
-    // caller: an edit here IS the setting, visible the moment it is ticked.
-    //
-    // The same mask is editable in Settings > Game Editor > Interface, through the same
-    // EnumMaskEditor over the same property. Neither is the master.
+    // Edits the one mask every fold surface resolves the middle rung (Partial) against. It edits a SETTING:
+    // DebounceSave plus GameData.SettingsChanged (reaches ExpansionService), no Apply button. Also editable
+    // in Settings > Game Editor > Interface; neither is master.
 
     /// <summary> The editor-side editor of the partial expansion mask. </summary>
     public class ExpansionMaskView : View

@@ -26,11 +26,7 @@ using BH.Shared.Localization;
 
 namespace BH.Services.Menu.Views
 {
-    // Everything on this screen comes from metadata.json alone - never level.json. That split is the
-    // whole point of the metadata file: presenting a level has to stay cheap enough that a browser
-    // can list hundreds of them. The age rating is a LevelMeta field; Authors is
-    // LevelMeta.LevelAuthors and Licenses is LevelMeta.ResourcesMeta plus the game's own licensing
-    // assets - none of which needs the level's contents.
+    // Everything here comes from metadata.json alone, never level.json, so a browser can list hundreds.
 
     public class LevelView : View
     {
@@ -55,10 +51,7 @@ namespace BH.Services.Menu.Views
         // player decides whether to play, which is a glance rather than a click.
         private readonly Label _authorsLine;
 
-        // WHO MADE THE MUSIC, under the level's own authors and quieter than them. The row is
-        // hidden rather than left empty when there is nothing to say - see ShowImpl, and the cover
-        // right above it for the same call. Which record it names is ResourceCreditUtils' answer,
-        // read from metadata.json like everything else on this screen.
+        // Who made the music: hidden rather than left empty when there is nothing to say (see ShowImpl).
         private readonly Label _musicLine;
         private readonly VisualElement _musicContainer;
 
@@ -165,14 +158,8 @@ namespace BH.Services.Menu.Views
             _seedRandomize.RegisterCallback<ClickEvent>(RandomizeSeed);
             _seedClear.RegisterCallback<ClickEvent>(ClearSeed);
 
-            // THE RECORD FOLLOWS THE OPTIONS, because a record belongs to the conditions it was set
-            // under: three lives at half speed is not the same achievement as one life at double,
-            // and this screen is where the player picks between them.
-            //
-            // Caught on the CONTAINER rather than on each control, since a ChangeEvent bubbles and
-            // the two option views expose no event of their own - subscribing properly would mean
-            // giving both of them one, for a screen that only wants to know that something moved.
-            // One registration per value type is what a bubbling handler costs.
+            // The record follows the options, since it belongs to the conditions it was set under. Caught on
+            // the CONTAINER (a ChangeEvent bubbles; the option views expose no event), one per value type.
             _playerOptions?.RegisterCallback<ChangeEvent<int>>(OnOptionsChanged);
             _playerOptions?.RegisterCallback<ChangeEvent<float>>(OnOptionsChanged);
             _playerOptions?.RegisterCallback<ChangeEvent<bool>>(OnOptionsChanged);
@@ -221,11 +208,8 @@ namespace BH.Services.Menu.Views
             _recordAttempts.text = stats.Attempts.ToString(CultureInfo.InvariantCulture);
             _recordClears.text = stats.Clears.ToString(CultureInfo.InvariantCulture);
 
-            // The record of the profile SELECTED RIGHT NOW, not the best of all of them: the point
-            // of the row is telling the player what the settings under their hand are worth.
-            // The bot's index IS the enum value - BotKind starts at None = 0 and every member is
-            // offered, in order - the same reading back LocalizedEnumDropdown does: parsing the
-            // visible string stops working the moment the language changes.
+            // The record of the profile selected right now. The bot's index IS the enum value (None = 0,
+            // every member offered), as LocalizedEnumDropdown reads back: parsing visible text breaks.
             var profile = RunProfile.FromLaunch(_lifeOptionsView.LifeCount, _speedOptionsView.Speed,
                 _checkpointsToggle.value, (BotKind)_botField.index, _noCollisionToggle.value);
 
@@ -235,11 +219,8 @@ namespace BH.Services.Menu.Views
                 : StatisticsMath.FormatProgress(record.Progress);
         }
 
-        // The whole row goes away for a level never played. An empty one would read as a level
-        // played badly rather than as one never opened, and there is nothing to say yet.
-        // A NEWER STATISTICS FILE WAS NOT READ, so the record above it is empty - and what happens to
-        // the file next is the thing worth a sentence: the next run of the level writes over it,
-        // unless game saves are suppressed, in which case nothing does.
+        // The row goes away for a level never played, not an empty one that reads as played badly.
+        // A NEWER statistics file was not read; the next run writes over it unless game saves are suppressed.
         private void RefreshNewerWarning(LevelMeta meta)
         {
             if (_recordNewer == null) return;
@@ -271,20 +252,15 @@ namespace BH.Services.Menu.Views
         {
             base.ShowImpl();
 
-            // THIS SCREEN NEVER ANSWERED BACK, and it is the only one in the menu that did not:
-            // Escape and a pad's Back both did nothing here, so the only way out was the Back
-            // BUTTON. It goes through the same Close the button does, modals and selection
-            // included - leaving by a different route would leave `GameData` holding a level the
-            // player just walked away from.
+            // The only menu screen that ignored Back: Escape and a pad's Back go through the same Close as
+            // the button, or `GameData` would keep a level the player walked away from.
             _cancelDisposable = _keybindings.SubscribeCancelWindow(CloseFromCancel);
 
             _gameData.AssertMeta();
             var meta = _gameData.MetaInfo.Meta;
 
-            // HIDDEN, NOT LEFT EMPTY. The cover is sized by the height of its half of the hero and
-            // takes its width from that, so a level with no cover would otherwise hold a blank square
-            // open beside the authors and the rating for nothing. Hidden, the facts start at the
-            // left edge and the description keeps the half below them either way.
+            // Hidden, not left empty: the cover takes its width from its height, so no cover would hold a
+            // blank square open.
             var logo = _gameData.MetaInfo.Logo;
             _logo.image = logo;
             _logo.style.display = logo == null ? DisplayStyle.None : DisplayStyle.Flex;
@@ -312,10 +288,8 @@ namespace BH.Services.Menu.Views
 
             _identityLine.text = BuildIdentityLine(_gameData.MetaInfo);
 
-            // THE COMMAND LINE SEEDS THE CONTROLS AND THEN PRESSES THE BUTTON, rather than
-            // building a launch of its own beside them: whatever `--speed`/`--lives`/`--bot`/
-            // `--seed` asked for is visible on this card for the instant it is up, and the run that
-            // starts is provably the one those controls describe - there is one Play path, not two.
+            // The command line seeds the controls and then presses the button: one Play path, and the run
+            // is provably the one those controls describe.
             var autoPlay = _launchArgs.TryTakeAutoPlay();
 
             // Back to Options from a run reopens this card with the options that run was launched
@@ -367,10 +341,8 @@ namespace BH.Services.Menu.Views
             _speedOptionsView.Dispose();
         }
 
-        // The modals are declared inside this screen's own UXML, so leaving would otherwise only
-        // hide their parent and they would still be open next time. Closed from the click handlers rather
-        // than from HideImpl on purpose: HideImpl already runs inside ViewManager's own hide pass,
-        // and asking the manager to hide a second view from in there re-enters its stack.
+        // The modals are declared inside this screen's UXML, so they are closed from the click handlers:
+        // HideImpl runs inside ViewManager's hide pass, and hiding a second view there re-enters its stack.
         /// <summary> Escape, a pad's Back - the same exit the Back button is. </summary>
         private void CloseFromCancel() => Close(null);
 
@@ -378,29 +350,15 @@ namespace BH.Services.Menu.Views
         {
             CloseModals();
 
-            // CLEARED HERE AND NOT IN HideImpl, for the same reason the modals are: a hide is not
-            // only the author leaving this card. ViewManager.Clear hides every view before disposing
-            // it, so tearing MenuScope down after Play ran ClearMeta on the way out and GameEntryPoint
-            // then read a null LevelDirectory - the selection is exactly what has to SURVIVE that
-            // teardown, since GameData is how a level crosses from one scope to the next.
+            // Cleared here, not in HideImpl: ViewManager.Clear hides every view before disposing, and the
+            // selection must SURVIVE that teardown (GameData is how a level crosses scopes).
             _gameData.ClearMeta();
             Hide();
         }
 
-        // Joined here rather than in the SDK because the separator is a UI decision and the names
-        // are IString - they resolve through the same localization service every other level
-        // string does. An empty list produces an empty line rather than a placeholder: a level
-        // with no authors credited should show nothing, not the word "none".
-        // WHICH LEVEL THIS ACTUALLY IS, in one line: the source it was found through, the LevelId
-        // its statistics are filed under, and the folder holding it when that folder is not simply
-        // the id. Those three are what separate a builtin level from the copy somebody made of it -
-        // the copy shares its name, its cover, its authors and its rating, and differs in all three
-        // of these.
-        //
-        // The FOLDER is included only when it says something the id does not. A level in
-        // persistentData lives in a folder NAMED by its id, so printing both would be the same guid
-        // twice; a builtin level lives in a folder named by a slug, and a workshop one will live in
-        // a folder named by whatever the store calls it. That is the case worth showing.
+        // Joined here, not in the SDK: the separator is a UI decision and names are IString. An empty list
+        // gives an empty line. The identity line (source, LevelId, folder) tells a builtin from its copy;
+        // the folder shows only when it says something the id does not.
         private string BuildIdentityLine(in LevelMetaInfo info)
         {
             if (info.IsNotValid()) return string.Empty;

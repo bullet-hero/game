@@ -8,18 +8,9 @@ using UnityEngine;
 
 namespace BH.Services.Editor
 {
-    // Checks every hint key authored in UXML against the project's localization key grammar. It
-    // reads the .uxml files rather than the string table on purpose, and that is not a shortcut:
-    //
-    //   - The keys are AUTHORED here. A typo in a `key=` attribute is the failure this exists to
-    //     catch, and by the time it reaches the table it has become a missing entry instead - which
-    //     only shows up when someone happens to click that one button.
-    //   - A key can be wrong in a way the table cannot see: the same key used as a TOOLTIP in one
-    //     file and a WINDOW in another resolves for one of them and silently not for the other, and
-    //     only the markup says which kind each button is.
-    //
-    // It deliberately does NOT check that an entry exists in the table for each key - that is
-    // `LocalizationKeyAudit`'s question, and both are asserted by `Services.Shared.Tests` now.
+    // Checks every hint key authored in UXML against the key grammar. It reads the .uxml, not the table:
+    // the keys are AUTHORED there, and only the markup says whether a button is a tooltip or a window.
+    // Whether an entry exists is LocalizationKeyAudit's question.
 
     /// <summary> Validates the `key` attributes on hint buttons across every `.uxml`. </summary>
     public static class HintKeyValidator
@@ -36,11 +27,8 @@ namespace BH.Services.Editor
             @"\bkey\s*=\s*""(?<key>[^""]*)""",
             RegexOptions.Compiled);
 
-        // A hint whose key is CHOSEN PER SELECTION has none to author: the generators panel's `?`
-        // reads whichever generator is picked (`GeneratorsView` assigns HintKey per selection), so
-        // an authored key would be a lie and a missing one is correct. The element says so with a
-        // class, exactly as `runtime-text` marks a Label a view fills - read as a plain class-list
-        // entry, never matched by USS.
+        // A hint whose key is chosen per selection (the generators panel's `?`) has none to author; the
+        // element says so with this class, read as a plain class-list entry and never matched by USS.
         private const string RuntimeKeyClass = "runtime-key";
 
         private static readonly Regex ClassPattern = new(
@@ -105,10 +93,8 @@ namespace BH.Services.Editor
                         continue;
                     }
 
-                    // Sharing one key across several buttons is legal and used on purpose (the four
-                    // resource library browsers are one concept). Sharing it across the two KINDS is
-                    // not: a tooltip reads one entry and a window reads that key's header/body pair,
-                    // so one of the two would always resolve to nothing.
+                    // Sharing a key across buttons is legal; across the two KINDS it is not: a tooltip reads
+                    // one entry and a window reads a header/body pair, so one of them resolves to nothing.
                     if (kindByKey.TryGetValue(key, out var seenKind) && seenKind != kind)
                     {
                         problems.Add(

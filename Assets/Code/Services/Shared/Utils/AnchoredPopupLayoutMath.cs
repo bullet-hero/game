@@ -2,20 +2,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Utils
 {
-    // Where a popup of a known size may sit so that all of it stays on screen. Pure, and separate
-    // from the view drawing it, for the reason PanelLayoutMath is: UI Toolkit resolves layout only
-    // for an element on a live panel, so arithmetic written inside a VisualElement cannot be
-    // covered in EditMode at all.
-    //
-    // The popup FLIPS to the other side of the anchor rather than sliding back inside the edge.
-    // Sliding leaves the popup under the cursor, so the item that happens to land there is one
-    // twitch away from being invoked by the same press that opened it - the direction every desktop
-    // menu flips for. Sliding is still the fallback for a popup too large to fit either way, since a
-    // clipped popup with its first item reachable beats one whose top is off screen.
-    //
-    // It lives in Services.Shared rather than beside its first caller because a second one arrived:
-    // Services.GameEditor's ContextMenuView and Services.Root's HintTooltipView both anchor a popup
-    // to a point, and Root sits BELOW GameEditor - the editor could never have lent it downwards.
+    // Where a popup of a known size stays on screen. Pure (layout resolves only on a live panel). It FLIPS to
+    // the other side of the anchor, not slides: a slid popup sits under the cursor, one twitch from invoking
+    // an item. Sliding is the fallback for a popup too large either way.
 
     /// <summary> Places a popup next to the anchor that opened it, wholly inside the panel. </summary>
     public static class AnchoredPopupLayoutMath

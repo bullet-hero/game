@@ -26,10 +26,18 @@ single source of truth for left/right/bottom panel open state + which tab
   the bottom one. The share math is `Utils/PanelLayoutMath`; this service only assigns the results,
   and it assigns them to **`style.flexGrow`, never to `style.width`/`style.height`** - every element
   in the frame is authored `flex-basis: 0` / `min-width: 0` / `min-height: 0` so the ratios are the
-  only thing sizing it. Read that file's header comment before touching either side: it covers the
-  left panel's rescale and, more importantly, why a percentage cannot be used here (two flex levels
-  deep it stops resolving, `bottom-panel` falls back to its content height, and the timelines
-  silently draw nothing while their tab headers, buttons and scrollbars all still look fine).
+  only thing sizing it. **A percentage cannot be used here**: it resolves only against a parent with
+  a definite size in that axis, so two flex levels deep `bottom-panel`'s `height: 50%` falls back to
+  its content height (tab headers plus the 50px button row), the content viewport under them is a
+  couple of pixels tall, and every timeline drawer culls its whole viewport - nothing drawn, nothing
+  logged, while tab headers, buttons and scrollbars all still look fine. A flex-grow ratio needs no
+  definite parent, so it cannot fail that way at any depth. The three authored settings
+  (Left/Right/Bottom) are fractions of the WHOLE screen, so the left share is rescaled: its ratio is
+  against `container-panel`, not the screen. Bottom needs no rescale, since `main-panel` is full
+  height either way. `timeline-panel`, `main-panel`'s fixed-height third child between `top-panel`
+  and `bottom-panel`, is authored and never sized here; its height comes off the top before either
+  vertical ratio resolves, so both vertical shares are really fractions of the screen minus the
+  strip, a difference too small to author against.
   **A panel is a WIDTH now, not a bool**, and one handle per panel is its whole chrome. There used
   to be two buttons each - a floating arrow while closed, an X inside the panel while open, swapped
   by `display` - and that is exactly what made a swipe impossible: the element a gesture holds on to
@@ -83,6 +91,16 @@ single source of truth for left/right/bottom panel open state + which tab
     releases on pointer-up BEFORE a callback registered after it is reached, so the capture-out
     arrived while the gesture was still being decided. `.btn1` styles `:hover` and `:focus`, both of
     which the element answers by itself, and no `:active`, so removing the manipulator costs nothing.
+  - **The handle's pointer rules.** The pointer is CAPTURED, since the handle rides the panel edge and would
+    slide out from under the finger on the first move. Deltas are TOTAL travel since the press, never
+    per-move increments: the width is clamped at both ends, so accumulating increments would leave the
+    panel somewhere the finger no longer is after a drag past a limit and back. A capture lost
+    mid-gesture (a panel swap, a modal) settles a drag as a release does, while a press that never moved
+    is CANCELLED - a click would act on a gesture the author did not finish; a capture-out that leaves
+    the capture with the handle itself is no loss and is ignored. A click opens to the last swiped
+    width (the authored default before any swipe), never below Min; a swipe that closed the panel
+    remembers nothing new, and while the finger is down the whole of [0, Max] is crossable, Min
+    included, or a drag stuck at Min could never shut a panel.
   - **The handle's own transitions are turned off** (`EditorStyle.uss`' `#container .panel-handle`).
     `.btn1` sets a `transition-duration` and no `transition-property`, which means ALL of them, so
     the handle's `left` and its `rotate` each eased over 0.15s while the panel they describe moved
@@ -92,3 +110,31 @@ single source of truth for left/right/bottom panel open state + which tab
   - **A swiped width lives as long as `EditorScope` does** - it is state on this service and nothing
     writes it to disk, so it survives closing and reopening a panel, Minimize All, and loading
     another level, and it is gone when the editor screen is.
+  - **A selection may always CHOOSE the right panel's tab, and opens a closed panel only while
+    `SelectionAutoOpenActive`.** Tab and open are two decisions and only the second costs the viewport
+    its width. The three selection subscriptions go through `SelectRightPanelTab`; every other
+    `SetRightPanelTab` caller is a gesture aimed AT the panel (the inspector's "Parameters"/"To object"
+    buttons, entering Prefab Mode, a click on a beat clip) and goes on opening it.
+  - **A shortcut that opens a panel also hands it the keyboard**, and closing takes focus back: every
+    navigable surface takes focus on pointer-down only, so a panel opened by key would start deaf to the
+    arrows it was opened for, and UI Toolkit leaves a display-none element focused. The focus target is
+    the ACTIVE TAB (or the panel's content root where there are no tabs) - views register their key
+    handler there, an ancestor is off their propagation path, and a Tab holds no text so
+    `UIFocusUtils.IsEditingText` stays false. It is applied a tick later: `Focus()` on a `display: none`
+    element does nothing and reports nothing, and an animated open leaves `Percent` at zero that frame.
+  - **Minimize All reads its direction off the panels, not a flag**: the editor opens with all three
+    closed, so a flag starting at "not minimized" spent the first press minimizing nothing.
+  - **A tab's availability reads the placeholder's INLINE display**, not the resolved one: UI Toolkit
+    stops resolving a hidden subtree, so `resolvedStyle` is stale for an unselected tab.
+  - **Only the left handle's position is written, and only it gets a gap**, and only while its panel is
+    open: the right and bottom handles sit on a boundary layout already moves, but the left panel's edge
+    is interior to `top-panel` with its margin on the far side, so nothing would separate handle and
+    panel. A zero-width panel is DISPLAYED AWAY rather than left at `flex-grow: 0` - a collapsed flex
+    child is still laid out, and half of the editor's per-frame work is skipped by asking whether an
+    ancestor is displayed. The pixel value of a drag (`FramePixels`) differs for the bottom panel: the
+    fixed timeline strip comes off the height before either vertical share resolves.
+  - **The loop range uses the RESOLVED span**, not the authored one (see the entry in the folder's
+    `CLAUDE.md`): `FrameSpanContextService.GetShownSpan`; an audio track keeps its own span (no parent to
+    anchor against). The selected object is looked up in `ActiveObjectScope` through `TryGetObject`: in
+    Prefab Mode the id is the template's own and may coincide with a level id, and a template's root is
+    a field that answers no dictionary lookup.

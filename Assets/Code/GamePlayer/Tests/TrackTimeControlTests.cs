@@ -5,12 +5,8 @@ using Unity.Mathematics;
 namespace BH.GamePlayer.Tests
 {
     /// <summary>
-    /// TrackTimeControl's whole job is deciding "seek, nudge, or leave alone" - see AudioProvider,
-    /// which is the only consumer. Three of these cases are regressions: pausing used to report a
-    /// desync forever, which made every pause play an audible scrub burst; playback used to report
-    /// one never, so real drift accumulated with nothing correcting it; and then it reported one
-    /// every few frames, because the position it compared against was AudioSource.time, which is a
-    /// per-audio-buffer staircase rather than a playback position.
+    /// Decides "seek, nudge, or leave alone" (consumer: AudioProvider). Pinned: pausing and steady playback
+    /// report no desync, real drift is corrected, a buffer-sized swing is neither.
     /// </summary>
     [TestFixture]
     public class TrackTimeControlTests
@@ -166,11 +162,8 @@ namespace BH.GamePlayer.Tests
             Assert.Greater(HoldDrift(ref aheadControl, dsp, -0.035f, -1f, 120).PitchScale, 1f);
         }
 
-        // The regression this whole design exists for. The audio clock only steps once per buffer
-        // (~21ms) while frames are ~16.7ms, so the raw difference swings by a whole buffer even with
-        // both clocks in perfect agreement. That must produce neither a seek (heard as the audio
-        // stuttering/repeating every few frames) nor any rate change at all - a pitch off 1 puts
-        // Unity's resampler in the path, which has its own audible cost.
+        // The audio clock steps per buffer (~21ms) vs ~16.7ms frames, so the raw difference swings by a
+        // buffer: no seek, and no rate change (a pitch off 1 puts the resampler in the path).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

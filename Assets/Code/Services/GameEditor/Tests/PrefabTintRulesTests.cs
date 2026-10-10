@@ -13,14 +13,8 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // THE TINT MEANS "STILL THE TEMPLATE'S", and it is drawn by three surfaces that used to decide
-    // for themselves what that means. What is pinned here is the rule they now share, and above all
-    // the direction of it: tinted while inherited, plain once overridden.
-    //
-    // A PREFAB INSIDE A PREFAB IS THE CASE WORTH TESTING, because it is the one where "the scope" is
-    // not the level: a placement nested in a template materializes into that TEMPLATE's own Objects,
-    // so every answer has to come from the scope actually being edited (ActiveObjectScope, which is
-    // the template while Prefab Mode is up) rather than from level.Game.
+    // Tinted while inherited, plain once overridden, answered from ActiveObjectScope (the template inside
+    // Prefab Mode).
     public class PrefabTintRulesTests
     {
         private static PrefabMaterializer Materializer()
@@ -139,10 +133,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsFalse(PrefabTintRules.IsTrackInherited(host, copyId, copy, KeyTrack.Position));
         }
 
-        // THE CASE THAT WAS WRONG. A placement's own seven tracks are written from Prefab.Root on
-        // every resync, so they ARE the template's - until the author drags or keyframes it, which
-        // records an override. The view used to answer "it is a placement, therefore inherited" and
-        // went on tinting a placement the author had taken over.
+        // A placement's own tracks are the template's until the author overrides one, which must stop the
+        // tint.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

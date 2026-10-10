@@ -5,10 +5,8 @@ using UniRx;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // An EMPTY table, and that is the point rather than a shortcut: what these tests pin is the
-    // FALLBACK - the humanized key a generator shows before anyone writes an entry for it. A fake
-    // that answered would test the fake. Filling one is one Set call away when a test needs the
-    // other branch.
+    // Deliberately EMPTY: the tests pin the FALLBACK (humanized key); Set(...) fills one for the other
+    // branch.
 
     /// <summary> An <see cref="ILocalizedText"/> resolving only what a test puts in it. </summary>
     internal sealed class FakeLocalizedText : ILocalizedText

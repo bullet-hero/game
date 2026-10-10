@@ -9,20 +9,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
-    // One answer to "what is this reference called", for every field that points at one. It replaces
-    // Utils/ReferenceLabels, which showed the raw id on the grounds that a name can be missing,
-    // duplicated or renamed while the id is what the file stores - which is true, and is exactly the
-    // wrong trade for a BUTTON. An id is what a bug report is matched against, not what an author
-    // recognises: "Shape (a3f1c0de-...)" says nothing, and the picker beside it lists names.
-    //
-    // The id is therefore the FALLBACK rather than the value: a resource with no resolvable name
-    // still shows one thing that identifies it. Nothing here ever returns an empty string.
-    //
-    // Every lookup delegates to whichever helper already owns that domain's naming
-    // (ShapePreviewUtils, SearchResourceTitles, ThemeDisplayUtils), so a picker cell and the button
-    // that opened it cannot disagree about what a thing is called. Each dependency is allowed to be
-    // null - GeneratorFormBuilder is constructible without registries in an EditMode test, and a
-    // resolver that threw there would take that with it.
+    // One answer to "what is this reference called". The id is the FALLBACK, never the value (nothing returns
+    // an empty string); lookups delegate to the helper that owns the domain's naming. Every dependency may be
+    // null (EditMode GeneratorFormBuilder).
 
     /// <summary> Display names for every id an inspector/generator field can hold. </summary>
     public class ReferenceNameService

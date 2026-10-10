@@ -6,22 +6,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Arena
 {
-    // THE ONE ATTACK WITH NO WALKING ANSWER, and that is the whole of it. A ring grows from the middle
-    // of the arena until it is bigger than the screen, so the rim sweeps every point there is: retreating
-    // outward buys time and then runs out of arena. The only survivable move is to cross the rim
-    // INWARD, and crossing a lethal rim is exactly what a dash is for - the whole dash is invulnerable
-    // (AvatarController.dashInvulnerabilityTime covers dashTime), so the avatar passes through the band
-    // and comes out in the empty middle.
-    //
-    // IT IS NOT TUNED TO OUTRUN THE AVATAR, and it does not need to be: the trap is the geometry, not
-    // the speed. A rim faster than moveSpeed would only remove the seconds the bot needs to notice it,
-    // and this arena's bot is reactive (see ReflexProfile.MenuArena) - it decides late by construction.
-    // So the rim travels well under walking pace and the dash is still the only exit.
-    //
-    // Whether the bot actually takes it is PickReflexTargetJob's call, not this file's: being pinned
-    // against the edge with the whole neighbourhood lethal and a wide clear region one dash away is
-    // precisely the case DashGainThreshold and DashUrgency exist for. If it misjudges, a hit here costs
-    // nothing - the arena is immortal - so this stays a spectacle rather than a promise.
+    // The one attack with no walking answer: the rim sweeps every point, so the only exit is a dash INWARD
+    // (the whole dash is invulnerable). Not tuned to outrun the avatar.
+    // Docs/Issues/MENU_BACKGROUND_HISTORY.md
 
     /// <summary> A ring expanding past the screen edge, leaving a dash inward as the only way out. </summary>
     public sealed class ClosingRingAttack : IArenaAttack

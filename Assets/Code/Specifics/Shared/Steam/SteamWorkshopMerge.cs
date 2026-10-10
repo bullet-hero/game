@@ -3,25 +3,9 @@ using System.Collections.Generic;
 
 namespace BH.Specifics.Shared.Steam
 {
-    // TWO WAYS OF LOOKING AT THE SAME WORKSHOP, RECONCILED. Steam can be ASKED what the player is
-    // subscribed to, and the disk can be READ for what is actually there; the two disagree in
-    // ordinary ways, and this decides what that disagreement produces.
-    //
-    // THE QUERY WINS EVERY TIE, which is what makes it the primary route rather than half of an
-    // average: a folder Steam listed is confirmed, and finding the same folder on disk adds nothing
-    // to that. A folder only the disk knows is kept but marked, so the browser can say so.
-    //
-    // COMPARISON IS BY FULL PATH, CASE-INSENSITIVELY, and that is a deliberate narrowing rather than
-    // an oversight. The right key would be the published file id, which the disk half does not
-    // have - its folders are named by that id, but reading a name and calling it an identity is a
-    // guess about Steam's layout, and this file exists to avoid exactly that kind of guess. Two
-    // paths that differ only by separator or case are the same folder on every platform this ships
-    // to; two that differ otherwise are treated as different, which at worst lists one level twice
-    // rather than hiding one.
-    //
-    // IT IS PURE, taking and returning plain paths, so the reconciliation is testable with no Steam
-    // client, no disk and no Unity - which matters more here than anywhere else in this feature,
-    // since everything around it is untestable by nature.
+    // The QUERY WINS EVERY TIE; a folder only the disk knows is kept but marked. Compared by full path,
+    // case-insensitively: the file id is not on the disk half, and two different paths at worst list one
+    // level twice, never hide one. Pure, since everything around it is untestable.
 
     /// <summary> Reconciles the workshop as Steam lists it with the workshop as it sits on disk. </summary>
     public static class SteamWorkshopMerge

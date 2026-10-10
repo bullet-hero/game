@@ -5,18 +5,9 @@ using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // "Is there a key on this frame, and what are its neighbours" - asked once per row per frame
-    // change by the inspector's Resolved foldout, so both properties below are requirements rather
-    // than preferences.
-    //
-    // IT IS A LINEAR SCAN ON PURPOSE. KeyTrackMultiEdit.FindIndexByFrame is a binary search and
-    // says in its own header that it assumes a sorted track; the SDK does not enforce one
-    // (RuleCollectionUnique pins uniqueness, not order), and a level arriving from an import or a
-    // hand edit may hold any order at all. A readout that quietly reports the wrong state on such a
-    // level is worse than one that costs a hundred int compares.
-    //
-    // AND IT ANSWERS ALL THREE QUESTIONS IN ONE PASS. Existence has an early exit; the two
-    // neighbours do not, so asking them separately would walk the same track three times.
+    // Asked once per row per frame change by the Resolved foldout. A LINEAR SCAN on purpose: binary search
+    // assumes a sorted track and the SDK enforces uniqueness, not order (imports, hand edits). One pass
+    // answers existence and both neighbours, which asking separately would walk three times.
 
     /// <summary> Keyframe presence around one frame of one track. </summary>
     public static class KeyPresenceMath
@@ -91,11 +82,9 @@ namespace BH.Services.GameEditor.Utils
             return new KeyScan(exists, hasPrev, prevFrame, hasNext, nextFrame, list.Count);
         }
 
-        /// <summary>
-        /// The four states one object's row can be in. An empty track is <see cref="ResolvedRowState.Default"/>
-        /// and a frame outside the track's own keys is <see cref="ResolvedRowState.Hold"/> - both
-        /// carry no keyframe, and telling them apart is the whole reason this is not a bool.
-        /// </summary>
+        /// <summary> The four states of one object's row. An empty track is <see
+        /// cref="ResolvedRowState.Default"/>, a frame outside its keys <see cref="ResolvedRowState.Hold"/>:
+        /// both carry no keyframe, hence not a bool. </summary>
         public static ResolvedRowState StateOf(in KeyScan scan)
         {
             if (scan.Count == 0) return ResolvedRowState.Default;
@@ -103,11 +92,8 @@ namespace BH.Services.GameEditor.Utils
             return scan.HasPrev && scan.HasNext ? ResolvedRowState.Tween : ResolvedRowState.Hold;
         }
 
-        /// <summary>
-        /// Folds one row's state across the selection. Any disagreement is
-        /// <see cref="ResolvedRowState.Mixed"/> - which of two states to show would be a guess, and
-        /// the honest answer is that the objects differ.
-        /// </summary>
+        /// <summary> Folds one row's state across the selection; any disagreement is <see
+        /// cref="ResolvedRowState.Mixed"/> (showing one of two states would be a guess). </summary>
         public static ResolvedRowState Aggregate(ResolvedRowState accumulated, ResolvedRowState next)
         {
             if (accumulated == next) return accumulated;

@@ -20,16 +20,9 @@ namespace BH.Shared.Collections
         WorstFit,
     }
 
-    // Growable free-list allocator over one flat NativeList buffer (logic adapted from the
-    // classic first-fit FreeListAllocator pattern - allocate scans free blocks for one that fits
-    // per the configured AllocationFit, splitting the leftover; free coalesces with an adjacent
-    // free block on either side, or both at once when it exactly fills a gap between two free
-    // blocks).
-    //
-    // Allocate/Free only ever hand back a SegmentHandle (offset+length), never a pointer or
-    // NativeSlice - specifically so growing the backing NativeList (which reallocates and moves
-    // its memory) can never invalidate something a caller is holding onto. Dereference a handle
-    // through GetSlice/Get/Set, which read the CURRENT backing storage fresh every call.
+    // Free-list allocator over one flat NativeList: allocate scans free blocks per AllocationFit,
+    // free coalesces. Hands back a SegmentHandle, never a pointer or slice: growing the backing list
+    // moves its memory, so dereference only through GetSlice/Get/Set, which read current storage.
     [DebuggerDisplay("Allocated = {Allocated}, Capacity = {Capacity}, FreeBlocks = {FreeBlocksCount}")]
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
@@ -317,10 +310,8 @@ namespace BH.Shared.Collections
                 throw new ArgumentOutOfRangeException(nameof(offset),
                     $"Range [{offset}, {offset + count}) is out of pool bounds [0, {Capacity})");
         }
-        // Catches freeing a range that (fully or partially) overlaps an ALREADY-free block -
-        // typically a double free, or a stale handle that outlived a previous Free() of the same
-        // range. Left undetected, it would silently corrupt Allocated and create overlapping free
-        // blocks that a later Allocate could hand out twice.
+        // Catches a double free or a stale handle overlapping an already-free block; undetected, it
+        // corrupts Allocated and lets a later Allocate hand the same range out twice.
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
         private void AssertNotDoubleFree(int offset, int count)
         {

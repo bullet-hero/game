@@ -5,15 +5,9 @@ using BH.Shared.Logging;
 
 namespace BH.Core.Utils
 {
-    // The Active counterpart of LayerMath: RectObject.Active gates rendering AND collision and is
-    // INHERITED down the hierarchy (RectTransform2D.Apply folds a parent's state into its children,
-    // exactly as it sums their layers), so an object whose own checkbox is ticked can still be
-    // wholly absent from the level because an ancestor's is not. That difference is invisible in
-    // the inspector - the Active toggle shows the object's OWN flag and nothing else - which is why
-    // the brief line says it instead.
-    //
-    // Two questions, deliberately kept apart: IsActiveSelf is the authored flag, IsActiveInHierarchy
-    // is what the level does with it, and only the second walks anything.
+    // Lockstep: RectTransform2D.Apply folds a parent's Active into its children, as it sums layers.
+    // IsActiveSelf is the authored flag, IsActiveInHierarchy what the level does with it (walks ancestors);
+    // the inspector shows only the own flag, hence the brief line.
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]

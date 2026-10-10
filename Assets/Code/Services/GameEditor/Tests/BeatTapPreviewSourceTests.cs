@@ -9,9 +9,7 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// The ghost grid a pending tap fit draws. It has exactly one failure mode worth a test - lying
-    /// about what a commit would produce - so that is what these check: the preview's lines and the
-    /// real grid's lines for the same numbers must be the same lines.
+    /// The ghost grid of a pending tap fit draws the same lines as the real grid a commit makes.
     /// </summary>
     [TestFixture]
     public class BeatTapPreviewSourceTests

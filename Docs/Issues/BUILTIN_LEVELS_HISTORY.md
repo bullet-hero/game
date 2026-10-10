@@ -196,6 +196,9 @@ They must differ, because otherwise the author's own working copy and the shippe
 level to the game: one `stats/<levelId>.json` for both, on the machine of the person most likely to
 have both installed.
 
+A builtin id is also STABLE ACROSS BAKES: it comes from the git-tracked `metadata.json` and is never
+regenerated, because a rebake that changed it would wipe every player's progress on update.
+
 So the copy is **not quite byte-for-byte**: exactly one field moves, `LevelMeta.LevelId` in
 `metadata.json`. Sync writes `BuiltinLevelId` into it, Restore writes `SourceLevelId` back. That is
 what "the ids swap roles" means, and it is the only edit either direction makes to the bytes it

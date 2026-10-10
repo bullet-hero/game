@@ -10,22 +10,9 @@ using UnityEngine;
 
 namespace BH.Core.Models.Scriptables
 {
-    // ONE ASSET, NOT A LIST OF THEM PLUS A SECOND ASSET BESIDE IT. The library this replaces was 78
-    // separate CompositeShapeScriptables referenced by an array on GameResources, with the render
-    // meshes in a DIFFERENT asset that had to stay index-aligned with that array - an invariant held
-    // together by a comment. The catalogue is 497 entries now, so both halves of that arrangement
-    // stopped being tenable at once: 497 files to review, and 497 chances for the two arrays to
-    // drift.
-    //
-    // The mesh therefore lives INSIDE the entry that owns the geometry it was built from. There is
-    // no index to keep aligned, because there is no second array. Entries are sorted by id, so
-    // adding a form appends to the middle without touching what is already there and without
-    // renaming a single file.
-    //
-    // COORDINATES ARE AUTHORED, EVERYWHERE. Vertices, Indices and Triangles all describe the same
-    // points the generator produced, and the render mesh is built from those same numbers - so a
-    // shape's hitbox and its pixels agree because they are literally the same data, not because two
-    // code paths remember to apply the same transform.
+    // One asset, the mesh INSIDE the entry that owns its geometry: no second array to keep index-aligned.
+    // Entries are sorted by id, so adding a form touches nothing else. Coordinates are AUTHORED everywhere:
+    // hitbox and pixels agree because they are the same data.
 
     /// <summary> One built-in shape: its geometry, its baked render mesh, and the id both answer to. </summary>
     [Serializable]
@@ -52,21 +39,9 @@ namespace BH.Core.Models.Scriptables
 
         private List<TriangleShapeState> _trianglesCache;
 
-        // THE CACHE IS CHECKED AGAINST THE DATA IT CAME FROM, not merely against being null, and
-        // that is the difference between a cache and a wrong answer that never expires. This class
-        // is filled by UNITY: the object exists first, holding the empty lists its field
-        // initializers gave it, and _vertices/_indices arrive afterwards. One read landing in that
-        // window materialized zero triangles - and a null check calls zero triangles "already
-        // built", so every later read got them too, for the life of the loaded asset.
-        //
-        // Nothing failed where it happened. The shape still drew (rendering takes Mesh, a different
-        // half of the entry) and only its HITBOX was gone, since LevelStateBuilder builds a
-        // preset's collider out of exactly this - which is the silent-failure shape the fixture in
-        // Core/Tests exists to catch, and did.
-        //
-        // Comparing the COUNT is what makes an empty cache distinguishable from an unbuilt one. An
-        // "invalidate on write" hook cannot: the write nobody here controls is Unity's own, and
-        // SetGenerated - the one write this class does control - already clears it.
+        // The cache is checked against its source COUNT, not null: Unity fills this object after
+        // construction, and a read in that window cached zero triangles for the asset's life (hitbox gone,
+        // rendering fine). An "invalidate on write" hook cannot see Unity's own write.
 
         /// <summary> The shape as flat triangles, in authored coordinates - the same ones the render
         /// mesh is built from. Materialized once and kept while it still matches the indices. </summary>
@@ -106,10 +81,8 @@ namespace BH.Core.Models.Scriptables
     {
         [SerializeField] private List<ShapePresetEntry> _entries = new();
 
-        // One conservative bounds for every shape. RenderMeshUtility.AddComponents writes RenderBounds
-        // once from the PROTOTYPE's mesh and nothing recomputes it when MaterialMeshInfo.Mesh changes
-        // per entity, so the prototype gets this instead - too-small bounds make objects vanish near
-        // the frustum edge, which reads as a culling bug and is miserable to trace.
+        // One conservative bounds for every shape: RenderBounds is written once from the PROTOTYPE's mesh.
+        // Bounds too small make objects vanish near the frustum edge, which reads as a culling bug.
         [SerializeField] private Bounds _unionBounds = new(Vector3.zero, Vector3.one);
 
         public IReadOnlyList<ShapePresetEntry> Entries => _entries;

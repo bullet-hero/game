@@ -6,18 +6,9 @@ using BH.Services.GameEditor.Models;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // The level-global twin of the SDK's ObjectTracks, and it exists for the same reason: the 25
-    // event tracks are 27 separate properties of four unrelated aggregates holding a dozen unrelated
-    // keyframe types, so anything working "on the event tracks" generically either writes the
-    // 25-branch switch itself or gets it from here.
-    //
-    // It reads the SDK MODEL, not LevelState - which is what separates it from EventsTimelineView's
-    // own CollectFrames, whose 27 branches answer "what frames exist" for drawing and read the
-    // native mirror. A copy needs the authored keyframe object itself, and only the model has one.
-    //
-    // Adding an event track means touching this alongside LevelKeyOperationTypes and
-    // LevelKeyValueOperationTypes - the same "one track, several tables" bookkeeping every keyframe
-    // family in this folder already carries.
+    // The level-global twin of the SDK's ObjectTracks: the 25 event tracks are 27 properties of four
+    // unrelated aggregates. It reads the SDK MODEL, not LevelState (a copy needs the authored keyframe). A
+    // new event track also touches LevelKeyOperationTypes and LevelKeyValueOperationTypes.
     public static class EventTracks
     {
         /// <summary> One event track, reduced to what a copy or a paste needs from it. </summary>

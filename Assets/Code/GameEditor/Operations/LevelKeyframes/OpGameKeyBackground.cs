@@ -19,10 +19,8 @@ namespace BH.GameEditor.Operations.LevelKeyframes
         protected override string RemoveNameKey => "op_key_game_background_remove";
         protected override string MoveNameKey => "op_key_game_background_move";
 
-        // Track-specific default (see LevelKeyframeOperation.BuildNewKeyframe's own doc comment) -
-        // an empty Backgrounds track already renders black (BuildCameraColorJob's color.black
-        // fallback), so a freshly-added first keyframe should match that instead of Color3Key's
-        // generic white default.
+        // Track default: an empty Backgrounds track renders black (BuildCameraColorJob), so the first key
+        // matches that instead of Color3Key's white.
         protected override Color3Key BuildNewKeyframe(Level level, int frame)
         {
             var nearest = FindNearest(GetKeyframes(level), frame);

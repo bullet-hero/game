@@ -15,14 +15,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
-    // The host half of GeneratorRequirements.ExternalAnalysis. A generator declares WHAT it needs by
-    // implementing one of the SDK's input interfaces; this decides HOW that is obtained here, from
-    // things only the running editor has: decoded clips, registered textures, the level's own
-    // markers. The SDK deliberately carries no decoder, no FFT and no image loader.
-    //
-    // Everything is best-effort and silent-by-default: a generator handed nothing produces nothing
-    // (see AudioWaveformGenerator), which is a better outcome than a modal error the author cannot
-    // act on. What the author does see is the estimate going to zero.
+    // The host half of GeneratorRequirements.ExternalAnalysis: how the editor supplies decoded clips,
+    // textures and markers (the SDK carries no decoder). Best-effort and silent: a generator handed nothing
+    // produces nothing, and the author sees the estimate go to zero.
 
     /// <summary>
     /// Fills a generator's ExternalAnalysis parameters from the running editor, right before a run.
@@ -56,10 +51,8 @@ namespace BH.Services.GameEditor.Services
 
             var supplied = new List<string>();
 
-            // Deliberately not counted as "supplied": this one is not analysis and not an input to
-            // the run at all - the generator reads the real framerate off its own context. It is
-            // mirrored in purely so the form can show it, so reporting it would make an
-            // ExternalAnalysis summary appear for a generator that needs nothing.
+            // Not counted as "supplied": it is no analysis input (the generator reads the framerate off its
+            // context).
             if (parameters is ICurrentFramerateInput framerate && _gameData.ValidLevel)
                 framerate.CurrentFramerate = _gameData.Level.Settings.Fps;
 
@@ -104,15 +97,9 @@ namespace BH.Services.GameEditor.Services
             return values.Length > 0;
         }
 
-        // There is still no beat detector here, and adding one would mean shipping DSP nobody asked
-        // for. What the grid comes from now is the level's own tempo map (GameEvents.Beats), resolved
-        // through the very same BeatMath the editor draws and snaps with - so a generator acts on
-        // exactly the beats the author can see.
-        //
-        // Markers stay as the fallback, and not merely for old levels: they are individually placed
-        // frames, which is what a section with no steady tempo (a rubato intro, a hand-tapped hit
-        // list) actually is. A level carrying both gets the tempo map, since that is the one it was
-        // authored against.
+        // The grid comes from the level's tempo map (GameEvents.Beats) through the same BeatMath the editor
+        // draws and snaps with. Markers stay as the fallback: placed frames are what a rubato intro or a
+        // hand-tapped list is. Both: tempo map.
         private bool TryFillBeats(IBeatFramesInput input)
         {
             if (!_gameData.ValidLevel) return false;
@@ -139,12 +126,8 @@ namespace BH.Services.GameEditor.Services
             return true;
         }
 
-        // Two things make this more than a GetPixels32 call. A game-defined texture is a SUB-RECT of
-        // a shared atlas (RegistryManager hands back the atlas plus a uv scale/offset), so reading
-        // the Texture2D whole would convert the entire 2048px atlas instead of the picked sprite.
-        // And that atlas is imported without Read/Write, so GetPixels32 throws outright - which is
-        // what the author hit. Both are solved by the same GPU path: blit the uv rect into a small
-        // RenderTexture and read THAT back, which works regardless of the source's import settings.
+        // A game texture is a SUB-RECT of a shared atlas imported without Read/Write (GetPixels32 throws):
+        // blit the uv rect into a small RenderTexture and read THAT back, whatever the import settings.
         private bool TryFillTexture(IPixelTextureInput input)
         {
             if (input.Source.value == TextureResourceId.NullValue) return false;
@@ -169,21 +152,16 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        // BH.SDK.UnityExtensions already has a Texture2D->PixelTexture conversion
-        // (ResourceExtensions.ToPixelTexture), but this assembly does not reference that asmdef and
-        // only the author adds assembly references (project Rule 5) - and it would not do the atlas
-        // cropping or the unreadable-source path anyway.
+        // Not BH.SDK.UnityExtensions' ToPixelTexture: this assembly does not reference it (rule 5), and it
+        // does no atlas crop.
         private static PixelTexture ToPixelTexture(Texture2D texture, Rect uv)
         {
             var width = Mathf.Clamp(Mathf.RoundToInt(texture.width * uv.width), 1, MaxSide);
             var height = Mathf.Clamp(Mathf.RoundToInt(texture.height * uv.height), 1, MaxSide);
 
-            // sRGB rather than Linear, and it is a no-op today: the project renders in Gamma
-            // (Docs/Issues/COLOR_SPACE_HISTORY.md), where RenderTextureReadWrite is ignored
-            // entirely. What
-            // it states is the INTENT this conversion has to keep - the byte in the author's image
-            // becomes the byte in the object's colour, unaltered - which is what sRGB preserves and
-            // Linear would silently break the day the project's colour space moved.
+            // sRGB, a no-op today (Gamma, Docs/Issues/COLOR_SPACE_HISTORY.md): it states the INTENT that the
+            // author's byte reaches the object's colour unaltered, which Linear would break the day the
+            // colour space moved.
             var target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32,
                 RenderTextureReadWrite.sRGB);
             var previous = RenderTexture.active;

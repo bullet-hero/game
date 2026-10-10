@@ -62,12 +62,9 @@ namespace BH.Services.Root
         [SerializeField] private ResourceSettings _resourceSettings;
         [SerializeField] private GameResources _gameResources;
 
-        // REGISTERED HERE RATHER THAN IN GameScope, WHERE IT USED TO LIVE ALONE, because the warm
-        // bot's verifier needs the one rule on it: a hit costs a life and then blocks damage for
-        // DamageTimeout, so the game counts at most one hit per second however long the avatar sits
-        // inside something. A replay without that rule counts every frame of an overlap and reports
-        // an order of magnitude too many. The asset was already in Settings/Root; GameScope keeps its
-        // own reference and resolves the same instance.
+        // Registered at the root because the warm bot's verifier needs the hit rule (a hit blocks damage for
+        // DamageTimeout); a replay without it counts every frame of an overlap. GameScope resolves the same
+        // instance.
         [SerializeField] private AvatarSettings _avatarSettings;
 
         [FormerlySerializedAs("_botSettings")] [SerializeField]
@@ -75,37 +72,18 @@ namespace BH.Services.Root
 
         [SerializeField] private WarmBotSettings _warmBotSettings;
 
-        // WRITTEN BY THE BUILD, NEVER BY AN AUTHOR, so it is EMPTY in the scene on disk and hidden
-        // from the inspector. BuildSpecSceneProcessor rewrites it on the temporary scene copy from
-        // the build's own symbols, and the Editor answers the same question from the active build
-        // target instead (BuildSpecResolver) - a value saved here would be a second answer that
-        // travels through git and outlives the question, which is exactly what it did: the scene
-        // carried Spec_ANDROID_FREE while every desktop session ran as Windows/Independent.
-        // Hiding it keeps it SERIALIZED, which is all the build needs - SerializedObject reaches a
-        // hidden field exactly as before.
+        // Written by the build, never an author: EMPTY in the scene on disk. BuildSpecSceneProcessor rewrites
+        // it on the temporary scene copy and the Editor asks BuildSpecResolver; a saved value would be a
+        // second answer that travels through git. Hidden but still serialized, which is all the build needs.
         [HideInInspector] [SerializeField] private BuildSpec _buildSpec;
         [SerializeField] private VisualTreeAsset _rootAsset;
 
         private ScreenPanel _panel;
         private OverlayUIPanelService _overlayPanel;
 
-        // ONE PANEL FOR THE WHOLE APP, BUILT BEFORE ANYTHING ELSE IS. Every screen used to own a
-        // `PanelRenderer` and wait for UI Toolkit to hand it a tree; a screen swap therefore destroyed
-        // one panel and waited frames for the next, and in that gap there was nowhere to draw a loading
-        // indicator - a black screen no service could cover. The panel is built here instead, once, and
-        // a screen is a subtree inside it (`SimpleUITK`'s `ViewLayer`).
-        //
-        // The wait did not disappear, it moved: `PanelRenderer` (which replaced the deprecated
-        // `UIDocument` in Unity 6.5) builds its tree when UI Toolkit processes the component's dirty
-        // flag, not inside `Awake`, and `rootVisualElement` is internal - a reload callback is the only
-        // way in. So this scope stops auto-running, waits for the root ONCE PER SESSION and builds
-        // itself, which is why `RootEntryPoint` (and with it `ScopeManager.Boot`) starts a frame or two
-        // into the run.
-        //
-        // ORDER INSIDE `Awake` IS LOAD-BEARING: the panel's target texture must exist before the
-        // component does, or the panel spends its first frames rendering into nothing. That is why
-        // `OverlayUIPanelService` is constructed and initialized by hand here rather than being left to
-        // the container, and handed over as an instance afterwards (its `Initialize` is idempotent).
+        // ONE PANEL FOR THE WHOLE APP, built first; a screen is a ViewLayer subtree. PanelRenderer builds its
+        // tree on UI Toolkit's dirty flag, so Awake waits for the root once per session. Order is
+        // load-bearing: OverlayUIPanelService is built by hand first (Docs/Architecture/COMPOSITION.md).
 
         /// <summary> A budget, not a timeout: a panel that has no tree after this many frames is broken
         /// rather than slow, and one error line is better than a game that never boots. </summary>
@@ -169,15 +147,9 @@ namespace BH.Services.Root
 
         protected override void Configure(IContainerBuilder builder)
         {
-            // RESOLVED ONCE AND USED TWICE, and the two uses are the reason it is a local. The spec
-            // reaches the game by two different roads - BuildSpecService, and the level source list
-            // built below - and only the first goes through a service. Resolving inside the service
-            // alone would leave the sources reading whichever spec the scene happened to carry, which
-            // is a divergence nothing on screen could explain.
-            //
-            // In a player this IS `_buildSpec`, rewritten on the temporary scene copy by
-            // BuildSpecSceneProcessor; in the Editor it is whichever spec the active build target
-            // selects. See BuildSpecResolver.
+            // Resolved once, used twice: BuildSpecService and the level source list below must read the same
+            // spec, and the list does not go through a service. In a player this is _buildSpec; in the Editor
+            // the build target picks it.
             var buildSpec = BuildSpecResolver.Resolve(_buildSpec);
 
             // Registered first and eagerly (IInitializable) so its exception hooks are wired
@@ -208,10 +180,8 @@ namespace BH.Services.Root
 
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
 
-            // Registered before everything that reports into them, and early enough that VContainer's
-            // reverse-order disposal tears them down LAST - every screen and every level operation that
-            // could still be holding a session is already gone by then. `ILoadingProgress` (the half
-            // `Core` can see, since it cannot reference this layer) resolves off the same registration.
+            // Registered early so reverse-order disposal tears them down LAST. ILoadingProgress (the half
+            // Core can see) resolves off the same registration.
             builder.Register<LoadingScreenService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<BusyGateService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
@@ -230,19 +200,13 @@ namespace BH.Services.Root
 
             var gameData = new GameData();
 
-            // The player's texture settings, registered as the LIVE object that lives on
-            // UserSettings: Core-layer services load a level's images under them (LevelLoaderService
-            // does it for every level logo in the list) and must not have to see GameData to do it.
-            // Live rather than copied, so a settings change is picked up by the next load with
-            // nothing to push - which is also why nothing applies these the way AntiAliasingApplier
-            // applies its own.
+            // The LIVE texture settings object: Core services (LevelLoaderService) read it without GameData
+            // and a change reaches the next load, so nothing applies it the way AntiAliasingApplier applies
+            // its own.
             builder.RegisterInstance(gameData.Settings.Graphics.Textures).AsSelf();
 
-            // The same arrangement for the same reason, one group over: how many resources load at
-            // once and how long a fetch waits are the player's, and RegistryManager/ResourceManager
-            // are Core-layer services that must not see GameData to read them. Both used to take
-            // those two numbers off ResourceSettings while the settings screen wrote this copy and
-            // nothing read it - see docs/issues/EDITOR_SETTINGS_HISTORY.md.
+            // Same arrangement: resource concurrency and fetch timeout, read by Core's
+            // RegistryManager/ResourceManager (Docs/Issues/EDITOR_SETTINGS_HISTORY.md).
             builder.RegisterInstance(gameData.Settings.General).AsSelf();
 
             // And once more for the editor's own group, which GameEditor-layer types take (they see
@@ -254,10 +218,8 @@ namespace BH.Services.Root
                 .AsImplementedInterfaces();
             builder.Register<PlayerService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
-            // AsSelf only, deliberately: the bot has no lifecycle of its own to tick and must
-            // not be constructed by an interface sweep. It is built on the first frame a screen
-            // actually asks it for input, which is what keeps a session that never autoplays
-            // from allocating the lookahead at all.
+            // AsSelf only: no lifecycle to tick, and an interface sweep must not construct it. Built on first
+            // request, so a session that never autoplays never allocates the lookahead.
             builder.Register<BotService>(Lifetime.Singleton).AsSelf();
             builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
@@ -266,11 +228,9 @@ namespace BH.Services.Root
             builder.Register<ControlService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<InframeCursorService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
-            // The player's own statistics. Root-lifetime for the reason ControlService is: three of
-            // the things it measures - time in the app, time per screen, and which device is
-            // leading - are precisely the things no single screen can measure about itself. The
-            // store is registered plainly (it only owns files); the service takes its interfaces,
-            // which is what makes it tick and what gives the level browser its ILevelProgressSource.
+            // Root lifetime like ControlService: time in app, per screen and the leading device are things no
+            // screen can measure. The store is plain (it owns files); the service takes the interfaces (tick,
+            // ILevelProgressSource).
             builder.Register<StatisticsStore>(Lifetime.Singleton).AsSelf();
             builder.Register<StatisticsService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
@@ -285,27 +245,15 @@ namespace BH.Services.Root
             builder.Register<LevelProtectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The level browsers' filters for the session - see LevelBrowserStates.
             builder.Register<LevelBrowserStates>(Lifetime.Singleton);
-            // WHERE LEVELS ARE READ FROM, as a list rather than as a hard-coded folder. Every
-            // build has the player's own directory; a store build adds its subscribed-content
-            // folder through its BuildSpec, and this is the only place that composition happens.
-            // REGISTERED AS A READY INSTANCE, and it has to be one rather than a factory. VContainer
-            // also resolves IReadOnlyList<T> as "every T registered here", and a CHILD scope building
-            // that collection finds no ILevelSource of its own - so a factory registered in the root
-            // was answered with an empty list in MenuScope and EditorScope. The symptom was precise
-            // and misleading: the browser still listed levels (LevelsExplorer resolves in this scope
-            // and got the real list) while its source filter row had nothing in it at all.
-            //
-            // The list is decided at boot from the spec and never changes afterwards, so an instance
-            // costs nothing; the one source that needs the player's fetch timeout takes it from the
-            // settings object this scope already holds.
+            // A ready INSTANCE, never a factory: VContainer resolves IReadOnlyList<T> as "every T registered
+            // here", so a child scope got an empty list (Docs/Architecture/COMPOSITION.md). Decided at boot
+            // from the BuildSpec; the player's own folder is always a source.
             builder.RegisterInstance<IReadOnlyList<ILevelSource>>(
                 BuildLevelSources(gameData.Settings.General, buildSpec));
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
-            // App-wide for the browser's reason: it is ONE view with two hosts, in two assemblies
-            // that cannot see each other, and both of them delete levels the same way. The cleanup
-            // service is beside it because it answers the other half of the same fact - statistics
-            // and backups outlive the level folder on purpose, so something has to sweep them.
+            // App-wide: one view with two hosts in assemblies that cannot see each other. The cleanup service
+            // sweeps what outlives a level folder on purpose (statistics, backups).
             builder.Register<LevelDeleteService>(Lifetime.Singleton).AsSelf();
             builder.Register<LevelCacheCleanupService>(Lifetime.Singleton).AsSelf();
 
@@ -341,10 +289,8 @@ namespace BH.Services.Root
             // screen added into it inherits the walk (see RootViewsService).
             builder.Register<SafeAreaService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
-            // Beside it, and for the same reason: one panel means one element that describes the
-            // whole screen, and both services mark that element. This one also writes Screen's own
-            // rotation lock on a phone, which is why it is registered before ScopeManager - VContainer
-            // disposes in reverse, so its Restore runs while ControlService and GameData are alive.
+            // Beside SafeAreaService: both mark the one panel root. Registered before ScopeManager so its
+            // Restore (the phone's rotation lock) runs while ControlService and GameData are alive.
             builder.Register<OrientationService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             // The third service marking that same element, and for the third form of the same
@@ -353,10 +299,8 @@ namespace BH.Services.Root
             builder.Register<UINavigationService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
 #if UNITY_EDITOR || BH_PROFILING
-            // A fourth reader of that one tree, and the only one that is not shipped: it counts what
-            // the panel holds, which is what explains UI Toolkit's own per-frame walk - a cost that
-            // happens inside the engine and that no marker of ours can wrap. Registered behind the
-            // gate rather than switched off by a flag, so a release build has no service at all.
+            // The only reader that is not shipped: it counts what the panel holds, to explain UI Toolkit's
+            // own per-frame walk. Registered behind the gate, so a release build has no service at all.
             builder.Register<PanelCensusService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 #endif
 
@@ -383,10 +327,9 @@ namespace BH.Services.Root
             // so this must not get an Initialize/Dispose of its own on top of that.
             builder.Register<AntiAliasingApplier>(Lifetime.Singleton).AsSelf();
 
-            // Same shape and the same reason: SettingsApplier owns when it is applied and restored,
-            // so this must not get an Initialize/Dispose of its own on top of that. It is the ONLY
-            // writer of the URP asset's render scale - LevelPlayerSettings' per-device value and the
-            // player's own compose inside it.
+            // SettingsApplier owns when this applies and restores, so no Initialize/Dispose of its own. The
+            // ONLY writer of the URP render scale; LevelPlayerSettings' per-device value and the player's own
+            // compose inside it.
             builder.Register<DisplayApplier>(Lifetime.Singleton).AsSelf();
 
             // The reader to that writer, and it needs its interfaces: it ticks. It records the size
@@ -404,56 +347,34 @@ namespace BH.Services.Root
             // .Audio never had: the sliders wrote the file and nothing read it back.
             builder.Register<AudioApplier>(Lifetime.Singleton).AsSelf();
 
-            // Registered before SettingsApplier, which pushes the language change into it, and as
-            // ILocalizedText besides itself: the interface is what every screen assembly resolves,
-            // since none of them reference UnityEngine.Localization and none of them should. The
-            // binder is app-wide for the same reason the service is - it holds its elements weakly
-            // and prunes them, so a screen swap needs no teardown of its own.
+            // Before SettingsApplier, which pushes the language change into it. ILocalizedText is what screen
+            // assemblies resolve (they do not reference UnityEngine.Localization); the binder holds elements
+            // weakly.
             builder.Register<LocalizationTextService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LocalizedBinder>(Lifetime.Singleton).AsSelf();
 
             builder.Register<SettingsApplier>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
-            // F11, and it is registered HERE rather than in a screen for the reason KeybindingsService
-            // itself is: the window is what it acts on, and the window outlives every screen swap. It
-            // needs its own Initialize/Dispose (unlike the three appliers above) because what it owns
-            // is a SUBSCRIPTION rather than a moment - and it subscribes to nothing at all on a
-            // platform with no window to toggle.
+            // F11: here and not in a screen, because the window outlives every screen. Own
+            // Initialize/Dispose, since it owns a SUBSCRIPTION (none on a platform with no window to toggle).
             builder.Register<FullscreenToggleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
-            // Plain singleton, no interfaces, same call as AntiAliasingApplier above: it owns no
-            // lifecycle, it answers a question. App-wide rather than per screen because the answer
-            // does not change with the screen and the missing-key warnings it dedupes should be one
-            // per key per session, not one per key per screen swap. The per-screen half of the hint
-            // system (the two surfaces and HintRouter) is registered in RootChildLifetimeScope.
+            // Plain singleton, no lifecycle: it answers a question. App-wide so a missing-key warning is once
+            // per key per session. The two hint surfaces and HintRouter are registered in ConfigureSharedUI.
             builder.Register<HintService>(Lifetime.Singleton).AsSelf();
 
             builder.Register<RootEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
         }
 
-        // EVERY SCREEN'S UI THAT IS NOT ANY ONE SCREEN'S. All of this used to be registered three times
-        // over - once per screen scope - against three copies of the same markup in `MenuRoot.uxml`,
-        // `GameRoot.uxml` and `EditorRoot.uxml`. One panel means one copy, and one copy means the
-        // Settings the pause menu opens is the very same object the main menu opens.
-        //
-        // The loading screen is the reason the arrangement is worth having at all: it is the one surface
-        // that must be up WHILE a screen is being swapped, so it cannot belong to either screen.
-        // WHERE LEVELS COME FROM, composed once at boot. The order is the order the browser
-        // lists them in, and the writable one is first because it is the one a player is
-        // looking for - their own work, above whatever a store handed them.
-        //
-        // A source the spec asks for but that cannot be resolved yet is SKIPPED WITH A WARNING
-        // rather than dropped silently or thrown on: an unimplemented kind is a spec authored
-        // ahead of the code, which is a legitimate state to be in during development, and a
-        // build that refused to boot over it would be worse than one that lists fewer levels.
+        // Where levels come from, composed once at boot in the browser's order: the writable player folder
+        // first. A source the spec asks for but that cannot be resolved is SKIPPED WITH A WARNING - a spec
+        // authored ahead of the code is legitimate in development, and refusing to boot would be worse.
         private static List<ILevelSource> BuildLevelSources(GeneralSettings generalSettings, BuildSpec spec)
         {
             var sources = new List<ILevelSource> { LevelsExplorer.CreateLocalSource() };
 
-            // AFTER the local one, and the order is the browser's: a player is looking for their own
-            // work first, and what the game handed them second. It is registered unconditionally -
-            // a build that ships no levels has no index.json, which the source reads as an empty
-            // catalogue rather than as a fault, and the browser hides the chips at one source.
+            // After the local one (browser order), registered unconditionally: a build without levels has no
+            // index.json, read as an empty catalogue, and the browser hides its source chips at one source.
             sources.Add(new StreamingAssetsLevelSource(generalSettings));
 
             if (spec == null) return sources;
@@ -469,11 +390,8 @@ namespace BH.Services.Root
             return sources;
         }
 
-        // EVERY FAILURE HERE IS A WARNING AND A SKIPPED SOURCE, never a throw. This runs inside
-        // Configure, so anything that escapes takes the whole container with it - and none of the
-        // reasons a store folder cannot be found is the game's fault or the player's problem: the
-        // client is not running, nothing is subscribed, the build was made without an app id. The
-        // browser simply lists one source fewer, and hides its filter chips at one source.
+        // EVERY FAILURE HERE IS A WARNING AND A SKIPPED SOURCE, never a throw: this runs inside Configure, so
+        // an escape takes the whole container down, and none of the causes is the player's problem.
 
         /// <summary> The source a level source asset describes, or null when this build cannot build
         /// one - having said so exactly once. </summary>
@@ -494,10 +412,8 @@ namespace BH.Services.Root
                         $"Level source '{asset.Id}' has no path - it contributes no levels");
                     return null;
 
-                // Null means this build ships no Steam assembly at all - the ONLY thing decided here.
-                // Whether Steam is running, whether the player is online and whether they have
-                // subscribed to anything are all the source's own business, answered when a browser
-                // asks it rather than while the container is being built.
+                // Null means this build ships no Steam assembly - the only thing decided here. Steam running,
+                // online, subscribed: the source answers when a browser asks.
                 case LevelSourceKind.SteamWorkshop:
                     var workshop = SteamWorkshopSourceProvider.Create(asset.Id, spec.SteamAppId,
                         generalSettings);
@@ -516,10 +432,9 @@ namespace BH.Services.Root
             }
         }
 
-        // THE PLAYER'S OWN FOLDER FIRST, THEN THE WORKSHOP - and the workshop only when the spec already
-        // asks for it as a LEVEL source. One Workshop item kind carries both, so a build that reads
-        // levels from the Workshop reads collections from it too, under the same app id; a spec entry
-        // of its own would be a second switch for one fact.
+        // The player's folder first, then the workshop - only when the spec already asks for it as a LEVEL
+        // source: one Workshop item kind carries both, so a spec entry of its own would be a second switch
+        // for one fact.
         private static List<ICollectionSource> BuildCollectionSources(GeneralSettings generalSettings, BuildSpec spec)
         {
             var sources = new List<ICollectionSource>
@@ -574,10 +489,8 @@ namespace BH.Services.Root
             builder.RegisterViewUnmanaged<CacheCleanupView>(root, "cache-cleanup-panel");
             builder.RegisterViewUnmanaged<ProfileTransferView>(root, "profile-transfer-panel");
 
-            // The second half of "explicit permission" on Android: `StorageConsentView`
-            // explains the ask before the system picker opens, this gives the answer back.
-            // Both are app-wide for `ContextMenuView`'s reason - the editor is not the only
-            // screen that can reach a picker, and Settings is shared by all three.
+            // The second half of explicit permission on Android (StorageConsentView explains the ask first).
+            // App-wide: Settings is shared by all three screens.
             builder.RegisterViewUnmanaged<StorageAccessView>(root, "storage-access-panel");
 
             builder.RegisterView<SettingsView>(root, "settings-screen");
@@ -587,23 +500,16 @@ namespace BH.Services.Root
             builder.RegisterView<QuickSetupView>(root, "quick-setup-view");
             builder.RegisterView<ErrorView>(root, "error-screen");
 
-            // A diagnostics readout, a loading indicator and a help affordance missing from the one
-            // screen being diagnosed, loaded or learned is the worst place for them to be missing - so
-            // they live in the panel every screen is drawn into rather than in any screen.
-            //
-            // HintRouter is what makes a `?` work anywhere without any view opting in: it listens on the
-            // panel root, which every screen and every modal is a descendant of.
+            // Diagnostics, loading and help must not be missing from the screen being diagnosed, loaded or
+            // learned, so they live in the panel every screen draws into. HintRouter listens on the panel
+            // root, so a `?` works anywhere.
             builder.RegisterViewUnmanaged<StatsOverlayView>(root, "stats-overlay");
             builder.RegisterViewUnmanaged<LoadingScreenView>(root, "loading-screen");
             builder.RegisterViewUnmanaged<SaveIndicatorView>(root, "save-indicator");
 
-            // BOTH MOVED UP FROM THE EDITOR, and the level browser is why: it is one view hosted by
-            // two screens, and the editor's copy of it lives in EditorSettingsScreen.uxml, which is
-            // drawn OVER the EditorScreen.uxml these two used to be declared in - so a menu or a
-            // confirmation opened from a level card rendered underneath the panel that asked for it.
-            // Registered here they are also reachable from the menu, which cannot see Services.GameEditor
-            // at all. Both implement IInitializable rather than being adopted by a ViewParent; nothing
-            // may AddChild them as well (see ContextMenuView's own header).
+            // Moved up from the editor: the level browser is one view hosted by two screens, and the editor's
+            // copy drew UNDER the settings screens over it. Both are IInitializable; nothing may AddChild
+            // them as well.
             builder.RegisterViewUnmanaged<DangerousActionView>(root, "dangerous-action-view");
             builder.RegisterViewUnmanaged<ContextMenuView>(root, "context-menu-view");
 
@@ -626,28 +532,21 @@ namespace BH.Services.Root
             builder.RegisterViewUnmanaged<HintTooltipView>(root, "hint-tooltip-view");
             builder.Register<HintRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
-            // The same arrangement once more, for the `tooltip` every control already carries and
-            // UI Toolkit draws nowhere in a player build (TooltipView's own header). One router on
-            // the panel root covers every screen, every modal and every pooled row at once, and the
-            // registry is what lets a tooltip end in the shortcut that runs the same thing - filled
-            // by whichever screen owns those controls, empty everywhere else.
+            // Same arrangement for the `tooltip` every control carries, which UI Toolkit draws nowhere in a
+            // player. One router on the panel root covers every screen, modal and pooled row; the registry
+            // adds the shortcut line.
             builder.Register<TooltipShortcutRegistry>(Lifetime.Singleton).AsSelf();
             builder.RegisterViewUnmanaged<TooltipView>(root, "tooltip-view");
             builder.Register<TooltipRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
-            // THE SAME TRICK AS HintRouter, FOR SOUND: one registration on the panel root, and every
-            // button in the game is audible without a single view opting in. AppAudioService is what
-            // it plays through - the editor's audio-preview pool promoted to the root, so the one
-            // thing in the project that owned an AudioSource outside a level now owns every
-            // non-level sound. It has to be here rather than in a screen: a pool owned by a screen
-            // dies with it, cutting off the sound of leaving that screen.
+            // Same trick as HintRouter, for sound: every button audible with no view opting in. Here and not
+            // in a screen, because a screen-owned pool dies with it and cuts off the sound of leaving that
+            // screen.
             builder.Register<AppAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<UiSoundRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
-            // The phone's text and number input, app-wide for HintRouter's reason: one
-            // registration on the panel root reaches every field on every screen, the ones
-            // declared in .uxml and the ones built at runtime alike. On desktop it does
-            // nothing - it ignores the mouse pointer, so FieldMouseDragger keeps every drag.
+            // The phone's text and number input, app-wide for HintRouter's reason. On desktop it ignores the
+            // mouse pointer, so FieldMouseDragger keeps every drag.
             builder.RegisterViewUnmanaged<FieldInputWindowView>(root, "field-input-view");
             builder.Register<PointerScrubService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 

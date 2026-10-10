@@ -779,3 +779,128 @@ Three decisions reverse parts of the design above; each is scoped to what it rep
   if `compensateForScreenOrientation` is ever off. **Not verified on a device yet** - the sign
   convention (right edge down = +X, top edge down = +Y) is the marble convention, and `InvertX/Y`
   remain for anyone it reads backwards to.
+
+## 15. Control-core facts the code points at
+
+Present-tense facts about the control core that are not obvious from the drivers; none is a setting.
+
+**Resolver and service**
+- `ControlService` samples lazily and caches per frame instead of running on a Tick: the avatar
+  services run off `PlayerService.LevelSimulated`, and a Tick-driven sample would land before or after
+  it depending on VContainer's registration order - one frame of lag, visible as cursor lag on one
+  screen only.
+- The resolver falls back to the first permitted and present device when NOTHING is a candidate: a
+  player who cannot move cannot open the menu that would fix it.
+- Usage is reported from `GetInput` (`ReportUsage`), not from sampling: the settings readout samples
+  every frame and the menu's pointer is not control input, so "last device used" answers about the game.
+- The platform kind is read through `UnityEngine.Device.Application` (the Device Simulator shims only
+  those wrappers); it is resolved once, in the constructor, so every per-platform answer follows the
+  simulated device.
+- The screen root is set by `RootChildService` (the one place every document passes through) and
+  cleared by its owner at teardown; a stale root would gate the next screen against a dead tree.
+- A claimed key (`ClaimKeys`) is how the editor's Space stays play/pause without a Space dash; the
+  alternative, dropping Space from the shipped dash keys, takes it from every player for one screen.
+  The hold-button override MOVES steering rather than removing the button, because the hold button is
+  the ONLY way Absolute mode steers, and it is never written to settings.
+- The on-screen stick's origin is not part of a `ControlSample` (Direction mode has no cursor), so the
+  view reaches it by casting the driver (`TryGetTouchStickOrigin`).
+
+- **The gyro is off by default EVERYWHERE, the phone that has one included** (`InputPlatformRules
+  .GetDefaultActive`), and it is the one device whose default had to be reversed rather than tuned. Three
+  properties compound into a device that takes over unasked: it reports a DIRECTION every frame, so any tilt
+  past its dead zone is real input and `ControlDeviceResolver` hands it the lead on recency (a phone held in
+  two hands is never still, so it wins against a thumb that is only sometimes down); its rest is the phone
+  lying flat, so a phone held at a comfortable angle reads as a constant deflection; and its default dash is
+  `GyroDashSource.AnyScreenTap`, so while it leads every tap anywhere is a dash, the editor's own viewport
+  included - where it is worst, since the preview avatar shares the stack and an author holding a phone tilts
+  it constantly. Tilt steering stays a real scheme and every number is settable; it is just never opted OUT of.
+
+**Cursor**
+- `_hasCursor` (is one DRAWN) and `_cursorKnown` (where it was left) are separate. A phone ships the
+  gyro beside the touchscreen and a gyro is a Direction device, so any tilt while a thumb drags takes
+  the lead for a frame, drops the cursor and made the next press BIRTH a cursor; under
+  `Common.CursorRecenter` that birth is on the avatar and the drag restarted from under the player.
+  `_cursorKnown` is cleared only by a session reset (level start, respawn, settings change).
+- "A cursor exists" is a per-frame answer from "an avatar asked for input RECENTLY", never a stored
+  flag (a flag outlives a toggled-off preview avatar or an ended level and draws a lone cursor).
+  Recently, not this frame: `InframeCursorService` draws from Tick and avatars steer from
+  `LevelSimulated`, which VContainer does not order.
+- A pointer resolves against `ViewRect`, a stick or tilt against `ClampRect` (a normalized deflection
+  has no place on screen; resolving it against a panned-away editor view parks the cursor mid-view).
+  `ViewRect` is the real Unity camera (the level camera copied onto it in the game, a freely panned
+  view in the editor); `ClampRect` is the level camera, because the avatar is bounded by it. The
+  previous view rect is carried into the current frame so a relative cursor keeps its screen anchoring
+  under a moving camera; it is recorded on every frame including idle and damaged ones, so the carry
+  spans one frame of camera motion at most.
+- The idle path re-clamps `_cursorTarget` instead of replaying it (the camera moves, the avatar radius
+  is animated, and a stale target makes the avatar and its own clamp fight). The clamp uses the
+  avatar's radius because the avatar stops one radius short of the camera edge; it is the camera
+  clamp, not collision.
+- While the damage gate suppresses the cursor, the target is PINNED to the avatar, so both ways out of
+  the window (stage 3, or the player grabbing the cursor mid-knockback) land under the avatar with no
+  case of their own. The dash is still forwarded then: nothing comes of it (knockback outranks a dash
+  in `AvatarController.GetTargetMove`), but the cursor's state must not decide whether a press is read.
+- `CursorDamageGate` takes only pointer devices: a stick or tilt has no "let go", and hiding the
+  cursor would lie about where the avatar is steered. It is split out of the service because it is
+  decidable from four bools while the service needs a camera, a panel and a loaded level.
+- `CursorReturn` off keeps the cursor where it was left and only a hit moves it (a finger lifts to
+  reposition far more often than to stop); on snaps it back onto the avatar as after a hit. Generation 1
+  had one shared switch, off for everyone, which playtests read as a bug on a mouse.
+- `ControlSample.HasInput` excludes an Absolute payload (a position is a state: a resting mouse or a
+  stick a hair outside its dead zone reports non-zero forever, and two such devices traded the lead
+  per frame); absolute intent is MOVEMENT of the position, seen only by `EnsureSampled` against the
+  previous frame, with `AbsoluteMoveThreshold` as noise rejection rather than a dead zone. An idle
+  sample is not a measured zero (an Absolute zero is the camera centre), hence `HasPayload`.
+
+**Coordinates and UI**
+- `ControlInputMath` reads the letterbox from `LetterboxState`, not `camera.rect`: the camera is
+  full-screen at constant pixel size because a moving viewport made URP reallocate render targets
+  (`CAMERA_LETTERBOX_HISTORY.md`).
+- `ControlPointerGuard` allow-list: the surface is marked with a UXML class; a screen that marks
+  nothing falls back to its document root. A deny-list has to name what counts as interactive and is
+  wrong somewhere (a Button's focusable flag is a UI Toolkit detail, timelines take drags unfocusable).
+  The panel size comes from the root layout, not PanelSettings' reference resolution, so every scale
+  mode lands on the number the elements were laid out with.
+- `OnScreenControlsView` replaced `TouchControlsView`/`TouchJoystickView`, which OWNED input; this
+  one draws what `OnScreenLayout` and the touch driver report, so the two are one computation used
+  twice. Elements stay `picking-mode="Ignore"` (a pointer-accepting element swallows the touch it
+  draws). It shows only when the leader needs it (stick under Touchscreen.Direction, a dash button
+  under a gyro binding one); elsewhere a permanent overlay would cover play area for nothing. The
+  base is drawn at the driver's measured origin ("Joystick Follows Finger"), not at the anchor.
+- `OnScreenLayout` sizes by the SHORT axis (on 1080x1920 a height fraction is 1.78x larger than on
+  1920x1080, 2.33x on 9:21; above 1:1 the factor is 1, pinned by `OnScreenLayoutTests`). `CenterOn`
+  is NOT clamped to the screen: a clamp would move what is drawn away from what the driver measures.
+- `TouchStickMath` keeps travel in PIXELS (a thumb moves the same distance on any aspect) while the
+  positions around it are screen fractions.
+
+**Drivers**
+- A touch tap is a RELEASE, never a press: a press made every finger landing a candidate, so the
+  second stroke of "drag, lift, drag" dashed at the START of a gesture meant as movement. A release
+  also knows whether the finger moved.
+- The stick origin is the finger's own down point (`startScreenPosition`), recomputed per frame;
+  taking the first sampled position bakes the thumb's travel since touch-down into the deflection for
+  the whole gesture. The stick finger is remembered by id, or a dash tap on the same half would take
+  the stick over mid-gesture and deflect it by the distance between two thumbs.
+- Gyro: gravity (`GravitySensor`, else `Accelerometer`), because a rate has no absolute up and
+  drifts; its one blind spot, yaw, no tilt control needs. Sensors are disabled by default, so
+  `IsPresent` is not "exists" (an unenabled sensor reads zeroes, i.e. a phone lying flat). The gamepad
+  gyro was modelled and removed: no layout the Input System ships exposes it. Smoothing runs BEFORE
+  the dead zone (a tremor is a real signal; a dead zone first only cuts the part near centre) and only
+  this driver reads `Smoothing`.
+- Gamepad reads the stick UNPROCESSED so the player's `DeadZone` is the only one (the layout's
+  `stickDeadzone` stacks with it and rescales). Direction is what a pad player expects, Absolute a
+  small absolute pad, Relative a trackball. Start pauses, Select is free, anything else dashes.
+- Keyboard+mouse: both cursor modes hold a button by default (a permanent follow chases the cursor
+  across the HUD). Relative is a difference of two POSITIONS, not `Mouse.delta` (the OS applies
+  acceleration, speed and DPI to the pointer; delta drifts from the visible arrow at exactly that
+  rate), which is only safe because the OS cursor is neither captured nor hidden (a captured pointer
+  cannot reach the pause button; a locked one reports no position change). Accepted cost: the
+  in-world cursor stops when the OS pointer hits the screen edge. The hold is asked of the UI once on
+  the press (`IsSteering`; touch twin `MoveBeganOverUi`); without a hold there is no press, so it
+  stays per frame. The double click uses the same (possibly overridden) hold button.
+
+**Interface device**
+- `InterfaceDeviceTracker` answers a different question from the resolver (who drives the INTERFACE,
+  not the avatar; a pad switched off for gameplay still moves a menu). Its first answer is never
+  announced (usually the mouse anyway, so picking a pad up afterwards is a change); it is pure so the
+  half worth pinning is testable.

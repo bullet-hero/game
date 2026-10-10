@@ -7,12 +7,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    /// <summary>
-    /// PlacementTrimMath - the arithmetic that lets a prefab placement be trimmed and cut without
-    /// the template restarting. Every case here is one statement said twice: the number
-    /// <c>Span.StartFrame - PlacementOffset</c> is what a placement plays its template from, and no
-    /// gesture that reshapes the placement is allowed to change it.
-    /// </summary>
+    /// <summary> Lets a placement be trimmed and cut without the template restarting: no gesture may change
+    /// <c>Span.StartFrame - PlacementOffset</c>. </summary>
     [TestFixture]
     public class PlacementTrimMathTests
     {
@@ -93,10 +89,8 @@ namespace BH.Core.Tests
             Assert.AreEqual(obj.Span, PlacementTrimMath.InstanceSpan(Placement(100, 60, 0)));
         }
 
-        // The overload exists for the caller that is WRITING a span rather than reading one off the
-        // object - an operation mirroring a span edit into LevelState, which may run before or after
-        // the model half depending on the operation. That caller used to skip this arithmetic
-        // altogether and re-derive a trimmed placement's origin as a plain S.
+        // For the caller WRITING a span (an operation mirroring a span edit into LevelState), not reading
+        // one.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

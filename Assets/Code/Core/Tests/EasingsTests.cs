@@ -6,16 +6,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // THE INTERPOLATION CURVE OF EVERY KEYFRAME IN THE GAME, and until now nothing asserted a line
-    // of it. FrameMath.GetLerpT hands its normalized t to Easings.Get and uses whatever comes back,
-    // so an ease that resolves wrongly does not throw, does not log and does not stop playback - it
-    // simply plays the level differently, on every object using that ease, forever.
-    //
-    // Get's switch ends in a `_ => 0f` default arm, which is why Get_AtOne_IsOne is written over
-    // EVERY enum member rather than over a hand-picked list: an EaseType added to the enum and
-    // forgotten here falls into that arm and pins every keyframe pair using it to its START value.
-    // Nothing else in the project would notice - the value is legal, the frame renders, and the
-    // object just stops moving. That test IS the dispatch guard; keep it enumerating the enum.
+    // Get's switch ends in `_ => 0f`, so Get_AtOne_IsOne enumerates EVERY EaseType: a forgotten member would
+    // pin its keyframes to the START value silently. Keep it enumerating the enum.
 
     public class EasingsTests
     {
@@ -25,10 +17,7 @@ namespace BH.Core.Tests
 
         private static IEnumerable<EaseType> AllEases => (EaseType[])Enum.GetValues(typeof(EaseType));
 
-        // In/Out pairs are reflections of each other through the point (0.5, 0.5) - Out(x) is
-        // 1 - In(1 - x) - and that identity is what "Out" means. Back is in the list because its
-        // overshoot has to mirror too; Elastic is not, since its own definition special-cases the
-        // two endpoints and the reflection of a special case is not one.
+        // Out(x) is 1 - In(1 - x). Back mirrors too; Elastic special-cases its endpoints, so it is not here.
         private static IEnumerable<TestCaseData> MirroredPairs()
         {
             yield return new TestCaseData(EaseType.InSine, EaseType.OutSine);

@@ -34,12 +34,9 @@ namespace BH.GamePlayer.Jobs
 
         [ReadOnly] public NativeHashMap<ObjectId, ObjectType> ObjectTypes;
 
-        // Read for two things that have to stay consistent with each other: Shaders is the opaque
-        // verdict (missing means transparent - inframe objects and anything added outside the normal
-        // load path land there, which is the safe side), and the material/mesh maps build the sort
-        // key. The key deliberately goes through BuildInstancesJob.GetMaterialId rather than
-        // re-deriving the material here, so the order this job sorts into and the material that job
-        // draws with can never come from two different rules.
+        // Shaders is the opaque verdict (missing = transparent, the safe side) and the maps build the sort
+        // key. The key goes through BuildInstancesJob.GetMaterialId, so the sort order and the drawn material
+        // can never come from two different rules.
 
         /// <summary> The whole shape group: the opaque verdict plus the material/mesh lookups. </summary>
         [ReadOnly] public ShapeInstancesGroup ShapeInstances;
@@ -54,10 +51,9 @@ namespace BH.GamePlayer.Jobs
 
         public void Execute()
         {
-            // core block (2) - queried into a self-growing scratch list, never straight into Ids:
-            // a frame can hold more objects than the current capacity, and the interval tree this
-            // index replaced wrote out of bounds when queried straight into a NativeArray. The scratch list also reports the exact demand for free -
-            // that's what drives capacity growth in LevelPlayer.
+            // core block (2) - queried into a self-growing scratch list, never straight into Ids: a frame can
+            // hold more objects than the capacity. The scratch list also reports the exact demand that drives
+            // growth in LevelPlayer.
             Frame2Id.Query(Data.Frame, ref FrameIds.QueryScratch);
             Audio2Id.Query(AudioFrame != FrameRules.NoFrame ? AudioFrame : Data.Frame, ref FrameIds.AudioQueryScratch);
             FrameIds.ShapeOpaqueOrder.Clear();
@@ -115,16 +111,9 @@ namespace BH.GamePlayer.Jobs
                 {
                     case ObjectType.ShapeObject:
                         requiredShapes++;
-                        // Every dense per-type index space has its own capacity, independent of the
-                        // instance one. An object that doesn't fit is marked Invalid instead of
-                        // writing out of bounds - BuildInstancesJob/BuildInstancesParentingJob skip
-                        // those, so it simply isn't rendered until the capacity grows.
-                        // Which pool an object joins is decided ONLY here, by which index range it
-                        // is handed. Its archetype cannot change afterwards, so a wrong answer is
-                        // wrong for the whole frame - and a missing verdict deliberately reads as
-                        // transparent, which renders correctly and merely gives up early-Z.
-                        // Colliders Only with alpha sends every level shape to the transparent pool,
-                        // because its material is transparent.
+                        // Each dense per-type index space has its own capacity: an object that does not fit
+                        // is marked Invalid (later jobs skip it). The pool is decided ONLY here, by the index
+                        // range handed out; a missing verdict reads as transparent.
                         var wantsOpaque = ShapeInstances.Shaders.IsCreated
                                           && ShapeInstances.Shaders.TryGetValue(instanceId, out var opaque) && opaque
                                           && !(CollidersOnly && CollidersOnlyTransparent && !instanceId.IsInframe());
@@ -135,10 +124,9 @@ namespace BH.GamePlayer.Jobs
                                 FrameIds.Index2ShapeIndex[index] = FrameIndex.Invalid;
                                 break;
                             }
-                            // Collected rather than assigned: which dense index this object gets
-                            // depends on the sort below, and the sort needs the whole frame first.
-                            // The capacity test above still runs in arrival order, so WHICH objects
-                            // are dropped on overflow is unchanged - only their order is.
+                            // Collected, not assigned: the dense index depends on the sort below. The
+                            // capacity test above still runs in arrival order, so WHICH objects overflow is
+                            // unchanged.
                             FrameIds.ShapeOpaqueOrder.Add(new ShapeBatchOrder(
                                 GetBatchMaterialId(instanceId), GetBatchMeshId(instanceId), index));
                             break;
@@ -183,10 +171,9 @@ namespace BH.GamePlayer.Jobs
                 }
             }
 
-            // The whole point of the collect-then-sort: equal (material, mesh) pairs end up on
-            // adjacent dense indices, adjacent indices sit in the same ECS chunk, and Entities
-            // Graphics can only merge a draw inside one chunk. Arrival order left every chunk holding
-            // a random mix of the 80 shape meshes, which is how 1000 shapes became 968 draw calls.
+            // Equal (material, mesh) pairs land on adjacent dense indices, i.e. the same ECS chunk, which is
+            // the only place Entities Graphics merges draws (968 draws for 1000 shapes unsorted:
+            // ShapeBatchOrder).
             FrameIds.ShapeOpaqueOrder.Sort();
             var shapeOpaqueCount = FrameIds.ShapeOpaqueOrder.Length;
             for (var opaqueIndex = 0; opaqueIndex < shapeOpaqueCount; opaqueIndex++)
@@ -234,10 +221,9 @@ namespace BH.GamePlayer.Jobs
             FrameIds.RequiredAudioTrackCount = FrameIds.AudioQueryScratch.Length;
         }
 
-        // Both lookups fall back to a valid key rather than throwing: this is a SORT key, and an
-        // object whose texture or shape cannot be resolved still has to get an index - it just sorts
-        // next to the others that could not be resolved either. Rendering decides separately what a
-        // missing shape looks like (nothing, see BuildInstancesJob).
+        // Both lookups fall back to a valid key rather than throwing: this is a SORT key, and an object whose
+        // texture or shape cannot be resolved still needs an index. Rendering decides what a missing shape
+        // shows.
 
         /// <summary> The batch material this object will draw with, via the same rule the render job uses. </summary>
         private int GetBatchMaterialId(ObjectId objectId)

@@ -28,10 +28,8 @@ namespace BH.Services.Shared.Steam
         Collection = 1,
     }
 
-    // THE STEAM CONTENT DESCRIPTORS, as a mask the author ticks right before an upload. They are
-    // Steam's own vocabulary (EUGCContentDescriptorID) and are sent with every publish, never stored in
-    // the level: the item's page on Steam is where they live, and a level copied to somebody else must
-    // not carry the first author's answers into the second author's upload.
+    // Steam's own vocabulary (EUGCContentDescriptorID), sent with every publish and never stored in the
+    // level: a copied level must not carry the first author's answers into the second author's upload.
 
     /// <summary> What a Workshop item's content includes, in Steam's own terms. </summary>
     [Flags]
@@ -193,10 +191,8 @@ namespace BH.Services.Shared.Steam
         public string PageUrl => "https://steamcommunity.com/sharedfiles/filedetails/?id=" + FileId;
     }
 
-    // THE UPLOAD HALF OF THE STEAM SEAM, for SteamWorkshopSourceProvider's reason exactly: Specifics.Steam
-    // compiles only under BH_BUILD_STEAM, so nothing here may name it, and it installs itself into these
-    // delegates on startup. A build with no Steam integration never sets them, and every caller asks
-    // IsAvailable first - the publish controls are simply not offered there.
+    // The upload half of the Steam seam, inverted like SteamWorkshopSourceProvider (Specifics.Steam is
+    // invisible here). Every caller asks IsAvailable first; a build without Steam offers no publish controls.
 
     /// <summary> Publishes levels and collections to the Steam Workshop, in the builds that can. </summary>
     public static class SteamWorkshopPublisher

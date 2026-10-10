@@ -3,15 +3,8 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.Services.Shared.Statistics
 {
-    // WHY THIS INTERFACE EXISTS AT ALL: the level browser lives in this assembly and the statistics
-    // service lives in Services.Root, which sits ABOVE it - so the browser cannot name the service
-    // that has the numbers. One read-only interface, implemented up there and handed down, inverts
-    // that without an asmdef change. The same shape ISearchLimits already uses for one number.
-    //
-    // IT IS ALSO THE MECHANISM FOR "THE EDITOR SHOWS NO STATISTICS". The browser is shared by the
-    // menu and the editor, and the difference between them is that the menu hands it a source and
-    // the editor does not. With none, nothing is drawn and no statistics file is opened at all -
-    // the option is the absence of a call rather than a flag someone has to remember to set.
+    // Inverts browser -> service (the service is in Services.Root, above) with no asmdef change. The editor
+    // hands the browser NO source: nothing is drawn and no statistics file is opened.
 
     /// <summary> Where a level list gets its progress. </summary>
     public interface ILevelProgressSource

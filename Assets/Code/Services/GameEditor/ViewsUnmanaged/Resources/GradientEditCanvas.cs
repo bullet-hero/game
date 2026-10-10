@@ -11,16 +11,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Draggable gradient-bar editor for a GradientValue's ColorKeys/AlphaKeys - same interactive
-    /// Painter2D shape as ShapeMeshCanvas/CurveEditCanvas, laid out as a horizontal bar
-    /// (rasterized as adjacent filled rects sampling both key lists independently, since Painter2D
-    /// has no native gradient fill) with diamond color-stop handles above it and triangular
-    /// alpha-stop handles below it - Unity's own gradient editor layout. Color/alpha keys are two
-    /// completely independent lists (matching UnityEngine.Gradient's own model and
-    /// ValueRules.MaxGradientKeys, which caps each separately), so only one stop of either kind is
-    /// ever selected at a time (see StopKind). Mode/ColorSpace aren't handled here - the owning
-    /// GradientEditorView keeps those as plain DropdownFields and combines them with
-    /// CopyColorKeys()/CopyAlphaKeys() to build the actual GradientValue.
+    /// Draggable gradient-bar editor for ColorKeys/AlphaKeys (Painter2D rects): color stops above, alpha
+    /// stops below; two independent lists, one stop selected at a time.
     /// </summary>
     public class GradientEditCanvas : VisualElement, IDisposable
     {
@@ -191,11 +183,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             return Mathf.Clamp01(bestMid);
         }
 
-        // Both channels are evaluated independently (own key list, own nearest-neighbor lerp) -
-        // matches UnityEngine.Gradient's own color/alpha separation. Mode (Blend/Fixed/
-        // PerceptualBlend) isn't distinguished here - this is a preview-quality approximation
-        // (plain linear blend), same "no exact runtime match required" situation the row-list UI
-        // this replaces was already in (it had no preview at all).
+        // Both channels are evaluated independently (own key list, nearest-neighbour lerp), as
+        // UnityEngine.Gradient does. Mode is not distinguished: a plain linear, preview-quality blend.
         private Color4Value EvaluateColor(float time)
         {
             if (_colorKeys.Count == 0) return Color4Value.white;
@@ -333,10 +322,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 var color = EvaluateColor(t);
                 var alpha = EvaluateAlpha(t);
 
-                // ColorHDR.A is intentionally ignored here, matching UnityEngine.Gradient's own
-                // semantics (GradientColorKey carries a full Color but its alpha is never read -
-                // only GradientAlphaKey.alpha feeds the alpha channel). Multiplying the two
-                // together would double-count alpha for any color key that isn't fully opaque.
+                // ColorHDR.A is ignored on purpose, as UnityEngine.Gradient ignores a color key's alpha: only
+                // the alpha keys feed alpha, and multiplying would double-count.
                 painter.fillColor = new Color(color.R, color.G, color.B, alpha);
                 painter.BeginPath();
                 painter.MoveTo(new Vector2(s * segmentWidth, barTop));

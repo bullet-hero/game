@@ -17,21 +17,13 @@ namespace BH.Core.Utils
         Both = 3,
     }
 
-    // A frame is a cell and time is a boundary (see the root CLAUDE.md's "Frames, spans and the
-    // timeline"), so a cut names the first frame of the RIGHT half, never the last of the left one.
-    // Everything here follows from that single rule, including the one case worth stating out loud:
-    // a keyframe sitting exactly ON the cut goes right, as the right half's FIRST local frame.
-    // FrameSpan is half-open, so that frame is not inside the left half's range at all.
-    //
-    // Nothing is synthesized. Splitting a track whose two keyframes straddle the cut leaves each
-    // half with one, not with an interpolated copy of the value the other half would have shown -
-    // evaluating that needs the per-track blending GamePlayer owns, and an empty or single-key
-    // track is valid data here rather than a hole to be filled.
+    // A cut names the first frame of the RIGHT half (a frame is a cell, time a boundary): a keyframe ON the
+    // cut goes right as its FIRST local frame. Nothing is synthesized - a track straddling the cut gives
+    // each half one key, no interpolated copy (that needs GamePlayer's blending; empty tracks are valid).
 
     /// <summary>
-    /// Pure geometry of cutting an object in two at a frame: which side it lands on, how its span
-    /// divides, and where each keyframe ends up. Free of Level/LevelState so the whole decision is
-    /// testable without either (see Tests/ObjectSplitMathTests).
+    /// Pure geometry of cutting an object in two at a frame: which side it lands on, how its span divides
+    /// and where each keyframe ends up. Free of Level/LevelState (see Tests/ObjectSplitMathTests).
     /// </summary>
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
@@ -50,9 +42,8 @@ namespace BH.Core.Utils
         }
 
         /// <summary>
-        /// Splits an authored span into [Start, cut) and [cut, End). Anchors divide with the edges
-        /// they belong to: the left half keeps a Start anchor and drops its End one (that end is an
-        /// authored cut now, not "follow the parent"), the right half the other way round.
+        /// Splits an authored span into [Start, cut) and [cut, End). Anchors divide with their edges: each
+        /// half keeps its own outer anchor and drops the one at the cut (an authored cut, not "follow").
         /// </summary>
         public static void SplitSpan(in FrameSpan authored, int cutFrame,
             out FrameSpan left, out FrameSpan right)

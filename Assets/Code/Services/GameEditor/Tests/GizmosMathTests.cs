@@ -135,5 +135,84 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.AreEqual(math.radians(15f), result, 1e-4f);
         }
+
+        // ==================== Mirrored, rotated and degenerate parents ====================
+
+        private static RectTransform2D Transform(float2 position, float rotation, float2 size, float2 scale,
+            float2 pivot)
+            => new(position, 0f, rotation, size, scale, new float2(0.5f), new float2(0.5f), pivot);
+
+        // Moving the anchor by the delta must move the parent's anchor point by that world delta.
+        [TestCase(1f, 1f)]
+        [TestCase(-2f, 1f)]
+        [TestCase(1.5f, -0.5f)]
+        [TestCase(-1f, -3f)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void WorldDeltaToAnchorDelta_AnyScaleSign_MovesTheAnchorPointByTheDelta(float scaleX, float scaleY)
+        {
+            var parent = Transform(new float2(3f, -2f), math.radians(30f), new float2(10f, 4f),
+                new float2(scaleX, scaleY), new float2(0.3f, 0.6f));
+            var anchor = new float2(0.25f, 0.7f);
+            var delta = new float2(1.5f, -0.7f);
+
+            var moved = anchor + GizmosMath.WorldDeltaToAnchorDelta(parent, delta);
+
+            var travelled = parent.GetAlignmentPoint(moved) - parent.GetAlignmentPoint(anchor);
+            Assert.IsTrue(ApproximatelyEqual(delta, travelled), travelled.ToString());
+        }
+
+        // A zero extent (a group node's defaults.size, a scale animated through zero) moves nothing.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void WorldDeltaTo_ZeroExtent_ReturnsZeroInsteadOfInfinity()
+        {
+            var delta = new float2(2f, -3f);
+            var zeroSize = Transform(float2.zero, 0.3f, float2.zero, new float2(1f), new float2(0.5f));
+            var zeroScaleX = Transform(float2.zero, 0f, new float2(1f), new float2(0f, 2f), new float2(0.5f));
+
+            Assert.IsTrue(ApproximatelyEqual(float2.zero, GizmosMath.WorldDeltaToAnchorDelta(zeroSize, delta)));
+            Assert.IsTrue(ApproximatelyEqual(float2.zero, GizmosMath.WorldDeltaToPivotDelta(zeroSize, delta)));
+            Assert.IsTrue(ApproximatelyEqual(new float2(0f, -1.5f), GizmosMath.WorldDeltaToLocal(zeroScaleX, delta)));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void InverseScale_KeepsTheSignAndStaysFinite()
+        {
+            var result = GizmosMath.InverseScale(new float2(-2f, 0f));
+
+            Assert.AreEqual(-0.5f, result.x, 1e-6f);
+            Assert.AreEqual(1f / SelectionBorderMath.MinScale, result.y, 1e-2f);
+        }
+
+        // The handle, composed back onto the object as its child, must sit on the parent's anchor point.
+        [TestCase(1f, 1f)]
+        [TestCase(-1f, 1f)]
+        [TestCase(-2f, -0.5f)]
+        [TestCase(3f, -1f)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void AnchorHandleLocal_ComposedOntoTheObject_LandsOnTheParentAnchor(float scaleX, float scaleY)
+        {
+            var parent = Transform(new float2(-1f, 4f), math.radians(-20f), new float2(8f, 6f),
+                new float2(1.5f, -1f), new float2(0.5f));
+            var self = Transform(new float2(2f, 1f), math.radians(50f), new float2(3f, 0.5f),
+                new float2(scaleX, scaleY), new float2(0.2f, 0.9f));
+            var anchor = new float2(0.1f, 0.8f);
+
+            var handle = Transform(GizmosMath.AnchorHandleLocal(self, parent, anchor), 0f, new float2(1f),
+                new float2(1f), new float2(0.5f));
+            handle.Apply(self);
+
+            var expected = parent.GetAlignmentPoint(anchor);
+            Assert.IsTrue(ApproximatelyEqual(expected, handle.position), handle.position + " vs " + expected);
+        }
     }
 }

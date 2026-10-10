@@ -75,12 +75,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly TimelineBarIndex _barIndex;
         private readonly TimelineTimeFormatBinding _timeFormat;
 
-        // Geometry: objectId -> TimelineItem (the same as stored in the tree). With real data
-        // there's no separate "timelineId" space anymore - the tree is keyed directly by
-        // objectId (see RebuildFromLevelState). _bindings/_objectIdToTimelineId are still going
-        // through BindItem(id, id) as a pass-through, kept only so the rest of the click/
-        // selection wiring below doesn't need to change if a genuinely separate id space is
-        // ever needed later (e.g. multiple clips per object, split by layer-over-time).
+        // objectId -> TimelineItem as stored in the tree, which is keyed by objectId directly; _bindings
+        // keeps a (id, id) pass-through.
         private readonly Dictionary<int, TimelineItem> _items = new();
         private readonly TimelineBindings<ObjectId> _bindings = new();
         private readonly Dictionary<ObjectId, int> _objectIdToTimelineId = new();
@@ -90,10 +86,8 @@ namespace BH.Services.GameEditor.Timelines
         // everything else in RebuildFromLevelState, consumed by GetItemTint.
         private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
-        // Every object the level does not draw, its OWN checkbox or an ancestor's (ActiveMath, the
-        // same composition RectTransform2D.Apply does at runtime). Collected in the rebuild pass
-        // rather than asked per clip in GetItemTint, which the drawer calls once per visible item
-        // per Draw - and the walk it saves is the one LayerMath is already paying beside it.
+        // Objects the level does not draw (own checkbox or an ancestor's, ActiveMath), collected in the
+        // rebuild pass rather than asked per clip in GetItemTint.
         private readonly HashSet<ObjectId> _inactiveIds = new();
 
         // A drag's own working sets, reused rather than allocated per gesture: the dragged objects
@@ -103,10 +97,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly HashSet<ObjectId> _carriedObjects = new();
         private readonly List<int> _carriedItems = new();
 
-        // FOLDING, in the two sets one pass fills: which ids a collapsed ancestor hides (they get
-        // no clip at all) and which ids are somebody's parent (they get a fold arrow in their
-        // label, and folding them hides something). TimelineCollapseRules owns both answers -
-        // see that file on why a placement needs no special case here.
+        // Folding (TimelineCollapseRules owns both answers): ids a collapsed ancestor hides (no clip at all)
+        // and ids that are somebody's parent (they get a fold arrow).
         private readonly HashSet<ObjectId> _hiddenIds = new();
         private readonly HashSet<ObjectId> _parentIds = new();
 
@@ -184,12 +176,9 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override ExpansionService Expansions => _expansions;
 
-        // THE LEVEL'S OWN INSTANCE, NOT THE ACTIVE SCOPE'S, and that distinction is what made
-        // a placement's children stay drawn after leaving Prefab Mode. This timeline always
-        // draws Level.Game (the Prefab tab is where a template is drawn), while
-        // ExpansionService.Timeline resolves off GameData.ActivePrefabId - so every rebuild
-        // that happened while a template was open folded the LEVEL with the TEMPLATE's state:
-        // a fresh instance on its own rung, whose exceptions are ids of another scope entirely.
+        // The LEVEL's own instance, not the active scope's: this timeline always draws Level.Game while
+        // ExpansionService.Timeline follows ActivePrefabId, so a rebuild with a template open folded the
+        // level by exceptions that are ids of another scope.
         protected override HierarchyExpansion Expansion => _expansions.LevelTimeline;
 
         /// <summary> What answers a row's KIND, which is what its fold state resolves against.
@@ -205,12 +194,9 @@ namespace BH.Services.GameEditor.Timelines
         {
             base.InitializeImpl();
 
-            // Registration order = z-order of layers within each container:
-            //   main (_view):        FrameLines < LaneLines < Markers.line < Items < TimeArrow.line   (arrow line drawn ON TOP of clips)
-            //   ruler (_viewHorizontal): Markers.flag < FrameText < TimeArrow.handle      (arrow handle drawn ON TOP of frame labels)
-            // TimeArrow satisfies both constraints by being registered last; Markers satisfies both
-            // by being registered early and keeping its flag out of the frame numbers' band - see
-            // MarkersDrawer's own header comment.
+            // Registration order is z-order: main = FrameLines < LaneLines < Markers.line < Items <
+            // TimeArrow.line; ruler = Markers.flag < FrameText < TimeArrow.handle (see MarkersDrawer for the
+            // flag's band).
             RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_laneLinesDrawer);
             RegisterDrawer(_laneAccentDrawer);
@@ -234,13 +220,8 @@ namespace BH.Services.GameEditor.Timelines
             SetupToolGestures();
             SetupTimeArrowSync();
 
-            // === (real data) === rebuild whenever the level is (re)loaded, and whenever any
-            // edit lands in the undo/redo buffer (covers Add/Undo/Redo - anything that could
-            // change frame ranges, layers, or which objects exist at all).
-            // Only a freshly-(re)loaded level also resets the scroll to Layer 0 / frame 0 - every
-            // AnyApplied edit still rebuilds, but must NOT yank the view back to the start on every
-            // undo/redo. Both axes are reset explicitly: MinLane tracks the level's own lowest
-            // authored layer, so vertical scroll 0 is whatever that happens to be, not Layer 0.
+            // Only a fresh load resets the scroll, on both axes (MinLane tracks the lowest authored layer,
+            // so vertical 0 is not Layer 0); an AnyApplied rebuild must not yank the view back on undo/redo.
             _playerService.LevelInitialized.Subscribe(_ =>
             {
                 RebuildFromLevelState();
@@ -261,12 +242,8 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void RebuildData() => RebuildFromLevelState();
 
-        /// <summary>
-        /// Full rebuild of the timeline's items/lanes from BH.Core.GameData.LevelState.
-        /// Called on level load and on every OperationBuffer change (see InitializeImpl) -
-        /// intentionally a full rebuild rather than an incremental diff for now, matching the
-        /// fact that this view's own index is filled by a batch Build rather than item by item.
-        /// </summary>
+        /// <summary> Full rebuild of items and lanes from LevelState on load and every OperationBuffer
+        /// change; the index is filled by a batch Build, so a diff would not pay. </summary>
         private void RebuildFromLevelState()
         {
             if (_gameData.Level == null || !_gameData.LevelState.Initialized) return;
@@ -291,11 +268,8 @@ namespace BH.Services.GameEditor.Timelines
             TimelineCollapseRules.CollectHidden(_gameData.Level.Game, Expansion, _hiddenIds);
             TimelineCollapseRules.CollectParents(_gameData.Level.Game, _parentIds);
 
-            // Clips are drawn over the RESOLVED span, not the authored one, so a clip always shows
-            // what the object actually plays as. The authored numbers stay in the inspector's own
-            // FrameSpanView - the two legitimately disagree once a parent clips a child, and the
-            // clip is the half that has to match the canvas. An object clipped away entirely gets no
-            // clip at all, matching it being absent from the interval tree.
+            // Clips are drawn over the RESOLVED span (what the object plays as); the authored one stays in
+            // the inspector's FrameSpanView. An object clipped away entirely gets no clip.
             _spanResolveCache.Clear();
             foreach (var pair in _gameData.Level.Game.Objects)
             {
@@ -339,11 +313,8 @@ namespace BH.Services.GameEditor.Timelines
             minLane = math.max(minLane, ValueRules.MinLayer);
             maxLane = math.min(maxLane, ValueRules.MaxLayer) + 1;
 
-            // StartPadFrames=1 mirrors the pre-existing end-of-timeline "grid but no addable
-            // content" slack (see BaseTimelineView.StartPadFrames) so the time-arrow handle isn't
-            // half-clipped when parked exactly on frame 0.
-            // The content is FrameDuration cells wide, so the cursor's own upper bound is one below
-            // that: FrameDuration is the boundary after the last frame, not a frame anyone can sit on.
+            // StartPadFrames=1 keeps the time-arrow handle unclipped on the first frame. The cursor's upper
+            // bound is FrameDuration - 1: FrameDuration is the end boundary, not a frame anyone can sit on.
             SetSizeHorizontal(_gameData.Level.Settings.FrameDuration, startPadFrames: 1, endPadFrames: 1);
             SetLaneRange(minLane, maxLane);
             _timeArrowDrawer.MaxFrame = FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration);
@@ -359,10 +330,8 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Selection ====================
 
-        // Click on a clip -> resolve its objectId -> select it (plain click: exactly this one
-        // object, replacing whatever was selected before; shift+click: full multi-select toggle).
-        // SelectionService changes (from ANY source, including FrameHierarchy) -> drive the
-        // :focus highlight on the corresponding clip, if it's currently visible.
+        // A plain click selects exactly this object, shift+click toggles; a selection change from ANY source
+        // drives the :focus highlight on its clip.
         private void SetupSelection()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
@@ -423,11 +392,8 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer.ItemCut.Subscribe(OnItemCut).AddTo(Disposables);
         }
 
-        // Every clip's own two edges, the level's markers, and - while beat snapping is on - the
-        // beat grid itself (TimelineBeatBinding decides that, so the toggle is honoured in one
-        // place). The dragged clip contributes nothing: an edge cannot usefully snap to itself,
-        // and neither can a child it carries - the drawer asks for those before it raises
-        // GestureStarted, so _carriedObjects is already this gesture's own answer here.
+        // The dragged clip and the clips it carries contribute nothing: an edge cannot snap to itself (the
+        // drawer asks before GestureStarted, so _carriedObjects is already this gesture's answer).
         protected override void CollectSnapFrames(List<int> buffer)
         {
             base.CollectSnapFrames(buffer);
@@ -453,22 +419,9 @@ namespace BH.Services.GameEditor.Timelines
             TimelineSnapMath.AddCandidate(buffer, _gameData.Level.Settings.FrameDuration);
         }
 
-        // Edges, grabbed by an edge: the span itself is resized, stored as authored and unfitted -
-        // OpLevelObjectSpan is the same operation the inspector's own FrameSpanView commits, so a
-        // drag and a typed number are one and the same edit.
-        //
-        // Dragging the START edge deliberately retimes the content: keyframe frames are stored
-        // local to the span, so moving the in-point slides them against the clip. Compensating here
-        // would make the Edges tool's two gestures redundant - slip exists precisely to move content inside a
-        // fixed span.
-        //
-        // A PLACEMENT IS THE ONE EXCEPTION, and it is not an inconsistency: its content is the
-        // TEMPLATE's, shared with every other placement of it, so an author dragging this clip's
-        // start cannot mean "retime the template". The in-point moves by the same delta and the
-        // picture stands still - PlacementTrimMath.OffsetAfterStartTrim, proved there rather than
-        // here. One undo step and, because ResyncIfPrefabScoped de-dups by PrefabId across a
-        // composite, ONE resync - so the half-written state where the span moved and the in-point
-        // has not is never materialized.
+        // Resizes the authored span via OpLevelObjectSpan (a drag and a typed number are one edit). A start
+        // trim retimes the content (Timelines/CLAUDE.md), EXCEPT a placement: its content is the shared
+        // template's, so the in-point moves by the same delta (PlacementTrimMath).
         private void OnItemEdgeDragged((int id, TimelineItemEdge edge, int deltaFrame) drag)
         {
             if (_gameData.Level == null) return;
@@ -547,13 +500,8 @@ namespace BH.Services.GameEditor.Timelines
         protected override bool IsOverItem(float2 contentPosition)
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);
 
-        // THIS IS A LEVEL SURFACE AND THE SELECTION IS SCOPE-RELATIVE, so while a template is open
-        // it neither reads nor writes the selection. Reading it would resolve the template's own ids
-        // against _bindings, which map LEVEL ids and are unique only within their own scope, so a
-        // coinciding number would highlight an unrelated clip; writing it would put a level id into
-        // a set that means template ids right now. Entering Prefab Mode moves the bottom panel to
-        // the Prefab tab but does not lock it there, so this timeline stays reachable - which is
-        // exactly why the guard lives here rather than being assumed away.
+        // A LEVEL SURFACE: while a template is open it neither reads nor writes the selection, whose ids
+        // then mean template ids (Timelines/CLAUDE.md, "A LEVEL SURFACE MUST GUARD ITSELF").
         private bool SelectionApplies => _gameData.ActivePrefabId == null;
 
         private void OnTimelineItemClicked(int id)
@@ -583,10 +531,8 @@ namespace BH.Services.GameEditor.Timelines
             }
         }
 
-        // THE TIMELINE-NATIVE WAY TO FOLD, and it is the one gesture here that is not also an
-        // edit: nothing is written to the level, so it takes no undo step and no busy slot. An
-        // object nothing hangs off is left alone rather than answered with an empty fold - the
-        // same objects that carry no arrow in their label.
+        // Timeline-native fold, and not an edit: no undo step, no busy slot. A leaf is left alone, as it
+        // carries no arrow.
         private void OnTimelineItemDoubleClicked(int id)
         {
             if (_gameData.Level == null) return;
@@ -603,10 +549,7 @@ namespace BH.Services.GameEditor.Timelines
             _expansions.Notify();
         }
 
-        // objectId is always a real LEVEL-scope id now - SelectionService is a no-op while Prefab
-        // Mode is active (see SelectionService.Select's own comment), so this never sees a Prefab
-        // template's own inner id any more (used to need translating via the since removed
-        // GameData.TryResolveFrameId).
+        // Always a LEVEL-scope id: SelectionService is a no-op while Prefab Mode is active.
         private void OnSelectionAdd(ObjectId objectId)
         {
             if (!SelectionApplies) return;
@@ -614,18 +557,12 @@ namespace BH.Services.GameEditor.Timelines
                 _itemsDrawer.SetItemSelected(id, true);
         }
 
-        // The scroll half of a selection, however it was made - a row clicked in the hierarchy, a
-        // keyboard move through it, an inspector picker. Only a genuinely new selection reaches this
-        // (SelectionRevealService), and it is a minimal scroll rather than a centring: an object
-        // already on screen must not move the view at all. The clip is looked up rather than the
-        // object's authored span, so what is scrolled to is exactly what is drawn.
+        // The scroll half of a selection, however made: minimal, not centring, over the CLIP rather than the
+        // authored span, so what is scrolled to is what is drawn.
         private void OnSelectionRevealed(ObjectId objectId)
         {
-            // FOLDED OUT OF SIGHT IS NOT THE SAME AS ABSENT. A reveal is the author asking to be
-            // shown this object, so a fold they made earlier is unfolded to answer it - unlike a
-            // span a parent clipped away, which no amount of scrolling can show. The rebuild is
-            // synchronous, so the clip exists by the line below; Notify is what tells the other
-            // surfaces, and it reaches this view's own rebuild as well, which is harmless.
+            // A reveal unfolds an earlier fold (a span clipped away by a parent cannot be shown at all). The
+            // rebuild is synchronous, so the clip exists below.
             if (_hiddenIds.Contains(objectId)
                 && TimelineCollapseRules.ExpandAncestors(_gameData.Level?.Game, objectId,
                     Expansion))
@@ -640,10 +577,8 @@ namespace BH.Services.GameEditor.Timelines
             RequestScrollIntoView(item);
         }
 
-        // Vertically centers the object's Layer row - only for a selection made by clicking the
-        // object in the actual scene (SelectionService.OnSceneSelected), not from clicking its
-        // clip in this timeline, FrameHierarchy, Inspector pickers, etc. - see OnSceneSelected's
-        // own doc comment for why those other sources deliberately don't trigger this.
+        // Centres the Layer row only for a selection made in the scene (see OnSceneSelected for why not for
+        // the other sources).
         private void OnSceneObjectSelected(ObjectId objectId)
         {
             if (_gameData.Level != null && _gameData.Level.Game.Objects.TryGetValue(objectId, out var obj))
@@ -689,20 +624,13 @@ namespace BH.Services.GameEditor.Timelines
             _selection.Select(objectId);
         }
 
-        // Drag-to-move: commits one OpLevelObjectMove per dragged ROOT - each one carries its own
-        // descendants, so a child dragged together with its parent is skipped here rather than
-        // moved twice. The requested delta is clamped independently per root against level bounds
-        // (frame [0, +inf) - the upper FrameDuration bound is intentionally not enforced, layer
-        // [MinLayer, MaxLayer]) so an object already near an edge just stops there instead of the
-        // whole group refusing to move.
+        // One OpLevelObjectMove per dragged ROOT (each carries its descendants, so a dragged child is
+        // skipped). The delta is clamped per root: no upper frame bound, layer within [MinLayer, MaxLayer].
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
         {
             if (_gameData.Level == null) return;
 
-            // One drag is one undo step, however many clips it moved. Each object still gets its
-            // own clamp (a selection straddling frame 0 or the layer bounds moves by different
-            // deltas per object), and an object left with nothing to do is discarded rather than
-            // contributing a no-op child.
+            // One undo step; an object left with nothing to do is discarded rather than a no-op child.
             using var group = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_object_move");
 
             var scope = _gameData.Level.Game;
@@ -748,11 +676,8 @@ namespace BH.Services.GameEditor.Timelines
             return _draggedObjects;
         }
 
-        // The clips the CURRENT gesture drags without them being selected: everything the dragged
-        // roots carry. The drawer previews them alongside the selection, so a child slides with its
-        // parent instead of jumping into place the moment the pointer is released - and
-        // CollectSnapFrames drops them for the reason it drops the selection, a clip on the move
-        // cannot be its own magnet.
+        // Clips the CURRENT gesture drags without them being selected (what the roots carry): previewed with
+        // the selection, and dropped by CollectSnapFrames, since a moving clip cannot be its own magnet.
         private List<int> CollectCarriedItems()
         {
             _carriedItems.Clear();
@@ -777,17 +702,12 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Context menu (right-click -> create object here) ====================
 
-        // Same 4 object types + same "current single selection becomes the parent" rule as the
-        // toolbar's add-texture/add-effect/add-text/add-rect buttons (EditorView.OnAddXxx/
-        // GetSelectedParentId) - these are the timeline-native equivalent, seeded from the
-        // right-click's (frame, layer) instead of always the current playhead frame / DefaultLayer.
-        // input-panel's own buttons are intentionally left in place, not removed.
+        // Same four types and "single selection becomes the parent" rule as the toolbar's add buttons,
+        // seeded from the right-click's (frame, layer) instead of the playhead.
         protected override void BuildContextMenu(List<ContextMenuItem> items)
         {
-            // The five rows the "+" offers, under the same names - these cannot BE the commands
-            // (each one needs the point the menu was opened on, which a command has nowhere to put -
-            // see EditorCommand's own header), so they borrow the commands' keys instead. Two
-            // surfaces naming one action differently is exactly what those ids exist to stop.
+            // The rows cannot BE the commands (each needs the pressed point, see EditorCommand), so they
+            // borrow the commands' keys: one name per action.
             items.Add(ContextMenuItem.Of(_commands.GetLabel(EditorCommandIds.AddRect),
                 OnAddRectFromContext, iconClass: "ctx-icon--rect"));
             items.Add(ContextMenuItem.Of(_commands.GetLabel(EditorCommandIds.AddShape),
@@ -809,12 +729,8 @@ namespace BH.Services.GameEditor.Timelines
             }
         }
 
-        // The "+" has no press behind it, so it cannot reuse the handlers below - it creates at the
-        // playhead and under the current single selection, which is what the toolbar's own add
-        // button already means by "add". Its rows are therefore the REGISTERED COMMANDS rather than
-        // direct calls, for the reason EditorView.OnAddObject gives: three surfaces offering the same
-        // five actions must not be able to name them differently. Audio is not among them - that row
-        // belongs to the Audio tab's own "+".
+        // The "+" has no press behind it: it creates at the playhead under the single selection, through the
+        // REGISTERED COMMANDS (EditorView.OnAddObject's reason). Audio is the Audio tab's own "+".
         protected override void OnAddClicked()
         {
             if (_gameData.Level == null) return;
@@ -824,10 +740,8 @@ namespace BH.Services.GameEditor.Timelines
             OpenAddMenu(_addMenuItems);
         }
 
-        // EVERY ONE OF THE FIVE HANDS OVER _hiddenIds, and that is what makes a create land on
-        // the lane the author clicked. The set is what this rebuild folded away, so those rows
-        // are not drawn - and a free-layer search that counts them climbs over lanes that look
-        // empty, dropping the new object below a folded prefab in blank space.
+        // All five hand over _hiddenIds: folded rows are not drawn, and a free-layer search that counted
+        // them would drop the new object below a folded prefab in blank space.
         private void OnAddRectFromContext()
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
@@ -870,13 +784,9 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor.Execute(operation, _gameData);
         }
 
-        // Resolves the last right-click's saved content position (BaseTimelineView.
-        // ContextMenuClickPosition) into a level-bounds-clamped frame and a LOCAL layer (relative to
-        // GetSelectedParentId(), see LayerMath), via this view's own TimelineItemsDrawer config (see
-        // TimelineItemsDrawer.TryContentToFrameLane). The clicked lane is a GLOBAL/effective
-        // position (that's what the timeline displays) - it's clamped as a global value, then
-        // converted to local by subtracting the selected parent's own effective layer, so the new
-        // object visually lands where the author actually clicked regardless of its parent.
+        // Resolves the saved context position into a clamped frame and a LOCAL layer: the clicked lane is a
+        // global one, clamped, then reduced by the parent's effective layer (LayerMath) so the new object
+        // lands where the author clicked.
         private bool TryGetContextFrameLocalLayer(out int frame, out int layer, out ObjectId parentId)
         {
             frame = 0;
@@ -972,14 +882,9 @@ namespace BH.Services.GameEditor.Timelines
                    + $"{obj.Name} ({obj.ObjectId.value})";
         }
 
-        // FOUR ANSWERS, AND A FOLD WARMS THE ROW'S OWN COLOUR RATHER THAN REPLACING IT: what kind
-        // of row it is stays readable while it is folded, and the warm cast on top is what says
-        // content is hidden under it. See TimelineCollapseTint for the two biases and why an
-        // ordinary row takes more of the cast than a placement does.
-        //
-        // INACTIVE IS A FIFTH ANSWER LAID OVER ALL FOUR, not a branch among them - it is orthogonal
-        // to both questions above, so it wraps whatever they resolved to (TimelineInactiveTint) and
-        // an untinted ordinary row is washed from the copy of its USS colour rather than from null.
+        // A fold WARMS the row's own colour (TimelineCollapseTint) so its kind stays readable. Inactive
+        // (TimelineInactiveTint) is a fifth answer laid over all four, washing an untinted row from the copy
+        // of its USS colour.
         Color? ITimelineItemsSource.GetItemTint(int id)
         {
             if (!_bindings.TryGet(id, out var objectId)) return null;
@@ -1008,10 +913,8 @@ namespace BH.Services.GameEditor.Timelines
 
         int ITimelineLaneSource.Version => _dataVersion;
 
-        // Lane == Layer value now, not an arbitrary track index - label it as such.
-        // THE LANE IS A LAYER, AND A LAYER IS A NUMBER. The label used to read "Layer 3", which
-        // spent the whole gutter on a word that is the same on every row - and on a phone the word
-        // is all that fit, so the number it was labelling was the part that got truncated away.
+        // The label is the bare number: a "Layer" prefix spent the narrow gutter and truncated the number on
+        // a phone.
         string ITimelineLaneSource.GetLaneText(int lane) => lane.ToString();
 
         bool ITimelineLaneSource.CenterLaneText => true;

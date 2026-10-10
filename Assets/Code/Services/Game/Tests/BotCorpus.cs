@@ -11,21 +11,8 @@ using UnityEngine;
 
 namespace BH.Services.Game.Tests
 {
-    // WHERE THE CORPUS LIVES, AND THE TWO REASONS IT IS NOT WHERE THE TESTS ARE.
-    //
-    // OUTSIDE `Assets/`, AND OUT OF GIT. A case is a whole level - a song, images, a level document -
-    // and a regression suite that grows by one every time the bot loses would put tens of megabytes
-    // of binary content into the history of a repository that holds none. So the folder is the
-    // author's, sitting beside the project rather than inside it. The TESTS are in git; the levels
-    // are not, and an absent corpus is a pass that says what it did not find.
-    //
-    // STAGED BEFORE IT CAN PLAY. A level's own files are addressed by the NAME of the folder it sits
-    // in, never by the path it was loaded from: ResourceUtils.CreateContext keeps
-    // `levelDirectory.Name` and ResourceManager resolves every ResourceUriType.LevelPath against
-    // <persistentDataPath>/levels/<that name>/<uri>. A level read in place would load its level.json
-    // and then silently fail to find its own music and images - which is not the level anyone asked
-    // to have regression tested. Teaching ResourceContext a full path is the real fix and is a Core
-    // API change worth doing on its own terms rather than as a side effect of a test.
+    // The corpus lives outside Assets/ and out of git, beside the project. A level is staged under its
+    // folder NAME before playing (ResourceManager resolves LevelPath by it). Docs/Bots/README.md section 5
 
     /// <summary>
     /// Discovery and staging of the levels the bot is expected to clear.
@@ -58,40 +45,17 @@ namespace BH.Services.Game.Tests
             }
         }
 
-        // A source that yields nothing is reported by NUnit as a NON-RUNNABLE test, i.e. a red suite
-        // for a corpus that is legitimately still empty. Dropping the source entirely and looping
-        // inside one test would answer that; here the per-level granularity is the whole
-        // point - a level that failed in the wild should become a NAMED case - so the empty corpus
-        // gets a sentinel case instead, which passes and says what it did not find.
+        // An empty source is a non-runnable (red) test, so an empty corpus gets a passing sentinel case.
 
         // `.Returns(null)` on every case is not decoration: a [UnityTest] returns an IEnumerator, and
         // NUnit refuses a non-void method whose case declares no expected result ("Method has non-void
         // return value, but no result is expected"). The coroutine is the test, not its answer.
 
-        // THE SEED IS THE SECOND AXIS, AND IT IS NOT A REPEAT COUNT. A corpus run is deterministic by
-        // construction - that is what made it a measurement at all - so running one case three times
-        // measures the harness, not the bot. What the seed actually moves is the bot's OWN drift: the
-        // wander heading is hashed from it (ReflexMath.WanderDirection), so a different seed is a
-        // different phase of the one input the bot has that nothing in the level determines.
-        //
-        // A bot that clears a level at one drift phase and not at another cleared it by luck, and this
-        // is the cheapest question that tells the two apart. It costs exactly what it says: the corpus
-        // is as long as its levels times this many seeds times the bots.
+        // The seed is the second axis, not a repeat count: it moves only the bot's wander phase and the
+        // level's own randomness. Docs/Bots/README.md section 5
 
-        // TWO, AND THE REASON IS WHAT THE SEED ACTUALLY REACHES IN THESE LEVELS. README.md §5 asks for
-        // eight to ten before a tuning pass, and that figure was arrived at treating the seed as the
-        // corpus' one source of variation. It is not: a seed feeds the level's OWN randomness
-        // (RandomMinMax and friends, hashed per keyframe) and the bot's wander phase, and the corpus
-        // levels author almost no random values at all - so nearly everything a seed moves here is the
-        // drift, which is one input among the many the level determines. More phases of it is a
-        // shallower question than more LEVELS, and it is the expensive one: every seed multiplies the
-        // whole corpus, and 45 cases already cost 2 h 41 min.
-        //
-        // WHAT TWO STILL BUYS is the thing one seed cannot answer - whether a level was cleared at one
-        // drift phase by luck - which is the whole reason the axis exists. What it does NOT buy is a
-        // hit count precise enough to tune on: the floor stays 1-3 per level and a conclusion still has
-        // to come from a MECHANISM in the trace. Add seeds back for a specific question, not as a
-        // standing tax on every run.
+        // Two seeds, not eight to ten: the corpus levels author almost no random values. Add seeds back
+        // for a specific question. Docs/Bots/README.md section 5 ("The noise floor")
 
         /// <summary> The seeds every level is played at. Any values; they only have to be fixed. </summary>
         public static readonly int[] Seeds =
@@ -99,30 +63,9 @@ namespace BH.Services.Game.Tests
             1234, 8675309,
         };
 
-        // THE BOT IS THE THIRD AXIS, AND ALL THREE RUN. The harness was never reflex-specific - a
-        // case is a level, a seed and a bot, and the pass criterion is one hit - and all of them are
-        // judged against the same bar even though only one of them promises to clear it.
-        //
-        // THE THIRD ENTRY IS NOT A THIRD BotKind, AND THAT DISTINCTION IS THE POINT. There are two
-        // bots and there will not be a third; what varies here is which PROFILE the reflex bot
-        // resolves its tunables from, and a profile is read off the launch (ReflexBotDriver
-        // .ProfileFor) rather than off the kind. So the axis carries a LAUNCH beside the kind, and
-        // "Reflex without prediction" is the ordinary reflex bot under the launch the menu's arena
-        // makes: RingSlots forced to 1, i.e. the live frame and no future at all.
-        //
-        // WHY THAT DESERVES A CASE OF ITS OWN. It is what the menu's background actually plays, on
-        // every session, by default - and until now nothing measured it, because the arena's own
-        // content is emitted a frame at a time and cannot be replayed. Running it against the corpus
-        // does not reproduce the arena, but it does answer the one question the arena raises: how
-        // much of this bot's play is the lookahead. Nothing else in the run differs - LaunchSource
-        // .MenuBackground reaches only the profile, the pause/result buttons and whether statistics
-        // are recorded, and a test records none.
-        //
-        // WHAT IT COSTS IS WORTH SAYING OUT LOUD. A corpus run is `5_extreme` and CANNOT BE
-        // INTERRUPTED once started; a warm case additionally BAKES, which is two more passes over
-        // the whole level (one to sweep it, one to verify the route) before a single frame of it is
-        // played. Budget a warm case at several times a reflex one, and read Docs/Bots/README.md
-        // section 5 on the noise floor before concluding anything from a count that moved.
+        // The bot is the third axis and all three run. The third entry is a launch, not a BotKind: the reflex
+        // bot's profile is read off the launch. A warm case also bakes (budget several times a reflex one).
+        // Docs/Bots/README.md section 5
 
         /// <summary> The bots every level is played by. </summary>
         public static readonly BotCorpusBot[] Bots =
@@ -156,11 +99,8 @@ namespace BH.Services.Game.Tests
                     .Returns(null);
         }
 
-        // THE SEED IS THE BOT'S AXIS AND NOBODY ELSE'S. A test that only opens a level and measures
-        // how long that took would be three identical measurements over it, since the seed reaches
-        // nothing on the loading path - it is resolved at playback. So the seedless source stays, and
-        // the two are separate rather than one source with an ignored argument: a case's NAME is what
-        // a filter selects on, and `volcano@1234` naming a load-time measurement would be a lie.
+        // The seed reaches nothing on the loading path, so the seedless source stays separate: a case NAME
+        // is what a filter selects on.
 
         /// <summary> One case per level folder, without a seed. </summary>
         public static IEnumerable<TestCaseData> Levels()
@@ -250,10 +190,8 @@ namespace BH.Services.Game.Tests
         public override string ToString() => IsEmpty ? "(empty)" : Name;
     }
 
-    // A KIND AND A LAUNCH, BECAUSE THE KIND ALONE DOES NOT SAY HOW THE BOT IS CONFIGURED. The reflex
-    // bot reads its tunables from a ReflexProfile, and the profile is resolved from the launch - so
-    // two cases can name the same BotKind and play very differently. The NAME is carried rather than
-    // derived: it is what the test case is called, and a filter selects on it.
+    // The kind alone does not say how the bot is configured (the profile comes from the launch), so the
+    // NAME is carried, not derived: it is what a filter selects on.
 
     /// <summary> One entry of the corpus' bot axis: which bot plays, and under which launch. </summary>
     public readonly struct BotCorpusBot

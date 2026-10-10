@@ -12,14 +12,8 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // WHAT KEEPS THE SHARED OWNER INDEX HONEST. LevelEditor hands every read-only UI pass one
-    // copy -> placement index and rebuilds it only when its key moves: the epoch every applied
-    // operation advances, the scope instance and the object count. An operation that rewrites a
-    // placement's ObjectIds without changing how many objects exist is exactly what the count cannot
-    // see, so these drive that shape through a real Execute and an Undo.
-    //
-    // Driven against a Prefab as TargetScope for CarriedPlacementResyncTests' reason: the operation
-    // then skips its LevelState writes, and the index is a pure model question either way.
+    // The shared owner index must stay honest: an operation rewriting a placement's ObjectIds without
+    // changing the object count is what the count key cannot see. Prefab as TargetScope.
 
     public class LevelEditorPlacementOwnersTests
     {

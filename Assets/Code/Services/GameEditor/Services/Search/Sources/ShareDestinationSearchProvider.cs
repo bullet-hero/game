@@ -7,15 +7,9 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // THE SHARE DESTINATIONS, as a domain the generic picker can list. A picker rather than a dropdown
-    // because the list will grow - a searchable modal with a line of explanation per row stays usable at
-    // a dozen entries where a popup does not.
-    //
-    // WHAT IT LISTS DEPENDS ON THE SUBJECT (a single resource has no Workshop entry), and
-    // the index caches a domain until it is invalidated - so the share view sets Subject and invalidates
-    // this domain before every opening. The payload is the destination's position in the registry.
-    //
-    // Nothing reaches this domain but that picker: it is in no palette mask, and Activate does nothing.
+    // The share destinations as a picker domain. What it lists depends on the SUBJECT and the index caches a
+    // domain, so the share view sets Subject and invalidates before every opening. The payload is the
+    // registry position; no palette mask.
 
     /// <summary> The ways to share the current subject, for the destination picker. </summary>
     public sealed class ShareDestinationSearchProvider : BaseSearchProvider

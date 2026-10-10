@@ -18,23 +18,9 @@ using UniRx;
 
 namespace BH.Services.Root.Services
 {
-    // THE FILES, AND NOTHING ABOUT WHEN TO WRITE THEM. This owns stats/statistics.json, the cache of
-    // per-level files, and what is dirty; StatisticsService owns the cadence and the policy. Same
-    // split LevelBackupService and AutosaveService already have - one type owns files, the other
-    // owns when.
-    //
-    // WHY NOT FileLoaderService.DebounceSave, which is what settings.json uses. That method holds
-    // ONE process-wide CancellationTokenSource and cancels it before writing - so a debounced save
-    // of one document aborts a File.WriteAllTextAsync of a DIFFERENT one that is already running.
-    // With statistics writing every thirty seconds, that would eventually truncate settings.json in
-    // the middle of a write. Every write here goes through SaveAtomic with its own token instead,
-    // which the shared source cannot reach.
-    //
-    // ONE FILE PER LEVEL, rather than one document holding every level. The menu needs a handful of
-    // levels to draw a list and the game needs exactly one, so a single document would be read and
-    // rewritten whole for every run of every level - and would put the entire history of the player
-    // at risk on each of those writes. It also makes "how many levels have been played" answerable
-    // by listing a folder.
+    // Owns the files and what is dirty; StatisticsService owns the cadence. Not DebounceSave (it would
+    // cancel an unrelated write): every write is SaveAtomic with its own token. One file per level.
+    // Why, and the traps below: Docs/Issues/STATISTICS_HISTORY.md
 
     /// <summary> Reads and writes the statistics files. </summary>
     public class StatisticsStore
@@ -168,21 +154,8 @@ namespace BH.Services.Root.Services
             return stats;
         }
 
-        // THE IDS ARE COPIED BEFORE THE FIRST await, and that one line is the whole of a crash that
-        // had no visible symptom. This enumerated the caller's list while suspended inside a file
-        // read, and the level browser hands it the SAME List field on every scan-progress tick:
-        // clear, refill, fire and forget. So tick N+1 cleared the list tick N was still walking and
-        // MoveNext threw `Collection was modified` into a forgotten task - five levels scanned,
-        // four UnobservedTaskExceptions, nothing on screen.
-        //
-        // `IReadOnlyList<T>` is not a promise of stability. It says the callee may not WRITE the
-        // collection, which is a different thing entirely from nobody else writing it - and any
-        // method that both takes one and awaits has to decide which it meant. Copying says "the ids
-        // as they were when you asked", which is what a prefetch means anyway.
-        //
-        // INDEXING INSTEAD OF COPYING would also stop the exception, and is worse: a list cleared
-        // mid-loop would simply end the loop early, so the crash would become levels silently
-        // missing their progress badge. Loud beats quiet; a copy is neither.
+        // The ids are copied BEFORE the first await: the caller refills the same List on every tick.
+        // Indexing instead would end the loop early and silently drop badges. STATISTICS_HISTORY.md
 
         /// <summary> Reads several levels, skipping the ones already in memory. Used by a browser
         /// before it draws. </summary>
@@ -224,14 +197,8 @@ namespace BH.Services.Root.Services
         /// overwritten by the next flush of the level, unless game saves are suppressed. </summary>
         public bool IsNewerOnDisk(LevelId levelId) => _newerLevels.Contains(levelId);
 
-        // THE WRITES ARE SKIPPED, NOT DROPPED, while game saves are suppressed - the dirty marks stay,
-        // since a flush is not the moment that decides whether they are kept. Turning the mode off
-        // is, and it throws them away (DiscardPendingAsync): what was played anonymously never
-        // reaches the disk.
-        //
-        // A PROFILE IMPORT suspends them the same way, for the length of its swap: stats/ is being
-        // replaced underneath this cache, and the thirty-second flush - or FlushBlocking on quit -
-        // landing in the middle would write the old numbers into the new folder.
+        // Writes are SKIPPED, not dropped, while saves are suppressed or an import swap runs; turning
+        // the mode off discards the dirty marks (DiscardPendingAsync).
         private bool Suppressed => _fileLoader.GameSavesSuppressed || _writeSuspensions > 0;
 
         /// <summary> Skips every flush until the handle is disposed, keeping the dirty marks. Nests. </summary>
@@ -324,11 +291,7 @@ namespace BH.Services.Root.Services
             _dirtyLevels.Clear();
         }
 
-        // WHAT THE FOLDER HOLDS, which is the answer this file's own header promised and nothing
-        // implemented: one file per level makes "which levels have ever been played" a directory
-        // listing rather than a document to parse. It is what a cleanup needs, and it deliberately
-        // reads NAMES only - a file whose stem is not a Guid belongs to something else and is left
-        // exactly where it is, which is also what protects statistics.json from every caller here.
+        // A directory listing, NAMES only: a stem that is not a Guid belongs to something else.
 
         /// <summary> Every level that has a statistics file on disk. Empty when the folder is absent,
         /// which is what a device that has played nothing looks like. </summary>
@@ -350,11 +313,7 @@ namespace BH.Services.Root.Services
             return result;
         }
 
-        // DROPPING THE CACHE IS NOT TIDINESS, it is the whole of the operation. The file is one of
-        // two copies: _levels holds the other, TryGet answers a browser badge out of it, and
-        // FlushAsync writes it straight back over the file that was just removed. Deleting only the
-        // file leaves a level that still shows progress and grows its file again thirty seconds
-        // later, which looks exactly like the delete having silently failed.
+        // Drop the cache too: it is the second copy, and FlushAsync would write the file back.
 
         /// <summary> Removes one level's statistics, from disk and from memory. False when there was
         /// no file - the level had never been played. </summary>

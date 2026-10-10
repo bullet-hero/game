@@ -29,24 +29,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
-    // Not part of LevelResourcesService, and deliberately so: a logo is METADATA, not one of the
-    // level's own resources. It never reaches RegistryManager, carries no TextureResourceId, and
-    // loads through ResourceManager directly - the same path LevelLoaderService.LoadMetaInfo uses,
-    // which is what lets a level browser show a cover without opening the level at all.
-    //
-    // Two halves that must not be confused. The FILE is copied into the level folder under whichever
-    // of the two names the format reserves its own bytes call for (Core's LevelLogoFile, which also
-    // removes the other one - a level has exactly one cover) and that copy is NOT undoable.
-    // The REFERENCE (LevelMeta.LevelLogo) is an ordinary operation, so undo/redo works on it - and
-    // because the reference can therefore move without this service being asked, the AnyApplied
-    // subscription below is what keeps the loaded texture honest.
-    //
-    // THE COVER'S CREDIT RECORD (ResourceType.LevelLogo) FOLLOWS THE FILE, the way ResourceMetaSync
-    // keeps a resource's record in step with the resource: a new image gets a fresh record carrying
-    // only its hash - a different image is a different work, and the old credits would be wrong -
-    // unless the record already holds that very hash, and clearing the cover drops the record. Both
-    // halves go through one GroupBuilder with OpMetaLevelLogo, so one undo puts back the reference
-    // and the record together.
+    // Not LevelResourcesService: a logo is METADATA (never in RegistryManager). The FILE copy is NOT
+    // undoable, the REFERENCE is an operation (AnyApplied keeps the texture honest). The credit record
+    // follows the file in one GroupBuilder.
 
     /// <summary>
     /// Setting, clearing and (re)loading the open level's cover image.
@@ -115,21 +100,16 @@ namespace BH.Services.GameEditor.Services
             if (!_gameData.ValidLevel || _gameData.MetaInfo.IsNotValid()) return false;
             if (string.IsNullOrWhiteSpace(sourcePath)) return false;
 
-            // THE COPY LANDS ON A STAGING NAME AND IS NAMED AFTERWARDS, because which of the two
-            // names the format reserves this file takes is a fact about its CONTENT, and a picked
-            // location - a `content://` document above all - is not obliged to carry a truthful
-            // extension. LevelLogoFile owns the rest: the move, the other name's removal, and the
-            // refusal of anything that is not a PNG or a JPEG.
+            // The copy lands on a STAGING name: which reserved name the file takes depends on its CONTENT,
+            // not its extension.
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
             var staged = Path.Combine(levelDirectory.FullName, LevelLogoFile.StagingFileName);
             try
             {
                 Directory.CreateDirectory(levelDirectory.FullName);
 
-                // THROUGH `PickedLocationStores`, NOT `File.Copy`, and that one substitution is the
-                // whole of this method's Android support: the SOURCE is whatever a picker handed
-                // back (a path on desktop, a `content://` document on Android) while the DESTINATION
-                // is the level's own folder under `persistentDataPath`, an ordinary path everywhere.
+                // Through PickedLocationStores, not File.Copy: the whole of this method's Android support
+                // (content:// sources).
                 if (!PickedLocationStores.CopyToFile(sourcePath, staged))
                 {
                     BHLogger.LogError<LevelLogoService>($"Can't read a logo from {sourcePath}.");
@@ -193,11 +173,9 @@ namespace BH.Services.GameEditor.Services
 
             var previous = _gameData.MetaInfo.LogoResourceId;
 
-            // The browser's cached LevelMetaInfo holds the very Texture that is about to be
-            // destroyed, so it has to go first - dropped rather than patched, since re-scanning one
-            // folder is cheaper than keeping a second copy of this struct in step. Clear() unloads
-            // only what it currently LISTS, which in the editor is nothing (EditorService already
-            // called Clear(metaInfo)), hence the explicit Unload below rather than instead of it.
+            // The browser's cached LevelMetaInfo holds the Texture about to be destroyed: dropped, not
+            // patched. Clear() unloads only what it LISTS (nothing in the editor), hence the explicit Unload
+            // below.
             _levelsCache.Clear();
             if (previous != ResourceId.Null && previous != resourceId) _resourceManager.Unload(previous);
 

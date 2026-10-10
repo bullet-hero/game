@@ -13,30 +13,16 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Services
 {
-    // THE LOOP LIVES HERE AND NOT IN `LevelEditor` FOR ONE MECHANICAL REASON: applying an operation
-    // takes `ref LevelState`, and a `ref` parameter cannot cross an `await`. Whatever walks the
-    // history across frames therefore has to sit where GameData does and call back into the editor
-    // once per iteration - exactly the shape `EditorExtensions.Undo(editor, gameData)` already has.
-    //
-    // ONE OPERATION PER FRAME IS THE POINT, NOT A COMPROMISE. Every step fires AnyApplied (beside
-    // UndoApplied/RedoApplied), which reaches PlayerService.ForceUpdate through EditorService, so the level visibly re-simulates
-    // between steps and a jump reads as the level rewinding rather than as a freeze followed by a
-    // different level. It is also honest about the cost: AnyApplied has ~28 subscribers, several of
-    // which rebuild wholesale, so the frame is where that cost lands either way.
-    //
-    // Cancelling is safe by construction and needs no unwinding: every step lands on a real node, so
-    // a stopped jump is an ordinary position in the history rather than a half-applied state.
+    // The loop lives here, not in LevelEditor: applying an operation takes `ref LevelState`, which cannot
+    // cross an await. ONE operation per frame is the point (each step fires AnyApplied, so a jump reads as a
+    // rewind). Cancelling is safe: every step lands on a real node.
 
     /// <summary> Walks the level to another node of the operation history, one step per frame, with
     /// the editor read-only for the duration. </summary>
     public class OperationHistoryJumpService : IDisposable
     {
-        // Flip to true to trade watchability for wall clock: operations are applied until the budget
-        // runs out and only the last of each frame's batch notifies, so a long jump costs one
-        // timeline rebuild per frame instead of one per operation. It is static readonly rather than
-        // const because a const makes the branch it is not taking UNREACHABLE, and the compiler then
-        // warns (CS0162) on the half of StepOnce that is currently switched off - a switch that has
-        // to be flipped to be read cannot also be the thing that breaks a clean build.
+        // true trades watchability for wall clock (one rebuild per frame). static readonly, not const: a
+        // const makes the untaken branch unreachable (CS0162).
         private static readonly bool UseFrameBudget = false;
         private const float FrameBudgetMs = 8f;
 

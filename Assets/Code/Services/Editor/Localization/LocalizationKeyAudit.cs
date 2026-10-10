@@ -8,23 +8,9 @@ using UnityEditor;
 
 namespace BH.Services.Editor.Localization
 {
-    // The half of the contract nothing could check before: a key DECLARED IN CODE has no compiler to
-    // tell it the table is missing an entry, and the failure surfaces only when a player opens the
-    // one screen that resolves it. The SDK is written key-first - a generator names itself
-    // "gen_bullet_wave", a rule "rule_in_range", an operation "op_level_object_name" - and at the
-    // time this was written not ONE of those ~215 keys existed as an entry.
-    //
-    // It scans SOURCE TEXT rather than reflecting over loaded types, and that is deliberate: half
-    // the keys are string constants that no interface exposes (EditorCommandIds, GeneratorHints'
-    // section keys, GraphRuleKeys' switch arms), reflection would need every assembly loaded and
-    // every abstract member instantiated, and a regex over text costs milliseconds and cannot crash
-    // the Editor. The cost is the usual one for scanning text: a key BUILT at runtime out of pieces
-    // is invisible here. Two such shapes exist and are handled by rule rather than by scan - a
-    // generator's hint key ("hint_" + NameKey) and a window hint's header/body pair.
-    //
-    // The reverse direction - an entry no code and no markup references - is reported as ORPHANS and
-    // nothing is deleted. A key can legitimately be used from a place this does not scan, and deleting
-    // is its own explicit action (`Remove Keys Missing From YAML`).
+    // Compares every key DECLARED IN CODE against the table (no compiler checks that an entry exists).
+    // It scans SOURCE TEXT: half the keys are string constants no interface exposes. Keys built at runtime
+    // are handled by rule (hint pairs). Orphans are reported, never deleted. LOCALIZATION_HISTORY.md s16
 
     /// <summary> Compares every localization key declared in code against the string table. </summary>
     public static class LocalizationKeyAudit
@@ -44,10 +30,7 @@ namespace BH.Services.Editor.Localization
             "root_", "menu_", "game_", "settings_", "editor_", "editor-settings_", "level_",
             "hint_", "gen_", "mod_", "op_", "cmd_", "rule_", "graph_", "publish_", "enum_",
 
-            // Field captions built in C# rather than authored in markup - "Active", "Intensity",
-            // "Type". They are a scope of their own because the same word captions a field on
-            // twenty screens, and twenty entries saying "Active" is twenty chances to translate it
-            // twenty ways.
+            // Field captions built in C#: a scope of their own, so one word is not translated twenty ways.
             "field_",
         };
 
@@ -149,10 +132,7 @@ namespace BH.Services.Editor.Localization
 
                 foreach (var file in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
                 {
-                    // A test's own fixture keys ("gen_test_form") are not content and would report as
-                    // missing forever, and so would every key quoted as an EXAMPLE in this folder's
-                    // own sources - which is how the first run reported four keys that exist nowhere
-                    // but in a comment.
+                    // Test fixture keys and keys quoted as EXAMPLES in this folder's sources are not content.
                     if (IsSkipped(file)) continue;
 
                     var shown = Shorten(file);
@@ -171,13 +151,8 @@ namespace BH.Services.Editor.Localization
                 }
             }
 
-            // A generator's hint key and a window hint's two halves are DERIVED at runtime, so no
-            // literal for them exists to scan - the rule that builds them has to be restated here or
-            // the audit reports every hint that exists as fine while the table is missing it.
-            //
-            // A generator's `?` is a WINDOW button, so what has to exist is the PAIR - the base key
-            // itself is never read. Deriving the base key alone instead had this tool ask for 22
-            // entries nothing resolves, while the pair it should have asked about was already there.
+            // A generator's hint key and a window hint's pair are DERIVED at runtime, so the rule is restated
+            // here. A generator's `?` is a WINDOW button: the PAIR must exist, the base key is never read.
             var derived = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var pair in found)
             {
@@ -259,38 +234,19 @@ namespace BH.Services.Editor.Localization
             var path = file.Replace(Path.DirectorySeparatorChar, '/');
             return path.Contains("/Tests/")
                    || path.Contains("/Services/Editor/Localization/")
-                   // Interop identifiers. A conversion report names what happened with a slug
-                   // ("parent_time_offset") and a converter quotes another format's wire names, both
-                   // shaped exactly like our keys and neither of them ours to translate.
-                   //
-                   // The SDK's Interop ROOT, never any folder called Interop: this used to match the
-                   // segment anywhere in the path, which also swallowed a generators folder - so an
-                   // ordinary generator name of ours was invisible to this audit and shipped with no
-                   // entry at all while every sibling generator had one.
+                   // Interop identifiers (a conversion report's slugs, another format's wire names) are not
+                   // ours to translate. The SDK's Interop ROOT only, never any folder called Interop.
                    || path.Contains("/BH.SDK/Interop/")
-                   // OUR OWN wire names, from a format generation that has passed. A historical
-                   // snapshot must quote its json keys as literals rather than read Names.cs - that
-                   // is the Versions README's own rule, since Names tracks CURRENT naming and a
-                   // snapshot that followed a rename would stop matching the files it exists to
-                   // read. Some of those keys are shaped exactly like a localization key and start
-                   // with a real scope word (`level_serialize_mode`), so without this every
-                   // generation added here would report keys nobody can translate.
+                   // Our own wire names from a passed format generation: a snapshot quotes its json keys as
+                   // literals (the Versions README), and some look like a real key (`level_serialize_mode`).
                    || path.Contains("/BH.SDK/Versions/")
-                   // A TILDE FOLDER IS NOT SOURCE, and System.IO does not know that. Unity hides
-                   // `obj~`/`Tests~` from its importer, so 441 files here are never compiled - among
-                   // them the generated models under `obj~/generated/`, whose JSON WIRE NAMES
-                   // (`menu_seconds`, `level_id`, `game_editor`) are shaped exactly like a key of
-                   // ours. Names.cs COMPOSES every one of them (`Game + _ + Editor`) and so has no
-                   // literal to find; the generator is what materialises one. They were the whole of
-                   // this report's "8 malformed keys", none of them is in the table, and renaming
-                   // them would be an on-disk format change - so the scanner is what was wrong.
+                   // A tilde folder is not source and System.IO does not know it: Unity never compiles `obj~`
+                   // or `Tests~`, whose generated models hold JSON wire names shaped like our keys.
                    || path.Contains("~/");
         }
 
-        // Line comments only, and that is enough: a key literal appears in a comment as prose ("the
-        // key gen_bullet_wave"), never inside a block comment's code sample here. A `//` inside a
-        // string would truncate that line early, which can lose a key but never invent one - the
-        // safe direction for a report whose whole point is what is absent.
+        // Line comments only: a `//` inside a string truncates the line early, which can lose a key but
+        // never invent one, the safe direction for a report about what is absent.
         private static string StripComment(string line)
         {
             var comment = line.IndexOf("//", StringComparison.Ordinal);

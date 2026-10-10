@@ -8,12 +8,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // The platform tables are pure data with no rule attached, and every mistake in them is invisible
-    // until the game runs on that platform: a priority list missing a device makes it unreachable, a
-    // default mode a device does not support is a mode nothing implements, and a platform whose every
-    // permitted device defaults to inactive ships uncontrollable. All three are checked here for EVERY
-    // PlatformKind, including the ones nothing ships on yet, so adding a platform means adding a table
-    // rather than remembering to add a test.
+    // The platform tables are pure data: checked for EVERY PlatformKind (a priority list missing a device, an
+    // unsupported default mode, all-inactive defaults), so a new platform needs a table, not a new test.
 
     /// <summary>
     /// InputPlatformRules: permitted sets, priority permutations, default modes and default activity,
@@ -124,11 +120,8 @@ namespace BH.Core.Tests
             }
         }
 
-        // NOBODY GETS TILT STEERING THEY DID NOT ASK FOR - the same statement BotDefaultsTests makes
-        // about bots, and for the same reason: a device that reports a direction every frame takes the
-        // lead on recency from one a player only sometimes touches, so "permitted but inactive" is the
-        // only honest default for it. See GetDefaultActive's own header for the three properties that
-        // compound into it.
+        // Nobody gets tilt steering they did not ask for: "permitted but inactive" is the only honest
+        // default for a device that reports every frame (see GetDefaultActive).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

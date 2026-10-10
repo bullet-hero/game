@@ -20,15 +20,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
-    // Fillment and Appearing do not fit InspectorKeyValueTrackView, and not by a little: its whole
-    // shape is "one polymorphic IValue edited by one IValueView". These two carry a plain bounded
-    // float - deliberately, a fraction of a string has no business being a RandomMinMax - plus a
-    // per-keyframe mode that travels with the key exactly as Ease does. So they get a slider bounded
-    // by TextRules and a dropdown beside it, built here in code the way the base builds its own
-    // controls rather than declared per track in EditorScreen.uxml.
-    //
-    // The mode dropdown carries the enum member NAME, not its index, so reordering either enum can
-    // never silently repoint an existing choice at a different value.
+    // Fillment and Appearing carry a plain bounded float (a fraction of a string is no RandomMinMax) and a
+    // per-keyframe mode, so they do not fit InspectorKeyValueTrackView. The mode dropdown stores the enum
+    // member NAME, so reordering an enum never repoints a choice.
 
     /// <summary>
     /// Shared base for the two per-character text effect tracks: a 0..1 slider plus the mode that
@@ -176,11 +170,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             => KeyTrackMultiEdit.AddObjectEdits(builder, _operationType, _targets,
                 target => BuildKeyframe(_currentValue, _currentMode, target.Frame, _ease));
 
-        // A Foldout lays its children out in a COLUMN, so flexGrow alone stretches a control
-        // vertically and leaves it at its content width - which is what makes a code-built field look
-        // unstyled next to the UXML-declared ones. Width is the cross axis here and has to be set
-        // explicitly; the margin reset matches what every dropdown declared in EditorScreen.uxml
-        // carries inline (see inspector-text-type).
+        // A Foldout lays children out in a COLUMN, so flexGrow stretches vertically and width, the cross
+        // axis, must be set explicitly. The margin reset matches the dropdowns in EditorScreen.uxml.
         private static void Stretch(VisualElement element, string ussClass)
         {
             element.AddToClassList(ussClass);

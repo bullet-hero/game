@@ -2,21 +2,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Arena
 {
-    // What every attack shares, so a preset is placement math and nothing else.
-    //
-    // SPEED IS NOT HERE, AND THAT IS THE POINT. Every preset carries its own, in world units per
-    // second, because how fast a hazard may travel depends entirely on which DIRECTION the escape is:
-    //
-    //   - escaped SIDEWAYS (a volley, rain) - the avatar steps out of a line rather than outrunning
-    //     it, so the hazard may cross faster than the avatar walks and still be perfectly fair;
-    //   - escaped by GETTING AWAY or THROUGH (an aimed shot, either ring) - the avatar is racing the
-    //     thing itself, so it has to be well under walking pace or the dodge does not exist.
-    //
-    // The avatar walks at AvatarRules.MoveSpeed, 15 units a second, and the arena is 17.8 x 10
-    // units. Those two numbers are what every speed below is chosen against (the speeds were tuned
-    // while the walk was still 10, so they only got fairer), and one shared
-    // TravelSeconds could express none of it - it made a crossing take the same TIME whatever the
-    // distance, which is how the aimed shot ended up as fast as the volley.
+    // Speed is NOT shared: each preset owns its own (world units/s), because it depends on the direction of
+    // the escape (sideways may outpace the walk, a race may not). Docs/Issues/MENU_BACKGROUND_HISTORY.md
 
     /// <summary> Shared tunables handed to every <see cref="IArenaAttack"/>. </summary>
     public readonly struct ArenaAttackTuning

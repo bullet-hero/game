@@ -3,21 +3,9 @@ using BH.Services.Shared.Keybindings;
 
 namespace BH.Services.GameEditor.Views
 {
-    // Which of the editor's controls print a shortcut after their tooltip. One table, read once per
-    // hover by TooltipRouter through TooltipShortcutRegistry, and deliberately NOT derived from
-    // EditorCommandRegistry even though most rows here have a command with the same shortcut on it.
-    //
-    // The two lists answer different questions and drift apart on purpose. A command is an action
-    // the palette can run and the context menu can offer, and several of them have no button at all
-    // (`cmd_editor_add-rect`); a button is a place on the screen, and several buttons run no
-    // registered command (the panel handles, the timeline tools, which are a mode rather than an
-    // action). Joining them would mean naming an element for every command and a command for every
-    // button, which is two fictions to keep one table.
-    //
-    // KEYED BY ELEMENT NAME, so one row covers every copy of a control: the timeline toolbar is
-    // authored five times in EditorScreen.uxml and once more for the beat window, so
-    // `timeline-tool-scissors` is six elements with one meaning. That is also why BaseTimelineView
-    // needs no part in this.
+    // Controls that print a shortcut after their tooltip, keyed by ELEMENT NAME (one row covers every copy
+    // of a control), read by TooltipRouter. Not derived from EditorCommandRegistry: commands and buttons
+    // drift apart on purpose. Docs/Editor/EDITOR_VIEWS.md "Tooltip shortcuts".
 
     /// <summary> The editor's control-name to shortcut-id table. </summary>
     public static class EditorTooltipShortcuts
@@ -34,10 +22,7 @@ namespace BH.Services.GameEditor.Views
             { "duplicate", ShortcutId.EditorDuplicate },
             { "inspector-delete", ShortcutId.EditorDelete },
 
-            // Flatten Prefab has NO shortcut, and this line used to advertise Ctrl+G on it - the
-            // PACK shortcut, i.e. the inverse action. A tooltip naming the wrong key is worse than
-            // one naming none, and the inspector button it pointed at is the only surface that
-            // showed it.
+            // Flatten Prefab has NO shortcut; Ctrl+G is Pack, the inverse action.
 
             // Viewport tools, right cluster.
             { "search-content", ShortcutId.EditorSearchContent },

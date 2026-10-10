@@ -9,11 +9,8 @@ namespace BH.Core.Services.Pools
             
         }
 
-        // EffectId is Guid-backed - new() resolves to the struct default (Guid.Empty ==
-        // EffectId.Null), the same value every time, which made every avatar creation past the
-        // first effect id throw (NativeHashMap.Add on a duplicate key in EffectInstancesGroup) and
-        // silently abort - always mint a genuinely unique id here, same intent as
-        // InframeObjectIdPool's counter, just Guid instead of int.
+        // Must mint a unique Guid: new() is Guid.Empty == EffectId.Null, and the duplicate key threw in
+        // EffectInstancesGroup.
         protected override EffectId CreateNew() => EffectId.NewGuid();
     }
 }

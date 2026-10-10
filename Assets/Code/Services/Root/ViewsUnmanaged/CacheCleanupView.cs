@@ -13,18 +13,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
-    // SETTINGS -> OTHER, four buttons. It sits on the SHARED settings screen rather than in the
-    // editor's own, and that is the author's own call restated: what these sweep is device storage,
-    // not a level being edited, so a player who never opens the editor can still reclaim it.
-    //
-    // EVERY BUTTON ASKS FIRST, the two orphan sweeps included. Deleting is irreversible either way,
-    // and a scan of the level sources can miss a folder that is merely not mounted yet - so the
-    // confirmation names the exact number the plan resolved, which is also the only honest way to
-    // say "nothing to clean" before anything is deleted.
-    //
-    // THE PLAN IS TAKEN BEFORE THE QUESTION AND CARRIED OUT AFTER IT. Counting again on confirm
-    // would be counting a different moment, and the number the player agreed to would not be the
-    // number that went.
+    // Settings -> Other on the SHARED screen: it sweeps device storage, not a level being edited. EVERY
+    // button asks first, naming the number the plan resolved. The plan is taken BEFORE the question and
+    // carried out after it, so the number agreed to is the number that went.
 
     /// <summary> The storage-cleanup rows on the Settings screen's Other tab. </summary>
     public class CacheCleanupView : View
@@ -67,10 +58,8 @@ namespace BH.Services.Root.ViewsUnmanaged
         private readonly BusyButtonView _allStatisticsBusy;
         private readonly BusyButtonView _allBackupsBusy;
 
-        // TWO RUNNERS, because the operation is two: resolving what a cleanup covers, and then
-        // carrying out the plan the player agreed to. One runner cannot hold both, and folding
-        // them together would mean re-planning after the confirmation - a different moment, and a
-        // different number from the one that was agreed to.
+        // Two runners, as the operation is two: resolving the plan, then carrying it out (re-planning on
+        // confirm would be a different number).
         private readonly AsyncRunner<CacheCleanupKind> _planRunner;
         private readonly AsyncRunner<CacheCleanupPlan> _applyRunner;
         private readonly CompositeDisposable _disposables = new(10);

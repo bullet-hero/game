@@ -16,12 +16,9 @@ namespace BH.Core.Models.Instances
         public float startTime;
         public float endTime;
         
-        // NOT obj.Span, AND THE DIFFERENCE IS ONE OBJECT TYPE. A placement reads its keyframes from
-        // where it plays its TEMPLATE from, which its own in-point pulls back (PlacementTrimMath
-        // .InstanceSpan); everything else answers its own span, unchanged. Reading the span raw here
-        // slides a placement's own animation against the children it places, which is the half of
-        // the offset that has no other home - a copy's shift is baked into its span at materialize
-        // time, and this one cannot be.
+        // A placement reads its keyframes from where it plays its TEMPLATE from
+        // (PlacementTrimMath.InstanceSpan), everything else from its own span. The raw span would slide a
+        // placement's animation against its children.
         public RectInstance(RectObject obj, int framerate)
         {
             var span = PlacementTrimMath.InstanceSpan(obj);
@@ -38,15 +35,9 @@ namespace BH.Core.Models.Instances
             this.endTime = endTime;
         }
 
-        // AN INFRAME OBJECT HAS NO SPAN, and this is what it stands in with. The avatar and the
-        // editor's own overlays are not on the timeline at all, yet FrameMath evaluates them through
-        // the same ToLocalFrame every authored object goes through - and that rejects anything below
-        // FrameRules.MinFrame. So the stand-in has to be the smallest LEGAL span rather than the
-        // all-zero struct it used to be, which was legal only while the timeline started at zero.
-        // Its single keyframe already sits at local MinFrame, so the local frame resolved here is
-        // the same one on every frame of playback, which is the whole contract. Only the START is
-        // ever read (nothing consumes GetEndFrame/GetEndTime), but the end is spelled as a real
-        // one-frame span anyway so the value is not a trap for the first consumer that does.
+        // An inframe object has no span, yet FrameMath evaluates it through ToLocalFrame, which rejects
+        // anything below MinFrame: the stand-in is the smallest LEGAL span. Only the start is read; the end
+        // is a real one-frame span anyway, so it is no trap for the first consumer that reads it.
 
         /// <summary> The span an object that is not on the timeline stands in with - one frame, at
         /// the origin. </summary>

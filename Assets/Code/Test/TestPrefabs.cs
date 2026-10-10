@@ -10,11 +10,8 @@ using UnityEngine;
 
 namespace Test
 {
-    // WHAT THIS PROBE USED TO DO IS NO LONGER REPRESENTABLE, and that is the change rather than a
-    // regression: it addressed "pos[0].vec2.x", a path descending INTO a polymorphic value, which
-    // the reflective walk resolved and the field-id address deliberately cannot. An override now
-    // addresses the keyframe itself and carries the whole PosKey as its value, which is the same
-    // capability at coarser granularity - see MODIFICATION_FIELD_IDS_HISTORY.md's A2.
+    // An override addresses a keyframe and carries the whole PosKey; a path INTO a polymorphic value
+    // ("pos[0].vec2.x") is not representable (MODIFICATION_FIELD_IDS_HISTORY.md, A2).
     public class TestPrefabs : MonoBehaviour
     {
         public int field = ModificationFields.Positions;

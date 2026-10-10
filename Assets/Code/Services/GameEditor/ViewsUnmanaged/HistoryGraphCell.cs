@@ -4,19 +4,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // ONE CELL PER ROW, WHICH IS WHERE THE VIRTUALIZATION COMES FROM. Drawing the whole graph into a
-    // single tall canvas would mean painting hundreds of rows nobody is looking at, and Painter2D
-    // tessellates each Fill/Stroke into a mesh capped at 65535 vertices (the limit
-    // AudioWaveformElement's header records). A cell belongs to a ListView row instead, so it is
-    // pooled with the row, it draws only while on screen, and no single mesh ever grows past a
-    // handful of lines.
-    //
-    // It decides nothing. Every lane, curve and flag is computed by Utils/HistoryGraphLayout, which is
-    // a plain static class precisely so it can be tested without a live panel.
-    //
-    // The palette lives here as consts rather than on the EditorSettings asset, the same call
-    // GizmosShapeFactory makes about handle geometry: these are the colours that make branches
-    // distinguishable from one another, not a look anyone tunes per project.
+    // One cell per ListView row gives the virtualization: pooled with the row, drawn only on screen, so no
+    // Painter2D mesh nears its 65535-vertex cap. It decides nothing: Utils/HistoryGraphLayout computes the
+    // lanes. The palette is consts, not on the EditorSettings asset.
 
     /// <summary> The lane column of one history row - the dot, its line, and every branch crossing it. </summary>
     public sealed class HistoryGraphCell : VisualElement
@@ -48,13 +38,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private HistoryRow _row;
 
-        // THE CELL HAS TO BE SIZED EXPLICITLY, AND THAT IS THE BUG THIS SHIPPED WITH. It has no
-        // children, so under the row's `align-items: center` it laid out at ZERO height, contentRect
-        // came back empty and `Painter2D` drew nothing at all - the graph column was simply absent.
-        // `align-self: stretch` is what opts one child out of the row's centring, and the explicit
-        // height is the belt to that brace: the lanes have to reach both edges of the row EXACTLY,
-        // since a line one pixel short leaves a visible break between one row and the next, and a
-        // broken line is the one thing a graph like this may not do.
+        // Sized explicitly: with no children, the row's `align-items: center` laid it out at ZERO height and
+        // nothing drew. `align-self: stretch` opts out; lanes must reach both row edges exactly or the line
+        // breaks between rows.
         public HistoryGraphCell()
         {
             pickingMode = PickingMode.Ignore;
@@ -138,11 +124,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var fromX = LaneX(curve.FromLane);
             var toX = LaneX(curve.ToLane);
 
-            // One cubic from the row's top edge straight into the marker, with both control points
-            // VERTICAL - the tangent leaves the branch's lane going down and arrives in the parent's
-            // going down, so the bend never overshoots sideways into a neighbouring column. A corner
-            // would be cheaper and is what this replaced: at a 16pt lane step two corners a row apart
-            // read as a zigzag rather than as one line changing column.
+            // One cubic from the row's top edge into the marker with VERTICAL control points, so the bend
+            // never overshoots into a neighbour column; two corners a row apart read as a zigzag at a 16pt
+            // lane step.
             painter.strokeColor = LaneColor(curve.FromLane);
             painter.BeginPath();
             painter.MoveTo(new Vector2(fromX, 0f));

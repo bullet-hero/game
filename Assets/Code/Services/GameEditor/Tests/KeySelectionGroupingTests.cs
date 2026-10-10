@@ -6,10 +6,7 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // The Keyframe tab shows every track the selection touches at once, so the split is what decides
-    // which foldouts appear - and the trap it has to avoid is KeyId.Id meaning a different thing in
-    // each domain (an ObjectId, an AudioId, or nothing), which is exactly what a shared bucket would
-    // lose.
+    // KeyId.Id means an ObjectId, an AudioId or nothing per domain, which a shared bucket would lose.
     public class KeySelectionGroupingTests
     {
         private static (Dictionary<KeyTrack, List<KeyId>> objects,

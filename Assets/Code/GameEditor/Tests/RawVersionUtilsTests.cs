@@ -5,10 +5,7 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // [ModelGeneration] marks an aggregate ROOT - a boundary that gets its own {"g", "v"}
-    // envelope on disk and migrates as one unit. The Raw tree is the only surface in the editor where
-    // that shape is visible at all, so these pin both halves: the label's format, and that it is
-    // resolved from the value's RUNTIME type rather than the declaration it sits behind.
+    // Pins the label format and that it is resolved from the RUNTIME type, not the declaration.
 
     [TestFixture]
     public class RawVersionUtilsTests

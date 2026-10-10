@@ -6,19 +6,8 @@ using BH.Shared.Logging;
 
 namespace BH.Services.Shared.Keybindings
 {
-    // Turns the sparse override map plus the catalog into the one table everything else reads. Pure
-    // and engine-free apart from the Key values it produces, so the whole matching policy is
-    // testable with no keyboard, no settings file and no editor running.
-    //
-    // Every failure degrades toward the SHIPPED DEFAULT rather than toward unbound, and the
-    // direction matters: a settings.json written by a newer build, hand-edited wrong, or carrying a
-    // key this Unity version no longer names must not be able to disarm the editor. The one thing
-    // that DOES produce an unbound shortcut is an explicitly empty override, because that is the
-    // player saying so.
-    //
-    // A Press entry cannot take a modifiers-only binding and a Hold entry can - the catalog knows
-    // which is which, the SDK's grammar does not, which is why ShortcutSyntax accepts the wider
-    // shape and the rejection happens here.
+    // Every failure degrades toward the SHIPPED DEFAULT, never unbound; only an explicitly empty override
+    // unbinds. Press rejects a modifiers-only binding HERE (ShortcutSyntax accepts the wider shape).
 
     /// <summary> Resolves the player's overrides against the shipped catalog. </summary>
     public static class ShortcutResolver

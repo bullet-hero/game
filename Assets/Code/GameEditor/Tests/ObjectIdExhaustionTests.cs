@@ -17,22 +17,9 @@ using UnityEngine.TestTools;
 
 namespace BH.GameEditor.Tests
 {
-    // WHAT HAPPENS AT THE END OF THE ID SPACE, and the answer is: nothing is written. Ids are never
-    // reused, so a scope's counter only climbs and one day there is no next id - at which point the
-    // three wrong answers are wrapping (the next value is not an id), going negative (that range is
-    // game-space objects and the reserved Camera/LocalPlayer/PrefabRoot parents, so it is a silent
-    // collision rather than an error) and reusing a freed id (precisely what never-reuse buys).
-    //
-    // So a creation REFUSES, as a no-op Redo that stays consistent under Undo because nothing was
-    // written - the same shape OpLevelObjectPrefabId's cycle refusal and OpLevelObjectParent's depth
-    // refusal already take. A BULK create reserves its whole run first, since a paste that minted
-    // half a subtree and then refused is the one failure worse than refusing outright.
-    //
-    // Driven against a scope that is not level.Game, like CreationSpanTests: every creation skips
-    // its LevelState writes unless the pinned scope IS the level's own, so the model half runs with
-    // no native collections behind it.
-    //
-    // Docs/Issues/LEVEL_MODEL_ANALYSIS.md section D2 is the record.
+    // At the end of the id space nothing is written (wrapping, negative and reuse are all wrong): a creation
+    // refuses as a no-op Redo, and a BULK create reserves its whole run first. Non-level scope.
+    // Docs/Issues/LEVEL_MODEL_ANALYSIS.md D2.
     public class ObjectIdExhaustionTests
     {
         private sealed class TestScope : IObjectScope, IObjectIdCounter

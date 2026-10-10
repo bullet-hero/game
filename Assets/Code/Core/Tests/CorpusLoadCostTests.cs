@@ -14,19 +14,8 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // WHERE A HEAVY LEVEL'S LOAD TIME ACTUALLY GOES, measured on the real corpus rather than on a
-    // generated stand-in - Docs/issues/LOADING_VOLCANO_HANDOFF.md asks for exactly this before
-    // anything on that path is changed, because two prior hypotheses about it were falsified by
-    // measurement and one of the two existing numbers contradicts the other (§6.1 there).
-    //
-    // It reads the same bytes the loader reads and calls the same three passes it calls, one at a
-    // time, so the answer is per-stage rather than a single wall-clock figure. It asserts almost
-    // nothing on purpose: a budget here would be a benchmark assertion on machines that vary, and
-    // what is wanted is the breakdown.
-    //
-    // The corpus is BotCorpusTests' own (TestLevels/BotCorpus, or $BH_BOT_CORPUS), which is not in
-    // git - an absent corpus makes this pass with a line saying so, the same way BotCorpusTests
-    // handles it.
+    // Per-stage load cost on the real corpus (Docs/Issues/LOADING_VOLCANO_HANDOFF.md). Asserts almost
+    // nothing on purpose: a budget would be a benchmark assertion. An absent corpus passes with a line.
 
     [TestFixture]
     public class CorpusLoadCostTests
@@ -37,12 +26,7 @@ namespace BH.Core.Tests
         /// <summary> Deserialization passes per level; the fastest one is what is reported. </summary>
         private const int Passes = 3;
 
-        // ONE PASS FOR THE PATH NOBODY IS OPTIMISING. The min-of-several above is what keeps a
-        // reading of the CURRENT reader honest, and it is worth its cost there. The reflective
-        // reader is the frozen baseline that reading is compared against: it is six times slower,
-        // nothing is going to move it, and three passes of it were two thirds of this whole
-        // fixture's runtime. A ratio drawn against one reading of a number that does not move
-        // still says "six times" rather than "once".
+        // One pass: the frozen reflective baseline is about six times slower and nothing will move it.
         private const int BaselinePasses = 1;
 
         private static DirectoryInfo CorpusRoot
@@ -90,11 +74,7 @@ namespace BH.Core.Tests
         {
             var bytes = File.ReadAllBytes(file.FullName);
 
-            // MIN OF SEVERAL PASSES, NOT ONE, and not a mean either. Run to run this machine spreads
-            // the same build by twenty per cent and more, which is wide enough to swallow a real
-            // optimisation whole - two changes to this very path were already sized from single
-            // readings and both turned out to be worth nothing. The minimum is the pass that was
-            // interrupted least, which is the only one of the three that is about the code.
+            // MIN of several passes, not a mean: a 20%+ run-to-run spread swallows a real optimisation.
             var baseline = Collected();
             var watch = new Stopwatch();
 
@@ -112,11 +92,7 @@ namespace BH.Core.Tests
                 if (passes[pass] < deserializeMs) deserializeMs = passes[pass];
             }
 
-            // EXPANSION IS A STAGE OF A LOAD NOW, so it is timed like the two below it or this
-            // fixture stops answering the question it exists for. A placement's copies are not in
-            // the file any more - what the parse no longer reads, this rebuilds, and the trade is
-            // only worth knowing as a pair. It runs before the analyzers for the same reason
-            // LevelLoaderService runs it there: they have to sweep the level that will play.
+            // Expansion is a timed stage of a load, run before the analyzers like LevelLoaderService does.
             watch.Restart();
             var expansion = PrefabVirtualizationUtils.Expand(level);
             watch.Stop();
@@ -151,14 +127,8 @@ namespace BH.Core.Tests
                 $"resident {resident / 1024d / 1024d:0.0} MB");
         }
 
-        // THE NUMBER THE BINARY FORMAT WAS BUILT FOR, on the levels it was built for. Everything
-        // above measures the JSON path this project has always had; this measures the same levels
-        // through the generated codec, on the same three-pass minimum, so the two figures are
-        // comparable to each other rather than to a benchmark somewhere else.
-        //
-        // It asserts nothing, deliberately, exactly like the pass above: a ratio worth reporting on
-        // this machine is not a budget worth failing a build on. The claim it exists to support is
-        // in the round trip beside it - what this adds is the size of the prize.
+        // The generated (blob) codec on the same levels and the same three-pass minimum; asserts nothing,
+        // it reports the size of the prize.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -197,10 +167,7 @@ namespace BH.Core.Tests
 
             var watch = new Stopwatch();
 
-            // THE LEVEL IS THE LAST TIMED READ'S OWN RESULT, not a fourth deserialization of the
-            // same bytes standing beside three timed ones. The graph is identical either way and
-            // the pass that produced it is one of the three being reported, so the free reading is
-            // the one that was thrown away.
+            // The level is the last timed read's own result, not a fourth deserialization.
             var jsonMs = double.MaxValue;
             Level level = null;
             for (var pass = 0; pass < Passes; pass++)
@@ -245,14 +212,8 @@ namespace BH.Core.Tests
             Assert.IsTrue(identical, $"[{name}] the blob round trip changed the level");
         }
 
-        // THE ONE THAT MATTERS MOST, and it is a byte comparison rather than a round trip. A
-        // generated reader that writes and reads its own mistakes agrees with itself perfectly -
-        // that is exactly how a change on this path once passed 4494 tests and shipped a game that
-        // could not open a level. So the corpus is re-serialized through BOTH paths, the reflective
-        // one that wrote every level on disk and the generated one, and the bytes must be equal.
-        //
-        // It also reports what the generated reader is worth on the format an AUTHOR opens, which
-        // .blob does not answer: an author editing volcano still opens the .json.
+        // A BYTE comparison, not a round trip: a generated reader agrees with its own mistakes (4494 tests
+        // once passed over a game that could not open a level).
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

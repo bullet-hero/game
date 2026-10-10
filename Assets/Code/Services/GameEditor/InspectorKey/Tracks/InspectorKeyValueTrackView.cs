@@ -21,15 +21,8 @@ using BH.Shared.Localization;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Shared base for any KeyTrack whose Keyframe wraps exactly one polymorphic "Value" payload
-    /// (IFloat/IVector2/IColor) edited via one generic Level-3 IValueView&lt;TValue&gt; -
-    /// Position/Scale/Size/AnchorMin/AnchorMax/Pivot/Rotation/FontSize/Text-Color all fit this
-    /// shape (see the concrete leaves in this folder). UV and Texture-Color are hand-rolled
-    /// separately: UV's fields are concrete Vector2Value (no type dropdown at all), and Texture
-    /// Color's KEYFRAME class itself is polymorphic (Color4X4KeyType), not just its payload.
-    ///
-    /// Only the track matching the currently selected KeyId is ever visible/Bind()'ed - the other
-    /// 9 foldouts stay hidden (see EditorScreen.uxml/inspector-keyframe-tab).
+    /// Base for tracks whose Keyframe wraps one polymorphic Value (IFloat/IVector2/IColor) edited via one
+    /// IValueView. UV, Texture-Color and FontSize are hand-rolled (concrete payload or polymorphic keyframe).
     /// </summary>
     public abstract class InspectorKeyValueTrackView<TValue, TKeyframe, TValueViewImpl> : IInspectorKeyTrackView
         where TKeyframe : class, IKeyframe
@@ -54,11 +47,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         public bool IsBind => _targets.Count > 0;
 
-        // The object ExtractValue's representative keyframe belongs to, and the level it sits in.
-        // Both exist for the one track that has to resolve something the model does not carry -
-        // InspectorKeyRotationView, whose indicator draws the random this keyframe actually rolls,
-        // which is addressed by the object's own layer and span start (see RandomSource). Null
-        // outside a bind, which is the only state ExtractValue is never called in.
+        // The object and level behind ExtractValue's representative keyframe, for InspectorKeyRotationView,
+        // whose indicator needs the object's layer and span start (RandomSource). Null outside a bind.
 
         /// <summary> The object the representative keyframe belongs to, or null while unbound. </summary>
         protected RectObject RepresentativeObject => _targets.Count > 0 ? _targets[0].Object : null;
@@ -162,10 +152,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         protected abstract TValue ExtractValue(TKeyframe keyframe);
         protected abstract TKeyframe BuildKeyframe(TValue value, int frame, EaseType ease);
 
-        // Virtual so InspectorKeyRotationView can add its own CircularAngleView subscription
-        // cleanup on top - IInspectorKeyTrackView.Dispose() calls go through this interface-typed
-        // method (InspectorKeyView holds leaves as IInspectorKeyTrackView), so a plain `new`
-        // override wouldn't be reachable there; this has to be virtual for override to dispatch.
+        // Virtual: leaves are held as IInspectorKeyTrackView, so InspectorKeyRotationView's extra cleanup has
+        // to dispatch through this override.
         public virtual void Dispose()
         {
             _disposables.Dispose();

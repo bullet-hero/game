@@ -11,20 +11,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // THE CAMERA IS AN OBJECT LIKE ANY OTHER - it just lives in the reserved frame slot rather than
-    // in the id map, and this job is what fills that slot. Everything about a level's framing comes
-    // out of here: where the shot is, how much of the world fits in it, and what shape that window
-    // has on a screen it was not authored for.
-    //
-    // The one arithmetic decision worth pinning is the SIZE: zoom is the camera's HEIGHT in world
-    // units and the width is the aspect times it, so a level authored at 16:9 and played at 4:3
-    // keeps its vertical framing and loses width - not the other way round. Getting that backwards
-    // is not a crash, it is every level being framed wrongly on every device but the author's.
-    //
-    // Shake is added to the position rather than blended into it, so a shaking camera is still
-    // wherever its position track put it. It is also the engine's one deliberately frame-dependent
-    // random draw (see StateValuesExtensionsTests), which is why the tests that are not about shake
-    // keep it out of the group entirely.
+    // Zoom is the camera's HEIGHT in world units, width = aspect * height: a 16:9 level on 4:3 loses width,
+    // not height. Shake is added to the position and is the one frame-dependent draw, so other tests keep it
+    // out of the group.
 
     public class BuildCameraJobTests
     {

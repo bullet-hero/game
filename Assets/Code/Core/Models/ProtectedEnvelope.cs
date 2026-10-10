@@ -30,11 +30,8 @@ namespace BH.Core.Models
         Newer = 6,
     }
 
-    // THE PROTECTED FLAG TRAVELS WITH THE VALUE because the SAVE path needs it and nothing else can
-    // answer it later: a level opened from level.json.gpg has to be written back to level.json.gpg,
-    // and the only moment that is known for free is the moment it was read. Re-probing the folder at
-    // save time would answer correctly right up until the author removes the protection, which is
-    // precisely when it must not.
+    // The protected flag travels with the value: a level opened from level.json.gpg is written back to it,
+    // and re-probing at save time would answer wrongly exactly when the author removes the protection.
 
     /// <summary> A document read from disk, and what happened while reading it. </summary>
     public readonly struct ProtectedEnvelope<TValue>

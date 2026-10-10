@@ -3,25 +3,9 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Specifics.Shared.Storage
 {
-    // WHAT THE ANDROID SIDE CAN DO, stated without a single `AndroidJavaObject` in a signature - and
-    // that omission is the whole point of the type. `SafContentStore` is written against this, so it
-    // compiles and is tested on a machine with no device attached, exactly as `SteamWorkshopPath` is
-    // tested with no Steam client. `Specifics.Android` supplies the one implementation that is real.
-    //
-    // IT MIRRORS `BHStorage.java` ONE FOR ONE. Anything added here needs a Java method behind it and
-    // vice versa; that is why the members are as small and as dumb as they are.
-    //
-    // BYTES MOVE THROUGH A FILE, NOT THROUGH A STREAM, and that is a decision rather than a
-    // limitation: a Java `InputStream` cannot become a .NET `Stream` without marshalling every read
-    // across JNI, while `ReadToFile`/`WriteFromFile` cross the boundary once per FILE and let Java
-    // run the copy loop. The store stages through `Application.temporaryCachePath` on both sides,
-    // which also hands `LevelArchiveReader` the SEEKABLE stream it requires and cannot get from a
-    // content provider.
-    //
-    // EVERYTHING BELOW THE PICKERS IS CALLED OFF THE MAIN THREAD. `LevelArchiveService` runs its
-    // whole pipeline through `UniTask.RunOnThreadPool`, so an implementation owes JNI thread
-    // attachment; the pickers are the opposite and must be awaited on the main thread, since they
-    // start an Activity.
+    // What the Android side can do with no `AndroidJavaObject` in a signature, so SafContentStore is tested
+    // with no device. Mirrors `BHStorage.java` one for one. Bytes move through a FILE; all but the pickers
+    // run off the main thread. Why: ANDROID_STORAGE.md
 
     /// <summary> One entry of a folder in the Storage Access Framework. </summary>
     public readonly struct SafEntry

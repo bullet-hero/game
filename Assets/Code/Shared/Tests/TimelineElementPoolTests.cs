@@ -5,23 +5,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Shared.Tests
 {
-    // THE POOL'S CLAIM IS THAT AN ORDINARY RELEASE DOES NOT LEAVE THE HIERARCHY, and that claim is
-    // not checkable by reading the pool - it is a claim about what the FACTORY did and about what
-    // "release" is allowed to mean. Add/Remove in UI Toolkit rebuilds the hierarchy and recomputes
-    // styles and layout; toggling `display` does not, and every timeline drawer in this project
-    // redraws its whole viewport each frame on that difference. So the two properties worth pinning
-    // are the two that would be silently lost by a well-meaning edit: a released element is still
-    // parented, and it is hidden rather than detached.
-    //
-    // PAST THE CAP IT IS THE OTHER WAY ROUND, and that is the second half of the fixture. A hidden
-    // element is skipped by layout and by drawing but NOT by UI Toolkit's own per-frame panel walk,
-    // so an uncapped pool turned one dense moment into a permanent cost (see the type's own header
-    // for the measurement). What is pinned there: the overflow really leaves the tree, it comes back
-    // into the same container, and coming back is a reuse rather than a creation.
-    //
-    // The other half is the counting. `TotalCreated` is what a drawer reads to decide it is leaking
-    // elements, so it has to count CREATIONS and not rentals - a pool that answered with the rental
-    // count would report a leak on every frame of ordinary reuse.
+    // Pins that an ordinary release stays parented and hidden (display toggle, not detach); past the cap
+    // the overflow leaves the tree and returns as a reuse. TotalCreated counts creations, not rentals.
 
     /// <summary> TimelineElementPool: rent/release as a display toggle, reuse before creation, and
     /// what the two counters actually count. </summary>

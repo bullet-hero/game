@@ -13,9 +13,7 @@ using Cysharp.Threading.Tasks;
 namespace BH.Services.Root.Services
 {
     /// <summary>
-    /// Device-wide prefab library: PersistentData/resources/prefabs/&lt;PrefabId&gt;.json|blob plus every
-    /// collection's prefabs. Prefabs have no game-defined preset tier, so this is the only cross-level
-    /// sharing mechanism a prefab has.
+    /// Device-wide prefab library: PersistentData/resources/prefabs plus every collection's prefabs.
     /// </summary>
     public sealed class PrefabLibraryService : ResourceLibrary<PrefabId, Prefab>
     {

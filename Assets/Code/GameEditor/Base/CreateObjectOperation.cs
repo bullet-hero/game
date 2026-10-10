@@ -16,10 +16,8 @@ using Unity.Mathematics;
 
 namespace BH.GameEditor.Base
 {
-    // The non-generic surface every creation shares, in the same role IKeyframeOperation plays for
-    // keyframes: a caller that creates one of several object types from one code path holds a
-    // TObject it cannot name (each leaf closes the generic over its own), and the type parameter
-    // buys it nothing - what it needs is the frame, the parent and the position.
+    // Non-generic surface of every creation, like IKeyframeOperation: a caller creating one of several types
+    // from one code path cannot name TObject, and needs only the frame, the parent and the position.
 
     /// <summary> Creation of an object at a chosen position, callable without naming its type. </summary>
     public interface ICreateObjectOperation
@@ -40,10 +38,8 @@ namespace BH.GameEditor.Base
         private int _requestedLayer;
         private ObjectId _parentId;
 
-        // Seeded as part of creation rather than by a keyframe operation running after it, because a
-        // "create it right here" gesture is ONE edit: the object and where it sits are the same
-        // decision, and a caller adding the keyframe itself would need the new id first, which only
-        // exists once the create has already been committed - three undo steps for one gesture.
+        // Seeded inside the creation, not by a later keyframe op: "create it right here" is ONE undo step,
+        // and a caller adding the key itself would need the new id, which exists only after the commit.
         private float2? _startPosition;
 
         /// <summary> Objects whose lanes do not count as taken - the timeline's folded-away
@@ -73,17 +69,9 @@ namespace BH.GameEditor.Base
             _requestedLayer = ValueRules.DefaultLayer;
             _parentId = parentId;
         }
-        // Used by right-click-to-create (see BaseTimelineView's context menu) - seeds the search
-        // from the lane the user right-clicked instead of DefaultLayer, same FindFirstFreeLayer
-        // logic as the other overloads - if that exact lane is already occupied, the object still
-        // lands on the nearest free one at or above it instead of overlapping.
-        //
-        // WHAT THE AUTHOR CANNOT SEE DOES NOT PUSH THE OBJECT DOWN. `ignoredLayerOwners` is the
-        // set of objects FOLDED out of the timeline that made the request, and their lanes count
-        // as free: those rows are not drawn, so the lane reads empty, and climbing over them put
-        // a new object thirty lanes below a folded prefab in what looks like blank space.
-        // Overlapping hidden content is legal authored data - see LayerMath and the fold's own
-        // rule, "a fold REMOVES rows and never moves one". Null everywhere else.
+        // Right-click-to-create: the free-layer search starts at the clicked lane instead of DefaultLayer.
+        // `ignoredLayerOwners` (objects FOLDED out of that timeline) count as free: hidden rows read empty,
+        // and climbing over them dropped a new object far below a folded prefab. Overlap there is legal.
         public void Init(int startFrame, int layer, ObjectId parentId,
             ICollection<ObjectId> ignoredLayerOwners = null)
         {
@@ -169,10 +157,8 @@ namespace BH.GameEditor.Base
                 };
                 UpdateCreatedObject(obj);
 
-                // The object's own first frame, which as a LOCAL frame is FrameRules.MinFrame like
-                // any other first frame - Positions are stored local to
-                // the span (see root CLAUDE.md on frames and spans), and a single keyframe holds for
-                // the object's whole life anyway.
+                // The object's first frame: as a LOCAL frame that is FrameRules.MinFrame, since Positions are
+                // stored local to the span.
                 if (_startPosition is { } position)
                     obj.Positions.Add(new PosKey(new Vector2Value(position.x, position.y), FrameRules.MinFrame));
             }
@@ -195,39 +181,20 @@ namespace BH.GameEditor.Base
             if (scope == level.Game) StateBuilder.RemoveObject(obj.ObjectId, ref levelState);
         }
 
-        // A NEW OBJECT WITH A PARENT SPANS IT, ANCHORED AT BOTH ENDS, and the playhead does not come
-        // into it at all: "create this under what I have selected" is one decision, and an object
-        // that starts wherever the clock happened to be parked lands in the middle of its parent and
-        // has to be dragged out to both edges by hand every time. Anchored rather than merely copied,
-        // so it keeps following the parent when that is later lengthened or shortened.
-        //
-        // WITHOUT A PARENT OBJECT NOTHING CHANGES: a root object in a level is bounded by nothing
-        // (running past the end of the level is legal), so there is no edge to follow and no
-        // sensible default length other than SecondsExists from where the author is looking. That
-        // is also what keeps the layer search honest - LayerMath answers "what is occupied over
-        // THESE frames", and asking it about the whole level again would make every new object climb
-        // one layer higher than the last, which is the regression CollectUsedGlobalLayers' own note
-        // describes.
-        //
-        // Inside a TEMPLATE there is always a parent object, even with the reference left unset: the
-        // root is what everything hangs off (see Prefab.Root), which is why the id is resolved here
-        // rather than taken as given.
+        // A new object with a parent spans it, anchored at both ends; a root keeps SecondsExists from the
+        // given frame. Never a whole-level window: LayerMath would stack every new object one layer higher.
+        // Inside a template the parent is always resolved (Prefab.Root), even with the reference unset.
         private FrameSpan ResolveNewSpan(IObjectScope scope, Level level, int framerate)
         {
             var parentId = _parentId.IsNotNull() || scope is not Prefab ? _parentId : ObjectId.PrefabRoot;
             if (scope.TryGetObject(parentId, out var parent) && parent != null)
                 return parent.Span.WithAnchors(FrameAnchor.Start | FrameAnchor.End);
 
-            // SecondsExists converts straight into a DURATION - a new object simply lives for that
-            // many frames from where it was created. It used to be turned into an end frame clamped
-            // against the level's own length, which both shortened an object created near the end and
-            // pinned it to a bound that no longer applies.
+            // SecondsExists becomes a DURATION in frames from the creation frame, not clamped to the level.
             var frameDuration = FrameUtils.ToFrameCount(SecondsExists, framerate);
 
-            // A template's own timeline, when that is the scope being edited: it is the root's span
-            // (Prefab.Root), not a field on the scope - "an object scope carrying a timeline" is not
-            // a thing a type declares any more. Unreachable while a template always answers above,
-            // and kept because the fallback must not depend on that.
+            // A template's timeline is Prefab.Root.Span, not a scope field. Unreachable while a template
+            // always answers above; kept so this fallback does not depend on that.
             var scopeDuration = scope is Prefab template
                 ? template.Root.Span.FrameDuration
                 : level.Settings.FrameDuration;
@@ -236,12 +203,9 @@ namespace BH.GameEditor.Base
                 FrameSpanFitMath.GetScopeSpan(scopeDuration));
         }
 
-        // Toolbar/hierarchy-created objects search from DefaultLayer; timeline right-click-to-create
-        // searches from the clicked lane, so an already-occupied lane doesn't overlap the new object
-        // onto an existing one. The search itself moved to Core's LayerMath once a paste needed the
-        // same answer without being an operation - this stays protected (not private) so
-        // GameEditor.Tests can exercise it through a thin subclass wrapper, the same pattern
-        // KeyframeOperationTests uses for KeyframeOperation<,,>'s protected static helpers.
+        // Toolbar/hierarchy creates search from DefaultLayer, timeline right-click from the clicked lane.
+        // Protected so GameEditor.Tests can reach it through a subclass wrapper; the search itself is Core's
+        // LayerMath.
         protected static int FindFirstFreeLayer(IObjectScope scope, int startLayer, ObjectId parentId,
             FrameSpan window, ICollection<ObjectId> ignored = null)
             => LayerMath.FindFirstFreeLayer(scope, startLayer, parentId, window, ignored);

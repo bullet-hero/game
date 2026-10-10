@@ -3,11 +3,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // The director is the one piece of the arena that is testable without a level, a scope or a
-    // clock: deltaTime arrives as an argument and nothing inside it touches UnityEngine. What is
-    // pinned here is the pacing contract the whole "not too fast, not too hard" story rests on -
-    // the arena's bot is REACTIVE (see ReflexProfile.MenuArena), so a closed field is not a hard
-    // moment for it, it is an unfair one, and both of these guards are what keep the field open.
+    // Pure pacing: the hard concurrency cap and the gap keep the field open for a reactive bot.
 
     public class ArenaAttackDirectorTests
     {

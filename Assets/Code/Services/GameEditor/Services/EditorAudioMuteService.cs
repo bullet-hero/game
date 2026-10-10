@@ -4,11 +4,8 @@ using BH.GamePlayer;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Owns the "mute all game audio" editor toggle (see EditorView's "editor-mute" button) -
-    /// forwards straight to LevelPlayer.AudioMuted (AudioProvider.Muted underneath), which forces
-    /// every audio track silent every frame regardless of its own keyframed volume. Dispose always
-    /// resets it to false, so leaving the level editor (this scope tearing down) can never leave
-    /// gameplay audio muted behind it, no matter how the editor was exited.
+    /// The "mute all game audio" editor toggle: forwards to LevelPlayer.AudioMuted. Dispose resets it to
+    /// false, so leaving the editor can never leave gameplay audio muted.
     /// </summary>
     public class EditorAudioMuteService : IDisposable
     {

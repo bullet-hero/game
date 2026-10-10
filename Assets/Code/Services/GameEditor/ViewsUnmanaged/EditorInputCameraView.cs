@@ -25,18 +25,9 @@ using BH.Services.Shared.Elements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // Which mouse button does what is a hard split, not a preference, and the left one is the reason:
-    // it is the primary button, so everything an AUTHOR does in the viewport lives on it - grabbing a
-    // gizmo handle, panning by dragging, selecting by clicking (within ClickTolerance). The middle one
-    // also pans. The right button does nothing here at all, because it is what steers the preview AVATAR
-    // instead (KeyboardMouse Absolute mode holds a button to follow the cursor, and it reads the mouse
-    // straight off the Input System with no idea this view exists - EditorAvatarService points it at the
-    // secondary button for as long as this screen is up, see ControlService.OverrideHoldButton).
-    //
-    // A finger has no second button to move steering onto, so it takes turns with the avatar instead:
-    // while the preview player exists, SetAvatarOwnsTouch leaves every touch with no role here at all.
-    // The whole table lives in Utils/EditorInputRoles - read its header for why a pen sides with the
-    // mouse and why there is no per-platform branch.
+    // Roles: Utils/EditorInputRoles. Left = all author work (gizmo handle, pan, select within
+    // ClickTolerance), middle pans, right is the preview AVATAR's (ControlService.OverrideHoldButton). While
+    // the preview player exists, SetAvatarOwnsTouch leaves touches no role.
 
     public class EditorInputCameraView : View
     {
@@ -55,10 +46,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Camera _camera;
         private readonly PanelSettings _panelSettings;
 
-        // The `input-panel` element, i.e. the hole the docked panels leave in the UI. This view's own
-        // Root (`input-camera`) is full-screen and safe-area-ignored on purpose - it is the pointer
-        // surface, and a press behind an open panel never reaches it anyway - so the two are separate
-        // elements answering separate questions: where input is read, and where the author can SEE.
+        // The `input-panel`, the hole the docked panels leave. Root (`input-camera`) is the full-screen
+        // pointer surface; this is where the author can SEE.
         private readonly VisualElement _viewportPanel;
 
         private readonly CameraDragViewportSettings _settings;
@@ -71,10 +60,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // next time the editor is opened. Nothing here is hot enough for a property lookup to matter.
         private EditorCameraSettings CameraSettings => _gameData.Settings.GameEditor.Camera;
 
-        // A finger has no modifier key, so without this there is no way into multi-select mode from
-        // the canvas at all - the hierarchy and the timelines would be the only entry points, and
-        // picking objects by eye is exactly what the canvas is for. One shared item because only a
-        // single-pointer press can be a hold: a second finger arriving is a pinch and cancels it.
+        // A finger has no modifier key: a hold is its secondary press. One shared item, since a second finger
+        // is a pinch and cancels it.
         private IVisualElementScheduledItem _longPress;
         private SecondaryPressGesture _secondaryPress;
 
@@ -96,10 +83,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ObjectPool<Entry> _pool;
         private readonly Dictionary<int, Entry> _entries;
 
-        // Raw pointer stream, consumed by whoever needs world-space drag input (GizmosInputService)
-        // without this view knowing anything about gizmos/selection - see this class's own history:
-        // it used to call SelectionService.Process directly from OnClick, which meant adding a
-        // second input consumer (gizmo dragging) would have needed a second hardcoded call here.
+        // Raw pointer stream for world-space drag consumers (GizmosInputService); this view knows nothing of
+        // gizmos or selection.
         private readonly Subject<PointerWorldEvent> _onPointerDown = new();
         private readonly Subject<PointerWorldEvent> _onPointerMove = new();
         private readonly Subject<PointerWorldEvent> _onPointerUp = new();
@@ -143,10 +128,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Root.RegisterCallback<PointerUpEvent>(HandlePointerUp);
             Root.RegisterCallback<WheelEvent>(OnWheel);
 
-            // The secondary button never becomes an Entry here (ResolveViewportRoles gives it none of
-            // the three roles), so it is watched separately rather than folded into the pointer state
-            // machine - a press with no role must stay out of it, since every mouse button shares one
-            // pointerId and an entry made for this one would block the next real press.
+            // The secondary button never becomes an Entry (no role): every mouse button shares one pointerId,
+            // so an entry for it would block the next real press.
             _secondaryPress = new SecondaryPressGesture(Root, _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold,
                 OnSecondaryPress);
 
@@ -186,18 +169,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _contextMenuRequested.OnNext(new ContextMenuAnchor(panelPosition.ToFloat2(), world));
         }
 
-        // CONTAINED, never fitted by the shorter axis: this viewport is full-screen while the game
-        // camera letterboxes itself into the level's authored aspect (CameraMath
-        // .CalculateCameraTargetRect), so anything less than "the whole camera rect is on screen"
-        // shows the author less than the player will see. It read the game camera's own size as a
-        // height for years and looked right the whole time, because a ScreenLimit of None makes that
-        // rect screen-shaped and the two answers identical - see CalculateContainHeight's own note.
-        //
-        // "On screen" means INSIDE `input-panel`, not inside the screen: both calls below frame their
-        // target into the hole the docked panels leave, so nothing they promise to show ends up under
-        // the inspector or behind the timelines. The camera itself still spans the whole screen - the
-        // panels are drawn over level content that keeps rendering underneath them - so this is a
-        // framing decision alone, made in ResolveViewportRect + CameraMath's two viewport calls.
+    // CONTAINED, never fitted by the shorter axis: the game camera letterboxes into the level's aspect, so
+    // its whole rect must be on screen (CalculateContainHeight). Both calls frame into `input-panel`, not the
+    // screen; the camera stays full-screen. Docs/Editor/EDITOR_VIEWS.md "Viewport input and framing".
 
         /// <summary> Frames the level camera's own rect. </summary>
         public void FocusCamera(RectTransform2D cameraTransform)
@@ -205,23 +179,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             FocusRect(cameraTransform.position, cameraTransform.size, 1f);
         }
 
-        // The object counterpart of the call above, and the only differences are its two arguments:
-        // an object is any shape at all, and it is framed with a MARGIN, which is what makes "fills
-        // the screen" readable rather than literal - an object framed edge to edge has its own
-        // selection border drawn off-screen, so the one thing confirming WHICH object was framed
-        // would be the thing cropped away. The camera rect takes no margin: it is a boundary the
-        // author judges by eye, and padding it would misreport where the edge of play is.
+        // The object counterpart: any shape, framed with a MARGIN so its selection border is not cropped. The
+        // camera rect takes none: it is a boundary judged by eye.
 
         /// <summary> Frames an axis-aligned world rect, filling the viewport up to
         /// <see cref="FocusMargin"/>. </summary>
         public void FocusRect(float2 center, float2 size) => FocusRect(center, size, FocusMargin);
 
-        // The clamp is the same one every pan and pinch already obeys, and it is what keeps a
-        // degenerate target off the camera: ValueRules.MinZoom is 0, so a level CAN author a camera
-        // with no size at all, and an object with no size is ordinary authored data too. The offset
-        // that pushes the target off the screen's centre and onto the panel's is measured against the
-        // half-size that SURVIVED that clamp - measuring it against the height asked for would leave
-        // a clamped frame centred on nothing in particular.
+        // The clamp is the pan/pinch one: ValueRules.MinZoom is 0, so a zero-size camera or object is
+        // ordinary data. The panel offset is measured against the half-size that SURVIVED the clamp.
         private void FocusRect(float2 center, float2 size, float margin)
         {
             var viewport = ResolveViewportRect();
@@ -286,11 +252,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Start(entry, e.pointerId, e.position);
             AssignRoles(entry, e);
 
-            // Asked BEFORE the duplicate check, and both of those matter. Every mouse button shares ONE
-            // pointerId, so a button with no role here taking the slot would make the very next press read
-            // as "already in entries" and do nothing - holding the steering button would silently disable
-            // panning, selecting and gizmos for as long as it is down. Asked first for the mirror of the
-            // same reason: pressing it WHILE panning is an ordinary two-handed gesture, not a warning.
+            // Asked BEFORE the duplicate check: all mouse buttons share one pointerId, so a role-less button
+            // taking the slot would make the next press read as already in entries. Pressing it WHILE panning
+            // is ordinary.
             if (!entry.Pans && !entry.Interacts && !entry.Selects)
             {
                 Release(entry);
@@ -328,11 +292,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     .StartingIn((long)(_gameData.Settings.GameEditor.Selection.LongPressDelay * 1000f));
         }
 
-        // A hold is the finger's secondary press, so it opens the menu rather than entering
-        // multi-selection the way it used to - the mode is now one of the menu's own items, reachable
-        // the same way on every surface (see EditorInputRoles.ResolveHold). The press is still marked
-        // as consumed: the release that follows must not also select, or the menu would open over a
-        // selection the author never made.
+        // A hold is the finger's secondary press and opens the menu (multi-select is one of its items,
+        // EditorInputRoles.ResolveHold). The press is still consumed: the release must not also select.
         private void FireLongPress(Entry entry)
         {
             CancelLongPress();
@@ -439,13 +400,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             {
                 case 0:
                 {
-                    // A claimed pointer was a gizmo drag, not a selection click - don't also fire
-                    // OnClick for it (see ClaimPointer's own doc comment).
-                    //
-                    // "Did not drag" is a TOLERANCE, not IsDragging, which any single pixel of movement
-                    // sets: the button that selects is also the button that pans, so a click that
-                    // twitched by a pixel has to still read as a click or selecting would be a matter of
-                    // how steady the hand is.
+                    // A claimed pointer was a gizmo drag: no OnClick (ClaimPointer). "Did not drag" is a
+                    // TOLERANCE, not IsDragging: the selecting button also pans, so a one-pixel twitch must
+                    // still read as a click.
                     if (EditorInputRoles.ResolveReleaseSelects(entry.Selects, entry.Claimed,
                             entry.LongPressFired, entry.Pinched, MovedBeyondClick(entry)))
                     {
@@ -474,10 +431,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private static bool MovedBeyondClick(Entry entry)
             => math.distance(entry.StartScreenPosition, entry.ScreenPosition) > ClickTolerance;
 
-        // A modifier-click is also how the mode is ENTERED here, not just how one click is made
-        // additive - exactly as in the timelines and the hierarchy. Without it a Ctrl-click on the
-        // canvas built a multi-selection the mode (and therefore the toolbar) never learned about,
-        // which is the one place the status button could disagree with what was actually selected.
+        // A modifier-click also ENTERS the mode, as in the timelines and the hierarchy; otherwise a
+        // Ctrl-click built a multi-selection the toolbar never learned about.
         private void FireClick(Entry entry)
         {
             if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
@@ -533,12 +488,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             entry.Selects = roles.Selects;
         }
 
-        // Called when the preview player appears or goes away (EditorAvatarService). Gaining ownership
-        // in the middle of a live gesture is the case worth writing down: the finger is already down,
-        // and simply flipping the flag would leave the camera panning under a touch this view has
-        // stopped listening to, and a gizmo drag waiting forever for a PointerUp that no longer comes.
-        // So the running touches are ENDED properly - the up event first, so GizmosInputService commits
-        // its operation exactly as it would on a real release - rather than dropped.
+        // Called when the preview player appears or goes away. Running touches are ENDED, the up event first
+        // so GizmosInputService commits as on a real release; flipping the flag would strand a pan and a
+        // gizmo drag.
 
         /// <summary> Hands every touch to the avatar, or takes them back. Mouse and pen are untouched
         /// either way. </summary>

@@ -7,11 +7,8 @@ using BH.SDK.Models.Primitives;
 namespace BH.GameEditor.Base
 {
     /// <summary>
-    /// LevelTrack counterpart of EditObjectOperation&lt;TValue, TObject&gt; - same
-    /// ActiveLevel/ActiveState dual-target shape (a field that only lives on the SDK model, e.g.
-    /// AudioLayer, overrides ActiveLevel only; one with a runtime mirror, e.g. an effect group,
-    /// overrides both). Level.Audio.Tracks is a Dictionary&lt;AudioId, LevelTrack&gt;, so the
-    /// lookup is a plain indexer, same as Level.Game.Objects.
+    /// LevelTrack counterpart of EditObjectOperation: the ActiveLevel/ActiveState dual target (a field with
+    /// no runtime mirror overrides ActiveLevel only). Tracks are looked up by id in Level.Audio.Tracks.
     /// </summary>
     public abstract class AudioTrackFieldOperation<TValue> : LevelEditorOperation
     {

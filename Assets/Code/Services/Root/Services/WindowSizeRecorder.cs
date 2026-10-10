@@ -16,43 +16,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // A WINDOW THE PLAYER DRAGGED IS A CHOICE, and until this existed it was the one display choice
-    // the game threw away: the size setting could only ever be one of the rows the resolution
-    // dropdown offered, so a window sized by hand survived exactly until something re-applied the
-    // settings and put the stored numbers back. This records what the window IS, so the two agree.
-    //
-    // IT WRITES THE SETTING AND NEVER THE WINDOW, which is the same division of labour
-    // FullscreenToggleService keeps: DisplayApplier is the only writer of Screen, and it compares
-    // what it is asked for against what the window already is. That comparison is also what makes
-    // this safe to feed back through OnSettingsChanged - the value written here is BY CONSTRUCTION
-    // what the window already measures, so the apply that follows takes its early exit and calls
-    // Screen.SetResolution not at all.
-    //
-    // THREE GATES, AND EACH ONE ANSWERS A DIFFERENT QUESTION.
-    // - The PLATFORM: DisplayModeUtils.HonoursWindowSettings, the same gate DisplayApplier's own
-    //   ApplyWindow, FullscreenToggleService and the settings rows use. A phone has one window and
-    //   it is the screen, so without this every rotation would write the screen's size into
-    //   settings.json and save it.
-    // - The MODE, read off the ENGINE rather than off the setting: only a window has a size the
-    //   player owns, and neither full-screen mode does - theirs is the display's. A MAXIMIZED window
-    //   counts as a window here, because the setting has no maximized member any more (see
-    //   WindowMode) and DisplayModeUtils.FromUnity reports it as Windowed: maximizing IS how a
-    //   player asks for a window the size of their work area, and that is a size worth keeping.
-    // - STILLNESS: a drag of a window corner produces a new size every frame, and a write per frame
-    //   would be a save per frame. The size has to stop moving first.
-    //
-    // IT NEVER WRITES THE MODE, and with the maximized member gone there is nothing left for it to
-    // write: dragging can only ever produce a window, and a window is what the setting already says.
-    // Full screen is reached from the dropdown or from F11, both of which write the setting
-    // themselves (FullscreenToggleService), and a mode switch is in flight for several frames during
-    // which the engine reports Windowed - so a recorder that wrote modes would cancel the very F11
-    // the player just pressed.
-    //
-    // AND IT IGNORES ITS OWN SIDE OF THE CONVERSATION. DisplayApplier.WriteRevision moves on every
-    // Screen.SetResolution, and that resets the stillness timer here: the call lands a frame later,
-    // so a recorder watching sizes alone would watch OUR write settle and store it as a choice.
-    // Leaving full screen once was enough to teach the game that the player's window was the size of
-    // their display.
+    // Records a window the player dragged into the SETTING, never the window and never the mode; gated
+    // by platform, engine mode and stillness, and ignoring DisplayApplier.WriteRevision (its own writes).
+    // Docs/Architecture/WINDOW_AND_DISPLAY.md
 
     /// <summary> Stores the size of a window the player resized by hand, so it survives the next
     /// time the display settings are applied. Desktop only. </summary>

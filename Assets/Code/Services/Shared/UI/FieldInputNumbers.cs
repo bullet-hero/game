@@ -4,13 +4,9 @@ using UnityEngine;
 
 namespace BH.Services.Shared.UI
 {
-    // TEXT IN, TEXT OUT, because that is what the input window holds while the author is typing -
-    // parsing to a number and back on every keystroke would round `0.10` to `0.1` under the caret.
-    //
-    // A COMMA IS A DECIMAL POINT here. The soft keyboard's decimal key is the platform's own and
-    // types whatever the device's locale says, while `level.json` holds invariant numbers - so a
-    // comma is accepted on the way in and never produced on the way out. Everything else about the
-    // parse is invariant for the same reason.
+    // TEXT IN, TEXT OUT: parsing on every keystroke would round `0.10` to `0.1` under the caret. A COMMA IS A
+    // DECIMAL POINT: the soft keyboard types the locale's, level.json holds invariant numbers - accepted on
+    // the way in, never produced on the way out.
 
     /// <summary> Parsing, stepping and sign-flipping for the values the input window edits. </summary>
     public static class FieldInputNumbers
@@ -96,10 +92,8 @@ namespace BH.Services.Shared.UI
             return 10f;
         }
 
-        // A NUMERIC KEYBOARD IS A REQUEST, NOT A GUARANTEE: a hardware keyboard, the Device Simulator
-        // and a third-party soft keyboard all type letters into a field that asked for a NumberPad. So
-        // what the window holds is filtered here, keystroke by keystroke, rather than refused at Done -
-        // where a letter would only have surfaced as a commit that silently did nothing.
+        // A numeric keyboard is a request, not a guarantee (hardware keyboard, Simulator): filter per
+        // keystroke.
 
         /// <summary> Drops every character a value of this kind cannot contain: digits and a minus for
         /// an integer, plus both decimal separators for a decimal. Text passes through untouched. </summary>

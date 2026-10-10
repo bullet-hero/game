@@ -7,27 +7,13 @@ using Unity.Mathematics;
 namespace BH.Services.GameEditor.Models
 {
     /// <summary>
-    /// The click-again-to-go-deeper state of the object picker: which entry of the stack under the
-    /// cursor the next click resolves to.
-    ///
-    /// Two conditions have to hold before a click counts as "the same click again", and both are
-    /// necessary. The POSITION must be unchanged - a click somewhere else is a new question, even
-    /// when the same objects happen to lie under both points, and without this check walking a stack
-    /// and then clicking a neighbouring object would hand back whatever depth the walk had reached.
-    /// The STACK must be unchanged too - the level goes on playing under a still cursor, so the
-    /// objects there are not the ones that were there a second ago, and an index into a list that
-    /// has been replaced means nothing.
-    ///
-    /// The index is otherwise only ever bounded by the CURRENT result count, never by the one it was
-    /// built against: it wraps to the front rather than running off the end, so a stack that shrank
-    /// between two clicks cannot read past the results the collision pass actually produced.
+    /// The click-again-to-go-deeper state of the object picker. A click counts as "the same" only when the
+    /// POSITION and the STACK are both unchanged; the index wraps to the CURRENT result count.
     /// </summary>
     public struct SelectionData : IDisposable
     {
-        // Exact equality would be defensible - a pointer resting on one pixel converts to the same
-        // world point twice over - but only while the camera is bit-for-bit where it was, and a
-        // camera that moved and came back is not. This is far below anything an author can aim at
-        // and far above the noise of re-deriving the same point through a matrix.
+        // Exact equality would hold only while the camera is bit-for-bit where it was. This sits far below
+        // anything an author can aim at and far above the noise of re-deriving a point through a matrix.
         private const float SamePositionEpsilon = 1e-4f;
 
         private NativeArray<PickResult> _results;
@@ -65,10 +51,8 @@ namespace BH.Services.GameEditor.Models
                 return false;
             }
 
-            // The frame's own instance count can outgrow the capacity this was built against - the
-            // editor creates objects live, and LevelPlayer.RoutineCapacityGrowth lets the frame
-            // buffers follow. Remembering more of the stack than there is room for would throw on
-            // the copy; the walk simply cannot reach past what is remembered.
+            // The frame's instance count can outgrow the capacity this was built against (live creation,
+            // LevelPlayer.RoutineCapacityGrowth): remembering more than fits would throw on the copy.
             var count = math.min(resultCount, _results.Length);
 
             _index = IsSameClick(worldPosition, results, count) ? _index + 1 : 0;

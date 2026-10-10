@@ -26,31 +26,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     public class LevelTexturesView : BaseLevelResourceView<TextureResourceId>
     {
-        // How much of an image file is read to answer "how big is it, and can it be transparent".
-        // ImageHeaderReader needs 33 bytes for a PNG and walks a JPEG's segments, which are a few
-        // hundred at most - this is generous rather than tuned, and it is read at most once per
-        // expanded row.
+        // How much of an image is read to learn its size and transparency: ImageHeaderReader needs 33 bytes
+        // for a PNG and a few hundred for a JPEG's segments. Generous, not tuned; once per expanded row.
         private const int HeaderProbeBytes = 8 * 1024;
 
         private readonly RegistryManager _registryManager;
         private readonly ILocalizedText _text;
 
-        // The dropdown choices, rebuilt once per Refresh rather than held for the view's lifetime: a
-        // row is a pooled element, so there is no per-row object to hang a LocalizedEnumDropdown off,
-        // and rebuilding a dozen strings per refresh is what makes the list follow a language change
-        // for free.
+        // Dropdown choices rebuilt per Refresh: a row is a pooled element with no per-row object for a
+        // LocalizedEnumDropdown, and rebuilding follows a language change for free.
         private readonly List<string> _kindChoices = new();
         private readonly List<string> _alphaChoices = new();
         private readonly List<string> _samplingChoices = new();
         private readonly List<string> _compressionChoices = new();
         private readonly List<string> _wrapChoices = new();
 
-        // WHICH ROWS ARE EXPANDED IS HELD BY RESOURCE, NEVER BY ELEMENT. A ListView recycles its
-        // elements, so a Foldout's own value belongs to whichever row that element is currently
-        // showing - leave it alone across a bind and a row scrolled away arrives back expanded on top
-        // of a different resource, showing that one's fields under the previous one's numbers. This
-        // set is the same "hold state by id, re-resolve on read" rule the inspector already follows,
-        // and every bind writes the foldout from it explicitly.
+        // Expanded rows are held by RESOURCE, never by element: a ListView recycles, so a Foldout's own value
+        // belongs to whichever row it shows now. Every bind writes the foldout from this set.
         private readonly HashSet<TextureResourceId> _expanded = new();
 
         private static readonly TextureKind[] KindOrder =
@@ -81,10 +73,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             TextureWrapKind.Clamp, TextureWrapKind.Repeat, TextureWrapKind.Mirror,
         };
 
-        // Level.Resources.Textures is a Dictionary<TextureResourceId,TextureResource> (unordered,
-        // not IList) - ListView needs an IList itemsSource, so this is a snapshot rebuilt in
-        // GetResources() (called once per Refresh, before RefreshItems triggers per-row binds) and
-        // read positionally by GetResourceIdAt/GetResourceUriAt - same approach as LevelThemesView.
+        // Level.Resources.Textures is an unordered Dictionary but ListView needs an IList: a snapshot rebuilt
+        // in GetResources() once per Refresh and read positionally (as LevelThemesView).
         private readonly List<TextureResource> _resources = new();
 
         public LevelTexturesView(GameData gameData, LevelResourcesService resourcesService,
@@ -165,28 +155,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected override void UnbindPreview(VisualElement element, ItemState state)
         {
-            // Called for EVERY pooled element when the panel hides, including ones that were never
-            // bound - so nothing here may assume a resource. Clearing the report is what stops a
-            // recycled row from showing the previous resource's numbers for the frame between a bind
-            // and the read that replaces them.
+            // Called for EVERY pooled element when the panel hides, bound or not, so nothing may assume a
+            // resource. Clearing the report stops a recycled row showing the previous resource's numbers.
             var report = element.Q<Label>("texture-report");
             if (report != null) report.text = string.Empty;
 
             base.UnbindPreview(element, state);
         }
 
-        // The six authored fields an image carries, and the only editor surface for them. They sit
-        // on the ROW rather than in an inspector because they belong to the resource itself, exactly
-        // like the reimport and metadata buttons beside them.
-        //
-        // Kind stays on the collapsed row and the other five are behind the foldout, which is a
-        // judgement about frequency rather than about importance: a list of twenty textures has to
-        // stay readable, and Kind is the one an author sets on nearly every image.
-        //
-        // Every change handler is registered once per POOLED element and reads its resource from the
-        // control's own userData - the same hazard BaseLevelResourceView's own MakeItem comment
-        // describes. Registering per bind would stack one handler per rebind, and a row is rebound
-        // every time the list scrolls.
+        // The six authored fields of an image sit on the ROW: Kind on the collapsed row (set on nearly every
+        // image), five behind the foldout. Handlers are registered once per POOLED element and read the
+        // resource from userData.
         private void BindKind(VisualElement element, TextureResourceId resourceId)
         {
             var dropdown = element.Q<DropdownField>("texture-kind");
@@ -246,23 +225,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 offsetX.label = _text?.GetOr(KeyUVOffsetXLabel, "Offset X") ?? "Offset X";
                 offsetY.label = _text?.GetOr(KeyUVOffsetYLabel, "Offset Y") ?? "Offset Y";
 
-                // A LABEL NAMES A FIELD AND A TOOLTIP EXPLAINS WHAT ITS VALUES DO, which is the whole
-                // reason four of these five need one: Allow against Refuse, and Smooth against Sharp,
-                // are pairs whose consequence no label can carry. They are set here rather than in the
-                // UXML for the reason the labels are - a row is a POOLED element, so markup would
-                // describe whichever resource it happens to be showing. Kind keeps its own tooltip in
-                // the UXML, since it sits on the collapsed row and carries no label at all.
+                // Labels name a field, tooltips explain its values (Allow/Refuse, Smooth/Sharp: consequences
+                // no label carries). Set here, not in UXML: a pooled row would describe whichever resource it
+                // shows. Kind keeps its UXML tooltip (no label).
                 alpha.tooltip = _text?.GetOr(KeyAlphaTip, string.Empty) ?? string.Empty;
                 sampling.tooltip = _text?.GetOr(KeySamplingTip, string.Empty) ?? string.Empty;
                 compression.tooltip = _text?.GetOr(KeyCompressionTip, string.Empty) ?? string.Empty;
                 wrapU.tooltip = _text?.GetOr(KeyWrapUTip, string.Empty) ?? string.Empty;
                 wrapV.tooltip = _text?.GetOr(KeyWrapVTip, string.Empty) ?? string.Empty;
 
-                // ONE TOOLTIP ON ALL FOUR, because what needs explaining is not any single number
-                // but how they stack: these four ARE what an object samples while its own UVs track
-                // is empty, and any keyframe on that track overrides them entirely. A field that
-                // does nothing for most objects in the level is exactly the one whose tooltip an
-                // author goes looking for.
+                // One tooltip on all four UV fields: they are what an object samples while its UVs track is
+                // empty, and any keyframe there overrides them entirely.
                 tilingX.tooltip = offsetX.tooltip = tilingY.tooltip = offsetY.tooltip =
                     _text?.GetOr(KeyUVTip, string.Empty) ?? string.Empty;
             }
@@ -313,15 +286,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (report != null) report.text = evt.newValue ? Describe(resourceId) : string.Empty;
         }
 
-        // ALL FOUR FIELDS SHARE ONE HANDLER AND IT SENDS ALL FOUR NUMBERS, the same shape the two
-        // wrap dropdowns take: a UV rect is one authored answer about how the picture maps, so one
-        // entry in history is what an author undoing it expects. The three the author did not touch
-        // are read back off the row rather than off the model, so an edit made while another field
-        // still holds an uncommitted value cannot silently revert it.
-        //
-        // Clamped to the same range the model carries (RuleIVector4InRange on TextureResourceUV), so
-        // a typed-in absurdity is refused where it is typed rather than by a validation issue after
-        // the fact.
+        // All four UV fields share one handler sending all four numbers: a UV rect is one answer, one history
+        // entry. The untouched three are read off the row, not the model (an uncommitted sibling must not
+        // revert). Clamped to the model's range (RuleIVector4InRange).
         private void OnUVChanged(ChangeEvent<float> evt)
         {
             if (evt.target is not FloatField field) return;
@@ -385,10 +352,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             ResourcesService.SetTextureCompression(resourceId, CompressionOrder[index]).Forget();
         }
 
-        // EACH AXIS SENDS THE OTHER ONE TOO, since the service takes the pair - which is what makes
-        // one undo step out of one authored answer. The other value is read off the MODEL rather than
-        // off the sibling dropdown: a pooled row holds whichever resource it was last bound to, and
-        // a control is only guaranteed to agree with the model after its own bind.
+        // Each axis sends the other too (the service takes the pair: one undo step). The other is read off
+        // the MODEL, since a pooled control agrees with it only after its own bind.
         private void OnWrapUChanged(ChangeEvent<string> evt)
         {
             if (evt.target is not DropdownField dropdown) return;
@@ -411,13 +376,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 WrapOrder[index]).Forget();
         }
 
-        // WHAT THE IMAGE ACTUALLY BECAME, read fresh every time rather than remembered. Both halves
-        // are already in hand here - the file is on disk and the texture is in the registry - so a
-        // stored report would only ever be a chance for the two to disagree.
-        //
-        // It is read SYNCHRONOUSLY, and only for a row the author has expanded: it is a few kilobytes
-        // off a local file, once, on a click. A DirectUrl resource is deliberately not fetched - a
-        // settings row must not issue a web request - and reports its source as unknown instead.
+        // What the image became is read fresh, never stored (a stored report could disagree with file and
+        // registry), synchronously, only for an expanded row. DirectUrl is never fetched (no web request from
+        // a settings row): its source is reported unknown.
         private string Describe(TextureResourceId resourceId)
         {
             var header = ReadSourceHeader(resourceId);

@@ -7,10 +7,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // THE BOX IS A SET OF GRID CELLS, not a pixel rectangle, and every test here is about one of the
-    // two crossings that follows from it: pixels into cells (TryResolve) and cells back into pixels
-    // (ToContentRect). "The drawn edges land on whole frames and whole lanes" is not checked
-    // anywhere in the view - it is the round-trip below, and it holds by construction or not at all.
+    // The box is a set of grid CELLS: the round trip pixels to cells to pixels lands edges on whole frames
+    // and lanes.
     [TestFixture]
     public class TimelineMarqueeMathTests
     {
@@ -174,10 +172,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(5, viewport.EndY - 1, "Query treats EndY as exclusive");
         }
 
-        // The two boundary cases the epsilon exists for, measured against the real tree rather than
-        // restated: a clip ending exactly where the box begins is OUTSIDE it, and a clip starting
-        // exactly where the box ends is outside it too - while a point item, stored half a frame
-        // either side of its own frame, is caught by the half of it that is inside.
+        // Epsilon boundaries: a clip ending where the box begins (or starting where it ends) is outside; a
+        // point is half a frame wide.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

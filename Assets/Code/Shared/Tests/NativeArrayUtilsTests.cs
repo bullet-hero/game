@@ -4,16 +4,8 @@ using Unity.Collections;
 
 namespace BH.Shared.Tests
 {
-    // A REALLOCATE-AND-COPY IS THREE THINGS THAT ALL HAVE TO HAPPEN: the new allocation, the
-    // elements carried over, and the old allocation freed. Miss the third and it is a leak the
-    // collections checks report as an unrelated failure much later; miss the second and a per-frame
-    // pool silently loses the frame it was holding.
-    //
-    // The no-op case is the one with teeth. `Resize` to the length it already has must NOT
-    // reallocate, because the callers (LevelFrameState.EnsureCapacity) call it every time capacity
-    // is checked rather than only when it changes - a reallocation there would throw away live data
-    // on a frame where nothing grew. "It did not reallocate" is checked the only way it can be, by
-    // writing a value first and reading it back afterwards.
+    // Resize to the current length must NOT reallocate (EnsureCapacity calls it on every check), which
+    // is checked by writing a value first and reading it back.
 
     /// <summary> NativeArrayUtils.Resize: growth keeps the head, shrink truncates, and a resize to
     /// the current length changes nothing at all. </summary>

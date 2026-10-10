@@ -61,27 +61,13 @@ namespace BH.Services.Root
 
         public async UniTask StartAsync(CancellationToken cancellation = new())
         {
-            // THE FIRST LINE OF EVERY SESSION'S LOG, and the same line the Settings screen shows -
-            // one formatter AND one build type, so a player quoting the screen and a log file
-            // attached to a report can never name two different builds. It is here rather than in a
-            // static constructor because a player log is read from the top and this is where the
-            // game's own start is.
+            // First line of every session's log, built by the formatter the Settings screen uses, so a
+            // screenshot and a log can never name two builds.
             BHLogger.Log<RootEntryPoint>(VersionText.Current(_buildSpec.BuildType));
 
-            // BEFORE EVERYTHING ELSE THIS METHOD DOES, and deliberately NOT awaited. Steam decides
-            // what a session IS within a second of launching the process - its own log runs
-            // LaunchApp -> Game process added -> WaitingGameWindow -> Completed and is finished
-            // before the menu exists - so a game that identifies itself minutes later, when a level
-            // browser first scans, or never at all, is a process the client launched and never
-            // heard from. Every other title calls SteamAPI_Init within a second of starting and
-            // Steamworks asks for it "as early as possible"; this used to be the outlier.
-            //
-            // NOT AWAITED, because nothing in this boot needs an answer from it: the workshop
-            // source asks the same question again when a browser scans and takes the same one-shot
-            // early exit. A native call into a client that happens to be busy therefore delays
-            // nothing here. It still runs on the MAIN THREAD - the Steam pipe belongs to the thread
-            // that opened it, and Shutdown has to come from the same one - which is why it is a
-            // forgotten UniTask rather than anything that touches the thread pool.
+            // Steam decides what a session is within a second of launch, so this runs first and is NOT
+            // awaited (nothing here needs the answer). Main thread only: the Steam pipe is thread-bound,
+            // hence a forgotten UniTask.
             InitializeSteam().Forget();
 
             // Multi-finger tracking (a second finger as dash, one finger per on-screen control) needs
@@ -110,10 +96,8 @@ namespace BH.Services.Root
 
             _playerService.InitGame();
             _gameData.RootEnabled = true;
-            // THE COMMAND LINE ONLY EVER PICKS THE FIRST SCREEN. Everything else it asked for -
-            // which level, whether to play it - is resolved by that screen, since only a browser
-            // can turn a name into a level. An argument that named nothing bootable resolves to
-            // null here and the ordinary boot key applies.
+            // The command line only picks the first screen; that screen resolves the level and autoplay
+            // itself. An argument naming nothing bootable resolves to null and the ordinary boot key applies.
             _scopeManager.Boot(_launchArgs.BootScopeKey);
 
             // On every launch while the newer files are still there - the mode is never persisted,
@@ -130,11 +114,8 @@ namespace BH.Services.Root
             _playerService.DisposeGame();
         }
 
-        // The settings file is the third of the three places the "at least one active device" invariant
-        // is checked (the SDK rule and the controls UI are the other two). All three are needed: a rule
-        // only reports, the UI only guards the checkbox a player can reach, and neither helps a file that
-        // was hand-edited, copied from another machine, or written by an older build. Without this a
-        // player can start the game unable to move and unable to reach the menu that would fix it.
+        // Third check of "at least one active device" (SDK rule, controls UI): a hand-edited, copied or
+        // older-build file would otherwise start a game that cannot move or reach the menu that fixes it.
         private async UniTask LoadSettings()
         {
             UserSettings settings;

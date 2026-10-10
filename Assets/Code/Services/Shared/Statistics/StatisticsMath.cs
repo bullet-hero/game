@@ -8,25 +8,14 @@ using BH.SDK.Rules;
 
 namespace BH.Services.Shared.Statistics
 {
-    // EVERY DECISION THE STATISTICS MAKE, as pure functions over a snapshot and a model. It lives
-    // here rather than in the SDK for one reason: ProfileOf reads a LevelPlayerInfo, which belongs
-    // to GamePlayer, and the SDK cannot see it. Everything else here would have been at home there.
-    //
-    // The point of the split is testability. The service that calls these lives in Services.Game,
-    // whose only test assembly is the PlayMode bot corpus - so anything that stays in the service
-    // is effectively untested, and anything moved here runs in the ordinary EditMode lane.
+    // Pure functions, here (not the SDK) because ProfileOf reads a GamePlayer type; here (not the service)
+    // so they run in the EditMode lane, since Services.Game has only the PlayMode corpus.
 
     /// <summary> The arithmetic and the merge rules behind the statistics. </summary>
     public static class StatisticsMath
     {
-        // BOTH OF THESE MEASURE ELAPSED FRAMES, NOT A FRAME NUMBER, which is why each subtracts the
-        // origin first. A run standing on the level's FIRST frame has got nowhere yet - reading the
-        // frame number straight would report it as 1/N of the way through and put it in bucket one.
-        //
-        // The two part company at the other end: a BUCKET is one slice of the level's length, while
-        // PROGRESS is a position between the two frames a playhead can actually stand on. Hence the
-        // divisors differ by one, and ProgressOf lives in FrameRules where that relationship is
-        // stated once.
+        // Both measure ELAPSED frames, so each subtracts the origin. A BUCKET is a slice of the length, while
+        // PROGRESS is a position between two reachable frames: the divisors differ by one (see FrameRules).
 
         /// <summary> Which bucket of a histogram a frame falls into, or -1 when the level has no
         /// length to measure against. </summary>
@@ -65,12 +54,8 @@ namespace BH.Services.Shared.Statistics
             => RunProfile.FromLaunch(info.LifeCount, info.Speed, info.UseCheckpoints, info.Bot,
                 info.NoCollision);
 
-        // WHICH RUN IS BETTER, and the order of the tie-breaks is the whole of it: further first,
-        // because this is a game about surviving; then fewer hits, because two runs that both
-        // finished are separated by how cleanly; then more lives left, then earlier. Comparing only
-        // ever happens inside one RunProfile, so nothing here has to reason about difficulty.
-        // The SDK's BestRunOrder (profile merge) compares two STORED records by the same order -
-        // change one, change both.
+        // Tie-break order: further, fewer hits, more lives left, earlier; compared in one RunProfile only.
+        // Lockstep: the SDK's BestRunOrder (profile merge) uses this order - change one, change both.
 
         /// <summary> Whether a run beats the record currently filed. A null record is always beaten,
         /// which is what makes the first run of a profile its own record. </summary>
@@ -90,11 +75,8 @@ namespace BH.Services.Shared.Statistics
             => new(run.BestProgress, run.BestFrame, run.Hits, run.Dashes, run.LivesLeft, run.Seed,
                 levelVersion ?? new Version(1, 0), nowUtc);
 
-        // MERGING IS SPLIT IN TWO, and `record` is the whole of the split. A run launched from the
-        // editor is played against a level that exists only in memory and differs from the file on
-        // disk - so it counts towards how much the level was played and away from what it plays
-        // like. Attempts, deaths and the difficulty histograms are honest either way; a record and
-        // a best progress attached to content nobody else has are not.
+        // Split in two by `record`: an editor run plays in-memory content, so it counts toward attempts,
+        // deaths and histograms but never toward a record or best progress. Why: STATISTICS_HISTORY.md
 
         /// <summary> Folds a run into a level statistics file. </summary>
         public static void MergeRun(LevelStatistics target, in RunSnapshot run, bool record,
@@ -154,11 +136,8 @@ namespace BH.Services.Shared.Statistics
             target.Streaks.ReportOutcome(run.Outcome.IsCleared());
         }
 
-        // TAKES THE ACCUMULATOR RATHER THAN THE SNAPSHOT, and that is the one place the two shapes
-        // differ on purpose. A snapshot is what a screen shows - a handful of numbers, copied by
-        // value - while the histograms are three collections that only ever travel one way, into
-        // the file. Putting arrays in the snapshot would make copying it allocate, for data no
-        // screen reads.
+        // Takes the accumulator, not the snapshot: the histograms are collections that only travel into the
+        // file, and arrays in the snapshot would make copying it allocate.
 
         /// <summary> Folds the where-it-hurts half into a level file, clearing the histograms first
         /// when the level is no longer the length they describe. </summary>
@@ -187,15 +166,8 @@ namespace BH.Services.Shared.Statistics
                 : new LevelProgressBadge(stats.BestProgress, stats.Attempts, stats.Clears,
                     ClearedUnassisted(stats), stats.LastPlayedUtc);
 
-        // A RECORD IS THE ONLY THING THAT KNOWS THE CONDITIONS, which is why this walks them rather
-        // than reading a counter: `Clears` is profile-blind, and `FirstClearUtc` is a timestamp. A
-        // record carries no outcome of its own either, so a full progress is what stands for having
-        // reached the end - the same equality the result screen draws its own 100% from, and true by
-        // construction, since BestRun.Progress is a frame count divided by the level's length.
-        //
-        // Records are few by rule (StatisticsRules.MaxRecordProfiles), so this is a walk over a
-        // handful of entries and stays inside the "synchronous and cheap" contract a card list asks
-        // of ILevelProgressSource.
+        // Walks the records because `Clears` is profile-blind. A record has no outcome, so full progress
+        // stands for reaching the end (the result screen's 100%). Few records by rule: stays cheap and sync.
 
         /// <summary> Whether any surviving record finished the level with no bot driving. </summary>
         public static bool ClearedUnassisted(LevelStatistics stats)
@@ -210,14 +182,8 @@ namespace BH.Services.Shared.Statistics
             return false;
         }
 
-        // Seconds are formatted here rather than in a view, because three screens show the same
-        // number and a run that crosses an hour must not read as "75:12" on one of them.
-        //
-        // INVARIANT CULTURE, like PlayerSpeedOptionsView already formats the speed it shows. The
-        // machine locale decides the decimal separator otherwise, so the same build renders "50.0%"
-        // or "50,0%" depending on the Windows region - a difference no player asked for, that no
-        // localization file controls, and that makes these numbers untestable on half of the
-        // machines they run on.
+        // Seconds are formatted here because three screens show the number. INVARIANT CULTURE: the machine
+        // locale would render "50.0%" or "50,0%" and make these numbers untestable on half the machines.
 
         /// <summary> Formats a duration as m:ss, or h:mm:ss once it passes an hour. </summary>
         public static string FormatSeconds(double seconds)

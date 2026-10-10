@@ -5,27 +5,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // "SHOW ME WHAT THE BOT SEES" IS ONLY USEFUL IF WHAT IS DRAWN IS THE SHAPE OF THE DANGER, and
-    // this is where that is decided. The overlay computes nothing about the bot - every number is
-    // read back off the lookahead the decision came from - so the only thing it can get wrong is the
-    // presentation, and getting the presentation wrong makes the tool lie in a way an author cannot
-    // tell from the bot being wrong.
-    //
-    // TWO DECISIONS CARRY THE WHOLE RAMP, and both are the kind that read as arbitrary until the
-    // case that needs them appears:
-    //
-    //   A CELL THE BOT CONSIDERS SAFE DRAWS NOTHING AT ALL. Fading to transparent at the influence
-    //     radius rather than to a pale colour is what leaves the level itself visible under the
-    //     overlay - the grid covers the whole camera, so anything drawn in a clear cell is drawn
-    //     over every clear cell, i.e. over most of the screen.
-    //
-    //   NEGATIVE CLEARANCE SATURATES rather than continuing the ramp. "More red than red" would make
-    //     the deep interior of a large collider the loudest thing on screen, drowning out its
-    //     boundary - which is the part being read.
-    //
-    // The transforms are the other half: a cell quad has to cover EXACTLY its own cell of the camera
-    // the grid was resolved against, or the picture is offset from the field it describes and every
-    // conclusion drawn from it is off by however much.
+    // The overlay computes nothing about the bot, so only presentation can lie: a safe cell draws nothing and
+    // negative clearance saturates (Docs/Editor/VIEWPORT_OVERLAYS.md). A cell quad must cover EXACTLY its
+    // camera cell.
 
     /// <summary> ReflexDebugOverlayMath: the clearance ramp's two saturating ends, and the cell and
     /// marker transforms. </summary>

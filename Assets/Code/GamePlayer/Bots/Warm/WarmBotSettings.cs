@@ -4,25 +4,9 @@ using UnityEngine;
 
 namespace BH.GamePlayer.Bots.Warm
 {
-    // WHAT THE WARM BOT IS TUNED BY. Read Docs/Bots/WARM_BOT.md before moving any of these - most of
-    // them trade the same two things against each other, and which way is not obvious from the field
-    // name alone:
-    //
-    //   FINER PLAN  <->  LONGER BAKE. Resolution and PreferredStride both multiply the sweep, which
-    //   is where nearly all the time goes; MaxMemoryMb then raises the stride behind the author's
-    //   back on a long level, so a number that fits a two-minute level is not a number that fits a
-    //   six-minute one.
-    //
-    //   STRONGER PROMISE  <->  LONGER BAKE. VerifyStride is what backs "zero damage": it replays the
-    //   route against the real narrowphase, and at 1 it builds every frame of the level a second
-    //   time. Raising it does not make the bot worse at dodging - it makes the bake worse at KNOWING
-    //   whether it dodged.
-    //
-    // The grid tunables mean exactly what their reflex twins mean and were taken from that bot's
-    // measured configuration rather than re-derived. Two of them carry a dependency nothing enforces:
-    // ComfortRadii is set so comfort lands on the field's saturation point, and SamplingMarginRadii
-    // so it resolves to about half a cell diagonal - move Resolution or InfluenceRadius and both have
-    // to move with them.
+    // Read Docs/Bots/WARM_BOT.md section 8 before moving any of these: Resolution and PreferredStride trade
+    // a finer plan for a longer bake (MaxMemoryMb raises the stride on a long level), VerifyStride a
+    // stronger promise for a longer one. ComfortRadii must move with Resolution and InfluenceRadius.
 
     /// <summary> Tunables for the warm bot's route bake. </summary>
     [CreateAssetMenu(menuName = "Game/Player/" + nameof(WarmBotSettings), fileName = nameof(WarmBotSettings))]
@@ -42,16 +26,8 @@ namespace BH.GamePlayer.Bots.Warm
         /// this on a long level whatever is written here. </summary>
         [SerializeField, Range(1, MaxStride)] private int _preferredStride = 2;
 
-        // WHAT A SLOT IS WORTH DEPENDS ON WHETHER IT IS A SNAPSHOT OR AN INTERVAL, and one sample is
-        // a snapshot. A slot spans several frames; a bullet crosses a cell inside one; content
-        // authored on randomized tracks moves somewhere else entirely between two slot boundaries. A
-        // plan built on one sample per slot therefore plans against frames that are true and against
-        // gaps it has never seen - and the verifier, which walks EVERY frame, then rejects routes the
-        // planner keeps re-proposing, because the re-plan reads the same blind grid.
-        //
-        // The grid is an atomic MIN, so several frames rasterized into one slot without clearing it
-        // between them ARE the pointwise minimum clearance across that interval - a swept volume, for
-        // the price of the extra builds and nothing else.
+        // A slot is an INTERVAL, not a snapshot: the grid is an atomic MIN, so several frames rasterized
+        // into one slot ARE the pointwise minimum clearance across it (a swept volume). WARM_BOT.md s3.
 
         /// <summary> Frames sampled into each slot's grid, spread across the slot. 1 is a snapshot of
         /// the slot's first frame; more is a conservative sweep of the whole slot, at a proportional
@@ -69,15 +45,8 @@ namespace BH.GamePlayer.Bots.Warm
         /// costs mobility, a bullet costs a life. </summary>
         [SerializeField, Range(0f, 1f)] private float _edgeWeight = 0.6f;
 
-        // MEASURED DOWN FROM 12, AND ONLY THE REFINEMENT MADE THAT SAFE. The margin lets one cell
-        // CENTRE stand for its whole cell, and at 12 radii the cap always bound: half a cell diagonal,
-        // which on volcano's 178-unit camera is 1.97 against the avatar radius of 0.2 that shipped
-        // when this was measured (it is 0.15 now, and at the radii below the cap no longer binds at
-        // all). Ten times too fat, so every gap under about four units read as solid and the plan
-        // predicted twelve hits
-        // on a level a human clears. At 2 radii it predicts five, and the exactness it gave up is
-        // bought back where it belongs - by the sub-cell refinement, which reads the field BETWEEN
-        // the samples, and by the verify pass, which replays against real geometry.
+        // Measured down from 12: the cap always bound at half a cell diagonal and every gap under about four
+        // units read as solid. The refinement and the verify pass buy the exactness back (WARM_BOT.md s8).
 
         /// <summary> Inflates the avatar when a cell centre is read, in avatar radii, capped at half a
         /// cell diagonal. </summary>
@@ -93,31 +62,16 @@ namespace BH.GamePlayer.Bots.Warm
         /// slack is there so a plan cannot buy one hit with a hundred uncomfortable slots. </summary>
         [SerializeField, Min(1f)] private float _hitPenalty = 100000f;
 
-        // GRACE - WHAT THE PLAN DOES WHEN NOTHING IS HAPPENING. Comfort is a CEILING, so in an open
-        // stretch every reachable cell costs exactly the same and the plan has nothing to choose
-        // between them; without these three it picks whichever the scan reached first, which is a
-        // corner, and the bot reads as standing still for most of a level.
-        //
-        // ALL THREE ARE TIE-BREAKS AND MUST STAY SMALLER THAN THE SMALLEST REAL DISCOMFORT. Their sum
-        // is bounded by WarmMath.GraceCeiling; against a comfort deficit of a couple of world units
-        // that leaves about an order of magnitude of headroom, and against a hit, five.
+        // GRACE: tie-breaks for an open stretch, where comfort is a ceiling and every cell costs the same.
+        // They must stay smaller than the smallest real discomfort (WarmMath.GraceCeiling bounds their sum).
 
-        /// <summary> Whether the forward trace may spend the dash, not just the repair pass. The
-        /// COST FIELD is still walk-only - a cooldown cannot ride in the whole-level DP - so this
-        /// buys reach opportunistically against a plan that assumed none, which is exactly what makes
-        /// it safe: a dash is only ever taken when the cell it reaches is strictly cheaper than the
-        /// one walking reaches. </summary>
+        /// <summary> Whether the forward trace may spend the dash, not just the repair pass. The cost field
+        /// stays walk-only, so a dash is taken only when the cell it reaches is strictly cheaper than the
+        /// one walking reaches - which is what makes it safe. </summary>
         [SerializeField] private bool _planWithDash = true;
 
-        // SMOOTHING IS WHAT TURNS A GRID ANSWER INTO A MOVEMENT. The trace answers in cells, so its
-        // waypoints are cell CENTRES and every leg is one of eight directions - which is why the bot
-        // read as turning by ninety degrees and as trembling wherever two slots landed on the same
-        // cell. Neither is a planning defect; both are the staircase.
-        //
-        // IT CAN NEVER TRADE SAFETY FOR SMOOTHNESS. A candidate is accepted only when the cost field
-        // says the rest of the level is NO WORSE from it, and only when both of its legs stay inside
-        // what the avatar can actually walk. So it moves a point within a flat region and refuses to
-        // move it out of one.
+        // Smoothing turns a grid answer into a movement (the staircase of cell-centre waypoints) and can
+        // never trade safety for it: a candidate needs the cost field NO WORSE and both legs walkable.
 
         /// <summary> How many relaxation passes the route is smoothed with after tracing. 0 leaves
         /// the raw staircase. </summary>
@@ -126,12 +80,9 @@ namespace BH.GamePlayer.Bots.Warm
         /// <summary> How far each pass pulls a point towards the midpoint of its neighbours. </summary>
         [SerializeField, Range(0f, 1f)] private float _smoothWeight = 0.5f;
 
-        /// <summary> How far each pass pushes a point up the interpolated clearance field, in cells.
-        /// This is the sub-cell half of the refinement and the reason a coarse grid is survivable: the
-        /// plan inflates the avatar by half a cell diagonal so a cell centre may stand for its cell,
-        /// which on a wide camera is ten times the avatar's real radius - so the grid sees a wall
-        /// wherever a player sees a corridor, and reading the field BETWEEN its samples finds the
-        /// ridge down the middle of that corridor. </summary>
+        /// <summary> How far each pass pushes a point up the interpolated clearance field, in cells. The
+        /// sub-cell half of the refinement: reading the field BETWEEN samples finds the ridge down a
+        /// corridor the half-cell-diagonal inflation made the grid see as a wall. </summary>
         [SerializeField, Range(0f, 1f)] private float _relaxStep = 0.35f;
 
         /// <summary> What moving costs, as a fraction of one slot's reach. A pure tie-break: in a flat
@@ -191,11 +142,9 @@ namespace BH.GamePlayer.Bots.Warm
         /// of the same computation, which would produce the same answer. </summary>
         [SerializeField, Range(0, 8)] private int _maxRepairPasses = 3;
 
-        /// <summary> How long one window may be worked on, in milliseconds of BAKE time - the
-        /// slices actually spent on it, not the wall clock the yields between them run up - before
-        /// the bake keeps the best hypothesis so far and moves on. This is the ceiling on how long
-        /// the loading screen can sit at one place: without it a dense section holds the playhead for
-        /// as long as its hypotheses keep failing. </summary>
+        /// <summary> How long one window may be worked on, in milliseconds of BAKE time (slices spent on it,
+        /// not wall clock) before the best hypothesis so far is kept. Bounds how long the loading screen
+        /// can sit at one place. </summary>
         [SerializeField, Range(100, 30000)] private int _repairWindowMs = 2000;
 
         /// <summary> Whether a repair hypothesis may spend the dash. Separate from

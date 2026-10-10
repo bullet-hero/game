@@ -184,12 +184,8 @@ namespace BH.Services.GameEditor.Views
 
         private readonly CompositeDisposable _disposables;
 
-        // A RUNNING WRITE TAKES AWAY ONLY THE WRITE BUTTONS. This screen used to disable its whole root
-        // instead, and it had to: the save serialized the LIVE level, so any edit made during it was a
-        // `Collection was modified` or a torn file. `EditorService.SaveInternal` snapshots first now, so
-        // the ~10 s of serializing and writing touch nothing the author can reach, and the freeze is
-        // the snapshot alone - measured at 31 ms on a 3.2 MB level and 124 ms on a 13.8 MB one, taken
-        // synchronously, with nothing to press during it.
+        // A running write disables only the write buttons: SaveInternal snapshots first (31 ms on a 3.2 MB
+        // level, 124 ms on 13.8 MB), so the ~10 s of serializing touches nothing the author can reach.
         private readonly BusyButtonView _saveBusy;
 
         public EditorView(LogView logView, EditorInputCameraView editorInputCameraView,
@@ -384,33 +380,17 @@ namespace BH.Services.GameEditor.Views
             AddChild(clipboardView);
             AddChild(_searchPaletteView);
 
-            // Opened by a HOLD on either fold button (the frame hierarchy's and the two object
-            // timelines'), never by this view - the AddChild is the only thing it needs from
-            // here, and it went missing for the whole life of the window: registered in
-            // EditorScope, adopted by nobody, so InitializeImpl never ran. What that looks like
-            // is the window opening EMPTY (its toggles are built in InitializeImpl) with a close
-            // button and a backdrop that do nothing, Escape being the only way out.
+            // Opened by a HOLD on a fold button, never by this view; the AddChild alone runs InitializeImpl.
+            // Without it the window opens EMPTY, with a dead close button and backdrop.
             AddChild(expansionMaskView);
 
-            // NEITHER `ContextMenuView` NOR `DangerousActionView` IS ADOPTED HERE, AND ADOPTING ONE
-            // BREAKS IT PERMANENTLY. Both are app-wide now (RootScope, panel overlay-host) and both
-            // run their own InitializeImpl through IInitializable; a ViewParent that also adopts one
-            // DISPOSES it on the way out, since ViewParent.DisposeImpl calls ClearChildren. VContainer
-            // dispatches Initialize once per session, so the next editor session re-ran InitializeImpl
-            // against CompositeDisposables that were already disposed - and adding to a disposed
-            // composite disposes the subscription immediately. The menu then opened with a dead
-            // backdrop AND dead item clicks: it could not be closed by any press at all.
-            //
-            // This one is not: opened from views that are not ViewParents themselves (the level
-            // generator screen, the export tab, the resource tabs, the generators window), it belongs
-            // to the editor screen and would never run InitializeImpl otherwise - it would open with
-            // every one of its buttons inert, close included.
+            // ContextMenuView and DangerousActionView are NOT adopted: both are app-wide and a ViewParent
+            // disposes its children, killing them for the next session. This is opened from non-parent
+            // views, so it needs this AddChild to run InitializeImpl. Docs/Editor/EDITOR_VIEWS.md "Adoption".
             AddChild(_interopReportView);
 
-            // Not held as a field - this view never opens it. `UnsavedChangesGuard` does, on behalf
-            // of seven operations spread across all three screens; the AddChild is only what runs
-            // its Initialize. It is adopted here rather than by `EditorSettingsView`, which used to
-            // own it, because its element moved up to `EditorRoot.uxml` to be reachable at all.
+            // Not held: UnsavedChangesGuard opens it for seven operations on all three screens; this
+            // AddChild only runs its Initialize.
             AddChild(unsavedChangesView);
 
             _disposables = new CompositeDisposable(32);
@@ -460,14 +440,9 @@ namespace BH.Services.GameEditor.Views
             // and cleared on the way out, so a tooltip on the menu never prints an editor binding.
             _tooltipShortcuts.Register(EditorTooltipShortcuts.Map);
 
-            // THE MENU SETS THE RULERS' FORMAT, NOT THIS LABEL'S - the transport readout is always
-            // timecode plus frames (see FrameLabelField.Apply) and nothing changes that. It hangs
-            // here because this is where an author is already looking at time, and the same list is
-            // in Editor Settings; the shortcut is the point rather than the element it is on.
-            //
-            // THE LEFT BUTTON IS ALREADY SPOKEN FOR on this label - a tap opens the numeric input
-            // window and a drag scrubs the playhead (PointerScrubService) - so it takes the
-            // secondary press, which is also what a long press resolves to on a phone.
+            // The menu sets the RULERS' time format, not this label's (always timecode plus frames).
+            // Secondary press only: the left button is a tap (numeric input) and a drag (scrub);
+            // a long press resolves to the secondary one on a phone.
             _timeLabel.SubscribeCallback<PointerDownEvent>(OnTimeLabelPointerDown).AddTo(_disposables);
 
             _prefabModeStatus.SubscribeCallback<ClickEvent>(OnPrefabModeStatusClicked).AddTo(_disposables);
@@ -479,11 +454,8 @@ namespace BH.Services.GameEditor.Views
             // parent" rule those need.
             _editorInputCameraView.ContextMenuRequested.Subscribe(OpenViewportContextMenu).AddTo(_disposables);
 
-            // The two rules that need to see selection state live HERE rather than inside
-            // MultiSelectModeService: that service deliberately depends on nothing that can reach a
-            // selection service, or the VContainer graph would close a cycle through
-            // EditorInputCameraService -> SelectionService (see its own header comment). This view
-            // already holds all three selections and the mode, so it is the natural place.
+            // Both rules need selection state, so live here: MultiSelectModeService must depend on nothing
+            // reaching a selection service, or the graph closes a cycle via EditorInputCameraService.
             _multiSelectStatus.SubscribeCallback<ClickEvent>(OnMultiSelectStatusClicked).AddTo(_disposables);
             _multiSelectMode.ModeChanged.Subscribe(_ => RefreshMultiSelectStatus()).AddTo(_disposables);
             _selection.OnChanged.Subscribe(_ => OnAnySelectionChanged()).AddTo(_disposables);
@@ -491,17 +463,11 @@ namespace BH.Services.GameEditor.Views
             _audioSelection.OnChanged.Subscribe(_ => OnAnySelectionChanged()).AddTo(_disposables);
             RefreshMultiSelectStatus();
 
-            // ENTERING OR LEAVING PREFAB MODE NO LONGER EXITS THE MODE, and re-adding that line
-            // would break the feature rather than tidy it: the mode used to be pointless inside a
-            // template, since nothing there could be multi-selected. The other rule above covers the
-            // transition on its own - PrefabModeService clears the selection on every push and pop,
-            // and OnAnySelectionChanged leaves the mode once nothing is selected.
+            // Prefab Mode does not exit multi-select (it is useful in a template): PrefabModeService clears
+            // the selection on every push and pop, and OnAnySelectionChanged leaves the mode when empty.
 
-            // The 8 gizmos-* mode buttons are a radio group (exactly one active at a time,
-            // "gizmos-selection" = GizmosMode.None) - not a fit for ButtonMaskGroupWrapper (that's
-            // N-independent-toggles, not a radio). gizmos-magnet is a separate, independent toggle.
-            // "gizmos-hidden" is the last of the radio group and the only one that draws nothing
-            // at all - see GizmosMode.Hidden for what it is for.
+            // The 8 gizmos-* buttons are a radio group (gizmos-selection = GizmosMode.None), not a
+            // ButtonMaskGroupWrapper; gizmos-magnet is an independent toggle, gizmos-hidden draws nothing.
             _gizmosSelection.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.None))
                 .AddTo(_disposables);
             _gizmosPosition.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Position))
@@ -663,10 +629,8 @@ namespace BH.Services.GameEditor.Views
 
             if (!_gameData.ValidLevel) return;
             _playButton.Value.Value = _playData.playLevel;
-            // All three mirror PlayData into the HUD and none of them may report it as an edit: the
-            // frame field in particular used to write the clock back as ToTime(frame), snapping it
-            // onto the frame grid every level frame and losing ~11% of real time (see
-            // FrameLabelField.FrameEdited).
+            // All three mirror PlayData into the HUD and none may report it as an edit: writing the frame
+            // back as ToTime(frame) snaps the clock, losing ~11% of real time (FrameLabelField.FrameEdited).
             var progress = _playerService.GetLevelProgress();
             if (progress != _lastShownProgress)
             {
@@ -697,13 +661,8 @@ namespace BH.Services.GameEditor.Views
         private void OnSpacePerformed()
         {
             if (!_gameData.ValidLevel) return;
-            // Play/pause is polled against the keyboard, not routed through UI Toolkit focus -
-            // without this guard, typing a space while renaming an object also toggles play.
-            //
-            // The old handler additionally refused anything that was not a Keyboard device, because
-            // the Space InputAction was also bound to an XR button while a pad's face button is a
-            // dash (GamepadDriver.DashButtons) and must not also stop playback. Polling
-            // Keyboard.current satisfies that by construction - no other device can reach here.
+            // Polled against the keyboard, not routed through UI Toolkit focus: typing a space while renaming
+            // would toggle play. Keyboard.current also excludes a pad's dash button and XR bindings.
             if (!EditorInputRoles.ResolveShortcut(EditorShortcut.PlayPause,
                     UIFocusUtils.IsEditingText(Root))) return;
 
@@ -733,15 +692,9 @@ namespace BH.Services.GameEditor.Views
             Manager.Show<SettingsView>();
         }
 
-        // The console line is TWO lookups, not one: "Undo {0}" is the sentence and the operation's
-        // own name fills the hole. Formatting "Undo " + a key here would leave half the line in
-        // English on every other language, and formatting it as one key per operation would need 216
-        // sentences to say two things.
-        // THE DETAIL IS READ OFF THE NODE, AND BEFORE THE STEP RATHER THAN AFTER. Graph.Current is
-        // the node about to be reverted on an undo and the one about to be re-applied is its
-        // preferred child on a redo, so the two read from opposite ends of the same step - and
-        // neither may ask the operation again, since Describe's numbers are the ones it applied
-        // and the state behind them is exactly what the step is changing (see LevelEditor).
+        // Two lookups: "Undo {0}" is the sentence, the operation's name fills the hole (one key per
+        // operation would need 216 sentences). The detail is read off the node BEFORE the step (Graph.Current
+        // on undo, its preferred child on redo); never ask the operation again (see LevelEditor).
         private void OnUndoClicked(ClickEvent evt)
         {
             var details = _operationBuffer.Graph.Current?.Details;
@@ -826,10 +779,8 @@ namespace BH.Services.GameEditor.Views
         // multi-selection is next and tells the timeline and the hierarchy to show it too.
         private void OnPingClicked(ClickEvent evt) => _pingSelection.Ping();
 
-        // The toolbar's own way in, and the only one a finger has - the two shortcuts reach the same
-        // two calls, and a phone has neither Ctrl nor Shift. Which mode opens is the BUTTON, not
-        // something typed afterwards: see SearchPaletteView on why that choice is made before the
-        // palette rather than inside it.
+        // The toolbar's way in and a finger's only one (no Ctrl/Shift). The BUTTON picks the mode before
+        // the palette opens: see SearchPaletteView.
         private void OnSearchContentClicked(ClickEvent evt)
             => _searchPaletteView.Open(SearchPaletteMode.Content);
 
@@ -863,11 +814,8 @@ namespace BH.Services.GameEditor.Views
             _beatWindowView.Open();
         }
 
-        // Every argument-free action this screen offers, described once. The toolbar keeps its own
-        // wiring - a button is a button - but the palette and the context menus read from here, so an
-        // action's NAME, its availability and the key that runs it are stated in one place instead of
-        // three. Anything needing an argument stays out (see EditorCommand): "Create Rect Here" is the
-        // context menu's own closure over the point it was opened on, "Add Rect" is the command.
+        // Every argument-free action, described once: name, availability and shortcut shared by the palette
+        // and the context menus; the toolbar keeps its own wiring. Anything needing an argument stays out.
         private void RegisterCommands()
         {
             _commands.Register(EditorCommandIds.TogglePlay, "Play / Pause",
@@ -895,21 +843,14 @@ namespace BH.Services.GameEditor.Views
             _commands.Register(EditorCommandIds.Ping, "Ping Selection",
                 () => _pingSelection.Ping(), EditorCommandIds.Category.Selection,
                 canExecute: () => _pingSelection.CanPing);
-            // Selection rather than View: it acts on what is selected, like Delete and Ping beside
-            // it, and unlike the timeline's own Collapse All button - which is a View action with
-            // no selection in it at all and is deliberately NOT a command (it belongs to one tab,
-            // and a command has nowhere to put which one).
+            // Selection, not View: it acts on the selection. The timeline's Collapse All is a View action
+            // of one tab, so it is deliberately not a command.
             _commands.Register(EditorCommandIds.FoldSelection, "Fold Selection in Timeline",
                 () => _timelineFold.Fold(), EditorCommandIds.Category.Selection,
                 ShortcutId.EditorFold, () => _timelineFold.CanFold);
 
-            // The one dynamic label in the set, and the reason EditorCommand takes a Func: this
-            // control must read the same on every surface (SelectionSummaryService owns that text).
-            //
-            // It carries the deselect shortcut because it already IS the deselect action - the
-            // viewport's multi-select-status button runs this very Execute. A second command would
-            // have been a second name for one behaviour, which is the duplication this whole type
-            // exists to stop.
+            // The one dynamic label (EditorCommand takes a Func; SelectionSummaryService owns the text). It
+            // carries the deselect shortcut because it IS the deselect action, not a second name for it.
             _commands.Register(new EditorCommand(EditorCommandIds.SelectionSummary, null,
                 _selectionSummary.Activate, EditorCommandIds.Category.Selection,
                 ShortcutId.EditorDeselect, () => _selectionSummary.HasSelection,
@@ -933,10 +874,8 @@ namespace BH.Services.GameEditor.Views
             _commands.Register(EditorCommandIds.FlattenPrefab, "Flatten Prefab",
                 () => _prefabFlatten.RequestFlattenSelection(), EditorCommandIds.Category.Edit,
                 canExecute: () => _prefabFlatten.HasFlattenableSelection);
-            // Edit for Flatten's reason and as its pair: it creates a resource, but what the author
-            // is doing is turning objects they already have into one placement, not adding a new
-            // object to the level. PrefabPackService answers what may be packed, here and in the
-            // three menus.
+            // Edit, as Flatten's pair: turns existing objects into one placement. PrefabPackService answers
+            // what may be packed, here and in the three menus.
             _commands.Register(EditorCommandIds.PackPrefab, "Create Prefab From Selection",
                 () => _prefabPack.PackSelection(), EditorCommandIds.Category.Edit,
                 ShortcutId.EditorPackPrefab, () => _prefabPack.HasPackableSelection);
@@ -947,10 +886,8 @@ namespace BH.Services.GameEditor.Views
                 OpenSelectedPrefab, EditorCommandIds.Category.Edit,
                 canExecute: () => _prefabModeService.TryResolveSelectedOpenTarget(out _, out var target)
                                   && _prefabModeService.CanEnter(target));
-            // Leaves EVERY open session rather than popping one, which is what the viewport's
-            // prefab-mode-status button has always done and what a keyboard shortcut wants: the
-            // other exit, one level at a time, is the Prefab tab's own "Save & Close" and belongs
-            // where the breadcrumb showing which level it pops to is.
+            // Leaves EVERY open session (as the viewport status button does); the Prefab tab's Save & Close
+            // leaves one level.
             _commands.Register(EditorCommandIds.ExitPrefab, "Exit Prefab Mode",
                 () => _prefabModeService.ExitAllPrefabModes(), EditorCommandIds.Category.Edit,
                 ShortcutId.EditorPrefabExit, () => _prefabModeService.IsActive);
@@ -1034,19 +971,9 @@ namespace BH.Services.GameEditor.Views
 
         private void OnMinimizePanelsClicked(ClickEvent evt) => _panels.ToggleMinimizeAllPanels();
 
-        // THE SCRUBBER'S FILLED HALF IS PINNED FROM CODE, and it is the one size in this screen that
-        // is not left to the stylesheet - not by preference but because no stylesheet can reach it.
-        // `EditorStyle.uss` puts the track and the fill in ONE rule with `height`, `min-height` and
-        // `max-height` all naming the same token, at two ids of specificity; the track takes it and
-        // the fill does not, whatever the three properties say. `BaseSlider` builds that element
-        // itself on attach-to-panel and drives its geometry inline from `UpdateDragElementPosition`,
-        // and `fillElement` is internal, so a query by its own USS class is the only handle on it.
-        //
-        // THE NUMBER IS STILL THE SHEET'S. It is read back off the track's resolved height rather
-        // than written here, so `--size-scrubber-bar` stays the one place it is authored and the two
-        // halves cannot be given different values - moving the token moves both. Only the vertical
-        // band is touched; `left`/`right`/`width` are what the slider drives to show progress and
-        // must keep driving.
+        // The scrubber fill is pinned from code: EditorStyle.uss gives track and fill one rule and only the
+        // track takes it, and BaseSlider drives the fill inline (fillElement is internal). The height is
+        // read back off the track, so --size-scrubber-bar stays the one authored number.
         private void OnScrubberGeometryChanged(GeometryChangedEvent evt) => PinScrubberFill();
 
         private void PinScrubberFill()
@@ -1073,12 +1000,8 @@ namespace BH.Services.GameEditor.Views
             fill.style.minHeight = height;
             fill.style.maxHeight = height;
 
-            // EVERY OFFSET HERE IS IN PIXELS, and that is the second thing the stylesheet could not
-            // do. A percentage `top` on this element resolves to zero while the `translate` beside it
-            // resolves against the element itself, so the pair that centres every other overlay in
-            // this screen left the fill hanging half above the track it belongs to - its own centre
-            // on the track's top edge. Both are written as numbers now, and the translate is cleared
-            // rather than left over.
+            // Offsets in pixels: a percentage `top` resolves to zero while `translate` resolves against the
+            // element, which hung the fill half above the track. The translate is cleared.
             fill.style.bottom = StyleKeyword.Auto;
             fill.style.translate = new Translate(0f, 0f);
 
@@ -1096,22 +1019,9 @@ namespace BH.Services.GameEditor.Views
             fill.style.top = (box - height) * 0.5f;
         }
 
-        // NOT EditorPanelsService's business, and the difference is the whole reason this is a
-        // second button next to Minimize Panels rather than a mode of it: that one closes the three
-        // PANELS and leaves the viewport's own tools where they are, this one clears the tools off
-        // the viewport and leaves every panel alone. An author framing a shot wants the second and
-        // gets the first today; on a phone, where the buttons are 75px and the viewport is what is
-        // left over, it is the difference between seeing the level and seeing the editor.
-        //
-        // What it hides is defined by MARKUP POSITION, not by a list: the two absolutely-positioned
-        // clusters in `input-panel` are the top-left and top-right tool stacks, and everything else
-        // in that panel - the console, the read-only and player-input banners - is not a tool and is
-        // not touched. The three panel swipe handles live in `panel-handles`, a sibling, so the way
-        // back to every panel survives; so does the transport strip below the viewport.
-        //
-        // Session-only, like Minimize Panels: it is a thing an author does to look at something for
-        // a moment, and a settings file that reopened the editor with no toolbar would read as a
-        // broken screen rather than as a remembered choice.
+        // A second button beside Minimize Panels, not a mode of it: this clears the viewport's tool stacks
+        // and leaves the panels. What hides is defined by markup position (two clusters in `input-panel`);
+        // panel-handles and the transport survive. Session-only.
         private void OnViewportToolsToggleClicked(ClickEvent evt) => ToggleViewportTools();
 
         private void ToggleViewportTools()
@@ -1131,17 +1041,8 @@ namespace BH.Services.GameEditor.Views
             _viewportToolsToggle?.EnableInClassList("tools-hidden", _viewportToolsHidden);
         }
 
-        // THE RIGHT CLUSTER IS HIDDEN AROUND THE TOGGLE, never whole: the button doing the hiding
-        // lives in it and is the only way back, so a cluster hidden entire leaves an author with no
-        // gesture at all - only the shortcut, which is exactly what someone reaching for the button
-        // does not know.
-        //
-        // WHICH ELEMENT TO SPARE IS ASKED OF THE TREE rather than of a list of names: the walk hides
-        // every SIBLING on the path from the toggle's own row up to the cluster root, so the button
-        // survives however the markup nests it. Hiding the cluster's direct children and skipping
-        // the toggle row among them - what this did first - spared nothing at all, because the row
-        // is a GRANDchild of the cluster and never appeared in that list; the row wrapper holding it
-        // was hidden with the rest and the button went with it.
+        // The right cluster is hidden AROUND the toggle, the only way back: hide every sibling on the path
+        // from its row up to the cluster root (the row is a grandchild of the cluster).
         private void HideRightClusterAroundToggle(DisplayStyle display)
         {
             if (_viewportToolsRight == null || _viewportToolsToggleRow == null) return;
@@ -1177,10 +1078,8 @@ namespace BH.Services.GameEditor.Views
             _playerActive.SetCheckedPseudoState(active);
         }
 
-        // Shown only where a finger is what was taken: the rule itself is platform-independent (see
-        // ViewportPointerRoles), but on a machine with no touchscreen the viewport loses nothing and
-        // the notice would be a lie. The touch check is asked per change rather than cached, since a
-        // phone with a keyboard attached - or a tablet in a dock - gains and loses one at runtime.
+        // Only where a finger is taken: the rule is platform-independent (ViewportPointerRoles), but
+        // without a touchscreen the notice would lie. Asked per change: a keyboard attaches at runtime.
         private void RefreshPlayerInputIndicator(bool avatarOwnsTouch)
         {
             var show = avatarOwnsTouch && _controls.IsPresent(ControlDevice.Touchscreen);
@@ -1196,16 +1095,8 @@ namespace BH.Services.GameEditor.Views
             _postProcessingActive.SetCheckedPseudoState(active);
         }
 
-        // Always-visible status indicator, not a toggle button - shows at a glance whether Prefab
-        // Mode is active and (if so) which prefab, and doubles as a convenience "exit" shortcut
-        // from the main toolbar so the author doesn't have to switch to the Prefab tab just to
-        // close it. Disabled (nothing to click) while inactive.
-        //
-        // THE TWO EXITS DIFFER, and neither call site can tell you so on its own: THIS one leaves
-        // Prefab Mode ENTIRELY (ExitAllPrefabModes), because it names the level it returns to and
-        // sits nowhere near any one template; the Prefab tab's own "Save & Close" leaves ONE level,
-        // because it sits beside the template it closes. Sessions nest, so the text is the whole
-        // chain rather than one name.
+        // A status indicator, not a toggle; disabled while inactive. This exit leaves Prefab Mode ENTIRELY
+        // (ExitAllPrefabModes); the Prefab tab's Save & Close leaves ONE level. The text is the whole chain.
         private void RefreshPrefabModeStatus()
         {
             var active = _prefabModeService.IsActive;
@@ -1240,16 +1131,9 @@ namespace BH.Services.GameEditor.Views
             RefreshMultiSelectStatus();
         }
 
-        // Text, checked state and action all come from SelectionSummaryService, which is what makes
-        // this button and every context menu's own copy of it ONE control - read that service's
-        // header for why the label never says "Multi select" any more. It is DISABLED with nothing
-        // selected: there is nothing to drop and no set to extend, and an enabled-looking button is
-        // itself a claim that something is selected.
-        //
-        // Polled from Tick as well as pushed from the selection events, since the checked state
-        // follows Ctrl rather than the mode - and rewritten only when the answer actually changed,
-        // because a per-frame text write is UI Toolkit layout plus text shaping (see the timeline
-        // drawers' own note on this).
+        // Text, checked state and action come from SelectionSummaryService (one control with every context
+        // menu's copy); disabled with nothing selected. Polled from Tick (checked follows Ctrl) but written
+        // only on change: a text write is layout plus text shaping.
         private void RefreshMultiSelectStatus()
         {
             var count = _selectionSummary.TotalCount;
@@ -1264,11 +1148,8 @@ namespace BH.Services.GameEditor.Views
             _multiSelectStatus.text = _selectionSummary.Label;
         }
 
-        // A plain press clears the selection; a double click or Shift enters multi-select mode
-        // instead. The mode changes what every later click means, so it takes a gesture the author
-        // cannot make by accident on a button they press to clear things - see
-        // SelectionSummaryService. UI Toolkit counts the clicks for us (ClickEvent.clickCount), so
-        // nothing here has to time anything.
+        // A plain press clears; a double click or Shift enters multi-select, which changes what every later
+        // click means (SelectionSummaryService). ClickEvent.clickCount does the counting.
         private void OnMultiSelectStatusClicked(ClickEvent evt)
         {
             if (evt.clickCount > 1 || evt.shiftKey)
@@ -1297,16 +1178,9 @@ namespace BH.Services.GameEditor.Views
             _gizmosHidden.SetCheckedPseudoState(mode == GizmosMode.Hidden);
         }
 
-        // THE SIX "+" BUTTONS ARE ONE BUTTON NOW. Each of them drew the same Plus icon with a small
-        // glyph in a corner, so the toolbar carried six identical-looking controls and a legend the
-        // author had to learn before any of them said what it made - six slots spent to say "create",
-        // once. The menu says the same six things in words, at the cost of one extra press.
-        //
-        // Its rows are the REGISTERED COMMANDS rather than direct calls, so this menu, the command
-        // palette and any shortcut bound to one of them cannot end up naming the same action
-        // differently - the same reason the viewport's own menu takes its selection row from there.
-        // Audio is behind a separator because it is the one row that does not make an OBJECT: it adds
-        // a track to the audio timeline, which is a different place to look afterwards.
+        // One "+" button, not six identical Plus icons. Its rows are the REGISTERED COMMANDS, so the menu,
+        // the palette and shortcuts name an action alike. Audio is behind a separator: it adds a track,
+        // not an object.
         private void OnAddObject(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
@@ -1317,11 +1191,8 @@ namespace BH.Services.GameEditor.Views
             _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddAudio,
                 "ctx-icon--audio"));
 
-            // Anchored under the button rather than at the press, so it drops like a dropdown and
-            // opens in the same place wherever inside the button the author happened to click. The
-            // menu still flips itself at a screen edge (AnchoredPopupLayoutMath). Nothing here acts on
-            // a position, so the anchor's surface half is the same number - unlike the viewport's menu,
-            // these create at the playhead and under the selection, exactly as the buttons did.
+            // Anchored under the button so it drops like a dropdown (it flips at a screen edge,
+            // AnchoredPopupLayoutMath). Nothing acts on a position: these create at the playhead.
             var bound = _addObject.worldBound;
             var anchor = new float2(bound.xMin, bound.yMax);
             _contextMenuView.Open(new ContextMenuAnchor(anchor, anchor), _addMenuItems);
@@ -1408,21 +1279,9 @@ namespace BH.Services.GameEditor.Views
             _editor.Execute(operation, _gameData);
         }
 
-        // THE OTHER HALF OF "Add Prefab", and the difference is which of the two decisions is made
-        // first. Add creates an empty placement and leaves the template to the Inspector; this asks
-        // for the template up front and creates the placement already pointing at it - which is what
-        // "place this prefab" means, and what a device-library prefab needs, since the picker's
-        // Library tier offers templates this level does not have yet.
-        //
-        // ONE UNDO STEP covers all three writes - importing the resource, creating the placement and
-        // materializing the template's objects. The first is staged into the group by
-        // LevelPrefabsService; the last two are one operation, because a placement's ObjectId is
-        // minted inside its own Redo and nothing can address it before that (see
-        // OpLevelCreatePrefabObject's header).
-        //
-        // A null world is the command-palette path: the object goes wherever an ordinary Add would
-        // put it. Picking None is a real answer and produces exactly what Add Prefab produces, which
-        // is why the viewport's own "Create Prefab Here" row could be replaced by this one.
+        // The other half of "Add Prefab": Add creates an empty placement, this asks for the template first.
+        // ONE UNDO STEP covers import, placement and materialization: the ObjectId is minted inside the
+        // placement's own Redo (OpLevelCreatePrefabObject). A null world is the palette path.
         private void PlacePrefab(float2? world)
         {
             if (!_gameData.ValidLevel) return;
@@ -1485,10 +1344,8 @@ namespace BH.Services.GameEditor.Views
             _viewportMenuItems.Add(ContextMenuItem.Of(_loc.Get("editor_context-menu_place-prefab"),
                 () => PlacePrefab(world), iconClass: "ctx-icon--prefab"));
 
-            // The same one control the toolbar carries, and it appears only when it would do
-            // something - with nothing selected the row AND its separator are left out rather than
-            // shown dead, since a menu that grows a disabled line for every unavailable action is
-            // mostly a list of what the author cannot do.
+            // Appears only when it would do something: with nothing selected the row AND its separator
+            // are left out, not shown dead.
             if (_selectionSummary.HasSelection)
             {
                 _viewportMenuItems.Add(ContextMenuItem.Separator());
@@ -1516,10 +1373,8 @@ namespace BH.Services.GameEditor.Views
             _prefabModeService.OpenAndHighlight(objectId);
         }
 
-        // Created WITHOUT a parent, unlike the toolbar's own add buttons: a new object parented to
-        // whatever happened to be selected inherits that parent's transform, so the position seeded
-        // here would no longer be the point the author pressed on - and a "create it here" that puts
-        // the object somewhere else is worse than no shortcut at all.
+        // Created WITHOUT a parent, unlike the toolbar: a parented object inherits its transform, so the
+        // seeded position would no longer be the point the author pressed on.
         private void CreateHere<TOperation>(float2 world)
             where TOperation : LevelEditorOperation, ICreateObjectOperation
         {
@@ -1540,16 +1395,8 @@ namespace BH.Services.GameEditor.Views
         private void OnOpenGenerators(ClickEvent evt) => _generatorsView.Open();
         private void OnOpenBeat(ClickEvent evt) => _beatWindowView.Open();
 
-        // ONE QUESTION FOR BOTH SCOPES NOW. This used to ask PrefabTimelineView inside a template,
-        // because SelectionService was a no-op there and answered "nothing is selected" - so every
-        // object added from the toolbar landed at the top of the template rather than under the row
-        // the author was pointing at. The selection is scope-relative, so the ordinary path answers
-        // in a template too, and the template's ROOT answers like any other object: it is one, and
-        // parenting to it is what an unset reference already meant.
-        //
-        // Only unambiguous with exactly one object selected - with 0 or 2+ selected there's no
-        // single "current" object to parent the new one under, so it's created top-level
-        // (ObjectId.Null), same as before this existed.
+        // One question for both scopes (selection is scope-relative; a template's ROOT answers like any
+        // object). Only unambiguous with exactly one selected; with 0 or 2+ it is top-level (ObjectId.Null).
         private ObjectId GetSelectedParentId()
         {
             if (_selection.SelectedCount != 1) return ObjectId.Null;
@@ -1565,18 +1412,9 @@ namespace BH.Services.GameEditor.Views
             _redo.SetEnabled(_operationBuffer.CanRedo && editable);
         }
 
-        // READ-ONLY IS THE AFFORDANCE, NOT THE GATE. Everything that writes to a level is already
-        // refused by LevelEditor.IsLocked, which is what a keybinding and the command palette hit
-        // too; this only makes the refusal visible, so no control looks pressable while it is not.
-        //
-        // The viewport and the transport are deliberately LEFT ALONE. The mode exists so a history
-        // jump can be watched, and a jump nobody can pan, zoom or scrub through is a loading screen
-        // with extra steps.
-        //
-        // Folded into the existing writers rather than added beside them: Save greys itself off the
-        // busy slot (BusyButtonView), undo/redo and the clipboard buttons already have one writer
-        // each, and a second one would fight it in both directions - the trap BusyButtonView's own
-        // `available` parameter exists to avoid.
+        // Read-only is the affordance, not the gate: LevelEditor.IsLocked refuses every write. Viewport and
+        // transport stay live so a history jump can be watched. Folded into the existing writers (Save,
+        // undo/redo, clipboard): a second one would fight them (BusyButtonView's `available`).
         private void ApplyReadOnly(bool readOnly)
         {
             _leftPanel?.SetEnabled(!readOnly);

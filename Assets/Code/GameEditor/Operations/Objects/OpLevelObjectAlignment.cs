@@ -8,10 +8,8 @@ using BH.SDK.Models.Primitives;
 namespace BH.GameEditor.Operations.Objects
 {
     /// <summary>
-    /// The Text object's alignment grid picker sets Horizontal+Vertical alignment together as one
-    /// atomic undo step (a direct LevelEditorOperation, not two EditObjectOperations) since the 3x3
-    /// grid is a single visual choice, not two independently-editable fields - same reasoning as
-    /// OpLevelObjectMove combining the span and Layer.
+    /// Text alignment's Horizontal+Vertical as one undo step (a direct operation, not two
+    /// EditObjectOperations): the 3x3 grid is a single visual choice. Same reasoning as OpLevelObjectMove.
     /// </summary>
     public class OpLevelObjectAlignment : LevelEditorOperation, IObjectTargetedOperation
     {

@@ -2,10 +2,8 @@
 
 namespace BH.GamePlayer.Bots.Reflex.Models
 {
-    // What the bot decided this tick, as plain data. It is deliberately NOT an AvatarInput: that type
-    // lives in Services.Shared, which this assembly sits below and cannot see. The Services layer does
-    // the one-line conversion, and that boundary is also what keeps every rule here testable in
-    // GamePlayer.Tests rather than in an assembly that has no test project at all.
+    // Plain data, deliberately NOT an AvatarInput (Services.Shared, above this assembly): Services does the
+    // one-line conversion, which keeps every rule here testable in GamePlayer.Tests.
 
     /// <summary>
     /// One frame of bot output: where to go, which way that is, and whether to spend the dash.
@@ -44,10 +42,8 @@ namespace BH.GamePlayer.Bots.Reflex.Models
         /// constantly is a grid too coarse for the level. </summary>
         public readonly bool Deflected;
 
-        // THE TWO NUMBERS THAT TELL "THERE IS NOWHERE TO GO" APART FROM "I CANNOT GET THERE", which
-        // read identically in every other field here and want opposite fixes. If the whole frame is
-        // lethal the bot's mistake was made much earlier and somewhere else; if a roomy cell exists
-        // and the bot did not take it, the reach filter or the route is what refused it.
+        // The two numbers that tell "nowhere to go" from "cannot get there": all-lethal means the mistake
+        // was made earlier; a roomy cell not taken means the reach filter or the route refused it.
 
         /// <summary> How many cells of the whole collapsed grid are not lethal, whether or not the bot
         /// could reach them. Diagnostics only. </summary>
@@ -57,25 +53,9 @@ namespace BH.GamePlayer.Bots.Reflex.Models
         /// only; compare against <see cref="Clearance"/>. </summary>
         public readonly float BestAnywhere;
 
-        // A DASH WITH NOWHERE TO GO IS NOT A DASH, AND THE DECISION SAYS SO RATHER THAN THE AVATAR
-        // DISCOVERING IT. The engine refuses a dash that carries no direction outright - the public
-        // DocsPublic/en/docs/1_game/6_avatar.md, "The dash": a direction player holding nothing gets no dash, no cooldown and
-        // no window, and the press simply evaporates. The bot drives in direction mode
-        // (AvatarInput.FromDirection), so the vector below IS what it holds, and a press riding an
-        // empty one used to disappear inside AvatarMovement - silently, and after the diagnostics had
-        // already counted a dash that never happened. PickReflexTargetJob's own `wantsToTravel` is the
-        // rule that normally prevents it; this is the same rule stated where it cannot be bypassed,
-        // for every other construction site (ReflexLookahead.Deflect returns a decision untouched when
-        // the heading is empty, which is exactly the launch tick that would have lost the press).
-        //
-        // THE OTHER HALF WAS CONSIDERED AND REJECTED: inventing a bearing so the press survives fires
-        // a dash down a heading nothing checked, which is precisely what the DashLanding pass exists
-        // to stop. Not pressing costs nothing - a refused dash spends neither cooldown nor i-frames.
-        //
-        // The cursor-mode sizing (AvatarMovement.ResolveDashFraction, floored at
-        // AvatarRules.MinDashFraction) is a different rule and does NOT
-        // apply here: a direction dash is always the full 7.5 u, so the bot has no distance question
-        // to answer at all.
+        // A dash with no heading is not a dash: the engine refuses it, so the press would vanish after
+        // being counted. Not an invented bearing, and cursor-mode sizing does not apply to a direction
+        // dash (full reach). Docs/Bots/REFLEX_BOT.md section 4 holds the argument.
 
         public ReflexDecision(bool valid, float2 target, float2 direction, bool dashPressed,
             ReflexDashReason dashReason, float clearance, int slots, float secondsToImpact,

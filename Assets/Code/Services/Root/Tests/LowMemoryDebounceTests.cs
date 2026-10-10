@@ -3,15 +3,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // The gate is the half of LowMemoryService that can be wrong without anyone noticing until a
-    // phone hangs: Android repeats onTrimMemory for as long as pressure lasts, and the sweep it
-    // guards is a multi-hundred-millisecond stall. A window that never closes would answer one
-    // warning and ignore a genuine second wave; one that never opens turns the warning into a hang;
-    // and one that ignores the playhead answers it in the middle of a run, which is the same stall
-    // landing where it costs the player the run rather than a loading screen.
-    //
-    // Static and argument-taking, so the whole rule runs with no player and no clock - the shape
-    // FullscreenToggleTests already exercises for the same reason.
+    // The gate: repeated onTrimMemory warnings answered once, a second wave later, never mid-run.
     public class LowMemoryDebounceTests
     {
         private const bool Playing = true;

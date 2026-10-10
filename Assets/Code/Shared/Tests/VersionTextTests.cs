@@ -3,11 +3,7 @@ using NUnit.Framework;
 
 namespace BH.Shared.Tests
 {
-    // WHAT IS PINNED HERE IS THE SHAPE A BUG REPORT IS READ IN. The three numbers are separate axes
-    // that happen to start equal, so a line dropping its labels or reordering them is a line nobody
-    // can act on - and two of the three would look correct while meaning the other one. The build
-    // type after them is one more unlabelled tail read by position (BuildTypeTextTests pins its own
-    // order); what this fixture owes it is that it is appended rather than woven in.
+    // Pins the order and labels of the line a bug report is read in; the build type is appended last.
 
     /// <summary> That the version line reads <c>gv X, sv Y, mg Z</c> and then the build type. </summary>
     [TestFixture]

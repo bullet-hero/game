@@ -14,15 +14,9 @@ namespace BH.Services.GameEditor.Tests
 
         // ==================== The shipped ranges ====================
 
-        // Read off the ASSET, not off a fresh instance, and that is the whole point of the test:
-        // the numbers in EditorSettings.asset are not the defaults in code (the right panel is 40
-        // there against a code default of 25), and Min now DUPLICATES the width rather than being
-        // derived from it - so the one failure mode this feature has left is the two drifting
-        // apart. A Min under the width lets a swipe park a panel narrower than its layout survives;
-        // a Max under it leaves no legal open width at all.
-        //
-        // `Services.GameEditor.Tests` is includePlatforms: ["Editor"], so AssetDatabase needs no
-        // guard here.
+    // Read off the ASSET, not a fresh instance: EditorSettings.asset differs from the code defaults and Min
+    // duplicates the width, so the two can drift (Min under the width parks a panel too narrow; Max under it
+    // leaves no width).
 
         private const string SettingsAssetPath = "Assets/Settings/GameEditor/EditorSettings.asset";
 
@@ -149,10 +143,8 @@ namespace BH.Services.GameEditor.Tests
 
         // ==================== Release ====================
 
-        // A panel may rest closed or anywhere in [Min, Max], and nowhere else. What lies between
-        // is a band a drag crosses on its way to one of the two, so a release inside it resolves
-        // to whichever edge is nearer rather than always to closed - dragging a panel almost to
-        // its Min and letting go used to shut it, which reads as the gesture having failed.
+        // A panel rests closed or in [Min, Max]; a release between them resolves to the NEARER edge, not
+        // always closed.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

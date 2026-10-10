@@ -4,10 +4,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE NAMES ARE DERIVED FROM THE MEMBERS, so what is pinned here is the DERIVATION rather than a
-    // list: a renamed member is meant to rename its command-line name with it, and the one case that
-    // could go wrong silently is the two-word one - "GameEditor" has to reach the player as
-    // `game-editor` and not as `gameeditor`.
+    // Names are derived from members: "GameEditor" must reach the player as game-editor, not gameeditor.
 
     /// <summary> The `--settings <tab>` grammar. </summary>
     public class SettingsTabsTests

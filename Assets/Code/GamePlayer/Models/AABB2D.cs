@@ -11,30 +11,19 @@ namespace BH.GamePlayer.Models
     public struct AABB2D : IEquatable<AABB2D>
     {
         /// <summary>
-        /// The minimum point contained by the AABB.
+        /// The minimum point contained by the AABB. Invalid when any component exceeds <see cref="Max"/>.
         /// </summary>
-        /// <remarks>
-        /// If any component of <see cref="Min"/> is greater than <see cref="Max"/> then this AABB is invalid.
-        /// </remarks>
-        /// <seealso cref="IsValid"/>
         public float2 Min;
 
         /// <summary>
-        /// The maximum point contained by the AABB.
+        /// The maximum point contained by the AABB. Invalid when any component is below <see cref="Min"/>.
         /// </summary>
-        /// <remarks>
-        /// If any component of <see cref="Max"/> is less than <see cref="Min"/> then this AABB is invalid.
-        /// </remarks>
-        /// <seealso cref="IsValid"/>
         public float2 Max;
 
         /// <summary>
-        /// Constructs the AABB with the given minimum and maximum.
+        /// Constructs the AABB with the given minimum and maximum. From a center and extents, use
+        /// <see cref="CreateFromCenterAndExtents"/> or <see cref="CreateFromCenterAndHalfExtents"/>.
         /// </summary>
-        /// <remarks>
-        /// If you have a center and extents, you can call <see cref="CreateFromCenterAndExtents"/> or <see cref="CreateFromCenterAndHalfExtents"/>
-        /// to create the AABB.
-        /// </remarks>
         /// <param name="min">Minimum point inside AABB.</param>
         /// <param name="max">Maximum point inside AABB.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -45,12 +34,9 @@ namespace BH.GamePlayer.Models
         }
 
         /// <summary>
-        /// Creates the AABB from a center and extents.
+        /// Creates the AABB from a center and FULL extents (the distance between <see cref="Min"/> and
+        /// <see cref="Max"/>). For half extents use <see cref="CreateFromCenterAndHalfExtents"/>.
         /// </summary>
-        /// <remarks>
-        /// This function takes full extents. It is the distance between <see cref="Min"/> and <see cref="Max"/>.
-        /// If you have half extents, you can call <see cref="CreateFromCenterAndHalfExtents"/>.
-        /// </remarks>
         /// <param name="center">Center of AABB.</param>
         /// <param name="extents">Full extents of AABB.</param>
         /// <returns>AABB created from inputs.</returns>
@@ -61,12 +47,9 @@ namespace BH.GamePlayer.Models
         }
 
         /// <summary>
-        /// Creates the AABB from a center and half extents.
+        /// Creates the AABB from a center and HALF extents (half the distance between <see cref="Min"/> and
+        /// <see cref="Max"/>). For full extents use <see cref="CreateFromCenterAndExtents"/>.
         /// </summary>
-        /// <remarks>
-        /// This function takes half extents. It is half the distance between <see cref="Min"/> and <see cref="Max"/>.
-        /// If you have full extents, you can call <see cref="CreateFromCenterAndExtents"/>.
-        /// </remarks>
         /// <param name="center">Center of AABB.</param>
         /// <param name="halfExtents">Half extents of AABB.</param>
         /// <returns>AABB created from inputs.</returns>
@@ -76,21 +59,10 @@ namespace BH.GamePlayer.Models
             return new AABB2D(center - halfExtents, center + halfExtents);
         }
 
-        /// <summary>
-        /// Computes the extents of the AABB.
-        /// </summary>
-        /// <remarks>
-        /// Extents is the componentwise distance between min and max.
-        /// </remarks>
+        /// <summary> The componentwise distance between min and max. </summary>
         public float2 Extents => Max - Min;
 
-        /// <summary>
-        /// Computes the half extents of the AABB.
-        /// </summary>
-        /// <remarks>
-        /// HalfExtents is half of the componentwise distance between min and max. Subtracting HalfExtents from Center
-        /// gives Min and adding HalfExtents to Center gives Max.
-        /// </remarks>
+        /// <summary> Half of <see cref="Extents"/>: Center -/+ HalfExtents gives Min/Max. </summary>
         public float2 HalfExtents => (Max - Min) * 0.5f;
 
         /// <summary>
@@ -99,12 +71,8 @@ namespace BH.GamePlayer.Models
         public float2 Center => (Max + Min) * 0.5f;
 
         /// <summary>
-        /// Check if the AABB is valid.
+        /// True if <see cref="Min"/> is componentwise less than or equal to <see cref="Max"/>.
         /// </summary>
-        /// <remarks>
-        /// An AABB is considered valid if <see cref="Min"/> is componentwise less than or equal to <see cref="Max"/>.
-        /// </remarks>
-        /// <returns>True if <see cref="Min"/> is componentwise less than or equal to <see cref="Max"/>.</returns>
         public bool IsValid => math.all(Min <= Max);
         
         /// <summary>
@@ -135,11 +103,8 @@ namespace BH.GamePlayer.Models
         }
 
         /// <summary>
-        /// Expands the AABB by the given signed distance.
+        /// Expands the AABB by the given signed distance; a negative distance shrinks it.
         /// </summary>
-        /// <remarks>
-        /// Positive distance expands the AABB while negative distance shrinks the AABB.
-        /// </remarks>
         /// <param name="signedDistance">Signed distance to expand the AABB with.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Expand(float signedDistance)
@@ -149,13 +114,8 @@ namespace BH.GamePlayer.Models
         }
 
         /// <summary>
-        /// Encapsulates the given AABB.
+        /// Modifies this AABB so that it contains the given AABB; unchanged if it already does.
         /// </summary>
-        /// <remarks>
-        /// Modifies this AABB so that it contains the given AABB. If the given AABB is already contained by this AABB,
-        /// then this AABB doesn't change.
-        /// </remarks>
-        /// <seealso cref="NUnit.Framework.Contains"/>
         /// <param name="aabb">AABB to encapsulate.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Encapsulate(AABB2D aabb)
@@ -165,13 +125,8 @@ namespace BH.GamePlayer.Models
         }
 
         /// <summary>
-        /// Encapsulate the given point.
+        /// Modifies this AABB so that it contains the given point; unchanged if it already does.
         /// </summary>
-        /// <remarks>
-        /// Modifies this AABB so that it contains the given point. If the given point is already contained by this AABB,
-        /// then this AABB doesn't change.
-        /// </remarks>
-        /// <seealso cref="Contains(Unity.Mathematics.float2)"/>
         /// <param name="point">Point to encapsulate.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Encapsulate(float2 point)

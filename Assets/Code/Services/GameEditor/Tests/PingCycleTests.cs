@@ -5,10 +5,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // What is pinned here is the ONE property Ping is judged by: pressing it N times with N objects
-    // selected shows every one of them, in an order that does not depend on how the selection was
-    // built. The frame filter is the second half - a selection whose visible part is a minority must
-    // still answer on every press instead of stalling on an entry that is not in the frame.
+    // N presses show all N selected objects in an order independent of selection order; the frame filter must
+    // not stall.
 
     /// <summary> <see cref="PingCycle"/>'s walk: its order, its wraparound and its skipping. </summary>
     public class PingCycleTests

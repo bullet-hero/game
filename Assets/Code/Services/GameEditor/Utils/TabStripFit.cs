@@ -2,21 +2,9 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // WHEN A TAB STRIP STOPS SHOWING ITS LABELS, as one pure decision so it can be tested without a
-    // laid-out panel - which is the half of TabHeaderScroll an EditMode test has never been able to
-    // reach (see TabHeaderScrollTests' header).
-    //
-    // THE HYSTERESIS IS THE WHOLE REASON THIS IS NOT ONE COMPARISON. Compacting CHANGES the width
-    // being compared: hide the labels and the strip needs a third of what it did, so a rule reading
-    // "does it fit right now" would immediately answer yes, expand, no longer fit, compact again,
-    // and do it once per frame forever. So the width remembered is the EXPANDED one, measured while
-    // the labels were shown, and it is what both directions are decided against - a strip goes back
-    // to labels only when the frame is wide enough for the strip it was.
-    //
-    // The slack on the way back is not the same kind of number: it is there because a strip that
-    // expands at exactly the width it needs sits one pixel of a resize drag away from compacting
-    // again, and a caption blinking under the pointer reads as a defect whatever the arithmetic
-    // says.
+    // When a tab strip stops showing labels, as one pure decision (TabHeaderScroll's layout is out of
+    // EditMode's reach). HYSTERESIS: compacting changes the width compared, so the remembered EXPANDED width
+    // decides both directions, with slack on the way back (a caption must not blink at the resize edge).
 
     /// <summary> Decides whether a tab strip draws its icons alone. </summary>
     public static class TabStripFit

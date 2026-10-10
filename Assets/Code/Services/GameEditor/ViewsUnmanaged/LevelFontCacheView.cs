@@ -15,19 +15,12 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // Read-only on purpose, and not because building the view was easier that way. FontCharacters is
-    // advisory data with exactly one writer - FontCharacterService (via the gen_font_cache
-    // generator), which is the only thing that can guarantee a third-party tool would produce the
-    // byte-identical set. A second, hand-editable writer here would make the hint disagree with
-    // itself for no gain, so this tab shows what the level currently carries and nothing more.
-    //
-    // Rows are hand-built rather than templated (unlike the Rules tab's RuleIssueItem): a row is a
-    // header plus one body label, with nothing to arrange in UI Builder.
+    // Read-only: FontCharacters has one writer, FontCharacterService (gen_font_cache), the only one
+    // guaranteeing a byte-identical set. Rows are hand-built: a header plus one body label.
 
     /// <summary>
-    /// The Level Settings "Font Cache" tab: a read-only dump of
-    /// <see cref="BH.SDK.Models.Hints.LevelHints.FontCharacters"/> - which glyphs each font
-    /// is warmed with, per language.
+    /// The Level Settings "Font Cache" tab: a read-only dump of <see
+    /// cref="BH.SDK.Models.Hints.LevelHints.FontCharacters"/> per font and language.
     /// </summary>
     public class LevelFontCacheView : View
     {

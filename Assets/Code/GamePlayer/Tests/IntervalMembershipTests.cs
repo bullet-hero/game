@@ -5,15 +5,8 @@ using Unity.Collections;
 
 namespace BH.GamePlayer.Tests
 {
-    // The regression the whole FrameSpan change exists for. Playback decides who is alive on a frame
-    // purely by querying Frame2Id, and that tree matches on [From, To] with BOTH ends included - so
-    // when a lifetime was an inclusive [start, end] pair, two objects authored back to back both
-    // answered the frame they shared. On screen they looked perfectly abutted; on that one frame the
-    // old one had not disappeared yet.
-    //
-    // IdsGroup is now the only place that converts a half-open span into that inclusive interval
-    // (via FrameSpan.LastFrame), which is exactly why this test goes through IdsGroup rather than
-    // through the tree directly.
+    // Frame2Id matches on [From, To] with BOTH ends included, so the half-open FrameSpan is converted in
+    // IdsGroup (LastFrame): two objects authored back to back must not both answer the frame they share.
 
     public class IntervalMembershipTests
     {

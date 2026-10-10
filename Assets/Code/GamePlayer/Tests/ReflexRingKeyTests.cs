@@ -3,13 +3,9 @@ using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
 {
-    // What a cached ring is an answer TO. Everything here is a case where reusing the cache would be
-    // silently wrong rather than merely stale - the bot would go on dodging a level that no longer
-    // exists, and nothing on screen would say so.
-    //
-    // The frozen half (Stride 0) is the case worth reading twice: a paused level is NOT a degenerate
-    // stride to be clamped away. It is a mode where the head slot is the only slot there is, the whole
-    // horizon is known, and the bot is expected to play well - see the plan's "speed == 0" section.
+    // What a cached ring is an answer TO: reuse is silently wrong, not merely stale. Stride 0 (a paused
+    // level) is a mode, not a degenerate stride: the head slot is the only slot and the bot is expected to
+    // play well.
 
     /// <summary>
     /// <see cref="ReflexRingKey"/>: when a cached lookahead ring still answers for the tick being asked
@@ -90,13 +86,8 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(5, key.SlotsAdvanced(110));
         }
 
-        // THE REGRESSION THIS FILE EXISTS FOR. The first version demanded that the playhead land
-        // exactly on a slot boundary and threw the whole ring away otherwise. That is invisible at a
-        // stride of one frame and catastrophic at any other: at a stride of three the playhead misses
-        // the boundary on two ticks out of three, so the window was destroyed and rebuilt on two ticks
-        // out of three, never grew past a slot or two and never went warm - and since a dash is gated
-        // on being warm, the bot stopped dashing entirely as well. It read as "it only ever sees what
-        // is already on screen", which is precisely what it had been reduced to.
+        // The playhead need not land on a slot boundary: demanding it destroyed the window on 2 of 3 ticks at
+        // stride 3, so the ring never went warm and a dash (gated on warm) never fired.
 
         /// <summary> A frame between two boundaries rolls the ring by nothing and KEEPS it. </summary>
         [Test]

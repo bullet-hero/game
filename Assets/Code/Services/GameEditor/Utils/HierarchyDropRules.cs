@@ -17,32 +17,9 @@ namespace BH.Services.GameEditor.Utils
         Unparent = 2,
     }
 
-    // DRAGGING A ROW ONTO ANOTHER IS A REPARENT, and every rule deciding whether one is allowed lives
-    // here rather than in the view, for the reason `EditorInputRoles` gives about itself: a rule
-    // written against a PointerDownEvent and a TreeView cannot be tested at all, while these are
-    // plain ids over an IObjectScope and every case below is one assertion.
-    //
-    // FOUR THINGS ARE REFUSED, and only the first is obvious:
-    //
-    //   - Dropping something on ITSELF, which is not an edit.
-    //   - Dropping a parent onto its own descendant, which would make a cycle. The runtime walks a
-    //     parent chain into a fixed-size stack, so a cycle is not a crash but silence - the chain
-    //     simply runs out and composes against whatever it reached.
-    //   - Dropping onto the parent it ALREADY has. `OpLevelObjectParent` would happily record it,
-    //     costing an undo step that changes nothing.
-    //   - A chain the move would push past `LevelRules.MaxObjectDepth`. The operation refuses that
-    //     one itself and says so in the log, but a gesture that looks accepted and then does nothing
-    //     is worse than one that never highlighted the row - so it is answered here as well.
-    //
-    // THE RESERVED PARENTS ARE REAL TARGETS, and each is legal in exactly one scope. The camera (-1)
-    // and the local player (-2) are rows in this tree and legal parents at level scope, which is why
-    // the test is `IsValidParent` rather than `IsValid` - but only OUTSIDE Prefab Mode: both are
-    // level-runtime objects a template's inner object cannot reach, and `RuleParentObjectIdValid`
-    // rejects them there. `PrefabRoot` (-3) is the exact mirror: it names `Prefab.Root`, a real
-    // object, and is accepted INSIDE a template and refused at level scope. It used to be refused
-    // everywhere, on the grounds that an empty-space drop already produced the same reference -
-    // which was true while the root was a sentinel and is no longer the point: the root has a row of
-    // its own now, and dropping onto a row has to mean what the row is.
+    // A drop onto a row is a REPARENT; the rules are plain ids over an IObjectScope (EditMode-testable).
+    // Refused: onto itself, onto a descendant (a cycle is silence at runtime), onto the current parent, past
+    // MaxObjectDepth. Reserved parents (camera -1, player -2, PrefabRoot -3): Docs/Editor/EDITOR_VIEWS.md.
 
     /// <summary> Which reparent a hierarchy drag-and-drop would perform, if any. </summary>
     public static class HierarchyDropRules

@@ -7,19 +7,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Jobs
 {
-    // Rebuilds every marching-ants dash's transform for the current frame, one worker per LINE (not
-    // per dash) - a line owns a contiguous run of dash slots, so the inner loop stays sequential and
-    // cache-local while lines fan out across cores.
-    //
-    // Every write is a plain indexed store into the flat storage behind LevelState's
-    // NativeListedHashMaps, using indices MarchingLinesPool resolved once per structural change (see
-    // MarchingDashSlot). Two things follow from that, and both are the point of this job existing:
-    // the per-dash hash lookups disappear entirely, and the writes can run in parallel at all -
-    // going through SetElement would serialize every worker on the same hash map.
-    //
-    // Distinct dashes are distinct inframe objects, so their four indices are pairwise distinct and
-    // no two workers ever touch the same element. The parallel-for range restriction still has to be
-    // waived because a worker writes at its dashes' indices, not at its own line index.
+    // One worker per LINE, each owning a contiguous run of dash slots. Writes are plain indexed stores
+    // at indices MarchingLinesPool resolved (distinct per dash, so no two workers collide); hence the
+    // waived parallel-for range restriction. SetElement would serialize every worker on one hash map.
 #if BH_USE_BURST
     [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
 #endif

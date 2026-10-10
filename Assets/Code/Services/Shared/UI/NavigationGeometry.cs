@@ -3,23 +3,9 @@ using UnityEngine;
 
 namespace BH.Services.Shared.UI
 {
-    // WHICH ELEMENT LIES IN A DIRECTION, as arithmetic over rectangles and nothing else - no panel,
-    // no layout pass, no input, so every rule below is unit-testable with plain `Rect`s.
-    //
-    // WHY THIS EXISTS AT ALL, since the engine ships `NavigateFocusRing.FindBestInDirection`: that
-    // type is `internal`, and reaching it is not the problem anyway. The problem is that the engine's
-    // ring is consulted by `ScrollView.OnNavigationMove` FIRST - a ScrollView asks "is there anything
-    // focusable that way", and on `false` scrolls a whole PAGE instead. On a settings page that
-    // answer is false constantly: its rows are a label, a control, sometimes a `?`, and holes where
-    // a text field used to be before text entry left navigation. The ring appeared to crawl and gave
-    // control back the moment the scroll hit its end.
-    //
-    // Owning the search is what lets the move be CONSUMED before a ScrollView ever sees it. The
-    // first attempt at that consumed the move and walked the tree in document order instead, which
-    // fixed the settings column and broke every ROW: in the level browser's filter chips, "down"
-    // became "the next chip to the right". Geometry is right for a row and a grid; document order is
-    // right only as a LAST RESORT, when geometry genuinely finds nothing - which is exactly the hole
-    // case, and exactly where the engine would have scrolled a page.
+    // Which element lies in a direction, as arithmetic over Rects only (unit-testable with no panel). Owning
+    // the search lets a move be CONSUMED before a ScrollView pages; document order is only the LAST RESORT,
+    // geometry is right for rows and grids. Why: Docs/Architecture/UI_NAVIGATION.md
 
     /// <summary> The four directions a focus move can take. </summary>
     public enum NavDirection : byte
@@ -40,10 +26,8 @@ namespace BH.Services.Shared.UI
         // side loses to one further along and lined up.
         public const float CrossAxisWeight = 2f;
 
-        // Rectangles that share an edge are extremely common in a UI (a row of chips, a stack of
-        // rows), and floating-point layout makes "share" mean "within a hair of". Without a
-        // tolerance an element flush against the current one counts as neither ahead nor overlapping
-        // and drops out of the search entirely.
+        // Flush rectangles are common and float layout makes "share an edge" mean "within a hair": without a
+        // tolerance they drop out of the search.
         public const float EdgeTolerance = 0.5f;
 
         /// <summary> Index of the best candidate, or -1 when nothing lies that way. </summary>

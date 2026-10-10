@@ -38,20 +38,8 @@ namespace BH.Core.Services
         private readonly Dictionary<FontResourceId, ResourceId> _fontId2Id; // fontResourceId 2 resourceId
         private readonly Dictionary<AudioResourceId, ResourceId> _audioId2Id; // audioResourceId 2 resourceId
 
-        // How many resources load at once is the PLAYER's (UserSettings.General
-        // .ResourceParallelLoadCount) - a fast machine on a fast connection wants more of them in
-        // flight, a phone does not. It used to come off ResourceSettings, a project asset, while the
-        // settings screen wrote the player's copy and nothing read it at all
-        // (docs/issues/EDITOR_SETTINGS_HISTORY.md).
-        //
-        // A SemaphoreSlim cannot be resized, so the live value is honoured by REPLACING it - and only
-        // at the one moment when that is provably safe: nothing holding a permit (_inFlight) and
-        // nothing waiting for one (CurrentCount back at capacity). Anything in flight keeps the
-        // instance it acquired from, since the acquire and its release both go through one local.
-        // The replaced semaphore is dropped rather than disposed: nothing here ever touches
-        // AvailableWaitHandle, which is the only thing SemaphoreSlim.Dispose actually frees, and
-        // disposing one a waiter is still parked on is how this turns into an exception nobody can
-        // reproduce.
+        // Parallel load count is the PLAYER's setting, read live; the semaphore is swapped only when idle
+        // and never disposed. Why: Docs/Architecture/RESOURCES.md
 
         private readonly GeneralSettings _generalSettings;
         private readonly ILoadingProgress _progress;
@@ -118,10 +106,7 @@ namespace BH.Core.Services
         public ResourceId GetResourceId_Font(FontResourceId fontResourceId) => _fontId2Id[fontResourceId];
         public ResourceId GetResourceId_Audio(AudioResourceId audioResourceId) => _audioId2Id[audioResourceId];
 
-        // A resource declared by the level model is not necessarily a resource that loaded: the
-        // three Load*Async passes below skip whatever failed and keep the level open, so an id read
-        // out of LevelResources may have no entry in these maps at all. Anything walking the level's
-        // own resource dictionaries takes these instead of the three indexers above.
+        // A declared resource may have failed to load: walk a level's resources with these Try variants.
 
         public bool TryGetResourceId_Texture(TextureResourceId textureResourceId, out ResourceId resourceId)
             => _textureId2Id.TryGetValue(textureResourceId, out resourceId);
@@ -138,13 +123,8 @@ namespace BH.Core.Services
 
         public void RegisterGameDefined()
         {
-            // The game ships no texture of its own any more - the 80 atlas cells this used to
-            // register were the built-in shapes, and those are geometry now (ShapeMeshes below). So
-            // "no texture" is the only entry the game contributes, and every other texture in the
-            // registry comes from a level.
-            //
-            // The "no texture" material pair: every editor overlay and most of the avatar draw a
-            // bare tinted shape, and without an entry here they would resolve no material at all.
+            // No game texture ships (built-in shapes are geometry); only "no texture" is registered, so
+            // editor overlays and the avatar's bare tinted shapes resolve a material pair.
             Textures.RegisterNull();
             ShapeMeshes.RegisterGameDefined(_gameResources.ShapePresets);
             foreach (var fontResource in _gameResources.FontPresets)
@@ -181,18 +161,8 @@ namespace BH.Core.Services
             foreach (var shape in resources.CompositeShapes.Values)
                 ShapeMeshes.RegisterUserDefined(shape);
 
-            // A FRACTION THAT IS HONEST BECAUSE THE DENOMINATOR IS KNOWN. Resources is the one
-            // stage besides the bake whose total is in hand before it starts - a level names every
-            // image, font and track it needs - so it can offer a number instead of a spinner. The
-            // three families are counted TOGETHER: they load in parallel and the player is waiting
-            // for all of them, so three separate bars would each finish early and mean nothing.
-            //
-            // Counted per RESOURCE rather than per byte. A 9 MB song and a 4 KB icon are one step
-            // each and the bar moves unevenly, which is the trade every loader of mixed content
-            // makes; weighting by size would need every length known before the first read.
-            //
-            // Reported only when there IS something to load - a level with no resources of its own
-            // must leave the screen exactly as it was rather than flashing 0% and vanishing.
+            // Counted per RESOURCE over the three families together, reported only when there is
+            // something to load. Why: Docs/Architecture/RESOURCES.md
             var total = resources.Textures.Count + resources.Fonts.Count + resources.Audios.Count;
             var done = 0;
 
@@ -225,11 +195,8 @@ namespace BH.Core.Services
                 ShapeMeshes.UnregisterUserDefined(shape.ShapeId);
         }
 
-        // Incremental add/remove of a SINGLE user resource, for editing an already-open level
-        // (LoadUserDefined/UnloadUserDefined above only support loading/unloading everything at
-        // once, on level open/close). Callers are responsible for keeping the level model's
-        // LevelResources lists (the persisted source of truth, saved via LevelLoaderService) in
-        // sync - these methods only manage the runtime registration/registries.
+        // Incremental single-resource API for an open level: runtime registration only, the caller keeps
+        // the persisted LevelResources lists in sync. Flow: Docs/Architecture/RESOURCES.md
 
         public async UniTask<bool> AddUserTexture(TextureResource resource, ResourceContext context,
             CancellationToken token = default)
@@ -243,18 +210,8 @@ namespace BH.Core.Services
             return true;
         }
 
-        // RELOADING IS NOT REMOVE-THEN-ADD, and the difference is what a FAILED load leaves behind.
-        // Removing first drops the registration, and a load that then fails - a file deleted or
-        // renamed under the editor, a decode that returns nothing, a level whose base location is
-        // not resolved - leaves the id registered nowhere at all. Nothing throws and nothing is
-        // logged from the render path: BuildInstancesJob.GetMaterialId simply falls back to the Null
-        // texture's material, so every object carrying that image draws untextured - WHITE - and
-        // stays that way, because each further attempt repeats the same failed load. The old texture
-        // is already destroyed by then, so there is nothing left to fall back to.
-        //
-        // So the new file is decoded FIRST and the old registration is dropped only once the
-        // replacement is in hand. The cost is both images being in memory for the length of one
-        // swap, which is a bounded moment against a level that silently loses an image.
+        // Decode the new file FIRST and drop the old registration after: a failed load must not leave the
+        // id registered nowhere (draws white). Why: Docs/Architecture/RESOURCES.md
 
         /// <summary> Reloads one already-registered user image in place, keeping the old one
         /// registered if the new one cannot be loaded. False means nothing changed. </summary>
@@ -418,10 +375,8 @@ namespace BH.Core.Services
         private async UniTask<ResourceId> LoadResourceAsync(Resource resource, ResourceContext context,
             CancellationToken token = new())
         {
-            // The author's half of how an image is loaded travels with the RESOURCE, so it is
-            // spliced into the level-wide context here - the one point where both halves are in
-            // hand at once. Everything else in the context is the same for every resource in the
-            // level, which is why it is not carried per resource everywhere else.
+            // The author's half of the load options travels with the resource; it is spliced into the
+            // level-wide context here.
             var loadContext = resource is TextureResource textureResource
                 ? context.WithTexture(TextureAuthoring.Of(textureResource))
                 : context;

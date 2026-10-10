@@ -16,18 +16,9 @@ using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // Replaces ObjectSearchService, whose own header asked to grow sideways rather than to generalise
-    // prematurely. What it did - one pass over the active scope, no cache, superseding calls - is
-    // still here; what changed is WHICH objects it offers and how it stays current.
-    //
-    // It now offers EVERY object in the active scope, not only the ones in the currently simulated
-    // frame. The old behaviour was right for a parent picker and wrong for a search: an object the
-    // author is looking for is usually one they cannot see, which is why they are searching. What was
-    // lost is recovered as a tag - InFrame, resolved per query - and as SearchQuery.SpanFilter, which
-    // a caller sets when its own field really is about one stretch of the timeline.
-    //
-    // Spans are stored AUTHORED (RectObject.Span), never resolved (FrameSpanFitMath). That is what
-    // makes patching sound - see SearchIndexService's header - and it is also what the editor shows.
+    // Offers EVERY object in the active scope, not only the simulated frame (what you search for is usually
+    // off screen); InFrame is a per-query tag and SearchQuery.SpanFilter narrows by timeline. Spans are
+    // stored AUTHORED (RectObject.Span), never resolved (FrameSpanFitMath): that makes patching sound.
 
     /// <summary> Objects of the active object scope - a level's own, or a Prefab template's. </summary>
     public class ObjectSearchProvider : BaseSearchProvider, IPatchableSearchSource, ISearchLiveTagSource,
@@ -107,14 +98,9 @@ namespace BH.Services.GameEditor.Services.Search.Sources
                 kind: SearchContentKindExtensions.FromObjectType(type));
         }
 
-        // Being in the frame being simulated is a fact about NOW, so it is answered per query rather
-        // than stored: baking it in would invalidate the whole index on every tick of playback. Read
-        // off the same FrameIds set InframeSelectionService and SelectionService already use, so the
-        // search and the viewport can never disagree about what is on screen.
-        //
-        // The set is built ONCE per query, not probed per entry. Walking FrameIds inside
-        // ResolveLiveTags is a scan of the frame's contents repeated once per indexed object, which
-        // at LevelRules.MaxObjects is the one place in this whole feature that could hang the editor.
+        // InFrame is a fact about NOW, answered per query (baking it in would invalidate the index every
+        // tick). The set is built ONCE per query: probing FrameIds per entry is a scan per indexed object,
+        // which could hang the editor.
         public void PrepareLiveTags()
         {
             _inFrame.Clear();
@@ -160,11 +146,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             return index >= 0 && index < logos.Length ? logos[index] : null;
         }
 
-        // THE HEIGHT IS MEASURED ONCE PER QUERY, here, because HierarchyMath.GetSubtreeHeight walks
-        // every object in the scope: asking the whole question per candidate would be that walk
-        // repeated once per indexed object, the same shape as the PrepareLiveTags note above and the
-        // one thing that could hang the editor at LevelRules.MaxObjects. What stays per candidate is
-        // the parent's own depth, a walk of at most MaxObjectDepth steps.
+        // The subtree height is measured ONCE per query (HierarchyMath.GetSubtreeHeight walks the scope); per
+        // candidate only the parent's own depth, at most MaxObjectDepth steps.
 
         /// <summary> Measures the moved subtree a depth-fit query asks about. </summary>
         public void PrepareScopedFilter(in SearchQuery query)
@@ -177,12 +160,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         }
 
         /// <summary>
-        /// Drops the object a parent picker is reparenting, and everything under it - an object may
-        /// not become its own parent, directly or transitively - and then every candidate the move
-        /// could not land on anyway: a parent deep enough that the moved subtree would breach
-        /// LevelRules.MaxObjectDepth under it. The operation refuses that move either way
-        /// (OpLevelObjectParent), which is what makes this an affordance rather than the rule - a row
-        /// that can only produce an error in the console has no business being offered.
+        /// Drops the reparented object and its subtree, then every parent too deep for it (MaxObjectDepth).
+        /// OpLevelObjectParent refuses both anyway: this is an affordance, not the rule.
         /// </summary>
         public bool Accepts(in SearchEntry entry, in SearchQuery query)
         {
@@ -198,10 +177,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         }
 
         /// <summary>
-        /// True if candidateId IS ancestorId, or has ancestorId somewhere above it in the parent
-        /// chain. Used to keep an object from being parented under itself or one of its own children.
-        /// Walks the active scope's own ParentObjectId chain rather than LevelState.Ids.Id2ParentId,
-        /// so it works identically for a Prefab template's objects, which have no LevelState entry.
+        /// True if candidateId IS ancestorId or has it above it. Walks the active scope's ParentObjectId
+        /// chain, so it also works for a template's objects (no LevelState entry).
         /// </summary>
         public bool IsSameOrDescendant(ObjectId candidateId, ObjectId ancestorId)
         {

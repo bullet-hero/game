@@ -76,6 +76,46 @@ North. It is deleted: nobody had asked for it, and North is a dash now.
 `SubscribeCancel` carries a focus guard: Escape gives a focused text field up first and closes on the
 second press.
 
+## Dispatch: subscribers, context, mid-walk rebuilds
+
+- **UniRx `Subject`s, not hand-rolled subscribe methods.** The service this replaced returned a
+  disposable that removed the handler from an internal `CompositeDisposable` and never detached it, so
+  every `Show()` of a modal added another live Escape handler and `Hide()`'s `Dispose()` did nothing. A
+  `Subject`'s `Subscribe` returns a real unsubscribe by construction.
+- **The screen changes, the service does not.** It is app-wide (one panel, one dispatcher), so "which
+  screen is up" is state rather than a constructor argument: `RootChildService` sets the context as its
+  screen loads and puts it back to Global as it unloads. Global is the resting state on purpose - between
+  two screens no screen-specific shortcut may fire. Subscriptions are NOT touched: a screen's views
+  subscribe in their own `Initialize` and release in their own `Dispose`, a stream nobody is subscribed
+  to costs nothing, and the context decides only which entries are polled.
+- **`Cancel` has two kinds of subscriber.** A WINDOW is something Back closes (a screen, a modal, a tool
+  window) and only the TOPMOST one may answer: the level screen and the credits modal drawn over it are
+  both subscribed while the modal is open, and a broadcast closed both in one press. An OBSERVER merely
+  watches the press go by (the interface sound, the editor's escape hatch, multi-select) and every one
+  still runs. `ManagedMode.Window` hid the defect rather than avoiding it: a window-mode view puts the
+  screen below into `display: none`, whose `HideImpl` disposes that screen's subscription, while every
+  View-mode modal was closing its host with it.
+- **The focus guard is asked ONCE PER PRESS**, not once per subscriber: each subscription used to ask,
+  so the first handler released the focused field and returned, and the second found nothing focused
+  and closed the screen anyway (Escape out of a search field closed the screen exactly as before the
+  guard existed). A subscription is registered whether or not the `Cancel` action resolved: a missing
+  action already means nothing ever dispatches, and refusing the subscription as well made the cases
+  differ invisibly (`HasCancelWindow` would answer false with a modal open) and put dispatch out of
+  reach of any test.
+- **`DispatchPress` is split off `Tick`** so the guard can be tested without a keyboard: everything
+  above it is the engine's (a device, per-frame edges, a modifier read) and cannot be produced in
+  EditMode without the Input System's own test framework. What is worth pinning is "what happens when a
+  handler changes the world mid-dispatch".
+- **A handler may rebuild the list while it is walked, and a snapshot would be the wrong fix.** A
+  shortcut that writes a setting raises `OnSettingsChanged`, one that opens a screen has its
+  `RootChildService` push a context, and both end in `Rebuild`, which clears the list the `foreach`
+  holds an enumerator over. F11 (`FullscreenToggleService` writes `UserSettings.Graphics.Display`)
+  threw `Collection was modified` out of `Tick` on every press, once per frame, taking the whole keyboard
+  down - nothing after the throw dispatches, including the Escape that would close the error window it
+  raises. The entries after the rebuild belong to a state that no longer exists (the old context, the
+  old bindings), so firing them is exactly what must not happen: the walk stops on a changed revision,
+  at the cost of at most one dropped shortcut in the frame where another one changed the world.
+
 ## Labels are resolved, never stored
 
 `EditorCommand.ShortcutId` and `ContextMenuItem` go through
@@ -134,6 +174,63 @@ Both run through a command - deselect through `EditorCommandIds.SelectionSummary
 control's own action rather than a second one beside it, and the exit through
 `EditorCommandIds.ExitPrefab` - so the key, the palette and the button cannot disagree about when
 either is available.
+
+## The catalog: ids, labels and why the defaults sit where they do
+
+- **Ids are `const string`, not an enum** (as `EditorCommandIds`): they are dictionary KEYS in a
+  file people edit, so an unknown id is a warning the resolver ignores and a retired id decodes to
+  nothing instead of becoming whichever member inherited its number. The dot prefix is a namespace,
+  not a hierarchy. Renaming an id breaks every `settings.json` carrying it (treat like SDK `Names`);
+  adding an entry is always safe.
+- **The defaults are code, not an asset** (the `InputPlatformRules` reason): the first settings file
+  is built before any asset could load. A file stores only the difference, so a better default
+  reaches everyone who never rebound.
+- **`ShortcutEntry.LabelKey` is BUILT from the id**, which no scanner follows: `Audit Orphan Entries`
+  lists every shortcut label as unreferenced, accepted rather than fixed (the alternative is one
+  hand-kept literal per id). The `Category` keys are literals, so `Audit Keys` fails the build on a
+  header whose text was never written.
+- **`Press` vs `Hold` also decides conflicts**: a `Hold` consumes nothing (holding Ctrl is not an
+  event anybody claims), so `ShortcutConflictFinder` compares only within one context and never
+  reports a `Hold` against a `Hold` or a `Press` sharing its modifier.
+- **Tabs `q w e r t`** sit over lvl / lcl / aud / evt / pfb exactly as the tab strip draws them;
+  bare letters go through `EditorInputRoles.ResolveShortcut`'s focus refusal like the tools. Tap
+  Tempo gave `t` up and ships UNBOUND (a tap is pressed in time with the music, so a modifier would
+  be held through the run); the Beat Grid window has the button and the tab Shift+T.
+- **Panel toggles are `Ctrl`+arrow** because they are polled and have no focus scope: the `nav.*`
+  family on bare arrows is matched against a `KeyDownEvent` and reaches only a focused hierarchy,
+  while a bare polled arrow would fold a panel on every list walk and steer the preview avatar.
+  Direction is the answer: left, right, down name docked panels, up names the floating tool clusters.
+- **`nav.*` is one family for every list-shaped surface**: someone rebinding "navigate left" means
+  it everywhere, and splitting it adds four near-identical rows to Settings.
+- **Preview is `Hold` on Backquote**: the author wants the level with nothing in front for a
+  second, not a mode to leave; the key no panel, field or timeline wants. `EditorPreviewModeService`
+  refuses it while a text field has focus.
+- **`Ctrl+Shift+A` is Deselect All** (the drawing-tool convention); Escape is not available (see
+  above). **`F11` is Global** (the window the game is drawn in; the consumer decides it does
+  something only on desktop). **`Ctrl+S`** for `settings.save` lives in the Menu and Game contexts
+  only, the editor owns it for the level; settings are written on every change, so it is a "make
+  sure".
+
+## Key tables
+
+- `ShortcutKeyNames` is generated from `Enum.GetNames(typeof(Key))`: PascalCase to snake_case, a
+  digit never starts a word (`digit1`), so `LeftArrow` is `left_arrow`. Aliases cover only
+  spellings a person would reach for and get wrong; none is a second canonical form
+  (`ShortcutSyntax` canonicalizes the STRING), so an alias parses and resolves but never round-trips
+  out of `ToString`.
+- `ShortcutKeyCodes` maps `Key` to the legacy `KeyCode` UI Toolkit's `KeyDownEvent` carries; the two
+  enums share neither values nor all names, so it is built by NAME with a short closed alias list.
+  Needed only where a shortcut must stay focus-scoped (timeline and hierarchy arrows).
+- `ShortcutKeyBindingMaskBridge` is the one one-way lossy crossing between the two binding systems:
+  the editor CLAIMS the key its play/pause sits on, so the control core does not also read it as a
+  dash. The mask is gameplay's 14 curated keys; anything it cannot name maps to `None` (nothing to
+  claim), not a degraded key.
+- `ShortcutFormatter` prints a binding the way the keycap reads: ASCII only, no arrow glyphs (UI
+  fonts are the project's own and authors substitute them; a missing glyph is a box exactly where
+  the player looks for the key). Display names go through one method so a string-table lookup can
+  replace the switch later.
+- `ShortcutResolver` is pure and engine-free apart from the `Key` values. A modifiers-only binding
+  is valid for `Hold` and rejected for `Press` HERE (the SDK grammar accepts the wider shape).
 
 ## Player-facing surface
 

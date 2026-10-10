@@ -169,11 +169,8 @@ namespace BH.GamePlayer.Tests
             Assert.IsFalse(timeData.ForceResimulate);
         }
 
-        // A step is a GPU compute dispatch inside the current frame, so the count is a workload and
-        // has to stay bounded by a constant - not by maxScrubTime / targetDeltaTime, which is 10 at
-        // the 0.05 step this fixture uses and 60 on a 120 Hz screen. Unbounded it feeds back on
-        // itself (longer frame -> longer distance -> more dispatches -> longer frame) and takes the
-        // device down; these two pin the ceiling at both ends of the range.
+        // A step is a GPU dispatch, so the count is bounded by a constant, not by maxScrubTime /
+        // targetDeltaTime (10 here, 60 on a 120 Hz screen); these two pin the ceiling at both ends.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -211,12 +208,9 @@ namespace BH.GamePlayer.Tests
                     "An ordinary forward step must keep the real step size");
         }
 
-        // Everything below pins the replay WINDOW: a replay covers the last LifetimeMax seconds, not
-        // the playhead's whole travel. Coarse steps are what collapse a spawn stream into same-age
-        // packets (VFX Graph spawns one step's worth of particles at one age), and before this the
-        // step grew with the playhead - so the same edit looked progressively less like playback the
-        // deeper into the level it was made. LifetimeMax = 0 still means "unknown" and replays
-        // everything, which is what every fixture above relies on.
+        // Pins the replay WINDOW: a replay covers the last LifetimeMax seconds, not the playhead's whole
+        // travel (coarse steps collapse a spawn stream into packets). LifetimeMax = 0 means "unknown" and
+        // replays everything, as the fixtures above rely on.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -361,10 +355,8 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(0.2f, GetTotalTime(buffer), 1e-3f);
         }
 
-        // The shipped effect settings are Fixed 50 Hz, i.e. a 0.02s step - not the 0.05 the rest of
-        // this fixture uses - and that is the configuration the segmentation was reported in: the
-        // playback budget of 10 spread a 1s replay over ten 0.08s steps, one visible packet each.
-        // Both cases below are a graph rebuilt from an empty state, so both must run at the real step.
+        // Shipped settings are Fixed 50 Hz (0.02s step), not this fixture's 0.05: a budget of 10 over a 1s
+        // replay gave ten 0.08s packets.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

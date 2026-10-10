@@ -20,14 +20,9 @@ namespace BH.GameEditor.Operations.Keyframes
             => levelState.Instances.Sizes;
         protected override Float2KeyState ToState(ScaKey keyframe, int framerate) => new(keyframe, framerate);
 
-        // THE ONE MEMBER OF THIS FAMILY THAT DOES NOT SEED FROM `defaults`. Every other track's
-        // fallback is a value an author would recognise - a position of zero, a scale of one - while
-        // Size's is zero because an object with no size keyframes is a group node with no extent
-        // (see BH.Shared.defaults.size). Seeding from it would answer "add a size keyframe" with an
-        // object sized to nothing, so this reads the CREATION seed instead - the same size this type
-        // would have been created with, which for a text is its block rather than a square. Doing it
-        // on a bare rect or a prefab placement is the author asking for a rect, and it brings the
-        // viewport click back with it (see PickObjectsJob).
+        // The one member NOT seeded from `defaults`: defaults.size is zero (a group node has no extent), so
+        // this asks the CREATION seed (SizeSeed) instead. Adding it to a bare rect or placement brings back
+        // its viewport click (PickObjectsJob).
 
         protected override ScaKey BuildNewKeyframe(RectObject obj, int frame)
         {

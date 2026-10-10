@@ -4,21 +4,9 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Controls
 {
-    // Where the on-screen stick and the dash button sit, in screen fractions with y up. Shared by the
-    // touch driver (which decides what a finger landed on) and by the view that draws them, and shared
-    // on purpose: two copies of this arithmetic means a button a player can see but not press, or the
-    // reverse, and neither is visible in a screenshot.
-    //
-    // Sizes are a fraction of the screen's SHORT AXIS rather than of the whole screen, so a control
-    // stays the same physical size on a 21:9 phone as on a 4:3 tablet - a thumb does not grow with
-    // the aspect ratio. Handedness mirrors the whole layout at once (see its own doc comment).
-    //
-    // The short axis and not the height, and the difference only appears in portrait: the pixel size
-    // a fraction of the height resolves to is `s * Screen.height`, which is right while the height
-    // IS the short axis and wrong the moment the phone is turned - on 1080x1920 the same control
-    // comes out 1.78x larger than on 1920x1080, and 2.33x on a 9:21 phone. Above 1:1 the factor is
-    // exactly 1, so every landscape shape this has ever shipped for is untouched to the bit, which
-    // is what OnScreenLayoutTests pins with hard-coded rects.
+    // Screen fractions, y up, shared by the touch driver and the drawing view so a button cannot be visible
+    // yet unpressable. Sizes use the SHORT axis (not height) so a thumb-sized control survives portrait;
+    // landscape is unchanged to the bit (OnScreenLayoutTests). CONTROLS_HISTORY.md section 15
 
     /// <summary>
     /// Placement of the on-screen touch controls, in screen fractions.
@@ -67,10 +55,7 @@ namespace BH.Services.Shared.Controls
 
         public static float2 Center(Rect rect) => new(rect.center.x, rect.center.y);
 
-        // Deliberately NOT clamped back onto the screen: a dynamic-origin stick is centred on the
-        // finger's own down point, and a clamp here would move what is drawn away from what the driver
-        // measures against - the one disagreement this whole type exists to prevent. A base half off the
-        // bottom corner is what a thumb resting in the corner honestly looks like.
+        // Deliberately NOT clamped: a clamp would move what is drawn away from what the driver measures.
 
         /// <summary>The same rect moved to sit centred on a point, in screen fractions.</summary>
         public static Rect CenterOn(Rect rect, float2 center)

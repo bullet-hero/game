@@ -25,11 +25,8 @@ namespace BH.Services.Root.Utils
             Create(ref GameData.LevelState);
         }
 
-        // IDEMPOTENT ON PURPOSE. An inframe service can have two owners at once - VContainer, which
-        // disposes every IDisposable it built, and whatever holds it (Services.Menu's
-        // MenuBackgroundService switches one background off and hands the scope the same instance to
-        // tear down). Destroy releases pooled ObjectIds, so running it twice returns ids that were
-        // already returned, which corrupts the pool rather than throwing.
+        // IDEMPOTENT ON PURPOSE: VContainer and a holder (MenuBackgroundService) may both dispose, and
+        // Destroy twice returns pooled ObjectIds twice, corrupting the pool instead of throwing.
         public virtual void Dispose()
         {
             if (_disposed) return;
@@ -45,26 +42,13 @@ namespace BH.Services.Root.Utils
             Destroy(ref GameData.LevelState);
         }
 
-        // The same teardown-order gate Dispose carries, on the read path as well. Play-mode exit
-        // destroys every LifetimeScope's GameObject in an order Unity does not define, so RootScope
-        // can dispose LevelPlayer while this child-scope service is still being ticked by
-        // VContainer's PlayerLoopRunner - and _disposed is about THIS service, saying nothing about
-        // the state it reads. Both halves are checked because two different objects own them:
-        // LevelState belongs to GameData, LevelFrameState to LevelPlayer, and either can go first.
-        // Without it an overlay reads a deallocated NativeArray on every frame between the two
-        // teardowns, which surfaces as an ObjectDisposedException storm rather than as anything
-        // naming the order that caused it.
+        // Same teardown gate on the read path: Play-mode exit destroys scopes in undefined order, so Tick can
+        // run after LevelState (GameData) or LevelFrameState (LevelPlayer) is gone - an
+        // ObjectDisposedException storm.
 
-        // HIDING IS DESTROY/CREATE, NOT A DRAW FLAG, and it can be because that is already what
-        // every overlay here does when its own mode is switched off - GridOverlayService releases
-        // its whole run the moment the grid is off, and rebuilds it from the viewport when it comes
-        // back. An inframe object IS its entry in LevelState; there is no separate "drawn" bit to
-        // clear, and adding one would be a second answer to a question Create/Destroy already
-        // answers. The pair has to stay symmetric for it: whatever Create allocates or subscribes,
-        // Destroy releases or clears, since a hidden service runs both again on the next press.
-        //
-        // Default false, so every service that does not opt in is untouched - which includes the
-        // two that must never be torn down mid-session, the cameras.
+        // Hiding is Destroy/Create, not a draw flag: an inframe object IS its LevelState entry. Create and
+        // Destroy must stay symmetric, since a hidden service reruns both on the next press. Default false:
+        // the two cameras must never be torn down mid-session.
 
         /// <summary> Whether this service's inframe objects should exist right now. </summary>
         protected virtual bool Hidden => false;

@@ -4,15 +4,7 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Tests
 {
-    // WHAT THE RANKING BUYS, PINNED. Wholeness 1 is every cell solid and 0 is every cell gone - the
-    // two values that have to be exact, and the ones the squeezed vanish points exist for. Between
-    // them: alpha never rises as wholeness falls, a lower rank always fades first, and several cells
-    // are part-way at once, which is the difference between a shell wearing away and a row of
-    // squares popping.
-    //
-    // The exactness at both ends is what would have caught the first version, which compared a score
-    // against wholeness directly: three weighted terms summed are a bell, so 0.25 left 0 cells and
-    // 0.75 left 63.
+    // Exact at wholeness 1 and 0; alpha never rises as wholeness falls; several cells are part-way at once.
 
     /// <summary>
     /// <see cref="ShatterGridMath"/>: the body's 5x5 grid and how wholeness takes it apart.

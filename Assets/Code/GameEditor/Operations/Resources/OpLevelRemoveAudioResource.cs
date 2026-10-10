@@ -35,10 +35,8 @@ namespace BH.GameEditor.Operations.Resources
             _recordIndex = -1;
         }
 
-        // The licensing record goes with the resource - see ResourceMetaSync's own header for why it
-        // stopped outliving one. It is cached rather than rebuilt because nothing can rebuild it:
-        // the authors, the url and the license were typed by hand, and the content hash was taken at
-        // import from bytes this operation does not have.
+        // The licensing record goes with the resource (ResourceMetaSync) and is cached: nothing can rebuild
+        // it (hand-typed authors/url/license, import-time hash).
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (!level.Resources.Audios.TryGetValue(_audioResourceId, out _cachedResource)) return;

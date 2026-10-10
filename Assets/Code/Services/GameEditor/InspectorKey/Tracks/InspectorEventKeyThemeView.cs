@@ -23,12 +23,8 @@ using BH.Services.GameEditor.Services;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Hand-rolled leaf for GameEvents.Themes - ThemeKeyframe.ThemeId picks a whole Theme entry
-    /// (Level.Resources.Themes), NOT an index into one theme's own 64-color matrix (that's
-    /// Color4ThemeRef.ThemeColorIndex, a completely different concept edited by Color4ValueView's
-    /// ColorThemeRef panel) - so this is a Button + ThemeSelectorView modal picker, same
-    /// Button-opens-grid-modal shape InspectorShapeView uses for TextureResourceId/ShapeId,
-    /// not a bounded IntegerField.
+    /// Leaf for GameEvents.Themes: ThemeId picks a whole Theme (not a color index, that is Color4ThemeRef),
+    /// so a Button opens a modal picker.
     /// </summary>
     public class InspectorEventKeyThemeView : IInspectorEventKeyTrackView
     {
@@ -121,12 +117,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         private void RefreshButtonText()
         {
-            // Existence is decided by LevelState.Themes.Matrices (ThemeDisplayUtils.Exists) - the
-            // one universal store of every currently-loaded theme (game- and user-defined alike),
-            // not by whether a display name happens to resolve. ThemeId can also be dangling (its
-            // Theme resource was removed while still referenced by this keyframe - see
-            // OpLevelRemoveThemeResource, which doesn't guard against that) - show the raw id
-            // instead of crashing on a missing lookup.
+            // Existence is ThemeDisplayUtils.Exists (LevelState.Themes.Matrices). A ThemeId can dangle
+            // (OpLevelRemoveThemeResource does not guard it), so the raw id is shown instead of a failed
+            // lookup.
             if (ThemeDisplayUtils.Exists(_gameData, _themeId))
             {
                 ThemeDisplayUtils.TryGetName(_gameData, _gameResources, _themeId, out var name);

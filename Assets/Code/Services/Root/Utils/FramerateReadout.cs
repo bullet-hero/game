@@ -4,11 +4,8 @@ using UnityEngine;
 
 namespace BH.Services.Root.Utils
 {
-    // WHAT THE ENGINE IS ACTUALLY HOLDING, not what the dropdown says. The two differ in exactly the
-    // ways a player cannot see: vsync outranks targetFrameRate outright (Unity ignores the cap while
-    // vSyncCount is non-zero), and a target of -1 is not "unlimited" everywhere - a phone falls back
-    // to the platform's own 30. The settings screen shows this beside the policy for the same reason
-    // it shows the window's real size beside the resolution dropdown.
+    // The cap the engine actually holds, not the dropdown: vsync outranks targetFrameRate, and -1 reads as
+    // the platform's own 30 on a phone.
 
     /// <summary> The frame cap in force right now, derived from the engine's own three inputs. </summary>
     public static class FramerateReadout

@@ -9,25 +9,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // A RELEASE-BUILD MEASUREMENT, and that is the whole reason it exists beside the profiler. The
-    // captures in `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md` come from development builds with the
-    // profiler attached, which inflates exactly the managed, marker-dense code being compared, and a
-    // 2000-frame capture is 40 seconds - too short to see a phone heat up and throttle. This logs from
-    // the build a player runs, for as long as it runs, to logcat.
-    //
-    // ONE PER SCREEN, registered by `RootChildLifetimeScope` only when `--frame-stats` was passed, so
-    // an ordinary launch has no instance at all.
-    //
-    // SEGMENTED BY THE TOP VIEW, because a screen is not one workload: the menu with the settings
-    // open over it and the menu alone are two different frames, and a 30-second window straddling
-    // both averages them into a number describing neither. A segment ends when the view on top of
-    // the ViewManager stack changes, or after `WindowSeconds`, whichever comes first; each line names
-    // its view and carries its elapsed time, so a median that climbs window after window on an
-    // unchanged view is heat, not code.
-    //
-    // GPU AND CPU TIME PER FRAME, from `FrameTimingManager` (`enableFrameTimingStats` is on in the
-    // player settings), because the frame time alone cannot say which side is late - and on a phone
-    // the two answers need opposite fixes. A device that reports no GPU timing prints zeroes there.
+    // Release-build measurement to logcat (development captures inflate the code compared). One per
+    // screen, only with --frame-stats. A segment ends when the top view changes or after WindowSeconds;
+    // GPU/CPU time from FrameTimingManager (enableFrameTimingStats; zeroes if absent).
 
     /// <summary> Logs a frame-time summary per top view and per <see cref="WindowSeconds"/>, and one
     /// for the whole screen when it is disposed. </summary>

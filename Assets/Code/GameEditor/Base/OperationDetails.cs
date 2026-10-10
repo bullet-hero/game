@@ -10,21 +10,9 @@ using BH.SDK.Utils;
 
 namespace BH.GameEditor.Base
 {
-    // WHAT AN OPERATION DID, IN NUMBERS, and deliberately NOT a localized sentence. The name of an
-    // operation is a sentence and is translated (OperationNameKey, one key per type); the DETAIL is
-    // an object id, a track, a frame and a value, which say the same thing in every language and
-    // cannot be written as 216 more sentences without inventing a grammar per operation. So the
-    // history row and the undo console line read "Move keyframe" in the author's language and
-    // "#12 "spike" - Positions - f150 -> f160" beside it in nobody's.
-    //
-    // A TRACK IS NAMED BY REFLECTION over ModificationFields rather than by a written table: every
-    // field an operation can record already has a name there, and a hand-written map is one that
-    // silently goes stale the day a field is added. The map is built once and the constants are
-    // compile-time, so the cost is one reflection pass per session.
-    //
-    // EVERY HELPER TOLERATES MISSING DATA. A detail is a diagnostic, so an object that has already
-    // been deleted, a null scope or an unnamed field degrade to the id alone rather than throwing -
-    // an exception here would take down the edit itself, which is the one thing a label may not do.
+    // Numbers, not a localized sentence: ids, tracks, frames and values read the same in every language. A
+    // track is named by reflection over ModificationFields (no hand-written table to go stale). Every helper
+    // tolerates missing data (deleted object, null scope): an exception here would fail the edit itself.
 
     /// <summary> Formats the numbers behind an applied operation: ids, names, tracks, frames and
     /// values. See <see cref="LevelEditorOperation.Describe"/>. </summary>

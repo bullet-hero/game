@@ -8,18 +8,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // THE WHOLE-LEVEL PLAN, ONE LAYER AT A TIME. Execute is called directly rather than scheduled -
-    // what needs pinning is the arithmetic, not Unity's scheduler, and nothing here has to build a
-    // level to ask it. Same shape as the reflex bot's own job fixtures.
-    //
-    // THE RELATION UNDER TEST is one line:
-    //
-    //     cost[s][c] = ownCost(s, c) + min over c' reachable from c in one slot of cost[s+1][c']
-    //
-    // and every case below is a way of getting that wrong that would be invisible on screen: a plan
-    // that trades a hit for comfort, a plan that reaches further than the avatar can walk, a plan that
-    // reads the next layer through the wrong camera. All three produce a route that looks reasonable
-    // and cannot be flown.
+    // The whole-level plan one layer at a time (Execute called directly): cost[s][c] = ownCost(s, c) + min
+    // over c' reachable in one slot of cost[s+1][c']. Each case is an invisible wrong: a hit traded for
+    // comfort, over-reach, the wrong camera.
 
     /// <summary> <see cref="PropagateWarmLayerJob"/> - one layer of the warm bot's plan. </summary>
     [TestFixture]
@@ -203,10 +194,8 @@ namespace BH.GamePlayer.Tests
 
         #region The promise
 
-        // ZERO DAMAGE IS THE OBJECTIVE, NOT A PREFERENCE, and this is where that stops being a
-        // sentence. Two layers are relaxed for real, back to front, over a grid whose only two ways
-        // forward are a lethal cell and an uncomfortable detour - and the detour has to win however
-        // uncomfortable it is made.
+        // ZERO DAMAGE IS THE OBJECTIVE: over a grid whose only ways forward are a lethal cell and a detour,
+        // the detour wins however uncomfortable.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

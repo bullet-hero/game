@@ -4,18 +4,9 @@ using BH.Shared.Utils;
 
 namespace BH.GameEditor.Raw
 {
-    // What can legally go into a polymorphic slot, answered by reflection rather than by a table.
-    //
-    // The SDK's discriminator is a virtual method on the instance (RectObject.GetModelType, and the
-    // *Type enum every value family carries), never an attribute - so there is nothing to scan for
-    // and a hand-written "RectObject -> its five subtypes" table would be a second source of truth
-    // that drifts from ObjectConverter's switch the first time a subtype is added. Asking the type
-    // system instead cannot drift.
-    //
-    // Known limit, and it is a real one: a concrete type reachable here is not automatically a type
-    // ObjectConverter (or the matching JsonConverterCustomType leaf) knows how to WRITE. Inserting one
-    // it does not know succeeds and then throws on save. The picker says so rather than hiding the
-    // type, because Raw's whole job is to let the author reach data the safe surfaces do not.
+    // By reflection, not a table (a hand-written subtype list would drift from ObjectConverter's switch).
+    // Known limit: a type reachable here may be one ObjectConverter cannot WRITE; inserting it throws on
+    // save. The picker says so rather than hiding it.
 
     /// <summary> Concrete, constructible types assignable to a slot's declared type. </summary>
     public static class RawTypeCatalog

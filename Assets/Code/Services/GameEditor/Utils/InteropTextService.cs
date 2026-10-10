@@ -3,21 +3,13 @@ using BH.SDK.Interop;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // THIS FILE STAYS ENGLISH ON PURPOSE - recorded in Docs/Issues/LOCALIZATION_HISTORY.md. A
-    // conversion report is what an author attaches when a converted level came out wrong,
-    // and both halves of it have to survive that trip: the CODE is the converter's own identifier,
-    // and the sentence under it is the converter's own English. A translated report cannot be
-    // matched against the converter's source, which is the only thing that explains a finding.
+    // This file stays ENGLISH on purpose (Docs/Issues/LOCALIZATION_HISTORY.md): a conversion report is
+    // attached to bug reports, and the code plus the converter's own English sentence is what matches the
+    // converter's source.
 
-    // The same indirection GeneratorTextService exists for, applied to the other place this project
-    // shows machine-named things to a person. An InteropIssue carries a stable snake_case Code plus
-    // an English sentence, and its own doc comment says the code is "meant for a localization lookup
-    // and for a test to assert on - never for display on its own". Until there is a localization
-    // table, the code is humanized here and the English sentence is shown under it: when the table
-    // arrives, this file changes and no converter does.
-    //
-    // The severity gets the same treatment for the same reason - it is an enum member name, not a
-    // word anybody chose to show.
+    // The GeneratorTextService indirection for InteropIssue: a stable snake_case Code plus an English
+    // sentence (the code is never for display alone). Until a table exists the code is humanized and the
+    // sentence shown under it; the severity, an enum member name, gets the same treatment.
 
     /// <summary> Turns an interop report's codes into the text the report window shows. </summary>
     public static class InteropTextService
@@ -30,11 +22,9 @@ namespace BH.Services.GameEditor.Utils
         /// verbatim in a bug report even once the label above it is translated. </summary>
         public static string IssueDetail(InteropIssue issue) => issue?.Message ?? string.Empty;
 
-        // A count on its own answers "how bad", never "where", and where is the half an author has
-        // to act on: a finding that fired 8 000 times used to surface one example, so the other
-        // 7 999 objects were unreachable. An issue now remembers up to InteropIssue.MaxTrackedPaths
-        // distinct places, and this is how they read - the count first, because it is what says
-        // whether the list below it is the whole story or a sample of it.
+        // A count answers "how bad", not "where": an issue remembers up to InteropIssue.MaxTrackedPaths
+        // distinct places, and the count comes first because it says whether the list is the whole story or a
+        // sample.
 
         /// <summary> The places a finding was hit, as one line under its sentence. </summary>
         public static string IssuePaths(InteropIssue issue)

@@ -12,10 +12,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Services.Share
 {
-    // What every destination's session draws the same way: labelled fields, the report under them, and a
-    // check that may finish after the author has already switched to another destination. Every control
-    // is built in code into the host the share view hands over, so a destination's layout is its own and
-    // the view knows none of it.
+    // What every session draws alike: labelled fields, the report, and a check that may finish after the
+    // author switched destination. Controls are built in code into the host the view hands over.
 
     /// <summary> Shared skeleton of an <see cref="IShareSession"/>. </summary>
     public abstract class ShareSessionBase : IShareSession

@@ -7,31 +7,8 @@ using UnityEngine.UIElements;
 namespace BH.Shared.UI
 {
     /// <summary>
-    /// Standalone HSV color wheel - same "hue ring + saturation/value square" layout as Unity
-    /// Editor's own color picker, but inline (not modal). Direct replacement for a plain
-    /// Vector3Field/Vector4Field: R/G/B (and Alpha, when includeAlpha is true) are edited via
-    /// Sliders bundled inside this same view, always kept in sync with the wheel/ring.
-    /// Both the ring and the square are rendered as a single vertex-colored mesh
-    /// (MeshGenerationContext.Allocate) rather than Painter2D fills - Painter2D has no gradient
-    /// fill, and rasterizing the gradient as many independently-filled wedges/cells (the first cut
-    /// of this view) leaves visible seams where each shape's own anti-aliased edge doesn't blend
-    /// with its neighbor's. A single mesh with shared vertices between adjacent cells/wedges has no
-    /// such seam - the GPU interpolates one continuous surface. Only the two pointer indicators
-    /// still use Painter2D (plain stroked circles, no gradient involved there).
-    /// The ring's pointer is always a white circle outline; the square's pointer switches
-    /// white/black at Value == 0.5 so it stays visible on both dark and light picks.
-    /// Emits a single ColorChanged(Color) on every wheel drag or R/G/B/Alpha slider edit -
-    /// Color3ValueView ignores .a (includeAlpha:false keeps it pinned to 1), Color4ValueView uses
-    /// the full RGBA.
-    ///
-    /// Two constructors, two ways of getting the "wheel-canvas"/"wheel-r/g/b/a" markup this class
-    /// wires behavior onto: the (VisualTreeAsset, bool) ctor clones its own template into itself
-    /// (Color3ValueView/Color4ValueView's usage - this instance IS the on-screen element, gets
-    /// Add()ed by the caller); the (VisualElement, bool) ctor instead binds onto markup that's
-    /// already elsewhere in the tree (e.g. ThemeEditorView's `theme-editor-wheel-container`, which
-    /// gets its content from a UXML &lt;ui:Instance template="ColorWheelView"&gt; rather than a
-    /// runtime CloneTree) - in that mode this instance is a pure behavior controller and is never
-    /// itself added anywhere.
+    /// Standalone HSV wheel (hue ring + saturation/value square) with R/G/B(/Alpha) sliders kept in sync.
+    /// ColorChanged is live, ColorCommitted fires once the edit stops. Docs/Editor/EDITOR_VIEWS.md
     /// </summary>
     public class ColorWheelView : VisualElement, IDisposable
     {
@@ -58,19 +35,9 @@ namespace BH.Shared.UI
 
         private Slider _alphaSlider;
 
-        // A DRAG IS ONE EDIT, NOT SIXTY. ColorChanged fires on every pointer move and every slider
-        // tick, which is what a live preview wants and exactly what an UNDO STEP must not be: one
-        // pass around the hue ring used to leave a step in the history per frame it was dragged
-        // through, burying whatever the author did before it. ColorCommitted carries the same value
-        // once the author has stopped - so a consumer that PREVIEWS subscribes to the first and a
-        // consumer that turns a change into an operation subscribes to the second.
-        //
-        // "Stopped" is a release where there is one and a settle everywhere else: the wheel has a
-        // pointer-up to hang it on, the R/G/B/Alpha sliders have no release of their own that
-        // reaches here, so a change reschedules a short timer and the last one through fires it.
-        // The timer lives on the ROOT element rather than on this instance, because in the
-        // bind-to-existing-markup mode this instance is never in the visual tree at all and its own
-        // scheduler would never tick.
+        // A drag is one edit, not sixty: ColorChanged is the live preview, ColorCommitted is what becomes
+        // an operation. The settle timer lives on the ROOT, since in bind mode this instance is never in
+        // the tree and its own scheduler would not tick. Docs/Editor/EDITOR_VIEWS.md
         private const long CommitSettleMs = 250;
 
         private readonly CompositeDisposable _disposables = new(4);
@@ -99,12 +66,9 @@ namespace BH.Shared.UI
             Bind(this);
         }
 
-        /// <summary> Binds to markup that already exists elsewhere in the tree - e.g. a UXML
-        /// &lt;ui:Instance template="ColorWheelView"&gt; of this view's own template, cloned directly
-        /// into some other view's layout - instead of cloning a fresh copy into itself. This instance
-        /// is a pure behavior controller in that case (drag/mesh/slider-sync wiring only) and is never
-        /// itself added to the visual tree; `root` (or one of its descendants) is what's actually
-        /// on-screen. </summary>
+        /// <summary> Binds to markup that already exists elsewhere in the tree instead of cloning a copy
+        /// into itself. This instance is then a pure behavior controller and is never added to the tree;
+        /// `root` is what is on-screen. </summary>
         public ColorWheelView(VisualElement root, bool includeAlpha)
         {
             _includeAlpha = includeAlpha;
@@ -139,16 +103,12 @@ namespace BH.Shared.UI
             UpdateSlidersFromHsv();
         }
 
-        /// <summary> Enables/disables the actual bound markup (`_root` - `this` itself in the
-        /// clone-template constructor, or the external root passed to the bind constructor). Named
-        /// distinctly from VisualElement.SetEnabled (not overridden - that method isn't virtual)
-        /// since in bind mode `this` is never added to the visual tree, so the inherited SetEnabled
-        /// would silently do nothing there. </summary>
-        // Dimmed rather than disabled: the wheel has no way to draw "several colours at once", but
-        // it must stay grabbable - the first drag is what commits one absolute colour to every
-        // target, which is the only way out of a mixed state.
+        // Dimmed rather than disabled: the wheel cannot draw "several colours at once" but must stay
+        // grabbable - the first drag commits one absolute colour to every target, the way out of mixed.
         public void SetMixed(bool mixed) => _root.EnableInClassList("mixed-value", mixed); // MixedValueUI.Set's rule
 
+        /// <summary> Enables/disables the bound markup. Not VisualElement.SetEnabled, which would do
+        /// nothing in bind mode, where `this` is never in the visual tree. </summary>
         public void SetWheelEnabled(bool enabled) => _root.SetEnabled(enabled);
 
         /// <summary> Locks the alpha row at 1 without forgetting the alpha: <see cref="CurrentColor"/>
@@ -219,11 +179,8 @@ namespace BH.Shared.UI
             Emit();
         }
 
-        // The live value always; the committed one once the author stops. See CommitSettleMs.
-        //
-        // A DRAG SCHEDULES NOTHING - its release is what commits, so one pass around the ring is
-        // exactly one step however long the author lingers mid-way. The settle is for the sliders,
-        // which never reach OnPointerUp here.
+        // The live value always; the committed one once the author stops. A drag schedules nothing (its
+        // release commits); the settle timer is for the sliders, which never reach OnPointerUp here.
         private void Emit()
         {
             _colorChanged.OnNext(CurrentColor);

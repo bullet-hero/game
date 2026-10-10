@@ -14,14 +14,8 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
-    // THE FOURTEEN MAPS ONE OBJECT OCCUPIES, and the reason they are asserted together: every one
-    // of them is keyed by ObjectId, and BuildInstancesJob indexes ALL of them for the same id in
-    // the same Execute. A map that missed an Add throws NativeHashMap's missing-key exception from
-    // inside a parallel job, where nothing can be caught, logged or attributed to an object.
-    //
-    // The other half is the convention this group is the main producer of: an EMPTY keyframe list
-    // is valid, sanctioned data meaning "use BH.Shared.defaults for this field" - not missing data.
-    // Most objects in a real level carry two or three of the seven tracks and nothing else.
+    // The fourteen maps one object occupies are asserted together: BuildInstancesJob indexes ALL of them per
+    // id, and a missed Add throws inside a parallel job. An EMPTY keyframe list is valid (defaults apply).
 
     public class RectInstancesGroupTests
     {
@@ -145,10 +139,8 @@ namespace BH.Core.Tests
             }
         }
 
-        // The cache is what makes an object's keyframes local to its own start, so a span edit that
-        // does not reach it leaves the simulation evaluating against the OLD range - and dragging
-        // the object earlier than its stale start computes a negative local frame, which
-        // FrameUtils.ToLocalFrame asserts on rather than silently absorbs.
+        // The cache makes keyframes local to the span: a stale one gives a negative local frame, which
+        // FrameUtils.ToLocalFrame asserts on.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -212,13 +204,8 @@ namespace BH.Core.Tests
             }
         }
 
-        // AN INFRAME OBJECT IS OFF THE TIMELINE AND STILL EVALUATED ON IT. It has no span, so it
-        // stands in with RectInstance.DefaultInframe - which was the all-zero struct, legal only
-        // while the timeline started at zero. FrameMath runs every inframe object through the same
-        // FrameUtils.ToLocalFrame an authored one goes through, and that rejects a start frame
-        // below FrameRules.MinFrame: the avatar and every editor gizmo threw out of a parallel job
-        // on the first frame, which reads on screen as nothing rendering at all rather than as an
-        // error about frames.
+        // An inframe object has no span and stands in with RectInstance.DefaultInframe: FrameMath still
+        // runs it through ToLocalFrame, which rejects a start below FrameRules.MinFrame (nothing rendered).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

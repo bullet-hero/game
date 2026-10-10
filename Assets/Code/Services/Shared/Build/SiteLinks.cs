@@ -3,14 +3,8 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Build
 {
-    // ONE LINK ON EVERY BUILD AND EVERY CHANNEL, Steam included. Which store a player should update
-    // through is the site's question, not the client's: its download page holds every channel's link,
-    // so a build never has to know where else it is sold - and a channel added later needs no update
-    // of the builds already out there, which is exactly the audience this link is for.
-    //
-    // THE BASE IS A CONSTANT rather than read from Assets/Settings/Build/CommunityLink_website.asset:
-    // that asset is reachable only through a BuildSpec's own list, which a channel is free to leave
-    // it out of. An update window that could lose its link on one channel is not one.
+    // One link on every build and channel, Steam included: the site's download page holds every store's link.
+    // A CONSTANT, not CommunityLink_website.asset: a spec may omit it, and the update window must not.
 
     /// <summary> The addresses of the game's own site, and the one guarded way to open them. </summary>
     public static class SiteLinks

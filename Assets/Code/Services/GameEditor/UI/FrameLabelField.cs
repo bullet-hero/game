@@ -30,14 +30,9 @@ namespace BH.Services.GameEditor.UI
             set => Frame.Value = ClampIntoLevel(value);
         }
 
-        // THE LEVEL'S OWN END IS A CEILING ON THIS FIELD, and it has to be applied here rather than
-        // by whoever reads FrameEdited: a drag walks the field's own value forward move by move, so
-        // a stroke that ran past the end would go on accumulating out there and need dragging all
-        // the way back before the playhead moved again. PlayerService is the authority - the field
-        // is the transport's, not a timeline's, so a prefab's own length never enters.
-        //
-        // A degenerate duration - shorter than a single frame - yields a last frame below the first,
-        // and then there is no ceiling to apply; the floor still holds.
+        // The level's end is a ceiling applied here, not by FrameEdited readers: a stroke past it would
+        // keep accumulating. PlayerService is the authority (a prefab's own length never enters).
+        // A degenerate duration yields no ceiling; the floor still holds.
         private int ClampIntoLevel(int frame)
         {
             frame = FrameUtils.ClampFrame(frame);
@@ -50,11 +45,9 @@ namespace BH.Services.GameEditor.UI
 
         private readonly Subject<int> _frameEdited = new();
 
-        // Frame itself changes in BOTH directions - the author dragging the label, and the playhead
-        // being mirrored into it every Tick. A listener that writes the clock back must only ever see
-        // the first, since a frame number is a SNAPPED time: writing it back costs whatever the clock
-        // had accumulated past that frame's own start, ~11% of real time at 60fps, which desynced
-        // audio from the level (see TimeArrowDrawer.SetFrameWithoutNotify for the same trap).
+        // Frame changes by drag AND by the per-Tick mirror; a clock write-back may only follow the drag:
+        // a frame is a snapped time, so writing it back loses ~11% of real time at 60fps and desyncs
+        // audio (same trap: TimeArrowDrawer.SetFrameWithoutNotify).
 
         /// <summary> Fires only when the AUTHOR moved this field, never when it is following the
         /// playhead. Subscribe to this, not to Frame, to drive playback. </summary>
@@ -67,13 +60,9 @@ namespace BH.Services.GameEditor.UI
             _playerService = playerService;
             _scrub = scrub;
 
-            // THE MOUSE HALF, AND ONLY WHERE THERE IS A MOUSE. Installing it on a phone is not
-            // merely redundant: UI Toolkit sends compatibility mouse events for the primary touch,
-            // so the dragger starts a drag from a finger, takes the mouse capture - and then never
-            // receives the MouseUp that would end it, because this label's own scrub captures the
-            // POINTER and compatibility events stop with it. Left holding the capture with
-            // `dragging` still true, it swallowed every later touch on the screen and scrubbed the
-            // level from the frame it had remembered. See PointerScrubService.IsMobile.
+            // Mouse dragger only where there is a mouse: a touch also sends compatibility mouse events,
+            // the dragger takes the capture, and its MouseUp never arrives (the pointer scrub owns the
+            // touch), so it would swallow every later touch. See PointerScrubService.IsMobile.
             if (!_scrub.IsMobile)
             {
                 var dragger = new FieldMouseDragger<int>(this);
@@ -97,11 +86,8 @@ namespace BH.Services.GameEditor.UI
             _frameEdited.Dispose();
         }
 
-        // `startValue` is deliberately unread. Every other numeric field here derives its
-        // sensitivity from it (UIUtils.CalculateIntDragSensitivity), and that is exactly what made
-        // this field skip frames deeper into a level - FrameScrubMath's header has the numbers. The
-        // framerate is the only input now, and it is read per move so a level loaded under an open
-        // editor is picked up with nothing to push.
+        // `startValue` is unread on purpose: deriving sensitivity from it made the field skip frames
+        // deeper into a level (FrameScrubMath). Only the framerate counts, read per move.
         public void ApplyInputDeviceDelta(Vector3 delta, DeltaSpeed speed, int startValue)
         {
             var acceleration = UIUtils.Acceleration(speed == DeltaSpeed.Fast, speed == DeltaSpeed.Slow);
@@ -137,11 +123,8 @@ namespace BH.Services.GameEditor.UI
         {
             if (!_isDragging) return;
 
-            // CLAMPED HERE AND NOT INSIDE Apply, because the clock is read from this number too.
-            // Apply's own `value = frame` clamps what the field ADDRESSES, but the seconds handed
-            // alongside it were still computed from the raw one - and a raw frame outside the level
-            // is not a frame at all, so ToTime refused it outright. The readout also showed the
-            // overshoot for a moment before the clamp pulled it back.
+            // Clamped here, not in Apply: the clock seconds are computed from this number as well, and
+            // ToTime refuses a frame outside the level.
             frame = ClampIntoLevel(frame);
 
             // A drag is a grid move, so the clock it shows is the cell's own instant - the same
@@ -150,24 +133,12 @@ namespace BH.Services.GameEditor.UI
             _frameEdited.OnNext(value);
         }
 
-        // THE TRANSPORT'S READOUT IGNORES THE AUTHOR'S TIME FORMAT, deliberately and always. It is
-        // the one place in the editor that has to answer "where am I" with no ambiguity left: the
-        // time to hear it against and the frame to address it by, at once. Every other readout is
-        // attached to a ruler and follows that ruler's language; this one is attached to nothing.
-        //
-        // Fixed width for the second reason: it is rewritten on every frame of playback, and a field
-        // that changes width as the number grows drags the whole toolbar around with it.
+        // The transport readout ignores the author's time format: it shows time and frame at once. Fixed
+        // width, since it is rewritten every playback frame and a growing width drags the toolbar around.
 
-        // THE FIELD ADDRESSES A CELL AND SHOWS A CLOCK, and holding those apart is the whole point.
-        // `value` is the frame - what a drag moves, what FrameEdited reports, what everything
-        // downstream addresses - and it stays snapped to the grid. The TEXT is the level's own
-        // clock, which is not on the grid: a scrub puts it exactly on a cell's instant, playback
-        // runs it continuously through them. Spelling the text from `value` instead froze the
-        // readout into 16 ms steps and hid the fact that playback is continuous - most visible at
-        // speed 0.1, where the number visibly hopped the grid.
-        //
-        // See TimeTextFormatter.FormatMillis for why the sub-second field is milliseconds and not
-        // frames.
+        // `value` is the snapped frame; the TEXT is the level's clock, which playback runs between cells.
+        // Spelling the text from `value` froze the readout in 16 ms steps (visible at speed 0.1).
+        // Milliseconds, not frames: TimeTextFormatter.FormatMillis.
 
         private void Apply(int frame, float seconds)
         {

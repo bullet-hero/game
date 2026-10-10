@@ -7,18 +7,9 @@ using UnityEngine;
 
 namespace BH.Services.Editor.Localization
 {
-    // The other half of the audit: it says 342 keys have no entry, and this creates them. The English
-    // value is DERIVED from the key, which is honest for exactly the kinds of key it seeds - an
-    // operation name ("op_level_object_name" -> "Object Name"), a command, a generator, a rule. Those
-    // keys were named as labels in the first place; the words are already there.
-    //
-    // Hints are the exception and are never seeded: "hint_gen_bullet_wave" derived would read "Gen
-    // Bullet Wave", and a hint whose body is its own title is worse than a hint that is honestly
-    // missing - HintService hides a `?` whose key resolves to nothing, and warns once. They are
-    // listed in the report instead, for a human to write.
-    //
-    // Seeding is idempotent: an entry that exists keeps its text (LocalizationTable.SetValueIfEmpty),
-    // so running this after a translation pass overwrites nothing.
+    // Creates the entries the audit reports missing, the English value DERIVED from the key (honest for
+    // operation, command, generator and rule keys). Hints are never seeded (a body equal to its title
+    // is worse than a missing `?`). Idempotent: SetValueIfEmpty keeps what exists.
 
     /// <summary> Creates a table entry for every code-declared key that has none. </summary>
     public static class MissingEntrySeeder
@@ -34,13 +25,8 @@ namespace BH.Services.Editor.Localization
             "rule_", "graph_", "publish_",
         };
 
-        // A key whose text is a SENTENCE cannot be derived - "editor_history_undo" humanizes to
-        // "History Undo", which is not what the console line says. Those texts are read from an
-        // optional TSV beside the reports (`<key>\t<text>`) rather than written as constants here:
-        // they are content, they are written once while migrating a screen, and a hundred English
-        // sentences compiled into an Editor tool is a second copy of the table nobody would keep in
-        // step with the first. The file is consumed and then has nothing left to say - the entries
-        // exist, and the public YAML owns them from the next Export on.
+        // A key whose text is a sentence cannot be derived ("History Undo"), so it is read from an optional
+        // TSV beside the reports: content, not constants. Consumed once; the public YAML owns it afterwards.
         private const string OverridesName = "seed-overrides.tsv";
 
         [MenuItem("Tools/Localization/Create Missing Entries")]
@@ -78,10 +64,8 @@ namespace BH.Services.Editor.Localization
                     continue;
                 }
 
-                // A hint is never DERIVED - "hint_gen_bullet_wave" would read "Gen Bullet Wave", and
-                // a hint whose body is its own title is worse than one that is honestly missing
-                // (HintService hides a `?` that resolves to nothing). It is seeded only when someone
-                // has actually written it.
+                // A hint is never DERIVED (a body equal to its title is worse than a missing one); it is
+                // seeded only when someone has written it.
                 if (pair.Key.StartsWith("hint_", StringComparison.Ordinal) && !written.ContainsKey(pair.Key))
                 {
                     hints.Add($"{pair.Key} ({pair.Value})");
@@ -94,10 +78,8 @@ namespace BH.Services.Editor.Localization
                 seeded.Add($"{pair.Key} = \"{value}\"");
             }
 
-            // Keys the scan cannot see because nothing writes them as a literal: an enum value's key
-            // is BUILT at runtime from its type and member (EnumKeys), so `enum_curve-wrap-mode_loop`
-            // appears in no source file. Anything the authored file names is created, whatever the
-            // scan found - the file is the statement that these keys exist.
+            // Keys no source writes as a literal (an enum value's key is built at runtime, EnumKeys): the
+            // authored file is the statement that they exist, so anything it names is created.
             foreach (var pair in written)
             {
                 if (declared.ContainsKey(pair.Key)) continue;

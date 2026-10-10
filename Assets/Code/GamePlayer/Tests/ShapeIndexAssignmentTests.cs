@@ -12,11 +12,8 @@ using Unity.Collections;
 
 namespace BH.GamePlayer.Tests
 {
-    // The pool an object joins is decided ONLY by BuildIdsJob, and getting it wrong is silent:
-    // collision walks the shape index space through ShapeIndexSpace.IsLive, so an object handed an
-    // index outside its own pool's live range simply stops being hittable - with nothing on screen
-    // to explain it, since a collider-only object (ShapeId Null + a real ColliderId) draws nothing
-    // anyway. These tests pin the mapping both ways for a frame holding BOTH kinds at once.
+    // The pool is decided ONLY by BuildIdsJob; an index outside the pool's live range makes the object
+    // unhittable silently. Pinned both ways for a frame holding BOTH kinds.
 
     public class ShapeIndexAssignmentTests
     {

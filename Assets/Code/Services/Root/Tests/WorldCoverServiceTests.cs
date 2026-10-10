@@ -6,11 +6,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Tests
 {
-    // THE CAMERA MUST COME BACK. A cover that turns the world camera off and then fails to turn it on
-    // again leaves the game rendering a frozen frame forever with nothing logged, so every path out of
-    // a cover is pinned here - a hide, a detach, a dispose - alongside the one presenter rule: exactly
-    // one camera may composite the UI, so this service's own presenter stands aside while the game's
-    // is presenting a level frame.
+    // The world camera must come back on every exit (hide, detach, dispose); one camera composites the UI.
 
     public class WorldCoverServiceTests
     {

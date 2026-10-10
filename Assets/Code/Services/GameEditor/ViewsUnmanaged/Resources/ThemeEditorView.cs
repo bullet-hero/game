@@ -21,12 +21,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Modal editor for a single Theme's 8x8 (ValueRules.ThemeCount) color grid - opened fresh/empty
-    /// to author a brand new theme, or pre-loaded (on a deep-copied working array) to edit an
-    /// existing one. Clicking a cell only selects it (shows its index, loads its color into the
-    /// wheel below the grid) - nothing becomes a LevelEditorOperation until Save, which is
-    /// the one and only point this talks to LevelThemesService, same "local working copy, one
-    /// atomic op on Save" philosophy as ShapeEditorView.
+    /// Modal editor for one Theme's color grid on a working copy, one atomic op on Save (as ShapeEditorView).
+    /// Clicking a cell only selects it and loads its color into the wheel.
     /// </summary>
     public class ThemeEditorView : View
     {
@@ -65,10 +61,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private int _selectedIndex;
         private Action _onSaved;
 
-        // THE LIBRARY'S WAY IN. A theme that lives in the personal library or a collection has no level
-        // operation to go through, so Save hands the finished model to whoever opened it instead, and
-        // the level is never touched. Read only (a Workshop collection) greys Save: the author can
-        // look, and edits a copy of their own after "Copy to collection".
+        // The Library's way in: a theme in the personal library or a collection has no level operation, so
+        // Save hands the model to the opener. Read-only (Workshop) greys Save; edit a copy after "Copy to
+        // collection".
         private Action<ThemeData> _detachedSave;
         private ThemeData _detachedSource;
         private bool _readOnly;
@@ -95,10 +90,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _close = Root.Q<Button>("close");
             _regenerateId = Root.Q<Button>("theme-editor-regenerate-id");
 
-            // theme-editor-wheel-container's content comes from a UXML <ui:Instance
-            // template="ColorWheelView"/> (not a runtime CloneTree), so this binds onto the
-            // already-cloned markup instead of creating/adding another one - see ColorWheelView's
-            // (VisualElement, bool) constructor.
+            // Binds onto the UXML-instanced `ColorWheelView` template instead of creating another
+            // (ColorWheelView's (VisualElement, bool) constructor).
             _colorWheel = new ColorWheelView(Root.Q<VisualElement>("theme-editor-wheel-container"), includeAlpha: true);
 
             for (var i = 0; i < ValueRules.ThemeCount; i++)

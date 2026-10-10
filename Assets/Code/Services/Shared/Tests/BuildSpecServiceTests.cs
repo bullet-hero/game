@@ -7,11 +7,7 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Tests
 {
-    // The service reads BuildSpecifications in its injected constructor, and a scripting symbol
-    // cannot be varied inside a test run - so every case here goes through the constructor that
-    // takes the pair. That is the reason that overload exists: without it exactly one pairing (the
-    // one the Editor compiles as) would be reachable, and it is the pairing least likely to be
-    // misconfigured.
+    // Goes through the constructor taking the symbol pair: a scripting symbol cannot vary inside a run.
 
     /// <summary> What the build's spec asset hands to the rest of the game. </summary>
     public class BuildSpecServiceTests

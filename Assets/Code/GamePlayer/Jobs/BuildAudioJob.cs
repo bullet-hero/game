@@ -38,13 +38,9 @@ namespace BH.GamePlayer.Jobs
             var localEndTime = FrameUtils.ToLocalTime(audioInstance.EndTime, audioInstance.StartTime);
             localTime = math.clamp(localTime, 0, localEndTime);
 
-            // NOT a clip position - this is how far INTO the clip the track has travelled from its
-            // own starting edge, which is the clip's start when playing forwards and the clip's END
-            // when playing backwards. Only AudioProvider can finish the conversion, because only it
-            // knows clip.length; a job has the level's data, never the resource's. Span stays a
-            // window on the LEVEL timeline, Speed only decides how fast the clip is consumed inside
-            // it, OffsetTime how much of it is skipped at that starting edge - and both of those are
-            // edge-relative, so they mean the same thing in either direction.
+            // NOT a clip position: how far INTO the clip the track has travelled from its starting edge (the
+            // clip's start forwards, its END backwards). Only AudioProvider knows clip.length and finishes
+            // the conversion.
             localTime = audioInstance.OffsetTime + localTime * math.abs(audioInstance.Speed);
             // Debug.Log($"Local time: {localTime}, id: {audioId}, index: {audioIndex}," +
                       // $"time: {Data.Time}, start: {audioInstance.startTime}, end: {audioInstance.endTime}");
@@ -53,10 +49,8 @@ namespace BH.GamePlayer.Jobs
 
             var volumeSlice = Audio.VolumeStates.GetSlice(audioId);
             var stereoPanSlice = Audio.StereoPanStates.GetSlice(audioId);
-            // The track's own fader and its keyframed volume MULTIPLY - see LevelTrack.Volume. The
-            // fader is what the whole track sits behind, the keyframes are what fades it in and out
-            // inside that, so an author can quieten a track without rewriting every key on it. Both
-            // live in [0,1], so their product does too and nothing has to clamp afterwards.
+            // The track's fader and its keyframed volume MULTIPLY (LevelTrack.Volume). Both live in [0,1], so
+            // their product does too and nothing clamps afterwards.
             var volume = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref audioInstance,
                 ref volumeSlice, src, RandomTracks.Audio_Volume, AudioRules.VolumeDefault)
                          * audioInstance.Volume;

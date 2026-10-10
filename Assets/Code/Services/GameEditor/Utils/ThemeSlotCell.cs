@@ -5,25 +5,18 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // Two grids show the same 64 slots - the theme editor, where a slot is coloured and named, and
-    // the ThemeRef picker, where one is chosen - so the cell is built once here rather than twice.
-    // It stays a bare swatch: the grid is read as a MATRIX, and a number or a name under every cell
-    // turns it into a list. A slot's index and name are answered beside the grid, for the selected
-    // one alone. What the cell does carry is a faint border of its own at all times, so a fully
-    // transparent slot reads as an empty box instead of vanishing into the window - an unset
-    // palette used to look like a grid with holes punched in it.
+    // Two grids show the same 64 slots (theme editor, ThemeRef picker), so the cell is built once. It stays a
+    // bare swatch: the grid is read as a MATRIX, and index and name answer beside it for the selected slot
+    // only. A faint border is always drawn so a transparent slot reads as an empty box.
 
     /// <summary> One cell of the 8x8 theme palette: a swatch that can be selected. </summary>
     public sealed class ThemeSlotCell
     {
         private static readonly Color IdleBorder = new(1f, 1f, 1f, 0.2f);
 
-        // 56 rather than the 40 this started at: the grid is a touch target on a phone, and a
-        // 40px swatch with 4px between them is below every finger-size floor there is. The two
-        // grids' own containers are sized from it - 8 * (CellSize + margins), PLUS 16px of
-        // slack and flex-shrink: 0. An exact 8 * 60 container shrinks or rounds down by a
-        // fraction of a pixel and wraps the eighth cell onto a ninth row; the slack is what
-        // keeps the matrix square.
+        // 56 for a phone touch target (40px swatches with 4px gaps are under every finger floor). Containers
+        // are 8 * (CellSize + margins) PLUS 16px slack and flex-shrink: 0: an exact fit rounds down and wraps
+        // the eighth cell.
         public const float CellSize = 56f;
 
         private const float IdleBorderWidth = 1f;

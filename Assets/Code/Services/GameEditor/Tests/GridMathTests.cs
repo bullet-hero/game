@@ -5,14 +5,8 @@ using Unity.Mathematics;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// GridMath - the viewport grid's virtualization. The properties worth pinning are the ones a
-    /// wrong sign or an off-by-one would hide: the run always starts INSIDE the camera rect, panning
-    /// by a whole cell keeps the count identical, and a grid too fine to read reports itself as not
-    /// drawable rather than returning a truncated half of one.
-    ///
-    /// The decade half is pinned separately below: what the author sees has to move by exactly one
-    /// decade per decade of zoom, and it has to do so without anything popping - which is a claim
-    /// about the fade reaching zero BEFORE the step under it changes, not about the step alone.
+    /// GridMath: the run starts INSIDE the camera rect, whole-cell panning keeps the count, a too-fine grid
+    /// is not drawable, and each decade of zoom fades to zero BEFORE the step under it changes.
     /// </summary>
     [TestFixture]
     public class GridMathTests

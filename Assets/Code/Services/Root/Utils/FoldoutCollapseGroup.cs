@@ -6,24 +6,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Utils
 {
-    // FOLD EVERY SECTION ON ONE PAGE, stored the way GameEditor's HierarchyExpansion stores the same
-    // answer for the frame hierarchy: a DEFAULT plus the sections that disagree with it. The set
-    // therefore holds ONLY what the author has opened or closed by hand since the last press, which
-    // is what makes a press one write plus a Clear rather than a flag per section - and what makes
-    // "everything is folded" a question with one answer instead of a poll over the page.
-    //
-    // CHECKED MEANS "EVERYTHING IS FOLDED", i.e. the button reports the DEFAULT rather than whether
-    // any one section happens to be folded - the same contract BaseTimelineView's own Collapse All
-    // carries, and for the same reason: a button reporting "something, somewhere, is folded" can
-    // never be pressed back into an off state.
-    //
-    // It is view state and lives for the session only: nothing here is written to a setting or to
-    // disk, so reopening the game puts every section back on the `value` its UXML authors.
-    //
-    // A FOLDOUT IS NOT THE ONLY THING ON A SETTINGS PAGE THAT RAISES ChangeEvent<bool> - every
-    // `toggle1` row inside a section raises one too, and it bubbles straight through the foldout
-    // that holds it. The target check below is what tells the two apart; without it, ticking an
-    // ordinary setting would be recorded as the author having opened its section.
+    // State is a DEFAULT plus the sections that disagree. Checked means "everything is folded" (the default),
+    // never "some are". Session-only. Any toggle1 row's ChangeEvent<bool> bubbles through its foldout: filter
+    // by target.
 
     /// <summary> One page's `fold every section / unfold everything` button, plus which sections
     /// disagree with the state it last wrote. </summary>

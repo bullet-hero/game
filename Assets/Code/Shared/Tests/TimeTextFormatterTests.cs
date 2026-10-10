@@ -117,10 +117,7 @@ namespace BH.Shared.Tests
 
         // ==================== The readout's sub-second field ====================
 
-        // The transport readout follows the level's CLOCK, which is only on the grid while the
-        // level is paused - so this one takes seconds and not a frame. Milliseconds because a frame
-        // NUMBER counts from one while a sub-second field measures from zero, and frame 60 beside
-        // ".59" reads as one quantity contradicting itself.
+        // The transport readout follows the CLOCK (seconds, not a frame), spelled in milliseconds.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

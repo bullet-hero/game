@@ -5,34 +5,9 @@ using Unity.Mathematics;
 
 namespace BH.Core.Models
 {
-    // THE AVATAR APPEARING AND GOING AWAY, AS A VALUE - the same shape CheckpointRamp takes, and for
-    // the same reason: the arithmetic of a feature belongs somewhere an EditMode test can reach it,
-    // while the service above only wires. What is left up there is one multiply into a scale.
-    //
-    // IT IS A PRESENCE, NOT A SCALE, and the distinction is what keeps it composable. The avatar's
-    // drawn size is already the product of AvatarRules.AvatarScale and the level's own Player Size
-    // track (AvatarController writes `frameData.Visible ? AvatarScale * frameData.Size : 0f`), so
-    // this multiplies into that rather than replacing it - a level that shrinks the player still
-    // shrinks it while the spawn plays.
-    //
-    // TIME IS REAL SECONDS, like CheckpointRamp's, and the caller gets them for free: PlayData's
-    // inframe clock accumulates raw Time.deltaTime with no speedModifier on it, so a run at half
-    // speed still spawns in AvatarRules.SpawnTime - and a paused one freezes the animation mid-way,
-    // which is correct rather than incidental (see docs/issues/MOVEMENT_HISTORY.md 12 for what a
-    // clock that stops without saying so costs).
-    //
-    // THE TWO EASES ARE NOT SYMMETRIC AND SAY DIFFERENT THINGS. A spawn is OutBack - it overshoots
-    // its size by about a tenth and settles, which reads as being PUT there. A despawn is a decay:
-    // presence drops fast and the last of it lingers, so the body compresses to a point and the
-    // point holds for a beat rather than blinking out. Reversing either makes a birth read as a
-    // deflation and a death as a snap.
-    //
-    // THE SPAWN OVERSHOOT REACHES THE HITBOX, and it is safe by a margin rather than by a clamp:
-    // CollisionScale is 0.3 of the drawn body, OutBack peaks near 1.1, and 0.3 x 1.1 = 0.33 is
-    // still inside the 0.5 the silhouette occupies. So even at the peak of the pop the hitbox is
-    // smaller than what is drawn, which is the promise AvatarRules makes about it in the first
-    // place. AvatarPresenceRampTests pins that product rather than leaving it to two constants in
-    // different assemblies.
+    // A PRESENCE, not a scale: it multiplies into AvatarScale * the Player Size track. Time is REAL seconds.
+    // Spawn is OutBack (peak ~1.1; the hitbox stays inside the silhouette, pinned by a test).
+    // AVATAR_MOVEMENT.md
 
     /// <summary> The avatar's spawn and despawn as a pure state machine over real seconds. </summary>
     public struct AvatarPresenceRamp
@@ -83,10 +58,8 @@ namespace BH.Core.Models
             Elapsed = 0f;
         }
 
-        // THE FINISHED FLAG IS REPORTED ON THE STEP THAT LANDS, exactly once, and the phase has
-        // already moved on by the time the caller sees it - the same contract CheckpointRamp.Step
-        // keeps about its respawn. A caller that removes the avatar on a finished despawn therefore
-        // removes it once rather than every frame afterwards.
+        // Finished is reported on the step that lands, exactly once, with the phase already moved on (as in
+        // CheckpointRamp.Step): a caller removing the avatar on a finished despawn does it once.
 
         /// <summary> Advances by <paramref name="deltaSeconds"/> of REAL time. <paramref name="presence"/>
         /// is what the avatar's scale should now be multiplied by - it exceeds 1 briefly during a

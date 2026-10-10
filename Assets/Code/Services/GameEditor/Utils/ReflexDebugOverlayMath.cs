@@ -7,15 +7,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Utils
 {
-    /// <summary>
-    /// The arithmetic behind the bot's debug overlays - kept out of the service so it is testable
-    /// without a LevelState, exactly as <see cref="ColliderOverlayMath"/> and GridMath are.
-    ///
-    /// It reads clearance and answers with a colour, which is the only interesting decision here: the
-    /// grid has to be legible as a FIELD rather than as a set of cells, so the ramp runs red at zero
-    /// clearance through to fully transparent at the influence radius. A cell the bot considers safe
-    /// therefore draws nothing at all, and what an author sees is exactly the shape of the danger.
-    /// </summary>
+    /// <summary> The arithmetic behind the bot's debug overlays, outside the service so it needs no
+    /// LevelState. Clearance maps to red at zero through transparent at the influence radius, so a safe cell
+    /// draws nothing and the grid reads as a FIELD. </summary>
     public static class ReflexDebugOverlayMath
     {
         /// <summary> Danger, i.e. no clearance at all. </summary>
@@ -43,10 +37,8 @@ namespace BH.Services.GameEditor.Utils
         /// <summary> Diameter of the target marker, in world units. </summary>
         public const float TargetMarkerSize = 0.35f;
 
-        // Negative clearance is not "more red than red" - it means the bot expects to be hit there,
-        // and every such cell reads the same. Saturating rather than continuing the ramp keeps the
-        // deep interior of a big collider from drowning out the boundary, which is the part an author
-        // is actually reading.
+        // Negative clearance (the bot expects a hit there) saturates instead of continuing the ramp, so the
+        // deep interior of a big collider does not drown out the boundary an author reads.
 
         /// <summary> The colour one grid cell draws with, or alpha 0 when it is clear enough to say
         /// nothing. </summary>

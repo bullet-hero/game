@@ -5,18 +5,8 @@ using UnityEngine.InputSystem;
 
 namespace BH.Services.Shared.Keybindings
 {
-    // A second key table, and it exists because UI Toolkit reports a different one. Everything that
-    // polls goes through UnityEngine.InputSystem.Key; a KeyDownEvent carries the legacy
-    // UnityEngine.KeyCode instead, and the two enums neither share values nor always share names.
-    //
-    // Which means this is needed exactly where a shortcut must stay FOCUS-SCOPED - the timelines'
-    // and the hierarchy's arrow keys, which have to reach the panel the author is looking at and
-    // must not fire while they are typing into a field somewhere else on the screen. A polled
-    // shortcut has no such notion, so those handlers stay on KeyDownEvent and ask this instead.
-    //
-    // Built by NAME, like ShortcutKeyNames is, so a key Unity adds to both enums needs no edit here.
-    // The alias list is only the members whose names genuinely differ between the two - it is short
-    // and it is closed, since neither enum grows often.
+    // UI Toolkit's KeyDownEvent carries the legacy KeyCode, not the Input System Key. Built by NAME with
+    // a short closed alias list; needed only where a shortcut must stay focus-scoped (KEYBINDINGS.md).
 
     /// <summary> Maps the Input System's key values onto UI Toolkit's legacy KeyCode. </summary>
     public static class ShortcutKeyCodes

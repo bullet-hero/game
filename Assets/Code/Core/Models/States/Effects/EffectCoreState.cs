@@ -21,11 +21,9 @@ namespace BH.Core.Models.States
         [FormerlySerializedAs("TextureResourceUV")]
         public float4 textureResourceUV;
         
-        // NonSerialized is the accurate label rather than a suppression: a ShapeId is a Guid, and
-        // Unity cannot serialize one without SerializableGuid, a managed class that has no business
-        // in a struct jobs read. A preset stores it beside this state instead
-        // (EffectDataPresetScriptable.ParticleShapeId, applied in EffectInstancesGroup.AddState),
-        // the same arrangement the curves already use.
+        // NonSerialized: a ShapeId is a Guid, which Unity serializes only through SerializableGuid (managed).
+        // A preset stores it beside this state (EffectDataPresetScriptable.ParticleShapeId, applied in
+        // AddState).
 
         /// <summary> Geometry each particle draws with. Null draws nothing - see
         /// EffectObjectCore.ParticleShapeId. </summary>
@@ -38,12 +36,9 @@ namespace BH.Core.Models.States
         
         [FormerlySerializedAs("Loop")]
         public bool loop;
-        // NOTHING AUTHORED WRITES THIS. There is no world/local field in EffectObjectCore, so a
-        // level's effect is always local and this stays at EffectRules.Core.IsLocal_Default; it
-        // picks WHICH graph a slot runs (EffectsProvider.GetAssetIndex), and the world one is the
-        // game's own - debug and the game's in-world effects. A world-space slot cannot survive a
-        // replay, since the pool writes one transform per frame and simulates the whole window
-        // under it, so anything that starts writing false here owns that problem.
+        // Nothing authored writes this: a level's effect is always local, and it picks WHICH graph a slot
+        // runs (EffectsProvider.GetAssetIndex). A world-space slot cannot survive a replay: whoever writes
+        // false owns that.
         [FormerlySerializedAs("IsLocal")]
         public bool isLocal;
         [FormerlySerializedAs("Render")]

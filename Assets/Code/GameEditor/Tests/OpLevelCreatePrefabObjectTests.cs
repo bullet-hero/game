@@ -11,14 +11,8 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // The seeded half of OpLevelCreatePrefabObject - "place THIS prefab here", one operation rather
-    // than a create plus an OpLevelObjectPrefabId, because the placement's ObjectId is minted inside
-    // this operation's own Redo and nothing can address it before that.
-    //
-    // Driven against a Prefab as TargetScope for OpLevelPasteObjectsTests' reason: the operation
-    // skips its LevelState writes when the pinned scope is not level.Game, so the model half is
-    // exercised with no LevelState and no native collections. The template being materialized still
-    // lives in level.Resources.Prefabs, which is where PrefabMaterializer looks for it either way.
+    // The seeded half: "place THIS prefab here" is one operation since the placement's id is minted in its
+    // own Redo. Prefab as TargetScope; the template still lives in level.Resources.Prefabs.
     public class OpLevelCreatePrefabObjectTests
     {
         private const int TemplateObjects = 2;

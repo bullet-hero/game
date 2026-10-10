@@ -36,7 +36,8 @@ describes it; each loads only when you touch a file in that folder.
   native containers.
 - `LevelPlayerSettings.cs` - `ScriptableObject` tunables: two `Models/LevelCapacityProfile` blocks
   (Desktop/Mobile, picked by `Application.isMobilePlatform`) plus `MaxChildInherit` (16, parent-chain
-  depth cap for `BuildInstancesParentingJob`'s `stackalloc`). `Recommended` is the startup size,
+  depth cap for `BuildInstancesParentingJob`'s `stackalloc`; its assertion message stays a literal - an interpolated one
+  allocated a string per chain step per frame, a gen0 GC every few seconds, a periodic multi-10ms stall). `Recommended` is the startup size,
   `Maximum` the per-device hard ceiling **derived** from the profile's parameters + `SystemInfo
   .systemMemorySize` (see "Frame capacities" below), `Resolve(requested)` clamps into that range.
 
@@ -291,8 +292,9 @@ returning):
 **The audio half can follow a second clock**: while `LevelPlayer.StartAudioClock` runs, the audio id
 query (`BuildIdsJob.AudioFrame`), `BuildAudioJob` and `AudioProvider` see a `FrameData` at real time
 read off `dspTime` (one sample shared with `AudioProvider.Apply`), speed 1, playing - whatever the
-caller simulates. Only the editor's video export uses it; the note above `StartAudioClock` says what
-it costs.
+caller simulates. Only the editor's video export uses it. Cost: the clock is sampled once per
+`Simulate`, so keyframed volume, pan and effect parameters move at the simulation's own frame rate, and
+a track entering its span starts up to one simulated frame late (position right, first moments missing).
 **Shapes have no apply call here** - shape rendering is driven separately every
 `PresentationSystemGroup` tick by the DOTS `RenderInstancesSystem`, which reads
 `LevelFrameState.FrameShapeInstances`/`FrameIds` directly via a reference stashed by

@@ -12,26 +12,9 @@ using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
 {
-    // FIFTY-NINE MIXER PARAMETERS ADDRESSED THREE WAYS AT ONCE, and the three are kept in step by
-    // hand. `AudioGameStatic` names them and numbers them; `AudioProperties` lays them out with an
-    // explicit `[FieldOffset]` each; `AudioProperties.Offsets` is a parallel array of those same
-    // offsets in the numbering's order, and `GetData<T>` reads through it with a raw pointer.
-    //
-    // A WRONG ENTRY IN THAT ARRAY IS AS SILENT AS A DEFECT CAN GET. Every property is a float, every
-    // offset is a valid address inside the struct, and the read succeeds - it simply returns the
-    // NEIGHBOURING parameter. The mixer is then set to a plausible number for the wrong knob: an
-    // echo's decay written into its dry mix, a reverb's room size into its diffusion. Nothing
-    // throws, nothing logs, and what a player hears is "the audio effects are a bit off".
-    //
-    // The check is possible without restating the table because the field NAMES are the parameter
-    // names: `AudioGameStatic.Properties[i].Name` is `"Echo_Delay"` and the struct's field is
-    // `Echo_Delay`. So the test writes a value nothing else could produce through the named field
-    // and reads it back through the index - and a mismatch names both ends of the disagreement.
-    // The reverb family is the one exception to that naming link, and `FieldNameOf` below is the
-    // whole of it.
-    //
-    // `AudioGameStaticTests` guards the other half of the same bookkeeping (the names and indices
-    // agreeing among themselves); this one guards that the LAYOUT agrees with them.
+    // The 59 mixer parameters are addressed by AudioGameStatic, AudioProperties' [FieldOffset]s and its
+    // Offsets array. A wrong Offsets entry reads the NEIGHBOURING float silently: write via the named field,
+    // read via the index.
 
     /// <summary> AudioProperties' offset table addresses exactly the field its index is named after,
     /// and an effect left at its defaults writes nothing into the mixer mask. </summary>
@@ -39,12 +22,8 @@ namespace BH.GamePlayer.Tests
     {
         private const float Tolerance = 1e-6f;
 
-        // THE ONE PLACE THE TWO TABLES DO NOT AGREE ON A NAME, and it is deliberate rather than a
-        // slip: the mixer's exposed parameter really is called `SFXReverb_*` (Unity's own SFX Reverb
-        // effect names it), while the struct's field is the shorter `Reverb_*`. So the naming link
-        // this test leans on holds for 44 of the 59 and needs one alias for the other 15 - which is
-        // itself worth writing down, since it is exactly what makes these parallel tables hard to
-        // check by eye.
+        // The mixer names the reverb parameters `SFXReverb_*` and the struct `Reverb_*`: one alias covers
+        // those 15 of the 59.
         private const string MixerReverbPrefix = "SFXReverb_";
         private const string FieldReverbPrefix = "Reverb_";
 
@@ -171,10 +150,8 @@ namespace BH.GamePlayer.Tests
             Assert.IsEmpty(failures, Report(failures));
         }
 
-        // AN EFFECT LEFT AT ITS DEFAULTS COSTS THE MIXER NOTHING, and that is what the mask is for:
-        // a cleared bit means "do not touch this parameter", so an untouched effect leaves the
-        // mixer's own value alone rather than writing the default over it. Lowpass is the smallest
-        // effect that has both a mix level and a parameter, so it is the representative.
+        // An effect left at its defaults sets no bit, so the mixer's own value is left alone. Lowpass is the
+        // smallest effect.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

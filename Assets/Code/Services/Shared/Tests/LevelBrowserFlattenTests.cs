@@ -3,16 +3,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // A level card draws its name and its description on one line each. `white-space: nowrap` in
-    // LevelBrowserStyle.uss stops UI Toolkit from WRAPPING them, but a line break that is really in
-    // the string is honoured whatever that property says - so a description typed as three
-    // paragraphs made a three-line row, and the ellipsis never appeared because nothing had
-    // overflowed horizontally. Flatten is what closes that half.
-    //
-    // THE LENGTH IS THE CONTRACT, not the prettiness: SearchMatcher scores the original string and
-    // SearchHighlight marks the matched characters by INDEX into it, so one character out for one
-    // character in is what keeps a highlight on the letters it was computed for. Every case below
-    // asserts the length as well as the text for that reason.
+    // Flatten removes real line breaks that nowrap does not; the LENGTH is the contract (highlights index
+    // into it).
     public class LevelBrowserFlattenTests
     {
         [TestCase("Volcano", "Volcano")]

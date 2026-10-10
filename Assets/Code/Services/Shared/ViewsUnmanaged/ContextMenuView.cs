@@ -13,28 +13,14 @@ using BH.Services.Shared.Audio;
 
 namespace BH.Services.Shared.ViewsUnmanaged
 {
-    // The editor's one context menu. Every surface that has one - the viewport, the timelines, and
-    // whatever comes next - fills this rather than building its own, which is the difference between a
-    // menu and five menus that drift apart. It used to live inside BaseTimelineView, which is why it
-    // could not leave the timeline it was declared in: an absolutely-positioned element is still
-    // clipped by its own panel, so a menu opened on a hierarchy row would have been cut at the panel
-    // edge. Declared last in EditorScreen.uxml, over every modal, since a menu is opened ON something.
-    //
-    // Items are rebuilt per opening rather than registered once, because what a surface offers depends
-    // on what was under the press and on what is selected. The elements themselves are pooled: a menu
-    // opens on every right-click, and reallocating a handful of Buttons each time is the kind of churn
-    // that shows up as a hitch on a phone rather than as a profiler line.
-    //
-    // Where it opens comes from the anchor and is never recomputed - see ContextMenuAnchor for why the
-    // editor running underneath an open menu makes that a correctness rule rather than a nicety.
+    // The game's one context menu: every surface fills this, not its own (five menus drift apart, and one
+    // inside a timeline is clipped by its panel). Items are rebuilt per opening, elements pooled (a hitch on
+    // a phone). The anchor is never recomputed: ContextMenuAnchor.
 
     /// <summary> The editor's shared context menu: a vertical list of actions, opened at a press. </summary>
-    // IInitializable is load-bearing, not decoration, and it is what replaced the AddChild EditorView
-    // used to make: RegisterViewUnmanaged does not register a view AS a View, so RootViewsService
-    // never sees it, and an unmanaged view nobody adopts never runs InitializeImpl. Implementing it
-    // makes VContainer call View.Initialize() - the signatures match - which is the only thing that
-    // wires the backdrop and the geometry pass. HintWindowView and StatsOverlayView use the same
-    // trick, and nothing may ALSO adopt this view: InitializeManaged skips the guard Initialize keeps.
+    // IInitializable is load-bearing: RegisterViewUnmanaged does not register a View, so nobody runs
+    // InitializeImpl; VContainer calling View.Initialize() wires the backdrop. Nothing may ALSO adopt this
+    // view (the guard).
     public class ContextMenuView : View, IInitializable
     {
         private readonly VisualElement _menu;
@@ -76,10 +62,8 @@ namespace BH.Services.Shared.ViewsUnmanaged
         {
             base.InitializeImpl();
 
-            // Only a press landing on the backdrop ITSELF dismisses the menu - the menu and its
-            // buttons are descendants, so a press on one of those has the button as its target.
-            // Checked on PointerDown rather than on ClickEvent so a button press still sees the menu
-            // in place when its own ClickEvent fires on release.
+            // Only a press on the backdrop ITSELF dismisses; checked on PointerDown so a button's own
+            // ClickEvent still finds the menu in place on release.
             Root.SubscribeCallback<PointerDownEvent>(OnBackdropPointerDown).AddTo(_disposables);
 
             // The menu's own size is unknown until UI Toolkit has laid the new items out, and the
@@ -88,13 +72,8 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _menu.RegisterCallback<GeometryChangedEvent>(OnMenuGeometryChanged);
         }
 
-        // CLEARED, NEVER DISPOSED, and the difference is only visible after a mistake elsewhere:
-        // Clear() disposes everything the composite holds exactly as Dispose() does, but leaves the
-        // composite usable - while adding to a DISPOSED one disposes the new subscription on the
-        // spot, silently. That is what an accidental second owner already cost once: a ViewParent
-        // adopting this app-wide view disposed it on its own teardown, and every later opening then
-        // wired a backdrop and item clicks that were dead on arrival, leaving a menu no press could
-        // close. Re-initializing has to be able to work, whether or not anything should be doing it.
+        // CLEARED, NEVER DISPOSED: adding to a DISPOSED composite disposes the subscription silently, leaving
+        // a menu no press can close (a ViewParent once adopted this view and disposed it). Re-init must work.
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -170,11 +149,8 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _menu.style.top = placed.y;
         }
 
-        // Elements are rented from lists that only ever grow, and their click handlers are rebound per
-        // opening: the same Button carries a different action every time the menu is filled, so a
-        // handler registered once would run whichever action that row happened to hold when it was
-        // created. Rented elements are also brought to the front in order, since a reused one sits
-        // wherever its first use put it.
+        // Rented from grow-only lists, click handlers rebound per opening (one Button carries a different
+        // action each time); rented elements are brought to the front in order.
         private void Rebuild(IReadOnlyList<ContextMenuItem> items)
         {
             _itemDisposables.Clear();
@@ -200,10 +176,8 @@ namespace BH.Services.Shared.ViewsUnmanaged
                     ? item.Label
                     : $"{item.Label}    {item.Shortcut}";
 
-                // WRITTEN PER OPENING, never once at creation: the same pooled Button carries a
-                // different row every time the menu is filled, so a class added when it was rented
-                // would leave the previous row's colour on whatever lands there next - a red Delete
-                // one opening, a red Open the next.
+                // WRITTEN PER OPENING, never at creation: a pooled Button would keep the previous row's
+                // colour.
                 element.EnableInClassList("btn1", !item.Destructive);
                 element.EnableInClassList("btn-dangerous1", item.Destructive);
 
@@ -238,13 +212,9 @@ namespace BH.Services.Shared.ViewsUnmanaged
             return button;
         }
 
-        // THE PICTURE IS A BACKGROUND, not `Button.iconImage`, and that is forced rather than
-        // preferred: `iconImage` is a C# property holding an asset, and a menu row is described by
-        // a value type built in assemblies that hold no assets at all. A background is reachable
-        // from a stylesheet, which is where the icon set already lives.
-        //
-        // The row keeps its `--icon` class only while it HAS one, so a row without a picture is not
-        // indented past a gutter that is empty for it.
+        // THE PICTURE IS A BACKGROUND, not Button.iconImage (an asset property; rows are built in assemblies
+        // with no assets): the stylesheet owns the icon set. `--icon` only while it has one, so no empty
+        // gutter.
         private void ApplyIcon(VisualElement element, int index, string iconClass)
         {
             var current = index < _buttonIcons.Count ? _buttonIcons[index] : null;

@@ -23,13 +23,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // Level deletion plus the level's own on-disk file format. The format rows live here rather than
-    // beside the level's authored settings because rewriting a level in another format deletes the
-    // file the old one left behind (FileLoaderService.SaveEnvelope) - it touches the files, not the
-    // content. Nothing is reloaded by it: see EditorService.SaveLevelAs.
-    //
-    // Exporting the level as an archive is NOT here any more: it moved to the
-    // Publication tab (ShareView), which is where every way of sending the level lives now.
+    // Level deletion plus the level's on-disk file format. Format rows live here because rewriting in another
+    // format deletes the old format's file (FileLoaderService.SaveEnvelope): they touch files only and reload
+    // nothing (EditorService.SaveLevelAs).
     public class LevelDangerousView : View
     {
         private readonly Button _deleteLevelOpen;
@@ -117,10 +113,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _protectStatus = root.Q<Label>("protect-level-status");
             _protectApply = root.Q<Button>("protect-level-apply");
 
-            // NOT `copy-level-*`: those names are taken by the modal EditorLevelsView opens over the
-            // OTHER settings screen, and both screens hang off one panel root - the modal's view
-            // resolves its buttons from that root, and this screen is instanced BEFORE it, so a
-            // shared name here would hand the modal these buttons instead of its own.
+            // NOT `copy-level-*`: the modal EditorLevelsView opens over the OTHER settings screen owns those
+            // names, both hang off one panel root and this screen is instanced first, so the modal would get
+            // these buttons.
             _copyLabel = root.Q<Label>("level-copy-label");
             _copyStatus = root.Q<Label>("level-copy-status");
             _copyRun = root.Q<Button>("level-copy-run");
@@ -217,10 +212,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 : string.Empty;
         }
 
-        // Adding, changing and removing a password are one press, and which of the three it is is
-        // decided by whether the field is empty. There is no confirmation: the level is written
-        // either way, nothing is destroyed, and the author can press it again with the old password
-        // to put things back - provided they still have it, which is what the hint says out loud.
+        // Adding, changing and removing a password are one press, decided by whether the field is empty. No
+        // confirmation: nothing is destroyed, and the old password restores things (the hint says so).
         private async UniTask ApplyProtection(ClickEvent evt, CancellationToken token)
         {
             if (!_gameData.ValidLevel) return;
@@ -237,14 +230,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private const string CopyLevelKey = "settings_level-settings_copy-level";
         private const string CopiedKey = "editor_copy-level_copied";
 
-        // COPYING THE LEVEL THAT IS OPEN, which is a "save a copy" and not a duplicate of the folder:
-        // the copy carries what the author is looking at, unsaved edits included, and the level that
-        // stays open keeps whatever was last written to it - see LevelCopyService's own header. It is
-        // on this tab because it writes FILES, a whole level folder of them, rather than content.
-        //
-        // NOTHING IS DESTRUCTIVE HERE, unlike the two rows above it: the original is read and left
-        // alone, so neither button asks first. The unsaved-changes guard is likewise not consulted -
-        // there is nothing to lose, since the edits are exactly what the copy is made of.
+        // Copying the open level is a "save a copy" (LevelCopyService): it carries unsaved edits and the open
+        // level keeps its last write. Nothing is destructive, so no question and no unsaved guard: the edits
+        // are what the copy is made of.
         private async UniTask CopyLevel(ClickEvent evt, CancellationToken token)
         {
             if (!_gameData.ValidLevel) return;
@@ -311,10 +299,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // the level's own file with something else.
         private void BackupsOpen(ClickEvent evt) => _backups.Open();
 
-        // BOTH FORMAT BUTTONS WRITE THE MODEL IN MEMORY, unsaved edits included, and neither used to
-        // say so or clear the dirty flag afterwards - so the file gained work the editor still
-        // reported as unsaved. Asking first makes the two agree whichever answer is given: Save
-        // writes and clears, Discard reloads nothing but is an answer the author gave.
+        // Both format buttons write the in-memory model, unsaved edits included, so they ask first: Save
+        // writes and clears the dirty flag, Discard is an answer the author gave.
         private async UniTask SaveLevelFormat(ClickEvent evt, CancellationToken token)
         {
             if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
@@ -331,14 +317,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RefreshFormats();
         }
 
-        // THE ID IS TAKEN BEFORE THE DELETE, because EditorService.Delete disposes the level and
-        // clears the meta it was read from - the statistics and backups this level owns could not be
-        // named afterwards. Both go AFTER the folder, so a process that dies midway leaves orphans
-        // the Settings cleanup sweeps rather than a level that plays and has lost its history.
-        //
-        // The busy slot is checked in front of the runner and TAKEN inside EditorService.Delete:
-        // AsyncRunner.CallAsync cancels the run in flight before invoking the body, so a gate only
-        // inside the body would let a second press abandon a delete already under way.
+        // The id is taken BEFORE the delete (it disposes the level and clears its meta); statistics and
+        // backups go AFTER the folder, so a crash leaves orphans the Settings cleanup sweeps. Busy slot:
+        // checked before the runner, TAKEN inside EditorService.Delete (CallAsync cancels the run in flight).
         private async UniTask DeleteLevel(ClickEvent evt, CancellationToken token)
         {
             if (_gameData.MetaInfo.IsNotValid()) return;

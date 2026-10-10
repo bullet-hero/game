@@ -20,10 +20,8 @@ namespace BH.GameEditor.Base
     }
 
     /// <summary>
-    /// LevelTrack (audio) counterpart of KeyframeValueOperation&lt;TObject, TKeyframe, TKeyState&gt;
-    /// - in-place edit of an EXISTING keyframe's payload/Ease (Frame never changes here - that's
-    /// AudioKeyframeOperation&lt;,&gt;'s Move). See that base type's own doc comment for why this
-    /// is a separate hierarchy from the structural Add/Remove/Move one.
+    /// LevelTrack (audio) counterpart of KeyframeValueOperation: in-place edit of an existing keyframe's
+    /// payload/Ease (Frame never changes here: that is AudioKeyframeOperation's Move).
     /// </summary>
     public abstract class AudioKeyframeValueOperation<TKeyframe, TKeyState> : LevelEditorOperation, IAudioKeyframeValueOperation
         where TKeyframe : class, IKeyframe

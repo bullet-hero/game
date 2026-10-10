@@ -34,12 +34,8 @@ namespace BH.Services.Menu.Services
         private NativeArray<RectTransform2D> _transforms;
         private NativeArray<Entry> _entries;
 
-        // Whether the shapes are currently IN the level state, which is not the same question as
-        // whether this object exists: MenuBackgroundService switches the field off when another mode
-        // is picked and hands the same instance back when it is picked again. It also makes
-        // Create/Destroy idempotent, which they have to be now that the scope's own teardown can
-        // arrive after a Deactivate that already emptied the field - a second Destroy would return
-        // pooled ObjectIds that were returned once already.
+        // Whether the shapes are IN the level state, which is not whether this object exists: Create and
+        // Destroy must be idempotent, or a second Destroy returns pooled ObjectIds twice.
         private bool _active;
 
         public BackgroundShapesService(Settings settings, GameResources resources, GameData gameData,
@@ -84,25 +80,14 @@ namespace BH.Services.Menu.Services
             if (_active) return;
             _active = true;
 
-            // The menu loads no level, so PlayerService's preallocation never runs here and the
-            // pools would otherwise discover this background one frame after it exists - a
-            // reallocation plus a "grown mid-playback" warning on every entry into the menu, for a
-            // count that is known exactly before the first shape is created. Effects, texts and
-            // tracks ask for nothing: Resolve clamps up to Recommended and EnsureCapacity only ever
-            // grows, so a zero here can never shrink a pool.
+            // The menu loads no level, so no preallocation runs: ask for the exact count up front. Zero
+            // for the rest is safe, EnsureCapacity only ever grows.
             Player.EnsureCapacity(new FrameCapacities(FrameIndex.Reserved + _settings.Total,
                 _settings.lengthOpaque, _settings.lengthTransparent, 0, 0, 0));
 
-            // Which half a shape lands in is decided here and nowhere else - an inframe object has
-            // no ShapeObject for ShapeShaderResolver to read, so the verdict is asserted rather
-            // than resolved.
-            //
-            // Interleaved rather than "the first lengthOpaque of them", because the layer is the
-            // loop index: a contiguous split would put every opaque shape in front of every
-            // transparent one, which is the single most favourable order early-Z can get and
-            // measures nothing a real level would reproduce. Knuth's selection sampling gives the
-            // interleave while still ending on exactly lengthOpaque opaque shapes - the running
-            // quotient is the probability that the next shape has to be one of the ones left.
+            // Which half a shape lands in is decided here (an inframe object has no ShapeObject to resolve).
+            // Interleaved, not contiguous, via Knuth's selection sampling: the layer is the loop index, and a
+            // block split is the most favourable early-Z order. Services/Menu/CLAUDE.md
             var remainingOpaque = _settings.lengthOpaque;
 
             for (var i = 0; i < _settings.Total; i++)
@@ -118,25 +103,14 @@ namespace BH.Services.Menu.Services
                     Speed = _random.NextFloat(_settings.boundsSpeed.x, _settings.boundsSpeed.y)
                 };
 
-                // A random SHAPE, drawn bare. The background used to pick a random atlas cell and
-                // draw it on a quad, which measured the wrong thing once geometry became real: the
-                // stress this scene exists to produce is fragment overdraw, and a quad's transparent
-                // padding is exactly what the shape path removes. Picking the shape keeps the scene
-                // representative of what a level now costs.
-                //
-                // A missing library is not an error to throw on: the shapes are GENERATED output
-                // (Core/Editor/Shapes/ShapePresetGenerator), so a freshly cloned project has none
-                // until somebody presses Generate, and a menu that cannot open is a bad way to
-                // learn that. A Null id draws nothing, which is visible and harmless.
+                // A random SHAPE, drawn bare: a quad's transparent padding is what the shape path removes.
+                // A missing library is not an error: the shapes are GENERATED, and a Null id draws nothing.
                 var presets = _resources.ShapePresets;
                 var shapeId = presets != null && presets.Count > 0
                     ? presets.Entries[_random.NextInt(0, presets.Count)].ShapeId
                     : ShapeId.Null;
 
-                // Alpha 1 on the opaque half, and not as decoration: an opaque material has no
-                // blending, so an authored alpha below 1 would be silently ignored and the shape
-                // would draw solid anyway. Writing the alpha it actually renders with keeps the
-                // stored colour honest - and keeps the two halves comparable when the ratio moves.
+                // Alpha 1 on the opaque half: an opaque material ignores alpha, so store what it renders.
                 var color1 = GenerateRandomColor(opaque);
                 var color2 = GenerateRandomColor(opaque);
                 var color3 = GenerateRandomColor(opaque);
@@ -228,10 +202,8 @@ namespace BH.Services.Menu.Services
         [System.Serializable]
         public class Settings
         {
-            // Split rather than one count, because the two halves exercise different render paths
-            // (see GamePlayer's CLAUDE.md, "The opaque/transparent split") and this background is
-            // the project's standing overdraw stress scene - the one place the ratio is worth
-            // dialing by hand instead of resolving per object.
+            // Split because the halves exercise different render paths (GamePlayer/CLAUDE.md), and this is
+            // the standing overdraw stress scene, where the ratio is worth dialing by hand.
             public int lengthOpaque = 700;
             public int lengthTransparent = 300;
             public int Total => lengthOpaque + lengthTransparent;

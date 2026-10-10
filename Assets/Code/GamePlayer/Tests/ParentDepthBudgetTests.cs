@@ -4,16 +4,9 @@ using UnityEngine;
 
 namespace BH.GamePlayer.Tests
 {
-    // Two numbers in two assemblies have to agree and nothing else makes them: the format says how
-    // deep authored content may nest (LevelRules.MaxObjectDepth), the player says how deep it can
-    // actually walk (LevelPlayerSettings.MaxChildInherit, the size of BuildInstancesParentingJob's
-    // stackalloc). Raising the format's number past the player's does not fail to compile, does not
-    // fail validation and does not throw - the object simply composes against a mid-chain ancestor
-    // and renders in the wrong place.
-    //
-    // The gap between them is not slack, it is reserved: the editor parents its own overlays (the
-    // selection outline's marching-ants segments, the gizmo handles) one level under the selected
-    // object, so authored content at the player's cap would push its own overlay past it.
+    // LevelRules.MaxObjectDepth (format) must not exceed LevelPlayerSettings.MaxChildInherit (player, the
+    // stackalloc size), or deep content composes against a mid-chain ancestor silently. The gap is reserved:
+    // the editor parents overlays under the selection.
     public class ParentDepthBudgetTests
     {
         [Test]

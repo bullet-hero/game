@@ -20,26 +20,19 @@ namespace BH.GameEditor.Base
         private OperationValueCached<TValue> _cachedValueMeta;
         private OperationValueCached<TValue> _cachedValueLevelState;
 
-        // The stable ModificationFields id this field corresponds to - None (the default) means
-        // this field never participates in Modification recording. See RecordModification's own
-        // comment for why/when this matters. A NUMBER rather than the JSON key it used to be: the
-        // key's spelling is free to change, and three fields were opted in under a spelling their
-        // model never declared, so the override was recorded, saved and never applied.
+        // The stable ModificationFields id of this field; None = never recorded as a Modification. A NUMBER,
+        // not a JSON key: a key's spelling may change (Docs/Issues/MODIFICATION_FIELD_IDS_HISTORY.md).
         protected virtual int ModificationField => ModificationFields.None;
 
-        // WHAT GETS RECORDED, for the one case where it is not this operation's own Value. A field
-        // id and the value stored under it must have the same TYPE - ModificationValues.TryConvert
-        // answers false otherwise, silently, and the override is then written, saved, listed as
-        // present and never applied. OpLevelObjectSpan is the only overrider so far: it writes a
-        // whole FrameSpan but records a placement's DURATION, which is an int.
+        // What gets recorded when it is not Value. A field id and its stored value must share a TYPE, or
+        // ModificationValues.TryConvert fails silently and the override is saved, listed and never applied.
+        // OpLevelObjectSpan is the only overrider: it writes a FrameSpan but records the DURATION (an int).
 
         /// <summary> The value recorded under <see cref="ModificationField"/>. </summary>
         protected virtual object ModificationValue => Value;
 
-        // Opt-in exactly like ModificationField above: a field whose value can move a ShapeObject's
-        // Auto shader verdict says so here and the base keeps LevelState in step. Declared on the
-        // base rather than left to each leaf's Redo/Undo because forgetting it is silent - see
-        // ShapeVerdictResync, and ResyncShaderVerdict below for why it is scope-gated.
+        // Opt-in like ModificationField: a field that can move a ShapeObject's Auto shader verdict says so
+        // and the base keeps LevelState in step (forgetting it in a leaf is silent; see ShapeVerdictResync).
         protected virtual bool ResyncsShaderVerdict => false;
 
         private PrefabObject _modifiedPlacement;
@@ -75,10 +68,8 @@ namespace BH.GameEditor.Base
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (ActiveLevel) Redo(level);
-            // A side-channel LevelState write (e.g. OpLevelObjectColliderId's ShapeInstances.Colliders)
-            // is keyed by ObjectId in the level's own LevelState - an inner template id scoped to a
-            // Prefab has no entry there at all (only a placement's materialized copy does). Skip it;
-            // PrefabMaterializer.Resync (see EditorExtensions) propagates the change instead.
+            // A side-channel LevelState write is keyed by ObjectId in the level's own state; a template-inner
+            // id has no entry there. PrefabMaterializer.Resync propagates the change instead.
             if (ActiveState && (TargetScope ?? level.Game).Equals(level.Game)) Redo(ref levelState);
             ResyncShaderVerdict(level, ref levelState);
         }
@@ -89,13 +80,8 @@ namespace BH.GameEditor.Base
             ResyncShaderVerdict(level, ref levelState);
         }
 
-        // Gated on the scope for the same reason every other LevelState write above is, and here it
-        // is not merely a wasted lookup: ObjectId numbering is scope-relative (every IObjectScope
-        // mints from 1), so a template-inner id can collide with an unrelated level object's id.
-        // Resyncing against the template's object would then overwrite THAT object's verdict with a
-        // reading taken from a different object entirely. A template edit reaches the canvas through
-        // PrefabMaterializer.Resync instead, which re-adds every materialized copy through
-        // StateBuilder.AddObject and resolves the verdict there.
+        // Scope-gated like every LevelState write: ObjectId numbering is scope-relative, so a template-inner
+        // id can collide with a level object's and the resync would overwrite THAT object's verdict.
         private void ResyncShaderVerdict(Level level, ref LevelState levelState)
         {
             if (!ResyncsShaderVerdict) return;
@@ -124,18 +110,9 @@ namespace BH.GameEditor.Base
         protected virtual TValue GetValue(TObject obj) => throw new NotImplementedOperation();
         protected virtual void SetValue(TObject obj, TValue value) => throw new NotImplementedOperation();
 
-        // An edit that lands on a MATERIALIZED CHILD of some placement must also be recorded as a
-        // Modification on that placement, or the override would be silently discarded the next time
-        // ANYTHING in the owning template changes - ResyncPlacement fully replaces every materialized
-        // copy from the template on every edit (see PrefabMaterializer's own doc comment);
-        // ApplyModifications is what re-applies stored overrides afterward. This applies both to a
-        // direct level-scoped edit (TargetScope == level.Game) AND to a Prefab-Mode edit that lands
-        // on one of the ACTIVE template's own NESTED placements' already-flattened children -
-        // ModificationRecorder.Record no-ops correctly on its own whenever the edited object is
-        // scope's own natively-authored content (TryFindOwningPlacement finds nothing), which is the
-        // only case that must record no override; see ModificationRecorder's own doc comment.
-        // Re-derived on every Redo (not just the first), mirroring _cachedValueLevel's own "capture
-        // what was there right before this specific application" semantics.
+        // An edit on a MATERIALIZED CHILD is also recorded as a Modification on its placement, or the next
+        // Resync discards it (Base/CLAUDE.md, "Per-instance prefab overrides"). Re-derived on every Redo,
+        // like _cachedValueLevel; Record itself no-ops on a scope's own authored content.
         private void RecordModification(Level level)
         {
             if (ModificationField == ModificationFields.None)

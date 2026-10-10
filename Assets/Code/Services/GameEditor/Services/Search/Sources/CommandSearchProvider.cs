@@ -8,13 +8,8 @@ using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // Commands as search results. The palette's "> " mode, and the reason the registry exists rather
-    // than a list of buttons: a command describes itself, so the palette costs nothing per command.
-    //
-    // The index is COLLECTED FROM THE REGISTRY EVERY TIME rather than invalidated: the registry is
-    // filled once when the screen comes up and never changes afterwards, so there is nothing to
-    // invalidate on - what changes is whether a command CanExecute right now, which is a live tag
-    // resolved per query, never a stored one.
+    // Commands as search results (the palette's "> " mode). Collected from the registry every time, not
+    // invalidated: it is filled once, and what changes is CanExecute, a live tag resolved per query.
 
     /// <summary> Every registered editor command. </summary>
     public class CommandSearchProvider : BaseSearchProvider, ISearchLiveTagSource
@@ -29,13 +24,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         public CommandSearchProvider(EditorCommandRegistry commands) => _commands = commands;
 
-        // The payload is the command's POSITION in the registry, not a hash of its id: a hash would
-        // have to be collision-checked to be usable as an identity, and the registry's order is stable
-        // for the screen's whole lifetime (it is append-only and never cleared until the scope goes).
-        //
-        // That same position is also the Order, so an empty query lists the commands in the order they
-        // were registered - which is grouped by what they do (playback, then editing, then creating)
-        // rather than alphabetically, where Add Rect sits between a toggle and an undo.
+        // The payload is the command's POSITION in the registry (append-only, stable for the screen's life)
+        // and also its Order: an empty query lists commands grouped by what they do, not alphabetically.
         public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
             var all = _commands.All;

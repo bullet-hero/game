@@ -11,8 +11,8 @@ layer-wide conventions. This file is folder-local.
   freely-writable fields (`playLevel`, `timeLevel`, `speedModifier`, ...) with `[ReadOnly]`
   NaughtyAttributes-marked fields that are computed/owned by `PlayerService`
   (`frameLevel`, `levelInitialized`, `initialized`) or by `GameEditor.EditorPanelsService`
-  (`loopRangeActive`/`loopWraps`/`loopStartFrame`/`loopEndFrame` - read the comment on
-  `loopRangeActive` before touching loop fields; they're reset every `PlayerService.InitLevel()` so
+  (`loopRangeActive`/`loopWraps`/`loopStartFrame`/`loopEndFrame` - `PlayerService.ApplyLoop()` no-ops while
+  `loopRangeActive` is false; they're reset every `PlayerService.InitLevel()` so
   a stale Editor-session loop range can never leak into Menu/Game playback).
   **`GameData.PlayerTime` is the inframe clock's SNAPSHOT and a stopped clock reports a ZERO
   delta**: `PlayerService.ProcessTime` writes it on both branches of `playInframe`, not only while

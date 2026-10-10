@@ -21,11 +21,8 @@ using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Services
 {
-    // THE LEFT PANEL HAS NO TABS AT ALL, and the one-member enum that used to name its only tab is
-    // gone with them. It was kept on the grounds that a one-tab TabView costs only a header band -
-    // which was the wrong way round: that band is 75 points off the top of the panel, permanently,
-    // to draw one caption that the panel's own header row already carries, and "where a second tab
-    // would go next" had been true for as long as nobody wanted one. The hierarchy is the panel.
+    // The left panel has no tabs: the hierarchy is the panel (a one-tab TabView cost a permanent header
+    // band).
     public enum RightPanelTab
     {
         Object = 0,
@@ -46,24 +43,8 @@ namespace BH.Services.GameEditor.Services
     }
 
     /// <summary>
-    /// Single source of truth for "what part of the editor UI is currently active/visible" -
-    /// left/right/bottom panel open state + which tab each TabView has selected, plus whether the
-    /// two full-screen settings screens (LevelSettingsView/EditorSettingsView - they cover the
-    /// whole EditorView while shown) are up. Previously the panel open/close plumbing lived
-    /// scattered inside EditorView and nothing at all tracked tab selection or the settings
-    /// screens - pulled out here so other systems (loop-range computation, tab-focus below, and
-    /// whatever the events/audio timelines need later) have one place to read from instead of
-    /// reaching into EditorView's private fields.
-    ///
-    /// Sub-views nested inside LevelSettingsView/EditorSettingsView (LevelMetadataView,
-    /// EditorLevelsView, ...) don't get separate tracking here - SimpleUITK's View.IsVisible is
-    /// already public on every one of them, so any caller already holding that reference can check
-    /// activity directly without this service's help.
-    ///
-    /// State is polled once a frame (ITickable) rather than event-driven for panel-open/tab-index/
-    /// screen-visibility - TabView/View expose no change events this codebase already trusts, and
-    /// a single frame of latency on a UI navigation flag is imperceptible; ReactiveProperty only
-    /// actually emits when a polled value changes, so this stays cheap.
+    /// Single source of truth for the editor's panel state: open panels, each TabView's tab, the settings
+    /// screens. Polled once a frame (ITickable); ReactiveProperty emits only on change.
     /// </summary>
     public class EditorPanelsService : IInitializable, IDisposable, ITickable
     {
@@ -91,10 +72,8 @@ namespace BH.Services.GameEditor.Services
         private readonly TabView _rightTabView;
         private readonly TabView _bottomTabView;
 
-        // A right-panel tab is available exactly when its own placeholder is hidden - the tab's owning
-        // view already decides that, and asking it here keeps ONE condition per tab instead of a
-        // second copy of "is there anything to inspect" that can disagree with what the tab shows.
-        // Index-aligned with RightPanelTab, which is also the TabView's own index space.
+        // A right-panel tab is available exactly when its own placeholder is hidden: ONE condition per tab,
+        // owned by its view. Index-aligned with RightPanelTab, which is also the TabView's own index space.
         private readonly VisualElement[] _rightTabPlaceholders;
         private readonly VisualElement _rightPanelPlaceholder;
 
@@ -139,10 +118,8 @@ namespace BH.Services.GameEditor.Services
         public ReactiveProperty<bool> RightPanelOpen { get; } = new();
         public ReactiveProperty<bool> BottomPanelOpen { get; } = new();
 
-        // "Minimize all" (input-panel button next to mute) - Windows "show desktop" semantics:
-        // first press snapshots which of the 3 panels are open right now and closes all of them;
-        // second press restores exactly that snapshot, or opens all 3 if the snapshot was "none
-        // open" (restoring nothing would be a no-op, which isn't a useful "un-minimize" action).
+        // "Minimize all": the first press snapshots which panels are open and closes all; the second restores
+        // that, or opens all 3 if none were open (restoring nothing would be a no-op).
         public ReactiveProperty<bool> PanelsMinimized { get; } = new();
         private bool _savedLeftOpen;
         private bool _savedRightOpen;
@@ -231,21 +208,15 @@ namespace BH.Services.GameEditor.Services
             _audioSelection.OnAdd.Subscribe(_ => SelectRightPanelTab(RightPanelTab.Audio)).AddTo(_disposables);
         }
 
-        // A click toggles WITH the animation while everything else in this service opens a panel
-        // instantly, and the split is deliberate: the animation exists to show the author what
-        // their own gesture did to the panel, and a panel that appears because a keyframe was
-        // selected has no gesture behind it to narrate.
+        // A click toggles WITH the animation, everything else opens instantly: a panel opened by a selection
+        // has no gesture to narrate.
         private void BindHandle(Panel panel)
         {
             if (panel.Handle == null) return;
 
-            // The Button's own manipulator is REMOVED, and that is what makes a swipe possible at
-            // all: `Clickable` captures the pointer on its own, so the handle's second capture made
-            // UI Toolkit announce the first one as lost - a `PointerCaptureOutEvent` arriving one
-            // event after the press, which the gesture correctly read as "someone took this from
-            // me" and ended. Every move after it was ignored, so a handle could be clicked and
-            // never dragged. It costs nothing visually: `.btn1` styles `:hover` and `:focus`, both
-            // of which the element answers by itself, and no `:active`.
+            // The Button's own manipulator is REMOVED: Clickable captures the pointer itself, so the handle's
+            // second capture made UI Toolkit announce a PointerCaptureOutEvent that ended every swipe
+            // (Docs/Editor/PANELS.md).
             panel.Handle.clickable = null;
 
             panel.Gesture = new PanelSwipeHandle(panel.Handle, panel.Edge != PanelEdge.Bottom,
@@ -262,16 +233,9 @@ namespace BH.Services.GameEditor.Services
             SelectRightPanelTab(RightPanelTab.Object);
         }
 
-        // THE THREE SELECTION SUBSCRIPTIONS GO THROUGH THIS AND NOTHING ELSE DOES, which is the whole
-        // of UserSettings.GameEditor.Interface.SelectionAutoOpenActive: a selection may always CHOOSE
-        // the right panel's tab, and opens a closed panel only while the author has asked it to. Tab
-        // and open are two decisions, and only the second one costs the viewport its width - so the
-        // setting gates the second and leaves the first alone, which is what makes opening the panel
-        // by hand afterwards still land on what was just picked.
-        //
-        // Every other caller of SetRightPanelTab is a gesture aimed AT the panel - the inspector's own
-        // "Parameters"/"To object" buttons, entering Prefab Mode, a click on a beat clip - and goes on
-        // opening it. A setting that swallowed those would make three buttons do nothing.
+        // The three selection subscriptions go through this and nothing else: a selection may always CHOOSE
+        // the tab but opens a closed panel only while SelectionAutoOpenActive. Every other SetRightPanelTab
+        // caller is a gesture aimed AT the panel.
         private void SelectRightPanelTab(RightPanelTab tab)
         {
             if (_gameData.Settings.GameEditor.Interface.SelectionAutoOpenActive)
@@ -345,15 +309,9 @@ namespace BH.Services.GameEditor.Services
         /// <inheritdoc cref="ToggleLeftPanel"/>
         public void ToggleBottomPanel() => TogglePanel(_bottomPanel, _bottomTabView);
 
-        // A SHORTCUT THAT OPENS A PANEL MUST ALSO HAND IT THE KEYBOARD, or the author reaches for
-        // the pointer to do the very thing the shortcut existed to avoid: every navigable surface in
-        // this editor takes focus on pointer-down and on nothing else (BaseTimelineView's
-        // OnFocusForNavigation, FrameHierarchyView's own rows), so a panel opened from a key press
-        // starts deaf to the arrows it was opened for.
-        //
-        // Closing takes focus BACK for the same reason it is given: UI Toolkit leaves the focused
-        // element focused when it is displayed away, so the arrows would go on reaching a panel that
-        // is no longer on screen.
+        // A shortcut that opens a panel must also hand it the keyboard: navigable surfaces take focus on
+        // pointer-down only. Closing takes focus BACK: UI Toolkit leaves a display-none element focused, so
+        // arrows would reach a closed panel.
         private void TogglePanel(Panel panel, TabView tabView) => TogglePanel(panel, tabView, null);
 
         /// <inheritdoc cref="ToggleLeftPanel"/>
@@ -382,18 +340,9 @@ namespace BH.Services.GameEditor.Services
             PanelsMinimized.Value = !(_leftPanel.IsOpen || _rightPanel.IsOpen || _bottomPanel.IsOpen);
         }
 
-        // WHAT IS FOCUSED IS THE ACTIVE TAB, not the panel and not "the first focusable descendant".
-        // Every one of these views is registered ON its Tab element (EditorScope: "timeline-level-tab",
-        // "inspector-tab", ...) - or, where a panel has no tabs, on the panel's own content root
-        // ("frame-hierarchy-panel") - and registers its own key handler there, so focusing an ancestor
-        // would put the event target somewhere that handler's propagation path never reaches. A Tab
-        // also holds no text, so UIFocusUtils.IsEditingText stays false and every other polled
-        // shortcut keeps firing - which the inspector's first focusable descendant, a text field,
-        // would not have kept true.
-        //
-        // DEFERRED to a later tick rather than done in the toggle: an animated open leaves Percent at
-        // zero for that frame, so the panel is still display:none, and Focus() on an undisplayed
-        // element does nothing and reports nothing either.
+        // Focus the active TAB: views register their key handler on the Tab (or the panel content root), and
+        // a Tab holds no text, so IsEditingText stays false. DEFERRED a tick: Focus() on a display:none
+        // element does nothing, silently.
         private void ApplyPendingFocus()
         {
             if (_pendingFocusPanel == null) return;
@@ -477,12 +426,8 @@ namespace BH.Services.GameEditor.Services
             UpdatePanelSizes();
         }
 
-        // What one pixel of travel is worth, per edge. The horizontal panels are exactly their
-        // percent of the frame's width (PanelLayoutMath's left-panel rescale cancels out, and it
-        // clamps only once left + right pass 100, which the authored maxima cannot reach). The
-        // bottom one is not: the fixed timeline strip comes off the height before either vertical
-        // share resolves, so a percent of the WHOLE height would make the panel lag the finger by
-        // the strip's share of the drag.
+        // What one pixel of travel is worth, per edge. The bottom panel is not its percent of the height: the
+        // fixed timeline strip comes off the height before either vertical share resolves.
         private float FramePixels(PanelEdge edge)
         {
             if (_container == null) return 0f;
@@ -495,10 +440,8 @@ namespace BH.Services.GameEditor.Services
 
         // ==================== Minimize all ====================
 
-        // Which way the button goes is read off the PANELS, not off the flag: the editor opens with
-        // all three closed, so a flag starting at "not minimized" spent the first press minimizing
-        // what was already minimized - visibly nothing, and only the second press did anything. The
-        // same mismatch appears whenever the author closes the last panel by hand.
+        // Direction is read off the PANELS, not the flag: the editor opens with all three closed, so a flag
+        // starting at "not minimized" wasted the first press.
         public void ToggleMinimizeAllPanels()
         {
             var anyOpen = _leftPanel.IsOpen || _rightPanel.IsOpen || _bottomPanel.IsOpen;
@@ -547,11 +490,8 @@ namespace BH.Services.GameEditor.Services
             SetPanelOpen(panel, true);
         }
 
-        // A tab whose content is a placeholder is worse than no tab: it costs a click to find out
-        // there is nothing there, and every one of the five can be empty at once. So the header goes
-        // away with the content, and a panel with nothing to inspect says so once instead of five
-        // times. Polled with the rest of this service's state - the placeholders are written by five
-        // independent views and none of them announces it.
+        // A tab holding only a placeholder costs a click to find out, so its header goes away with the
+        // content. Polled: five independent views write the placeholders and none announces it.
         private void UpdateRightTabAvailability()
         {
             var headers = GetRightTabHeaders();
@@ -581,10 +521,8 @@ namespace BH.Services.GameEditor.Services
                 _rightTabView.selectedTabIndex = target;
         }
 
-        // The INLINE display, not the resolved one: an unselected tab is itself display:none, and UI
-        // Toolkit stops resolving a hidden subtree, so its placeholder's resolvedStyle is whatever it
-        // was when the tab was last visible. Every placeholder carries an inline value from the
-        // moment the UXML loads, so there is nothing to fall back to.
+        // The INLINE display, not the resolved one: UI Toolkit stops resolving a hidden subtree, so
+        // resolvedStyle goes stale.
         private static bool IsTabAvailable(VisualElement placeholder)
             => placeholder == null || placeholder.style.display.value == DisplayStyle.None;
 
@@ -625,22 +563,16 @@ namespace BH.Services.GameEditor.Services
             _topPanel.style.flexGrow = layout.TopHeight;
             _containerPanel.style.flexGrow = layout.ContainerWidth;
 
-            // The left handle is the only one whose position has to be WRITTEN. The other two sit
-            // on a box boundary that layout already moves for them - the right handle at the right
-            // edge of top-panel, which is where the right panel begins, and the bottom one inside
-            // the timeline strip, which rides on top of the bottom panel. The left panel's edge is
-            // interior to top-panel, so it takes the share PanelLayoutMath just resolved.
+            // Only the left handle's position is WRITTEN: the other two sit on a box boundary that layout
+            // already moves. The left panel's edge is interior to top-panel, so it takes the share
+            // PanelLayoutMath just resolved.
             if (_leftPanel.Handle != null)
             {
                 _leftPanel.Handle.style.left = Length.Percent(layout.LeftWidth);
 
-                // ...and it is the only one that then needs a gap written for it too. The right
-                // handle rides main-panel's own edge, so the right panel's 4px margin is what
-                // separates the two; the left handle is written to a boundary INTERIOR to
-                // top-panel, and the left panel's margin lies on the far side of it, so nothing
-                // separates the handle from the panel it belongs to and the two read as fused.
-                // Only while the panel is OPEN: closed, the handle rides the screen edge and an
-                // inset there would be a gap against nothing.
+                // It alone needs a gap written, and only while the panel is OPEN: nothing else separates it
+                // from its panel, and closed, the handle rides the screen edge, where an inset would be a gap
+                // against nothing.
                 _leftPanel.Handle.EnableInClassList(HandleInsetClass, layout.LeftWidth > 0f);
             }
 
@@ -651,12 +583,9 @@ namespace BH.Services.GameEditor.Services
 
         // ==================== Loop range ====================
 
-        // Writes into PlayData, read back by PlayerService.ApplyLoop() (BH.Services.Root, a lower
-        // layer that can't depend on GameEditor types directly - PlayData is the shared handoff
-        // point both layers already touch). Local loop only engages with exactly one object OR
-        // exactly one audio track selected (an unambiguous "the thing the author is looking at on
-        // the Local timeline" - see LocalTimelineView's own IFrameBounds-based binding); any other
-        // selection count/combination falls back to the whole-level Global range.
+        // Writes into PlayData, read back by PlayerService.ApplyLoop() (a lower layer that cannot see
+        // GameEditor types). The local loop engages with exactly one object OR one audio track selected;
+        // anything else loops the whole level.
         private void UpdateLoopRange()
         {
             if (_gameData.Level == null)
@@ -680,17 +609,9 @@ namespace BH.Services.GameEditor.Services
             _playData.loopEndFrame = FrameRules.EndBoundaryOf(_gameData.Level.Settings.FrameDuration);
         }
 
-        // THE SPAN AUTOPLAY LOOPS OVER IS THE RESOLVED ONE, NOT THE AUTHORED ONE, and reading
-        // the authored one here is what made a local loop disagree with the ruler drawn above
-        // it. An ANCHORED edge follows the parent's, so a child of a lengthened prefab plays
-        // past the number stored on it (the last 60 frames simply never ran, the loop snapping
-        // back at the authored end) and a child of a parent SHRUNK under it plays less than the
-        // number stored on it. FrameSpanContextService.GetShownSpan is the one place "what span
-        // is this drawn at" is answered, and LocalTimelineView.ShownSpan already asks it - so
-        // the ruler, the scrub and the loop now come out of one derivation instead of two.
-        //
-        // An audio track keeps its own span: it has no parent object to resolve an anchor
-        // against, and GetShownSpan takes a RectObject for exactly that reason.
+        // The loop runs over the RESOLVED span (FrameSpanContextService.GetShownSpan), like the ruler: the
+        // authored one disagrees for an anchored child. An audio track keeps its own span: no parent object
+        // to resolve an anchor against.
         private bool TryGetSingleSelectedLoop(out FrameSpan span)
         {
             if (TryGetSingleSelectedObject(out var obj))
@@ -715,12 +636,9 @@ namespace BH.Services.GameEditor.Services
             if (_objectSelection.SelectedCount != 1) return false;
 
             using var ids = _objectSelection.SelectedIds.ToNativeArray(Allocator.Temp);
-            // ActiveObjectScope, not the hardcoded level - while Prefab Mode is active, the
-            // selected id is one of the TEMPLATE's own inner ids (see ObjectId's own doc comment:
-            // ids are only unique within their own scope), which can numerically coincide with an
-            // unrelated Level.Game object's id. TryGetObject rather than Objects[..], since a
-            // template's root is a FIELD and answers to no dictionary lookup (see Prefab.Root) -
-            // with the plain lookup, selecting the root left autoplay looping over the whole level.
+            // ActiveObjectScope, not the level: in Prefab Mode the id is the TEMPLATE's own and may coincide
+            // with a Level.Game id. TryGetObject, not Objects[..]: a template's root is a FIELD (see
+            // Prefab.Root).
             return _gameData.ActiveObjectScope.TryGetObject(ids[0], out obj);
         }
 
@@ -739,16 +657,9 @@ namespace BH.Services.GameEditor.Services
             return _gameData.Level.Audio.Tracks.TryGetValue(audioId, out track);
         }
 
-        // ONE handle per panel, and it is the panel's whole chrome. The two buttons it replaced - a
-        // floating arrow while closed, an X inside the panel while open - were swapped by `display`,
-        // which is exactly what made a swipe impossible: the element a gesture holds on to may not
-        // stop existing halfway through it. This one is always present, rides the panel's own edge
-        // and says how open the panel is by how far its arrow has turned.
-        //
-        // A CLASS rather than a struct, because a panel is now a small state machine (a current
-        // width, a width it is travelling to, a width it remembers, a drag in progress) that four
-        // callbacks mutate from outside. Every call site used to pass it by `ref` for the same
-        // reason, and one that forgot would have written into a copy.
+        // ONE handle per panel is its whole chrome, always present: a gesture's element may not vanish
+        // halfway through it. A CLASS, not a struct: four callbacks mutate the state machine from outside (a
+        // copy would swallow a write).
         private sealed class Panel : IDisposable
         {
             [CanBeNull] public readonly VisualElement Element;
@@ -773,10 +684,8 @@ namespace BH.Services.GameEditor.Services
             /// <summary> Hides a panel at zero width, and turns the handle's arrow to match. </summary>
             public void ApplyChrome(PanelRange range)
             {
-                // A zero-width panel is DISPLAYED AWAY rather than left at flex-grow 0, which is
-                // what keeps every "am I visible" poll in this screen answering as it did: a
-                // collapsed flex child is still laid out, and half the editor's per-frame work is
-                // skipped by asking whether an ancestor is displayed.
+                // A zero-width panel is DISPLAYED AWAY, not left at flex-grow 0: a collapsed flex child is
+                // still laid out.
                 if (Element != null)
                     Element.style.display = IsOpen ? DisplayStyle.Flex : DisplayStyle.None;
 

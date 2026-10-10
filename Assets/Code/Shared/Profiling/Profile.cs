@@ -6,25 +6,9 @@ using Unity.Profiling;
 
 namespace BH.Shared.Profiling
 {
-    // THE ONE CATALOG OF THIS PROJECT'S OWN PROFILER MARKERS. Everything lives in a single
-    // ProfilerCategory ("Bullet Hero"), which is what makes the whole set selectable as a group in
-    // the Profiler window and readable in one `get_counters` call over MCP - our markers never have
-    // to be picked out of the engine's thousands by name.
-    //
-    // MARKERS ARE `static readonly`, CREATED ONCE AT STATIC INIT. Constructing a ProfilerMarker takes
-    // a string and registers it with the profiler; doing that per call is the one way this API is
-    // genuinely expensive, and it is the mistake this class exists to make impossible - a caller
-    // never names a marker, it picks one.
-    //
-    // THE CLASS HAS TWO WHOLE BODIES rather than an `#if` inside each of twenty methods. The
-    // signatures are duplicated, which is the cost; what it buys is that the disabled build is
-    // readable at a glance as "every one of these does nothing", instead of twenty little fences
-    // nobody can check by eye.
-    //
-    // TWO ATTRIBUTES, NOT ONE, on the paired helpers: `[Conditional]` is OR-ed across attributes, so
-    // `[Conditional("BH_PROFILING"), Conditional("UNITY_EDITOR")]` emits the call when either symbol
-    // is present and removes it otherwise. That is the compiler's guarantee rather than the
-    // inliner's, and it is why linear code should prefer the pairs over the scope form.
+    // The one catalog of the project's profiler markers, in a single "Bullet Hero" category. Markers are
+    // static readonly: constructing one registers it, so a caller picks a marker, never names one.
+    // Two whole bodies instead of #if per method; [Conditional] is OR-ed. Docs/PROFILING.md
 
     /// <summary> The lifecycle points a UI view is measured at. Mirrors SimpleUITK's own
     /// <c>ViewStage</c>, which this assembly cannot see - the bridge converts by ordinal. </summary>
@@ -103,12 +87,8 @@ namespace BH.Shared.Profiling
 
         // ---- Camera: the letterbox rect, which is a SIZE that moves ----
 
-        // THESE TWO OPEN AND CLOSE IN THE SAME BREATH, and the duration they report is meaningless
-        // on purpose. What is being recorded is WHICH FRAME the letterbox moved in and WHICH WAY -
-        // a question no duration answers, and one the profiler has no other way to ask, since
-        // `camera.rect` is engine state that leaves no sample of its own. A zero-length sample still
-        // lands in the frame, so `framesPresent` over a capture counts exactly the frames that
-        // changed, and the two markers separate the directions without a second pass.
+        // These two open and close at once: the duration is meaningless, the sample's PRESENCE records which
+        // frame the letterbox moved in and which way (camera.rect leaves no sample of its own).
         private static readonly ProfilerMarker CameraRectGrowMarker = new(Category, "BH.Camera.RectGrow");
         private static readonly ProfilerMarker CameraRectShrinkMarker = new(Category, "BH.Camera.RectShrink");
 
@@ -119,10 +99,8 @@ namespace BH.Shared.Profiling
         private static readonly ProfilerMarker HierarchyRebuildMarker = new(Category, "BH.UI.HierarchyRebuild");
         private static readonly ProfilerMarker InspectorRebindMarker = new(Category, "BH.UI.InspectorRebind");
 
-        // Built on demand and kept for the session: a view's marker needs its NAME, and there are
-        // 190-odd of them, so the alternative is either a string built on every show or a field on
-        // every view. The lookup happens on Show/Hide/Initialize - events that happen a handful of
-        // times per view per session, never per frame - so a dictionary hit is far below the noise.
+        // Built on demand and kept for the session: view markers need their name, and the lookup runs on
+        // Show/Hide/Initialize, never per frame.
         private static readonly Dictionary<(string, ViewStage), ProfilerMarker> ViewMarkers = new(256);
 
         public static ProfileScope Simulate() => new(SimulateMarker);
@@ -161,26 +139,16 @@ namespace BH.Shared.Profiling
         [Conditional("BH_PROFILING"), Conditional("UNITY_EDITOR")]
         public static void EndCensus() => CensusMarker.End();
 
-        // THE PAIRED FORM EXISTS FOR THE VIEW BRIDGE AND FOR NOTHING ELSE. `SimpleUITK` cannot see
-        // this assembly (its asmdef references nothing), so it exposes two callbacks and the bridge
-        // fills them - and a callback cannot hand a `using` back to its caller without boxing the
-        // scope into an IDisposable on every show. The caller pairs these inside a try/finally, so
-        // the balance the scope form guarantees is kept there instead.
+        // The paired form exists for the view bridge only: SimpleUITK's callbacks cannot hand back a `using`
+        // without boxing, so the caller balances Begin/End in a try/finally. Docs/PROFILING.md
         [Conditional("BH_PROFILING"), Conditional("UNITY_EDITOR")]
         public static void BeginView(string viewName, ViewStage stage) => Marker(viewName, stage).Begin();
 
         [Conditional("BH_PROFILING"), Conditional("UNITY_EDITOR")]
         public static void EndView(string viewName, ViewStage stage) => Marker(viewName, stage).End();
 
-        // COUNTERS, NOT MARKERS, because what these carry is a SIZE rather than a duration - and the
-        // size is what explains the duration nobody can attribute. UI Toolkit's per-frame panel walk
-        // runs inside the engine, so no marker of ours can wrap it, while its cost is proportional to
-        // exactly these numbers. As counters they appear in the Profiler window beside the frame
-        // charts, land in a `.raw` capture from a phone, and come back through `get_counters` over
-        // MCP like any built-in one - which is how this project measures anything at all.
-        //
-        // `ProfilerCounterValue` lives in Unity.Profiling.Core, a separate assembly; `Shared.asmdef`
-        // references it for these three and nothing else.
+        // Counters, not markers: they carry a SIZE, which explains the engine-side UpdatePanels walk no
+        // marker of ours can wrap. Shared.asmdef references Unity.Profiling.Core for these three alone.
         private static readonly ProfilerCounterValue<int> PanelElements =
             new(Category, "BH.UI.Elements", ProfilerMarkerDataUnit.Count);
 
@@ -207,15 +175,8 @@ namespace BH.Shared.Profiling
         private static readonly ProfilerCounterValue<int> CameraRectAreaDelta =
             new(Category, "BH.Camera.RectAreaDelta", ProfilerMarkerDataUnit.Count);
 
-        // WRITTEN EVERY FRAME, INCLUDING THE FRAMES NOTHING MOVED, and that is the difference
-        // between a chart and a staircase: a counter holds its last value until it is reassigned, so
-        // one written only on a change would read as though the letterbox were still moving for
-        // every frame after it stopped. The DELTA is what resets to zero, which is what makes "the
-        // frame the rect moved" a value rather than an inference.
-        //
-        // AREA RATHER THAN A DIMENSION, because the letterbox moves on whichever axis the aspect
-        // asks for - top/bottom bars on one side of the comparison, left/right on the other - and a
-        // single signed number covers both without the reader having to know which case they are in.
+        // Written every frame, including frames nothing moved: a counter holds its last value until it is
+        // reassigned. Area rather than a dimension, since the bars may sit on either axis.
 
         /// <summary> Records the camera's letterbox rect in whole pixels. Pass the rect being
         /// applied and the one applied last frame; a first application passes zeroes. </summary>
@@ -248,16 +209,8 @@ namespace BH.Shared.Profiling
         private static readonly ProfilerCounterValue<int> CameraAspect =
             new(Category, "BH.Camera.Aspect", ProfilerMarkerDataUnit.Count);
 
-        // KEYED ON THE AUTHORED ASPECT, WHICH IS WHY IT IS NOT `ReportCameraRect`. The rect markers
-        // answer "did the viewport's pixel size move", and that question stops being askable the
-        // moment the letterbox stops being a viewport - which is exactly the change they were added
-        // to justify. This one answers "is the level animating its aspect right now", which is true
-        // of the content regardless of how the letterbox is implemented, so the before and the after
-        // can be grouped by the same marker and compared.
-        //
-        // The counter is the aspect times 10000 because `ProfilerCounterValue` is an integer channel
-        // here; four digits is far finer than any aspect an author can author, and a float channel
-        // would buy nothing but a second unit to remember.
+        // Keyed on the authored aspect, not the pixel rect, so it stays askable whatever implements the
+        // letterbox. The counter is aspect x 10000: ProfilerCounterValue is an integer channel here.
 
         /// <summary> Records the aspect the camera is being driven at, and marks the frame when it
         /// differs from the previous one. Pass the same value every frame, moving or not. </summary>
@@ -274,14 +227,8 @@ namespace BH.Shared.Profiling
             CameraAspectMoveMarker.End();
         }
 
-        // THE READOUT SIDE, and it reads the SAME markers the Profiler window does - which is the
-        // point: an overlay fed by its own private timers would be a second answer, free to disagree
-        // with the window and with a `.raw` capture. It reads one engine marker too,
-        // `UIElementsRuntimeUtilityNative.UpdatePanels`, because that is where UI Toolkit's per-frame
-        // panel walk actually happens and no marker of ours can wrap it.
-        //
-        // RECORDERS ARE OPENED ONCE AND KEPT. Creating one resolves a marker by name, so doing it per
-        // sample would cost more than what it measures.
+        // The readout side reads the SAME markers the Profiler window does, plus the engine's UpdatePanels
+        // marker. Recorders are opened once and kept: creating one resolves a marker by name.
         private const string UpdatePanelsMarker =
             "UnityEngine.UIElementsModule.dll!UnityEngine.UIElements::UIElementsRuntimeUtilityNative.UpdatePanels() [Invoke]";
 
@@ -289,10 +236,8 @@ namespace BH.Shared.Profiling
         private static ProfilerRecorder _panelUpdateRecorder;
         private static bool _recordersStarted;
 
-        // A RECORDER READS NOTHING WHILE THE PROFILER IS OFF, and off is the ordinary state in a
-        // player - so turning the block on turns the profiler on. That has a cost, which is why the
-        // block is off by default and says so in its own tooltip; a diagnostics readout that shows
-        // zeroes on the device it was built for would be worse.
+        // A recorder reads nothing while the profiler is off, the ordinary state in a player, so turning
+        // the block on turns the profiler on (it costs something, hence off by default).
         public static void EnsureRunning()
         {
             if (!UnityEngine.Profiling.Profiler.enabled)

@@ -24,19 +24,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // The level-wide half of metadata.json: identity (name/description), the terms it is published
-    // under, what it contains, and who made it. Per-resource attribution is NOT here - a
-    // ResourceMeta record is about exactly one resource, so it is edited from that resource's own
-    // row on the Textures/Audios/Fonts tabs (see BaseLevelResourceView), where it cannot drift out
-    // of step with the resources that actually exist. The COVER is the one record opened from here,
-    // since the logo block is the cover's own row: its record is addressed by ResourceType.LevelLogo
-    // alone, and LevelLogoService keeps it in step with the file.
-    //
-    // Every commit is one operation on the whole field/list (see OpMetaLevelAuthors' own comment on
-    // why lists are replaced rather than patched), so one edit is one undo step.
-    //
-    // The level's own timeline shape (Level.Settings, level.json) is deliberately NOT here - it is
-    // a different aggregate entirely and lives on the Core tab next to this one (LevelCoreView).
+    // The level-wide half of metadata.json. Per-resource attribution is edited on its resource's row
+    // (BaseLevelResourceView); only the COVER is opened here (ResourceType.LevelLogo). One commit is one
+    // operation on the whole field or list (OpMetaLevelAuthors). Timeline shape: LevelCoreView.
 
     public class LevelMetadataView : View
     {
@@ -163,10 +153,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private static string JoinTags(List<string> tags)
             => tags == null ? string.Empty : string.Join(", ", tags);
 
-        // Trimmed, emptied and de-duplicated on the way in, so what the browser groups by is what
-        // the author sees rather than whatever spacing they typed. Case is PRESERVED - a tag is
-        // shown exactly as written - but compared case-insensitively, or "Boss" and "boss" become
-        // two chips for one idea.
+        // Trimmed, emptied, de-duplicated; case is preserved but compared case-insensitively, or "Boss" and
+        // "boss" become two chips.
         private static List<string> SplitTags(string text)
         {
             var result = new List<string>();
@@ -245,10 +233,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                         : _text.Get("editor_metadata-logo_missing", uri);
         }
 
-        // BOTH WRITE THE LEVEL FOLDER, so both take the single busy slot. Neither may carry a
-        // BusyButtonView instead: Refresh already writes `_logoRemove.SetEnabled` off whether there
-        // is a logo at all, and a second writer of the same flag is the trap BusyButtonView's own
-        // header records - the two would overwrite each other in both directions.
+        // Both write the level folder, so both take the busy slot. No BusyButtonView: Refresh already writes
+        // `_logoRemove.SetEnabled`, and two writers of one flag overwrite each other.
         private async void OnLogoBrowseClicked(ClickEvent evt)
         {
             var path = await _logoService.PickFileAsync();

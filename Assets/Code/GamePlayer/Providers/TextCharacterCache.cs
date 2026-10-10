@@ -14,42 +14,9 @@ using Object = UnityEngine.Object;
 
 namespace BH.GamePlayer.Providers
 {
-    // The glyph-atlas warm-up pool: one hidden text component per font, holding that font's whole
-    // character set, so UniText rasterizes the glyphs once at load instead of stalling the first
-    // frame each character appears on. Not part of the per-frame pipeline - LevelPlayer drives it at
-    // level open and close.
-    //
-    // A SLOT IS A CANVASLESS UniText, BUILT HERE RATHER THAN INSTANTIATED FROM CacheText.prefab, and
-    // the difference is the whole of whether the warm-up works at all. The prefab is a UniTextWorld
-    // at localScale ZERO - which is how it stayed invisible - and from UniText 3.8.3 on that
-    // configuration rasterizes NOTHING: a world text asks CameraRangeViewport.TryProjectCameraViewport
-    // for the camera's view on its own plane, that projection runs through
-    // Transform.InverseTransformPoint, and under a zero scale it comes back degenerate, so the
-    // component's whole rebuild collapses. Measured under 3.9.2: a zero-scale UniTextWorld adds zero
-    // atlas entries for any font size, while the same string in a scale-1 one adds its glyphs
-    // normally. Nothing reports it - the warm-up simply stops warming and every glyph goes back to
-    // being paid for on the frame it first appears on.
-    //
-    // A UniText with NO Canvas above it is the configuration that owes nothing to a camera: its
-    // ProjectedEmPixels is +infinity (UniText.ProjectedEmPixels answers that for a null canvas), so it
-    // is never greeked below the legibility floor, and its ResolveDisplayBounds is null, so glyph
-    // collection is unbounded instead of clipped to what some camera can see. It also draws strictly
-    // less than the old slot did: with no canvas there is no CanvasRenderer output at all, where a
-    // scale-1 world text would emit real geometry at alpha zero.
-    //
-    // RenderMode is copied from the level's own text prefab because the atlas is per mode
-    // (GlyphAtlas.GetInstance) - warming SDF while the level draws MSDF warms an atlas nobody reads.
-    //
-    // The sets are read straight off the level (LevelHints.FontCharacters) rather than computed
-    // here by walking every text object, which is what this used to do through Core's
-    // FontCharacterCache. That walk was load-time work repeated on every open for an answer the
-    // editor already knows, and it had nowhere to put the result. Now the editor writes it into the
-    // level and the player takes it at its word.
-    //
-    // Consequently every step here is optional by design. A level with no sets - hand-written,
-    // foreign, or simply older than the field - warms nothing and renders exactly the same, just
-    // paying for glyphs as they first appear. Never treat an absent or empty set as an error, and
-    // never "fix" it by rebuilding at load: that is the cost this exists to avoid.
+    // The glyph-atlas warm-up pool: one hidden text per font holding its whole character set. A slot is a
+    // CANVASLESS UniText built here, not CacheText.prefab (a zero-scale UniTextWorld rasterizes nothing). An
+    // absent or empty set is NOT an error: Docs/Other/GLYPH_WARM_JUSTIFICATION.md.
 
     /// <summary> Warms each font's glyph atlas from the level's own advisory character sets. </summary>
     public class TextCharacterCache : IDisposable
@@ -85,15 +52,9 @@ namespace BH.GamePlayer.Providers
             EnsureCapacity(resourceSettings.InitialDefinedFonts);
         }
 
-        // Grow-only and unbounded, matching how the resource registries are sized: ResourceSettings
-        // gives a starting count, not a ceiling. A ceiling here would be a second, weaker limit on
-        // top of the one that already decides this - LevelHints.FontCharacters' own cap - and it
-        // could only ever manifest as a font silently rendering unwarmed.
-        //
-        // No shrink, unlike TextsProvider's pool: nothing drives one (the cache is rebuilt per level,
-        // not per frame), and a level that needed six fonts is overwhelmingly likely to be followed
-        // by another needing about as many. Shrinking would trade a few kilobytes for destroying and
-        // re-instantiating GameObjects on every level change.
+        // Grow-only and unbounded, like the resource registries: a ceiling would be a second, weaker limit on
+        // top of LevelHints.FontCharacters' own cap. No shrink: nothing drives one, and it would
+        // re-instantiate GameObjects.
         private void EnsureCapacity(int count)
         {
             if (count <= _texts.Length) return;
@@ -165,10 +126,8 @@ namespace BH.GamePlayer.Providers
                 // font rasterizes nothing - so it is skipped for the same reason an empty set is.
                 if (!_fontRegistry.TryGetFont(fontResourceId, out _)) continue;
 
-                // Grown here rather than up front: the count is only known once the unusable entries
-                // (empty sets, fonts resolving to nothing in this language) have been skipped, so
-                // sizing off FontCharacters.Count would over-allocate on exactly the levels that
-                // warm the least.
+                // Grown here, not up front: the count is known only after unusable entries (empty sets, fonts
+                // resolving to nothing) are skipped.
                 var textIndex = count++;
                 EnsureCapacity(count);
 

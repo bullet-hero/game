@@ -136,8 +136,8 @@ settle.
 **The property this gives up:** picking stops being a pure function of the level. Bounds come from
 the simulation's current state, so the same frame reached two different ways can pick differently.
 That is already true of how an effect LOOKS in this editor (`MaxScrubTime`, the provider's scrub
-handling), so it is consistent rather than new - and it is written into `PickObjectsJob`'s header,
-where the rest of the picking rules live.
+handling), so it is consistent rather than new. The picking rules live in `Assets/Code/GamePlayer/Providers/CLAUDE.md`
+(`PickAll`).
 
 The selection border follows the same answer (`InframeSelectionService.BoxOf`), so what an author
 clicks and what they then see outlined are one box. **Both halves of that box are taken, not just its

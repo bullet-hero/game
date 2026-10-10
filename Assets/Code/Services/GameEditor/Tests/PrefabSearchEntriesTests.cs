@@ -8,9 +8,8 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// The prefab picker's two tiers - the open level's own templates and this device's library.
-    /// The merge lives outside PrefabSearchProvider precisely so it can be exercised here without a
-    /// FileLoaderService and a folder of files behind it.
+    /// The prefab picker's two tiers (level templates, device library); the merge is testable without a file
+    /// loader.
     /// </summary>
     public class PrefabSearchEntriesTests
     {

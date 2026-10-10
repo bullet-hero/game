@@ -2,33 +2,9 @@ using System;
 
 namespace BH.GamePlayer.Bots.Warm.Models
 {
-    // A STALE ROUTE IS WORSE THAN NO ROUTE: it plays confidently into a hazard, and it looks like the
-    // bot being bad rather than like the bot being wrong about which level it is on. So the route
-    // carries the identity of what it was baked against, and the follower re-checks it against the
-    // live values EVERY FRAME rather than trusting an Invalidate to have arrived.
-    //
-    // The three fields are the three things a route is a function of:
-    //
-    //   Seed         - randomness here is ADDRESSED, not drawn, so the same seed replays the same
-    //                  level on any device in any job order. A different seed is a different level.
-    //   Framerate    - what a level frame MEANS in seconds, and therefore how far the avatar gets
-    //                  between two waypoints.
-    //   FrameDuration- how long the level is. It moving means the level did.
-    //
-    // A LEVEL BEING RESTARTED IS NOT A LEVEL CHANGING, and this key is what says so. Every other bot
-    // drops what it knows on a start, a stop and a scrub, because what it knows is about the next
-    // fraction of a second; a route is about the LEVEL, so it survives all three and a restart replays
-    // it exactly. That is also why nothing here counts invalidations.
-    //
-    // THE PRICE IS STATED RATHER THAN HIDDEN: an in-place EDIT changes the level without changing any
-    // of these three, so a route baked before it would go on being played after it. That is precisely
-    // why this bot bakes on the game screen only and declines in the editor's own preview - the one
-    // place a level changes under a running bot.
-    //
-    // WHAT IS DELIBERATELY NOT IN IT: the avatar's speeds and radius. They are read per FRAME from
-    // the level's own Player tracks, which a level animates freely - so they are an input to the
-    // plan, not a constant of it, and a route baked against a level that speeds the player up
-    // halfway through is still the right route for that level.
+    // What a route is a function of: seed (addressed randomness), framerate and frame duration. The
+    // follower re-checks it against the live values EVERY FRAME. Avatar speeds and radius are NOT in it:
+    // they are read per frame from the level's tracks. Restart is not a change, an edit is: WARM_BOT.md s5.
 
     /// <summary> Which run a baked route belongs to. </summary>
     public readonly struct WarmBakeKey : IEquatable<WarmBakeKey>

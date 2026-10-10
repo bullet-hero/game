@@ -7,34 +7,9 @@ using BH.SDK.Services.Content;
 
 namespace BH.Specifics.Shared.Storage
 {
-    // THE THIRD `IContentStore`, after the SDK's own directory and memory ones - and the reason that
-    // interface was written the way it was. Its header names the server's `DbContentStore` as "one
-    // more class with nothing else to change"; this is that claim being cashed in on a phone. Every
-    // pipeline above it - `LevelArchiveBuilder`, `LevelArchiveWriter`, `LevelArchiveReader`,
-    // `TarGzService` - reaches Android without a line of Android in it.
-    //
-    // IT LIVES OUTSIDE THE SDK because it needs `Application.temporaryCachePath` and, one layer down
-    // through `ISafNative`, a JVM. The SDK stays `noEngineReferences` and stays shippable as a
-    // server DLL, which is the whole point of the split.
-    //
-    // ROOTED BY CONSTRUCTION, exactly like `DirectoryContentStore`. It holds one TREE uri and is
-    // addressed only by relative paths, each of which goes through `ContentPath.Require`. There is
-    // nothing to escape to: a document uri is resolved by walking the tree from the root one segment
-    // at a time, so a name cannot name a sibling of the root however it is spelled. That makes the
-    // containment guarantee structural here rather than a string comparison, which is strictly
-    // stronger than what the directory store can do.
-    //
-    // BYTES GO THROUGH A TEMPORARY FILE IN BOTH DIRECTIONS, and it buys three things at once: JNI is
-    // crossed once per file instead of once per read; the stream handed back is a real `FileStream`,
-    // which is SEEKABLE, and `LevelArchiveReader.ReadAsync(Stream)` requires exactly that and cannot
-    // get it from a content provider; and `OpenWriteAsync`'s contract - "the blob is only complete
-    // once the returned stream is disposed" - becomes literally true, since the commit IS the
-    // dispose. `MemoryContentStore.CommittingStream` makes the same call for the same reason.
-    //
-    // RESOLUTION IS CACHED, and it has to be: every uri lookup is an IPC round trip to a document
-    // provider, and an archive of two hundred files would otherwise re-walk its folder chain two
-    // hundred times. The cache is per-store and per-session; a store is built for one export or one
-    // import and thrown away, so nothing here has to notice the folder changing underneath it.
+    // The third `IContentStore`, outside the SDK (needs `temporaryCachePath` and a JVM). ROOTED BY
+    // CONSTRUCTION: one tree uri, relative paths walked one segment at a time, so containment is structural.
+    // Staged temp files; resolution cached per store. Why: ANDROID_STORAGE.md
 
     /// <summary> An <see cref="IContentStore"/> over a folder the player granted through Android's
     /// Storage Access Framework. </summary>
@@ -154,14 +129,8 @@ namespace BH.Specifics.Shared.Storage
 
         #region Resolution
 
-        // A store path is `a/b/c.png`; a document uri is opaque and reachable only by asking each
-        // folder for its child. So the walk is per SEGMENT, and every segment it resolves is cached
-        // under its own prefix - which is what makes writing a hundred files into one subfolder cost
-        // one folder lookup rather than a hundred.
-        //
-        // `create` is what separates a read from a write, and it applies to the FOLDERS as well as
-        // to the file: `DirectoryContentStore.OpenWriteAsync` creates the directories it needs, and
-        // a store that did not would refuse every nested resource an export writes.
+        // The walk is per SEGMENT and each is cached under its own prefix. `create` applies to FOLDERS too:
+        // DirectoryContentStore creates the directories it needs, and nested resources must write.
 
         private string ResolveFile(string path, bool create)
         {
@@ -267,10 +236,8 @@ namespace BH.Specifics.Shared.Storage
             }
         }
 
-        // COMMIT EXACTLY ONCE, and the flag is what guarantees it: `Dispose` runs again from the
-        // finalizer path and from a caller that disposes twice, and a second `WriteFromFile` would
-        // push the bytes across JNI a second time. `MemoryContentStore.CommittingStream` carries the
-        // same `_committed` guard for the same reason.
+        // Commit EXACTLY once: Dispose can run twice, and a second `WriteFromFile` would cross JNI again (as
+        // MemoryContentStore.CommittingStream).
 
         /// <summary> A staged file that becomes the document's contents when it is disposed. </summary>
         private sealed class CommittingStream : FileStream

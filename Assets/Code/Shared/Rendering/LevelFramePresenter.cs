@@ -3,20 +3,9 @@ using UnityEngine.Rendering.Universal;
 
 namespace BH.Shared.Rendering
 {
-    // A CAMERA THAT DRAWS NOTHING IS NOT A FREE CAMERA, and this type exists to make it as close to
-    // one as URP allows. The presenter runs so that `OverlayUICompositeFeature` gets a frame whose
-    // colour target is the screen - see the note beside `LevelFrame` - and every pixel it shows is
-    // painted by that one composite pass, so everything else URP would do for it is work thrown away.
-    //
-    // Measured on the device, development build with the profiler on: a DEFAULT camera in this role
-    // cost 1.1-1.2 ms of main thread per frame (`RenderSingleCameraInternal`), and the record,
-    // compile and execute of its render graph went from once a frame to twice - `ExecuteRenderGraph`
-    // on the render thread 1.21 ms to 1.95. `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md` carries the
-    // table. Nothing here changes what is drawn; it only stops URP preparing for drawing that never
-    // happens.
-    //
-    // It lives in this assembly rather than beside its owner because configuring it needs URP, which
-    // `Services.Game` does not reference - and this is the folder that owns the composite it feeds.
+    // A camera that draws nothing is not free: every pixel is painted by the composite pass, so this strips
+    // the URP work a default camera would do. Measurements: Docs/Issues/CAMERA_LETTERBOX_HISTORY.md
+    // Lives here, not beside its owner: configuring it needs URP, which `Services.Game` does not reference.
 
     /// <summary> Builds the camera whose only job is to give the composite a frame that lands on the
     /// screen, stripped of every URP feature a camera drawing nothing cannot use. </summary>

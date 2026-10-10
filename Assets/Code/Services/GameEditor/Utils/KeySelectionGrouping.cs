@@ -3,14 +3,9 @@ using BH.Services.GameEditor.Models;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // Splitting a keyframe selection by domain and track is the whole of the Keyframe tab's
-    // routing, and it is the one part testable without a live UI Toolkit panel - hence a static
-    // here rather than a private method on InspectorKeyView, the same reason SelectionBuckets and
-    // PanelLayoutMath live outside the things that use them.
-    //
-    // Three dictionaries rather than one, because KeyId.Id means a different thing in each domain
-    // (an ObjectId, an AudioId, or nothing at all) and the three cannot share a bucket without
-    // someone downstream having to re-ask which it was.
+    // Splitting a keyframe selection by domain and track is the Keyframe tab's whole routing, out of
+    // InspectorKeyView so EditMode can test it. Three dictionaries, since KeyId.Id means a different thing
+    // per domain (ObjectId, AudioId, nothing).
 
     public static class KeySelectionGrouping
     {

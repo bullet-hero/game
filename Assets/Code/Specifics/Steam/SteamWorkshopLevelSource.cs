@@ -10,10 +10,8 @@ using Steamworks.Ugc;
 
 namespace BH.Specifics.Steam
 {
-    // THE LEVEL HALF OF THE WORKSHOP. The scan itself - query, disk, merge, confidence - is
-    // `SteamWorkshopItems`'; this keeps every item folder that is NOT a collection. An Unknown folder
-    // is kept too, exactly as before collections existed: an item still downloading has no marker yet,
-    // and the level cache is what reports a folder that turns out not to be a level.
+    // Keeps every item folder that is NOT a collection; an Unknown folder (still downloading, no marker yet)
+    // is kept too, and the level cache reports a non-level.
 
     /// <summary> Levels from the Steam workshop, as Steam lists them and as they sit on disk. </summary>
     public sealed class SteamWorkshopLevelSource : IReleasableLevelSource
@@ -50,10 +48,9 @@ namespace BH.Specifics.Steam
             }
         }
 
-        // THE FOLDER IS NAMED BY THE ITEM'S PUBLISHED FILE ID, which is how SteamWorkshopItems finds
-        // it in the first place. A folder named otherwise was dropped in by hand and has no
-        // subscription to end. Without a running client nothing is released: the folder would be
-        // deleted and downloaded again on the next start, which reads as a delete that did nothing.
+        // The folder is named by the published file id; any other name was dropped in by hand and has no
+        // subscription to end. Without a running client nothing is released, or the folder would be
+        // downloaded again.
 
         /// <summary> Unsubscribes from the item this folder holds. True when the folder may now be
         /// deleted: unsubscribed, never subscribed, or not an item folder at all. </summary>

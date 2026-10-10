@@ -14,10 +14,8 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // WHAT EACH SIGNAL MEANS, pinned after two of them lied. A fresh Execute used to raise
-    // RedoApplied, so every edit played the undo/redo tick; and OperationBuffer.BufferUpdated fired
-    // when the pointer moved, BEFORE the operation ran, so a listener reading the level saw it as it
-    // was one edit ago. Driven against a Prefab as TargetScope so no LevelState is needed.
+    // What each signal means: a fresh Execute raises AnyApplied alone, and BufferUpdated fires after the
+    // operation ran. Prefab as TargetScope.
 
     public class LevelEditorSignalsTests
     {

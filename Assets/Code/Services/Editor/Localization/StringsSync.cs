@@ -10,16 +10,9 @@ using UnityEngine.Localization.Tables;
 
 namespace BH.Services.Editor.Localization
 {
-    // Two copies of the UI strings exist, and they are not equals. `DocsPublic/game/<code>.yaml`
-    // is where text is EDITED - public, reviewable in a pull request, reachable by a translator who
-    // never opens Unity. The table assets are what the game READS, and they alone carry the numeric
-    // ids every UXML binding names, which is why the ids never leave them.
-    //
-    // Import therefore only ever adds and rewrites: a key the table has and no file carries is
-    // listed and KEPT, because a tool may have just created it (Create Missing Entries, the UXML
-    // harvest) and the next Export is what carries it out. Deleting is its own menu item with its
-    // own dialog - the one path that removes anything, so a half-written file can never be mistaken
-    // for an instruction to drop the keys it happens to lack.
+    // The YAML (DocsPublic/game/<code>.yaml) is where text is EDITED; the table is what the game READS and
+    // alone carries the numeric ids. Import only adds and rewrites (a key only the table has is kept);
+    // deleting is its own menu item with its own dialog (Assets/Addressables/CLAUDE.md).
 
     /// <summary> Moves UI strings between the public YAML files and the string table. </summary>
     public static class StringsSync

@@ -4,17 +4,9 @@ using BH.SDK.Models.Enums.Settings;
 
 namespace BH.GameEditor.Operations
 {
-    // TOUCHES THE LEVEL AND NOTHING ELSE, unlike Framerate and Seed beside it, and that is the point
-    // worth stating rather than a shortcut: nothing in LevelState mirrors this value and no job
-    // reads it. The orientation is authoring metadata that leaves the level and reaches
-    // Services.Root's OrientationService through GameData - the simulation never learns about it, in
-    // the same way Layer's authored value and a FrameSpan's anchors stay out of the jobs that draw
-    // with them.
-    //
-    // ActiveLevelState therefore keeps its default of false. Adding a LevelState half "for symmetry"
-    // would mean a second copy of a value with one owner, which is the desync OpLevelSettingsSeed's
-    // own header warns about for the opposite case - there the two targets genuinely hold DIFFERENT
-    // numbers, and here there is only one.
+    // Touches the level and NOTHING else: no LevelState mirror, no job reads it (it reaches
+    // OrientationService via GameData), so ActiveLevelState keeps its default false. A mirror would be a
+    // second copy of a one-owner value.
 
     /// <summary> Sets the orientation a level is composed for. </summary>
     public class OpLevelSettingsOrientation : UpdateValueOperation<LevelOrientation>

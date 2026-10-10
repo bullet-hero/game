@@ -130,7 +130,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
   narrower in scope (mediates `LocalTimelineView` ↔ `InspectorKeyView` only). Object selection and
   key selection are mutually exclusive by design - selecting one clears the other's event-domain
   keys / clears object selection respectively.
-- `EditorService` - level lifecycle: `LoadLevelAsync`/`CreateLevelAsync`/`Save`/`Delete`, plus
+- `EditorService` - level lifecycle (the save path and what each decision costs: `Docs/Editor/SAVING_AND_DIRTY_STATE.md`): `LoadLevelAsync`/`CreateLevelAsync`/`Save`/`Delete`, plus
   wiring `OperationBuffer`'s undo/redo events to force a player resimulate. `Save` is also the only
   place the level's advisory per-frame capacity hint is recomputed (`LevelCapacityUtils
   .GetPeakUsage` → `Level.Hints.Limits`), and `Initialize` flips
@@ -374,7 +374,8 @@ DI singletons with editor-domain logic (selection, camera input, resource
   `RootEntryPoint` off an `InputPlatformRules` answer); one behaviour everywhere beat a free preview on
   a mouse, so both the seed and that rule are gone and the field is the author's own from the first
   launch. Claims are released on `Dispose`, same shape as the service's
-  existing `ClaimKeys`/`OverrideHoldButton` pair.
+  existing `ClaimKeys`/`OverrideHoldButton` pair. Claims, input gating and lifecycle:
+  `Docs/Editor/PREVIEW_AVATAR.md`.
   **The bot is one bool on this screen, deliberately.** `GameEditorSettings.Player.BotControl` is a
   toggle, not a `BotKind` picker, and `EditorAvatarService` maps it to `BotKind.Reflex` - a bot
   here is a way of watching the level you are editing play itself, so the only one that fits is the
@@ -392,7 +393,9 @@ DI singletons with editor-domain logic (selection, camera input, resource
   service here: it is a level generator (`gen_level_archive`), so it is offered on the Create Level
   screen beside every other way a level starts, and its conversion report goes through the same
   `InteropReportView` any importer's would.
-- `LevelLogoService` - setting, clearing and reloading the open level's cover image.
+- `LevelLogoService` - setting, clearing and reloading the open level's cover image. The credit record
+  (`ResourceType.LevelLogo`) follows the file in one `GroupBuilder` with `OpMetaLevelLogo`: a new image gets
+  a fresh hash-only record unless it holds that hash, clearing the cover drops it.
 - `FrameSpanContextService` - resolves the PARENT span an object's or audio track's own span is
   displayed and fitted against. One service rather than each view walking the scope itself, because
   "what is this span inside of" has one answer and three consumers (`FrameSpanView`, the inspector's
@@ -410,7 +413,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
 - `LevelResourcesService` / `LevelShapesService` - add/remove/reimport a single custom
   texture/font/audio/shape on the currently open level, keeping `GameData.Level.Resources` (the
   persisted model) and `RegistryManager` (in-memory registries) in sync, routed through
-  `OperationPool`/`LevelEditor.Execute` for undo/redo.
+  `OperationPool`/`LevelEditor.Execute` for undo/redo. See `Docs/Editor/LEVEL_RESOURCES.md`.
 - `GizmosModeService` / `GizmosOverlayService` / `GizmosInputService` /
   `GizmosModeKeybindingService` - the viewport drag-handle set; see "Viewport gizmos" in `Docs/Editor/VIEWPORT_OVERLAYS.md`.
 - `SelectionColliderOverlayService` / `ColliderViewModeService` / `ColliderOverlayService` - the two

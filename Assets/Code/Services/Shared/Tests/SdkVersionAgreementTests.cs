@@ -6,18 +6,8 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Tests
 {
-    // TWO VERSIONS, FIVE COPIES BETWEEN THEM, and none of the five can see the others. sv is written
-    // in SdkVersion.cs (what a consumer reads at runtime), package.json (what a package manager
-    // reads) and BH.SDK.csproj (what a NuGet-style build stamps on the DLL); gv is bundleVersion in
-    // ProjectSettings and Application.version at runtime. Each is read by a different tool at a
-    // different time, so a copy left behind is not a compile error anywhere - it is a wrong answer
-    // in a bug report months later.
-    //
-    // IT LIVES ON THE PROJECT SIDE RATHER THAN IN BH.SDK.Tests, and that is about the working
-    // directory rather than about ownership: under the Unity Test Runner CWD is the project root, so
-    // "Assets/Plugins/..." resolves (the precedent is LocalizationCoverageTests, which reads the
-    // UXML tree the same way). Under `dotnet test` from Tests/BH.SDK.Tests.csproj it is
-    // Tests/bin~/Debug/, where none of these paths exist.
+    // sv has three homes and gv two, none able to see the others. On the project side because CWD is the
+    // project root under the Test Runner. Docs/TESTING-LOCKS.md
 
     /// <summary> That the SDK's version says the same thing in all three of its homes, and the client's in both of its. </summary>
     [TestFixture]

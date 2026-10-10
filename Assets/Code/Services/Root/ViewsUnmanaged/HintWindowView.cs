@@ -11,26 +11,13 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
-    // The long half of the hint system: a header and a scrolling body, for the things that cannot
-    // be said in a tooltip - spans and anchors, the seed tiers, the beat grid, the timeline tools,
-    // Raw, Rules, Prefab Mode. It is the project's ordinary modal, shape for shape, so it dismisses
-    // three ways plus Escape and needs no explanation of its own.
-    //
-    // It is a SEPARATE VIEW from the tooltip rather than one view with two layouts, which is what
-    // was asked for and is also what keeps either one free to change: a tooltip is placed and
-    // transient, a window is centred and modal, and the only thing they share is where the text
-    // came from.
-    //
-    // Registered in RootChildLifetimeScope, not in a screen's scope, so a help affordance can never
-    // be missing from exactly the screen someone is trying to learn.
+    // The long half of the hint system: header and scrolling body. A separate view from the tooltip (placed
+    // and transient vs centred and modal), registered app-wide so a help affordance is never missing from the
+    // screen someone is trying to learn.
 
     /// <summary> Full-screen modal showing one hint's header and body. </summary>
-    // IInitializable is load-bearing, not decoration: an unmanaged view is normally initialized by
-    // the ViewParent that AddChild's it, and nothing AddChild's these two - they belong to the
-    // screen rather than to any one of its views. Implementing it makes VContainer call
-    // View.Initialize() (the signatures match), which is the only thing that runs InitializeImpl
-    // and therefore the only thing that wires the close button, the cancel button and the
-    // backdrop. StatsOverlayView is registered here for the same reason and uses the same trick.
+    // IInitializable is load-bearing: nothing AddChild's these views, so VContainer calling View.Initialize()
+    // is the only thing that runs InitializeImpl (close, cancel, backdrop). StatsOverlayView does the same.
     public class HintWindowView : View, IInitializable
     {
         private readonly HintService _hints;
@@ -68,10 +55,6 @@ namespace BH.Services.Root.ViewsUnmanaged
             _body.focusable = true;
             _body.selection.isSelectable = true;
 
-            // The selection TINT is not set here any more - `--unity-selection-color` in
-            // `HintStyle.uss` carries it, which is what the deprecated `selection.selectionColor`
-            // now points at. Nothing else about the selection moved: it is still turned on from
-            // code, because `isSelectable` has no USS property of its own.
         }
 
         protected override void InitializeImpl()
@@ -133,16 +116,9 @@ namespace BH.Services.Root.ViewsUnmanaged
             Show();
         }
 
-        // A `<link=...>` in a body is one of two things, told apart by the scheme and nothing else:
-        // an ADDRESS, which opens in the player's browser, or another hint's BASE key, which opens
-        // here. One tag for both because they are one thing to a reader - a coloured run of text
-        // that goes somewhere - and colour is the only affordance available either way, runtime UI
-        // Toolkit having neither cursors nor text decoration (`--color-link`, Style.uss).
-        //
-        // Opening a KEY is deferred by one frame on purpose: the click arrives while the text
-        // element is still laid out around the link that produced it, and replacing that text
-        // inside its own event is how a pointer event ends up resolved against geometry that no
-        // longer exists. An address does not touch this window at all, so it needs no deferral.
+        // A <link> is an ADDRESS (opens in the browser) or another hint's BASE key (opens here), told apart
+        // by scheme only. A KEY opens one frame later: replacing the text inside its own click event resolves
+        // the pointer against geometry that no longer exists.
         private void OnLinkClicked(PointerUpLinkTagEvent evt)
         {
             var target = evt.linkID;

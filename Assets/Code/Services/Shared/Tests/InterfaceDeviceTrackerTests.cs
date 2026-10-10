@@ -4,10 +4,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // The whole of what the device indicator decides, with no device attached: which switches are
-    // worth announcing. The sampling half - what counts as a press on a pad, on a keyboard, on a
-    // touchscreen - needs live hardware and pins Unity's behaviour rather than ours, so it is not
-    // covered here and is checked by hand.
+    // Which switches are worth announcing; the sampling half needs live hardware and is checked by hand.
 
     /// <summary> That the indicator stays quiet about the obvious and speaks about a change. </summary>
     [TestFixture]

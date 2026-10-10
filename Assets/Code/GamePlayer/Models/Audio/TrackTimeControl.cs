@@ -34,20 +34,9 @@ namespace BH.GamePlayer.Models.Audio
         }
     }
 
-    // AudioSource.time is NOT usable as a playback position here, and two rewrites went wrong before
-    // that was clear. It only updates once per audio buffer (~21ms), and what it reports is the
-    // START of that buffer rather than where the clip actually is - so read once per game frame it
-    // is a staircase, sitting still for a frame and then jumping by a whole buffer, offset from the
-    // truth by up to one more. Compared against a smooth game clock that produces a sawtooth error
-    // of buffer size, which periodically crosses any threshold and triggers a hard re-seek - heard
-    // as the audio stuttering/repeating every few frames. Writing it is no better: the write lands
-    // on the audio thread's own schedule, so reading it straight back is stale.
-    //
-    // So the source is never read. The audio clock (AudioSettings.dspTime) is exact and is the same
-    // clock playback actually advances on, so where the source is can simply be integrated from it:
-    // anchor (dspTime, clipTime, pitch) at every known-good position and extrapolate. Drift measured
-    // against that is smooth, which is what makes a gentle rate correction possible at all and
-    // leaves a hard seek for real discontinuities (a scrub, a loop wrap, a clip swap).
+    // AudioSource.time is never read: it is buffer-quantized (a staircase) and stale right after a write. The
+    // position is integrated from AudioSettings.dspTime anchors (dspTime, clipTime, pitch) instead. Why, and
+    // the sync loop: Assets/Code/GamePlayer/Providers/CLAUDE.md.
 
     /// <summary> Per-track sync decision: pure arithmetic over "where the audio clock says the source
     /// is, against where the level clock says it should be". Deliberately knows nothing about
@@ -58,17 +47,12 @@ namespace BH.GamePlayer.Models.Audio
         // gain, and a wrong value makes it oscillate or go blind rather than making it tighter or
         // looser. Nothing a player or an author has a reason to turn.
 
-        // dspTime advances once per audio buffer (~21ms) while game frames are ~16.7ms, so the raw
-        // difference carries a sawtooth of one buffer no matter how well the two clocks agree.
-        // Feeding that straight into the rate correction would wobble the pitch at frame rate, which
-        // is its own audible artifact - so the correction follows a smoothed value while a hard seek
-        // still reacts to the raw one, because a scrub must not be averaged away.
+        // dspTime is buffer-quantized (~21ms vs ~16.7ms frames): the rate correction follows a smoothed
+        // drift, while a hard seek reads the RAW one, since a scrub must not be averaged away.
         private const float DriftSmoothing = 0.05f;
 
-        // Only meant to absorb float noise, NOT to filter out small moves. It used to be an audio
-        // buffer's worth (0.02s), which silently swallowed every one- or two-frame scrub: the
-        // applied position is refreshed each Resolve, so consecutive small steps are each measured
-        // from the previous one and never accumulate past a threshold.
+        // Absorbs float noise only: a buffer-sized value swallows 1-2 frame scrubs, because each Resolve
+        // measures from the previously applied position and small steps never accumulate.
         private const float PausedEpsilon = 1e-4f;
 
         private double _anchorDspTime;
@@ -131,10 +115,8 @@ namespace BH.GamePlayer.Models.Audio
             // and a one-frame drag is exactly what has to stay audible.
             if (!play)
             {
-                // The play -> pause frame is never a seek. The playhead did advance since the last
-                // Resolve, and at a high speed or a low framerate that advance can be bigger than
-                // the epsilon below - which is what used to make every pause fire a scrub burst.
-                // Nothing has to move here: the source is already sitting where it was playing.
+                // The play -> pause frame is never a seek: the playhead did advance since the last Resolve,
+                // but the source already sits where it was playing.
                 if (_wasPlaying) return TrackSyncDecision.OfPitch(1f);
 
                 return math.abs(predictedTime - _appliedTime) > PausedEpsilon
@@ -148,10 +130,8 @@ namespace BH.GamePlayer.Models.Audio
 
             var diff = predictedTime - EstimateClipTime(dspTime);
 
-            // A scrub or a loop wrap lands here as a single huge jump, which is the only thing that
-            // should ever cost a hard seek during playback - ordinary drift is far too small to
-            // reach this, now that it is measured against the audio clock instead of a staircase.
-            // Judged on the RAW difference: a jump that got averaged first would be a jump missed.
+            // Only a scrub or a loop wrap reaches this single huge jump; ordinary drift is far below it.
+            // Judged on the RAW difference: a jump averaged first would be a jump missed.
             if (math.abs(diff) > settings.ResyncJumpTime) return TrackSyncDecision.OfSeek;
 
             _smoothedDrift += (diff - _smoothedDrift) * DriftSmoothing;

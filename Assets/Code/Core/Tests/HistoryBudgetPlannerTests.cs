@@ -4,12 +4,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // Three values and two platforms, and the pair that matters is the DEFAULT one: a fresh
-    // settings.json carries the negative, so what it resolves to is what almost every session runs
-    // with. A desktop getting a ceiling by accident would evict an author's branches for nothing, and
-    // a phone not getting one leaves the case this whole budget was written for unguarded.
-    //
-    // AudioLoadPlannerTests' shape - a pure static, no player, no settings file.
+    // The pair that matters is the DEFAULT (a fresh settings.json carries the negative): a desktop must
+    // not get a ceiling by accident and a phone must. Pure static, like AudioLoadPlannerTests.
     public class HistoryBudgetPlannerTests
     {
         [TestCase(PlatformKind.Desktop, HistoryBudgetPlanner.Unlimited)]

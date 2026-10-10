@@ -5,15 +5,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // NOBODY GETS A BOT THEY DID NOT ASK FOR. Three separate defaults decide whether a bot plays, they
-    // are reached by three different routes, and every one of them has to say no - a player who never
-    // touched the setting must never find an avatar steering itself, and an author who opened the
-    // preview player to try a jump by hand must get their own hands.
-    //
-    // They are pinned together here rather than one per layer because the failure is the same failure
-    // whichever of them slips, and because the three are easy to change independently: the launch
-    // struct's default, the launch struct's ZERO (a Game screen entered with no launch behind it
-    // leaves it uninitialised), and the settings group a fresh settings.json is born with.
+    // Every default that decides whether a bot plays (launch default, launch zero, fresh settings) says no.
 
     public class BotDefaultsTests
     {

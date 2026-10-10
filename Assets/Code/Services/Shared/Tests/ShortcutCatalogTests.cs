@@ -8,14 +8,7 @@ using UnityEngine.TestTools;
 
 namespace BH.Services.Shared.Tests
 {
-    // The catalog is the one place a shortcut exists, so the things worth pinning are the ones a
-    // person cannot check by reading it: that every shipped default actually resolves against the
-    // engine's key table, and that no two of them collide on a screen where both are live. Both are
-    // invisible in review and both ship as "the editor does the wrong thing on one key".
-    //
-    // Everything here runs with no keyboard attached and no editor open, which is the whole reason
-    // the resolver and the conflict finder are pure functions over a table rather than methods on
-    // the service that polls.
+    // Every shipped default resolves against the key table and none collides where both are live.
 
     /// <summary> ShortcutCatalog / ShortcutResolver / ShortcutConflictFinder: the shipped defaults
     /// and how an override lands on top of them. </summary>
@@ -76,10 +69,8 @@ namespace BH.Services.Shared.Tests
             {
                 Assert.IsTrue(resolved.TryGetValue(entry.Id, out var bindings), entry.Id);
 
-                // AN EMPTY DEFAULT IS A DECISION, not a gap, and resolving to nothing is what it
-                // means - see ShortcutCatalog's note on Tap Tempo, which gave its bare letter to the
-                // timeline tabs. Asserted the other way round rather than skipped, so an entry that
-                // ships unbound and somehow resolves to a key still fails here.
+                // An empty default is a decision: it must resolve to nothing (Tap Tempo gave its letter to
+                // the tabs).
                 if (string.IsNullOrEmpty(entry.DefaultBinding))
                 {
                     Assert.IsEmpty(bindings, $"'{entry.Id}' ships unbound yet resolved to something");
@@ -102,10 +93,7 @@ namespace BH.Services.Shared.Tests
             Assert.IsEmpty(conflicts, Describe(conflicts));
         }
 
-        // The four arrows are one family and the modifier is the whole reason they can exist at
-        // all: nav.* ships on the bare arrows, so a bare one here would fire a panel toggle every
-        // time a selection was walked down the hierarchy. Pinned per key rather than as a loop, so
-        // moving one of them is a deliberate edit here as well.
+        // The arrows are one family, and the modifier is why: nav.* owns the bare arrows. Pinned per key.
         [TestCase(ShortcutId.EditorToggleLeftPanel, Key.LeftArrow)]
         [TestCase(ShortcutId.EditorToggleRightPanel, Key.RightArrow)]
         [TestCase(ShortcutId.EditorToggleBottomPanel, Key.DownArrow)]
@@ -124,10 +112,8 @@ namespace BH.Services.Shared.Tests
                 ShortcutResolver.Resolve(new KeybindingsSettings())[id]);
         }
 
-        // F11 IS THE ONE SHORTCUT A PLAYER ARRIVES ALREADY KNOWING, so it is pinned by key rather
-        // than left to the catalog: moving it is a deliberate edit here as well. Global rather than
-        // Editor because the window it toggles is the same window on every screen - whether the
-        // platform HAS one to toggle is FullscreenToggleService's question, not the catalog's.
+        // F11 is the one shortcut a player arrives knowing, and Global because the window is the same
+        // everywhere.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

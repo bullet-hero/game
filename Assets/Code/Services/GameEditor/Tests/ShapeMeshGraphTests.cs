@@ -8,10 +8,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // The graph is where the editor's whole "points and lines, triangles appear" promise lives, and
-    // every one of its failure modes is silent on screen: a triangle that quietly fails to appear, an
-    // index that shifts under a deletion, a save that drops geometry the author still sees drawn.
-    // It is deliberately UI-free so all of that is assertable here rather than by clicking.
+    // The graph is UI-free so its silent failures (a triangle not appearing, a shifting index, a lossy save)
+    // are assertable.
 
     /// <summary> ShapeMeshGraph: point/edge editing, triangle derivation, and the Save round trip. </summary>
     public class ShapeMeshGraphTests

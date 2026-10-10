@@ -6,19 +6,9 @@ using VContainer;
 
 namespace BH.Services.Shared.Build
 {
-    // The one thing that reads the build's spec asset. Screens ask this instead of reading a symbol
-    // of their own, so "what does the Google Play build show" is answered by one asset and one file
-    // rather than by however many `#if`s accumulate across the UI.
-    //
-    // It VALIDATES rather than resolves: which spec ships is decided before the game runs (the scene
-    // carries exactly one, see BuildSpec's header), so all this can do at runtime is notice that the
-    // one it was handed is not the one this binary's symbols describe - a mismatch that means a
-    // build was assembled wrong and would otherwise be invisible until a store rejected it.
-    //
-    // Everything degrades toward "nothing extra": no spec leaves an empty link list, no text
-    // override and no assets, rather than throwing. The same direction as a keybinding falling back
-    // to its shipped default - a misconfigured build must still boot, since that is the state in
-    // which someone has to look at the logs.
+    // The one thing that reads the spec asset. It VALIDATES rather than resolves (the scene carries one).
+    // Everything degrades toward "nothing extra" instead of throwing: a misconfigured build must still
+    // boot, since that is the state in which someone has to read the logs.
 
     /// <summary> What this platform-channel build shows, says and carries. </summary>
     public class BuildSpecService
@@ -37,10 +27,8 @@ namespace BH.Services.Shared.Build
         /// <summary> The spec asset the build carries, or null when none was assigned. </summary>
         public BuildSpec Spec { get; }
 
-        // Off the SPECIFICATIONS rather than off the spec asset, which is the same distinction
-        // Matches() below draws: the asset is what a build was HANDED, the two properties above are
-        // what it IS, and a mismatch between them is exactly the misassembly this type reports. A
-        // line quoting the asset would name the wrong build in the one case it matters.
+        // Off the SPECIFICATIONS, not the spec asset: the asset is what the build was HANDED, and a mismatch
+        // is the misassembly this type reports; a line quoting the asset would name the wrong build.
 
         /// <summary> This build named the way a bug report names it - platform, channel, variant.
         /// Never translated; see BuildTypeText. </summary>

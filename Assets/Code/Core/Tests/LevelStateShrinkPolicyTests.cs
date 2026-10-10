@@ -3,10 +3,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // The threshold is the whole of the decision, and both ways of getting it wrong cost something
-    // real: too eager and every level change reallocates eleven collections for nothing, too lax and
-    // the session's floor stays at the heaviest level of the evening. The cases below are the two
-    // shapes that actually happen - heavy to heavy, and heavy to light.
+    // The threshold is the decision: too eager reallocates eleven collections per level change, too lax
+    // pins the floor at the heaviest level of the evening. Heavy-to-heavy and heavy-to-light are the cases.
     public class LevelStateShrinkPolicyTests
     {
         private const int Recommended = 1000;

@@ -15,12 +15,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // Editor-side counterpart of Services.Menu.Views.LevelView - same player-options (life/speed/
-    // checkpoints/auto-level) setup before starting gameplay, but bound to the "play-view" tab
-    // inside LevelSettingsView instead of its own full screen (name/description/logo are already
-    // covered by the Metadata tab). Play ASKS about unsaved edits and then hands off to the real
-    // Game scope via ScopeManager, tagging LaunchSource.Editor so the pause/result menu knows to
-    // offer "back to editor" (see EditorEntryPoint's resume check).
+    // Editor counterpart of Services.Menu.Views.LevelView (player options), bound to LevelSettingsView's
+    // "play-view" tab. Play asks about unsaved edits, then hands off to the Game scope tagged
+    // LaunchSource.Editor (EditorEntryPoint's resume check).
     public class EditorLevelView : View
     {
         private readonly GameData _gameData;
@@ -122,14 +119,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void RandomizeSeed(ClickEvent e) => _seed.value = SettingsGroup.GenerateSeed();
         private void ClearSeed(ClickEvent e) => _seed.value = LevelRules.NullSeed;
 
-        // PLAY USED TO SAVE SILENTLY, which is the one place the author could lose a decision without
-        // being shown it: the level on disk was rewritten by pressing a button that says Play. It
-        // asks now - and asks with TWO answers, since the trip back from Game re-reads the level from
-        // disk and a Discard here would take the work at the return instead of at the press.
-        //
-        // Nothing saves after the guard on purpose: it returns true either because it saved, or
-        // because there was nothing to save, and the round trip needs the file to match memory in
-        // both of those cases and only those.
+        // Play asks with TWO answers: the trip back from Game re-reads the file, so Discard would take the
+        // work at the return. Nothing saves after the guard: it returns true when saved or nothing to save,
+        // and the round trip needs file == memory.
         private async void Play(ClickEvent e)
         {
             if (!await _unsavedChanges.ConfirmPlayAsync(default)) return;

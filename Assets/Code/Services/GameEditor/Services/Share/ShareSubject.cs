@@ -20,14 +20,9 @@ namespace BH.Services.GameEditor.Services.Share
         Resource,
     }
 
-    // WHAT LEAVES THE DEVICE, as opposed to HOW (IShareDestination). The level is not carried here - there
-    // is exactly one open at a time, and a destination reads it from GameData at the moment it grades or
-    // writes, so a subject made before an edit never shares a stale copy.
-    //
-    // A RESOURCE carries its SOURCE rather than itself: the resources it lives among (the closure is
-    // collected from them), the credits recorded for them, and the store its media files are read from -
-    // the same four things CollectionsService.CopyInto takes, since sharing one is copying it into a
-    // collection that exists only in memory.
+    // WHAT leaves the device (HOW: IShareDestination). The open level is not carried: a destination reads
+    // GameData when it grades or writes, so it never shares a stale copy. A RESOURCE carries its SOURCE, as
+    // CollectionsService.CopyInto takes.
 
     /// <summary> One thing a share destination can send somewhere. Immutable. </summary>
     public sealed class ShareSubject

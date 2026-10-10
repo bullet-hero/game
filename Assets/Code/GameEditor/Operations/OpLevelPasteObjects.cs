@@ -11,14 +11,9 @@ using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations
 {
-    // One operation rather than N pooled CreateObjectOperations in an OpGroup, for two reasons that
-    // are both about identity: a paste inserts objects it was HANDED (CreateObjectOperation builds
-    // its own and has no way to take one), and a whole subtree's internal parent links only become
-    // valid once every id in it has been minted, which is a single step by construction.
-    //
-    // Deliberately NOT IObjectTargetedOperation: like OpGroup, it has no one target, so
-    // LevelEditor.ResyncIfPrefabScoped's per-object case does not apply to it. What DOES apply is
-    // its TargetScope being a Prefab, and that case needs nothing from here.
+    // One operation, not N creates in an OpGroup: a paste inserts objects it was HANDED, and a subtree's
+    // parent links become valid only once every id is minted. Not IObjectTargetedOperation (no one target,
+    // like OpGroup).
 
     /// <summary>
     /// Inserts a deep copy of a clipboard's object set into the pinned scope, aligned so its
@@ -38,15 +33,9 @@ namespace BH.GameEditor.Operations
         // re-insert the very same instances rather than materialize a second copy.
         private OperationValueCached<List<RectObject>> _createdCache;
 
-        // WHAT THE AUTHOR CANNOT SEE DOES NOT PUSH THE COPY UP. `ignoredLayerOwners` is the set of
-        // objects FOLDED out of the timeline that made the request, and their lanes count as free
-        // when the layer hunt runs - the same set and the same reason CreateObjectOperation takes
-        // one. A folded prefab of thirty objects is thirty lanes that are not drawn, so climbing
-        // over them dropped the paste far above anything the author can point at. Overlapping
-        // hidden content is legal authored data and is the trade the fold already makes.
-        //
-        // Null is what a caller with no view of the timeline passes. A SPLIT passes nothing at all
-        // because it runs no search - see ObjectSubtreeUtils.MaterializePreserving.
+        // `ignoredLayerOwners`: objects FOLDED out of the requesting timeline count as free lanes in the
+        // layer hunt (as in CreateObjectOperation); null when the caller has no timeline. A split passes
+        // none: it runs no search.
         public void Init(IReadOnlyDictionary<ObjectId, RectObject> source, int targetFrame, ObjectId parentId,
             ICollection<ObjectId> ignoredLayerOwners = null)
         {
@@ -65,10 +54,8 @@ namespace BH.GameEditor.Operations
             _createdCache.Reset();
         }
 
-        // WHAT IT MINTED, NOT WHAT IT WAS HANDED. _source belongs to the clipboard, which holds it
-        // whether this node lives or dies and hands the SAME dictionary to every paste of it -
-        // counting it would charge ten pastes ten times for one copy and evict branches for memory
-        // that was never going to come back. See the base's header.
+        // What it MINTED, not what it was handed: _source belongs to the clipboard and is handed to every
+        // paste, so counting it would evict branches for memory that never comes back.
         public override int RetainedObjects =>
             _createdCache.Initialized ? _createdCache.Get().Count : 0;
 

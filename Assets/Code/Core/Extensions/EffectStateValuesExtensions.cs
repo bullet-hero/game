@@ -11,17 +11,8 @@ using BH.SDK.Models.Values;
 namespace BH.Core.Extensions
 {
     /// <summary>
-    /// State -> Value reverse converters for the 5 polymorphic effect sub-models
-    /// (IEffectShape/IEffectShapeSpread/IEffectAngle/IEffectScale/IEffectColor), needed to round-trip
-    /// EffectXxxState (LevelState, flattened generic-slot struct - see EffectXxxState's own doc/
-    /// constructor) back into an editable SDK object for the in-game level editor's effect
-    /// inspector. Each method mirrors, in reverse, the switch statement inside the matching
-    /// EffectXxxState(IEffectXxx) constructor - keep the two in lockstep if a variant's field
-    /// mapping ever changes. Also includes the Color4State reverse converter (same reasoning as
-    /// LevelStateValuesExtensions.ToIFloat/ToIVector2/ToIVector3, just for the effect-specific
-    /// tagged types that live here instead). Curves and gradients are NOT converted back from
-    /// state - they never went in; the caller reads them from LevelState's CurvesGroup and passes them
-    /// to the three sub-shape converters that take one.
+    /// State -> Value reverse converters for the polymorphic effect sub-models, mirroring each EffectXxxState
+    /// constructor's switch (keep in lockstep). Curves and gradients are read from CurvesGroup by the caller.
     /// </summary>
     public static class EffectStateValuesExtensions
     {

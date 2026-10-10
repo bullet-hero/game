@@ -3,10 +3,8 @@ using UnityEngine.Rendering.Universal;
 
 namespace BH.GamePlayer.Utils
 {
-    // HERE RATHER THAN BESIDE ITS ONE CALLER because it needs URP and that caller does not have it:
-    // Services.GameEditor's video export builds a second camera that must render exactly what the
-    // game camera would, and the half of that which lives in UniversalAdditionalCameraData is URP
-    // API. This layer already references URP (AntiAliasingUtils beside it), so the copy lives here.
+    // Here, not beside its one caller, because it needs URP and that caller (Services.GameEditor's video
+    // export, which builds a second camera) does not have it.
 
     /// <summary> Makes a camera render like another one, as far as URP is concerned. </summary>
     public static class ExportCameraUtils

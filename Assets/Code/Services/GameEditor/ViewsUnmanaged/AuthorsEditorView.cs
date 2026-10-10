@@ -13,10 +13,8 @@ using BH.Shared.Localization;
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
     /// <summary>
-    /// Editor for a List&lt;Author&gt; - one AuthorItem row per author (localizable name and credit
-    /// via StringValueView, plus a url), an Add button, and one Changed event carrying the whole new
-    /// list. Used by both the level's own authors and a single resource's, so it is a plain helper
-    /// queried off whatever root it is given rather than a registered View.
+    /// Editor for a List&lt;Author&gt;: a row per author, an Add button, one Changed event with the whole
+    /// list. A plain helper queried off any root (level or resource authors), not a registered View.
     /// </summary>
     public class AuthorsEditorView : IDisposable
     {
@@ -162,12 +160,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _changed.OnNext(copy);
         }
 
-        // Teardown never touches the tree, only the subscriptions over it. A screen's PanelRenderer
-        // can release its elements BEFORE the container owning this view is disposed (Play-mode exit
-        // destroys both GameObjects in an order Unity does not define), and any hierarchy write past
-        // that point throws - which aborts VContainer's whole dispose chain, so the scope's
-        // player-loop items are never stopped and keep ticking against root services already gone.
-        // The rows die with the tree anyway, same reasoning as the timeline drawers'.
+        // Teardown touches only subscriptions, never the tree: a PanelRenderer may release its elements
+        // before the container is disposed (Play-mode exit), and a hierarchy write then throws and aborts
+        // VContainer's whole dispose chain.
 
         public void Dispose()
         {

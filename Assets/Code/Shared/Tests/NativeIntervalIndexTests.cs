@@ -7,15 +7,8 @@ using Unity.Collections;
 
 namespace BH.Shared.Tests
 {
-    // THE ONLY CONTRACT THAT MATTERS IS THE ANSWER, and every test here checks it against the
-    // definition rather than against the structure: a value covers a point when From <= point <= To,
-    // so the oracle is a linear scan and the index has to agree with it. That is what makes the
-    // segment tree, the two write modes and the deferred sort safe to change later - none of them is
-    // asserted directly, only the answer they exist to produce.
-    //
-    // The cases that shaped the type get their own tests: a value spanning everything (the reason a
-    // prefix maximum was rejected), a run of values sharing one From (what a prefab placement's
-    // children look like), and editing while unsorted (the state between an Add and the next Query).
+    // Checks the answer against a linear scan (From <= point <= To), never the structure. Dedicated cases:
+    // a value spanning everything, values sharing one From, and editing while unsorted.
     public class NativeIntervalIndexTests
     {
         private struct Id : IEquatable<Id>
@@ -217,10 +210,7 @@ namespace BH.Shared.Tests
             CollectionAssert.IsEmpty(Query(index, 0));
         }
 
-        // THE ONE THAT WOULD CATCH ANYTHING THE CASES ABOVE MISS: random spans, random edits, and
-        // the answer compared against a linear scan after every one of them. A structure this small
-        // has more index arithmetic than logic, and that is exactly what a sweep finds and a
-        // hand-written case does not.
+        // Random spans and edits, compared with a linear scan after each: index arithmetic is what it finds.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

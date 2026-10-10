@@ -8,14 +8,8 @@ using UnityEngine.UIElements;
 
 namespace BH.GameEditor.Composites.Fields
 {
-    // Integer twin of BoundedFieldRow, kept as its own type because SliderInt/IntegerField share no
-    // base with Slider/FloatField that INotifyValueChanged<T> could abstract over without boxing the
-    // value at every edit. Same ValueRange, same ValueClampReporter, therefore the same switch and
-    // the same wording - which is the point of duplicating the shell rather than the policy.
-    //
-    // Read BoundedFieldRow's header first: every decision here (own number field rather than
-    // showInputField, no slider past maxSliderSpan, Bind shows the model's value untouched) is made
-    // there and explained there.
+    // Integer twin of BoundedFieldRow (SliderInt/IntegerField share no base to abstract over without boxing).
+    // Same ValueRange and ValueClampReporter; the decisions are made in BoundedFieldRow.
 
     /// <summary>
     /// One int row bound to a <see cref="ValueRange"/> - Layer, ParticleCount, screen-aspect and the
@@ -92,10 +86,9 @@ namespace BH.GameEditor.Composites.Fields
             return range.Unit == null ? caption : $"{caption} {range.Unit}";
         }
 
-        // "The bound targets disagree about this number." Cleared by SetValueWithoutNotify below,
-        // because a row left flagged shows a dash over a perfectly good value for the rest of the
-        // session. The slider deliberately stays interactive while mixed: the first drag commits an
-        // absolute value to every target, which is the whole point of editing from a mixed state.
+        // "The bound targets disagree about this number"; cleared by SetValueWithoutNotify, as a stale flag
+        // shows a dash over a good value. The slider stays interactive while mixed: the first drag commits to
+        // every target.
         public void SetMixed(bool mixed)
         {
             MixedValueUI.Set(_field, mixed);

@@ -11,37 +11,9 @@ using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Jobs
 {
-    // Turns each text slot's authored characters into the characters actually drawn this frame.
-    // This is the reason the text path is a job at all: at the pool's ceiling it is millions of
-    // characters a second, and both operations are per-character arithmetic Burst compiles well.
-    //
-    // Source and output are two separate buffers rather than one edited in place, and that is not
-    // an optimisation to undo later: the operations are lossy, so writing over the slot would
-    // destroy the very characters the next frame has to read. The alternative is re-copying every
-    // string from managed memory every frame, which is what having a source buffer avoids.
-    //
-    // Safety attributes are deliberately absent on the pointer writes. Execute(textIndex) touches
-    // exactly one slot of each buffer, slots are fixed-size and disjoint by construction (see
-    // PagedSlotView), and no view's page array is ever written - so there is nothing for the
-    // parallel-for restriction to protect.
-    //
-    // BOTH EFFECTS WALK CHARACTERS, WHILE BOTH COUNTS COUNT CODE UNITS, and that split is deliberate
-    // rather than an oversight to tidy up. A char is a UTF-16 code unit and an astral character
-    // (every emoji) is two of them, so a loop stepping one unit at a time can keep one half and drop
-    // or mask the other - which is not a character at all, and which UniText renders as U+FFFD
-    // without reporting anything. Stepping by character closes that: every predicate is asked about
-    // the LEAD unit's index and the whole character follows that one answer, so a new
-    // TextFillDirection or TextAppearingMode inherits the guarantee without knowing it exists.
-    // The COUNTS stay in code units on purpose - `keep` and `hidden` are a fraction of `length`, and
-    // re-basing them on characters would change what an authored 0.5 shows on any string where the
-    // two differ. That quantization, and the combining marks it leaves split, are priced out in
-    // Docs/Issues/PRE_RELEASE_STRUCTURAL_ANALYSIS section 7; this job closes the invalid-character
-    // half of it and nothing more.
-    //
-    // The same rule runs over the MASK, so a mask may itself carry an astral character: a hidden
-    // character is replaced by one whole mask character, never by one of its halves. That is the one
-    // path here that can make the output LONGER than the source, which is why the writes are bounded
-    // by the output slot rather than by the source length.
+    // Turns each text slot's authored characters into the characters drawn this frame; a job because at the
+    // pool's ceiling it is millions of characters a second. Source and output are separate buffers: the
+    // operations are lossy. Surrogates, code units, astral masks: Assets/Code/GamePlayer/Providers/CLAUDE.md.
 
     /// <summary> Composes each active text slot's drawn characters from its source characters,
     /// applying the appearing mask and then the fill. </summary>
@@ -51,10 +23,9 @@ namespace BH.GamePlayer.Jobs
 #endif
     public struct TextComposeJob : IJobParallelFor
     {
-        // No [ReadOnly] on the views: the attribute belongs on a native container, and these are
-        // plain structs. The container each of them holds is its page-address array, already marked
-        // inside PagedSlotView - none of them is ever written, including Output, whose characters go
-        // out through raw pointers instead.
+        // No [ReadOnly] on the views: the attribute belongs on a native container, and these are plain
+        // structs. Their page-address array is already marked inside PagedSlotView; Output goes out through
+        // raw pointers.
 
         /// <summary> Authored characters per slot, as last copied out of TextsGroup. </summary>
         public PagedSlotView<char> Source;
@@ -96,10 +67,8 @@ namespace BH.GamePlayer.Jobs
             var appearing = math.saturate(data.Appearing);
             var fillment = math.saturate(data.Fillment);
 
-            // An empty mask leaves hidden characters showing themselves. It is a degenerate authored
-            // state (AppearingMask is RuleNotNull and defaults to "X"), and showing the text is the
-            // safer of the two readings - the alternative, dropping the character, would make an
-            // empty mask silently shorten the line.
+            // An empty mask leaves hidden characters showing themselves: a degenerate state (AppearingMask is
+            // RuleNotNull), and showing the text is safer than silently shortening the line.
             var maskLength = MaskLengths[textIndex];
             var mask = maskLength > 0 ? Masks.GetSlot(textIndex) : (char*)null;
 
@@ -108,31 +77,19 @@ namespace BH.GamePlayer.Jobs
             // below is a fast path for.
             var maskCharacters = mask != null ? CountCharacters(mask, maskLength) : 0;
 
-            // Both random draws are keyed at FrameRules.NoFrame - deliberately NO frame at all,
-            // never the playhead. That is what makes the set of hidden characters a property of the
-            // OBJECT: pinned, a character hidden at 0.3 is still hidden at 0.6, so raising the value
-            // resolves the text. Keyed at the current frame it would reshuffle every frame and read
-            // as noise. GetShake is the engine's one deliberately frame-dependent draw; this is the
-            // opposite case.
+            // Both random draws are keyed at FrameRules.NoFrame, never the playhead: the hidden set is a
+            // property of the OBJECT (hidden at 0.3 is still hidden at 0.6, so raising the value resolves the
+            // text).
             var orderKey = data.Random.Key(RandomTracks.Object_TextAppearingOrder, FrameRules.NoFrame);
             var glyphKey = data.Random.Key(RandomTracks.Object_TextAppearingGlyph, FrameRules.NoFrame);
 
-            // Explicit half-up rather than math.round, which rounds half to EVEN - an authored 0.5
-            // would then hide 2 of 5 characters but 4 of 7, and an even sweep from 0 to 1 would
-            // advance in uneven steps. Both fractions land on a half exactly when the author picks
-            // (2k+1)/(2*length), which is precisely the round numbers a human types.
+            // Explicit half-up, not math.round (half to EVEN): 0.5 would hide 2 of 5 characters but 4 of 7,
+            // and an even sweep would advance in uneven steps.
             var hidden = (int)math.floor(appearing * length + 0.5f);
             var keep = (int)math.floor(fillment * length + 0.5f);
 
-            // Conceptually appearing runs over the whole string first and the fill then keeps a
-            // subset; the loop fuses the two, which is the same thing because both predicates are
-            // asked about the ORIGINAL index and length. Deriving the mask from what the fill left
-            // instead would recompute which characters are hidden every time the fill moved - with
-            // the Random mode that is plainly visible as the mask crawling along the text.
-            // Bounded by the OUTPUT slot rather than by length: a mask carrying astral characters
-            // can write two code units where the source held one, and the two slots are the same
-            // fixed size. Stopping early truncates the drawn text, which is a visible loss; running
-            // past the slot writes into the next text's, which is not.
+            // Appearing and fill are fused: both predicates see the ORIGINAL index and length. Bounded by the
+            // OUTPUT slot, not length: an astral mask writes two units where the source held one.
             var capacity = Output.SlotLength;
 
             var written = 0;
@@ -254,10 +211,9 @@ namespace BH.GamePlayer.Jobs
                 case TextAppearingMode.Backward:
                     return index < hidden;
 
-                // Compared against the fraction itself rather than against a rank in a sorted list:
-                // no sorting, no allocation, and monotone in the value, which is the property that
-                // makes the text resolve rather than flicker. The count only lands near `hidden` on
-                // average, which is the accepted trade for those three.
+                // Compared against the fraction itself, not a rank in a sorted list: no sorting, no
+                // allocation, and monotone in the value (the text resolves rather than flickers). `hidden` is
+                // hit on average.
                 default:
                     return orderKey.Next(index) < appearing;
             }

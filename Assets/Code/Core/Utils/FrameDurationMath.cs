@@ -6,21 +6,13 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Utils
 {
-    // FrameDuration is a COUNT and the timeline counts frames from FrameRules.MinFrame, so a level
-    // of N frames holds frames 1..N and the count that holds a given last frame IS that frame's own
-    // number (FrameRules.CountOf). Everything here is therefore derived from ONE scan for the last
-    // occupied frame, rather than three functions each doing their own +1 or -1 - which is exactly
-    // the shape that made this the easiest place in the project to put an off-by-one.
-    //
-    // Per-object keyframes are deliberately not scanned: their Frame is LOCAL to the owning object
-    // (the runtime reads obj.Span.StartFrame + Frame), so the object's own span already bounds them
-    // - scanning them as if they were global would inflate the answer for every object that doesn't
-    // start at 0.
+    // FrameDuration is a COUNT: a level of N frames holds 1..N, so everything derives from ONE scan for
+    // the last occupied frame (FrameRules.CountOf), never three functions each doing a +1 or -1.
+    // Per-object keyframes are not scanned: their Frame is LOCAL, the object's span already bounds them.
 
     /// <summary>
-    /// Level-timeline length math: clamping an authored FrameDuration into what the format allows, and
-    /// computing the shortest length that still contains every piece of level content (objects, audio
-    /// tracks, level-global event keyframes). Used by the editor's "Match Content" action.
+    /// Level-timeline length math: clamping an authored FrameDuration into the format's range, and the
+    /// shortest length that still holds all level content. Used by the editor's "Match Content" action.
     /// </summary>
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]

@@ -3,17 +3,9 @@ using UnityEditor;
 
 namespace BH.Services.Editor.Launch
 {
-    // Installed into `LaunchArgsResolver` on every domain load, exactly as `BuildSpecEditorResolver`
-    // is into its own - the one legal direction for an Editor-only assembly to answer a runtime one.
-    //
-    // THE ASSET IS FOUND, NOT REFERENCED. Nothing in the scene may point at it: a serialized
-    // reference would travel through git and make one author's test launch everybody else's boot.
-    // A project with no such asset - which is every fresh clone - answers null and Play mode behaves
-    // as an ordinary launch, which is the correct default.
-    //
-    // RESOLVED PER CALL rather than cached, because the whole point is editing the line and pressing
-    // Play. It runs once per session (`LaunchArgsService`'s constructor), so the search costs
-    // nothing worth caching.
+    // Installed into LaunchArgsResolver on every domain load, as BuildSpecEditorResolver is. The asset is
+    // FOUND, not referenced (a reference would travel through git); a fresh clone answers null. Resolved
+    // per call, since the point is editing the line and pressing Play.
 
     /// <summary> The command line Play mode runs with. </summary>
     public static class LaunchArgsEditorResolver

@@ -4,22 +4,9 @@ using UnityEditor;
 
 namespace BH.Services.Editor.Build
 {
-    // The Editor's answer to "which spec is this run", installed into `BuildSpecResolver` on every
-    // domain load. It replaced `Tools/Build/Assign Active Build Spec`, which asked an author to
-    // remember to run it and wrote the answer into the scene - so the answer outlived the question
-    // and travelled to everyone else through git.
-    //
-    // IT RESOLVES FROM THE BUILD TARGET, not from `BuildSpecifications`. That type reports what the
-    // EDITOR was compiled with, which lags a Build Profile switch by one recompile; the target and
-    // the profile's own symbol list are current the moment they change. This is the same reasoning
-    // `BuildSpecCatalog`'s header already gives for reading symbols rather than trusting the
-    // compiled ones, and the two now share every step of it.
-    //
-    // THE FALLBACK IS A PAIR, NOT AN ASSET. Windows/Independent resolves through the same
-    // `FindMatching` as everything else, so there is exactly one way to name a spec and a renamed or
-    // moved `Spec_WIN_FREE` cannot leave a dangling reference behind. It exists because the Editor
-    // always has to answer something: a platform nobody wrote a spec for is an ordinary state on a
-    // machine missing a module, and the alternative to a default is the mismatch this replaced.
+    // The Editor's answer to "which spec is this run", installed into BuildSpecResolver on every domain
+    // load. It resolves from the BUILD TARGET (BuildSpecifications lags a profile switch by one
+    // recompile); the fallback is the Windows/Independent PAIR through FindMatching, never an asset.
 
     /// <summary> Picks the <see cref="BuildSpec"/> the Editor plays with. </summary>
     public static class BuildSpecEditorResolver

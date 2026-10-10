@@ -7,23 +7,8 @@ using NUnit.Framework;
 
 namespace BH.Shared.Tests
 {
-    // THE SHAPE HALF OF THE PORT, where WideVectorOperatorTests is the behaviour half. What is
-    // pinned here is that the six types are the same type six times over: same interfaces, same
-    // zero, same equality contract, same swizzle grid. A port that is complete for four of them and
-    // half-finished for the fifth compiles perfectly and is only noticed when someone reaches for
-    // the member that was never written - which is exactly what happened, see below.
-    //
-    // ulong4 WAS THE UNFINISHED ONE AND IS NOT ANY MORE. Its source carried literal placeholder
-    // comments where the swizzle region belongs - "Placeholder for swizzle block, in actual code
-    // paste the entire swizzle region from uint4 and replace types" - and defined none of its 336
-    // swizzles while everything else about it was complete. It was excluded from THIS ONE assertion
-    // by name, with the reason, rather than by weakening the rule; the region has since been written
-    // and the exclusion list is empty. Keeping the list is the point: the next unfinished file gets
-    // named in it rather than making the grid optional.
-    //
-    // The swizzle count is n^4 + n^3 + n^2 and not a hand-counted number, because that is what the
-    // grid IS - every ordered selection of this type's components into a 4-, 3- and 2-component
-    // vector. A type missing one of them is missing it for a reason nobody will remember.
+    // The shape half of the port (WideVectorOperatorTests is the behaviour half): same interfaces, zero,
+    // equality and swizzle grid across the six types. The swizzle count is n^4 + n^3 + n^2, not a literal.
 
     /// <summary> long2/3/4 and ulong2/3/4 as a family: the members every one of them must have, and
     /// the equality contract they all delegate to their components. </summary>
@@ -286,11 +271,8 @@ namespace BH.Shared.Tests
         }
 
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
-        // The indexer walks the struct's own storage through a `fixed` pointer, so an index one past
-        // the end reads whatever the stack holds next rather than failing. The bounds check is what
-        // makes that a thrown exception instead of a plausible number, and it exists only under this
-        // define - which the Editor sets, so the test is a real one here and simply absent in a
-        // player build.
+        // The indexer reads through a `fixed` pointer, so its bounds check (under this define) is what
+        // stops an out-of-range read.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -331,10 +313,7 @@ namespace BH.Shared.Tests
         }
 #endif
 
-        // COUNTING THE SWIZZLES SAYS NOTHING ABOUT WHICH COMPONENTS THEY SELECT, and 962 of them
-        // across six types are written by hand or by a generator - either way, nobody reads them.
-        // A wrong letter compiles, returns a vector of the right shape, and is only visible as a
-        // number that came from the wrong axis somewhere much further downstream.
+        // Counting swizzles says nothing about which components they select; a wrong letter compiles.
 
         /// <summary> Every swizzle returns exactly the components its own name spells, in order.
         /// </summary>

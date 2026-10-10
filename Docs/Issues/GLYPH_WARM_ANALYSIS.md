@@ -132,3 +132,7 @@ long one plus real atlas pressure. If that case ever appears, the answer is to b
    which writes UniText's placeholder through `SetSource(fromBuffer: false)` and clears the flag
    `SetText` sets - a `SetText` issued too early is silently replaced and every delta measures the
    placeholder instead. `GlyphAtlasWarmTests` ticks the component once and uses the setter; keep it.
+6. **A font assigned after the first canvas update is silently ignored.** The component keeps shaping with UniText's
+   default font, and neither re-assigning nor clearing recovers it. An atlas key is `(varHash48, glyphIndex)` with
+   `varHash48 = DefaultVarHash(FontDataHash)`, a process-unique runtime id (`AllocateRuntimeFontId`) rather than a hash of the
+   font bytes, so a warm-up done under the wrong font is indistinguishable from none. Assign the font before the first pump.

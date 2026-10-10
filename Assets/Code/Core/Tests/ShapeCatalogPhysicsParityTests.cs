@@ -7,29 +7,9 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // TWO IMPLEMENTATIONS, ONE ANSWER. The built-in shapes are generated from parameters by the SDK
-    // - pure C#, no boolean solver, rims and sectors and a resampled annulus. The shapes they
-    // REPLACED were assembled by hand through Unity.U2D.Physics.PhysicsComposer, a real 2D boolean
-    // solver, and that solver is still here. So the cheapest independent check available is to build
-    // the same shape both ways and compare what it covers.
-    //
-    // It is a TEST rather than a step in the bake, deliberately: the generator has to be right on
-    // its own, and a disagreement is something to look at rather than something to silently correct.
-    //
-    // WHY THE TOLERANCE IS 15%, WHICH IS WIDE ON PURPOSE. The composer is a coarse oracle and its
-    // coarseness was measured rather than guessed: it inscribes a fixed ~11-triangle polygon in a
-    // circle, covering 96.0% of the true disc at every radius (see ShapeComposerReference on why the
-    // stride that makes that constant is 0.5). The catalogue's Circle is a 32-gon at 99.4%. So the
-    // two disagree by about 4% wherever a circular boundary is involved - and by more on an INVERTED
-    // shape, because there the box is exact while the disc taken out of it is not, so the whole
-    // deficit lands in the smaller area that survives.
-    //
-    // Measured over all 28 comparisons this test makes, the largest gap is 10.1% (the inverted
-    // quarter circle) and the median is under 4%. 15% clears that with headroom and still lets
-    // nothing real through: a ring built inside out, a sector cut on the wrong side of an axis, an
-    // inverted shape that is not the complement of what it inverts, or a ribbon folded across a
-    // pinch point are all 30% errors or worse. Tightening this without re-measuring is how the test
-    // starts failing on arithmetic nobody changed.
+    // The SDK catalogue against the same shape built through PhysicsComposer, comparing coverage. The 15%
+    // tolerance is wide on purpose (coarse oracle, largest gap 10.1%): measurements in
+    // Docs/Architecture/SHAPE_GENERATION.md. Do not tighten without re-measuring.
     public class ShapeCatalogPhysicsParityTests
     {
         private const float OuterRadius = 0.5f;

@@ -13,14 +13,8 @@ using BH.Shared.Localization;
 namespace BH.GameEditor.Composites.Values
 {
     /// <summary>
-    /// IValueView&lt;IString&gt; - Value (single text field) / Localized. Unlike FloatValueView/
-    /// Vector2ValueView/Color4ValueView/Color3ValueView, Localized isn't edited inline (its list of language/text
-    /// pairs is unbounded) - it only shows a summary and a button, and EditLocalizedRequested is
-    /// the owner's cue to open an actual modal editor (StringLocalizedEditorView, Services.GameEditor)
-    /// and feed edited results back through Bind. Also unlike the other Value views, this one
-    /// doesn't own/clone its own VisualTreeAsset template - it's used in exactly one place
-    /// (InspectorTextView's Text foldout), so it just queries pre-existing named elements off the
-    /// shared root, the same way BaseInspectorObjectView's own views do.
+    /// IValueView&lt;IString&gt;: Value (text field) / Localized (summary and button; EditLocalizedRequested
+    /// cues the owner's modal). Owns no template: it queries named elements off the shared root.
     /// </summary>
     public class StringValueView : IValueView<IString>, IMixedAware
     {

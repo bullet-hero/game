@@ -29,13 +29,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
-    /// EffectData.Angle group - EffectAngleType dropdown (Value/CurvesOverLife/
-    /// CurvesBySpeed/RandomUniform/RandomPerComponent) swaps which generic slot fields are shown,
-    /// mirroring EffectAngleState's own Show* mapping. Curve opens the shared modal
-    /// CurveEditorView (Inspector/Contextual/) rather than embedding a curve editor inline in the
-    /// foldout. Bound by EffectId (resolved to EffectData via Level.Resources.Effects) rather
-    /// than EffectObject - see InspectorEffectView (tab root) for the Bind/Unbind lifecycle this
-    /// is driven by.
+    /// EffectData.Angle group: the EffectAngleType dropdown swaps the generic slot fields (EffectAngleState's
+    /// Show* mapping); curves open the shared CurveEditorView. Bound by EffectId, see InspectorEffectView.
     /// </summary>
     public class InspectorEffectAngleView : IDisposable
     {
@@ -293,14 +288,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             ExecuteOrApply<OpLevelObjectEffectAngle>((operation, effectId) => operation.Init(effectId, state.ToIEffectAngle(_curve)));
         }
 
-        // Every reset writes into the cached slot and re-commits the WHOLE group, because that is
-        // the only granularity this family has - OpLevelObjectEffectAngle carries an IEffectAngle,
-        // not a field of one. So a field reset and the group reset differ in how much they change,
-        // never in how they get there, and both are one undo step by construction.
-        //
-        // Unlike Scale and Shape, no slot here is shared between types: the speed range only exists
-        // under CurvesBySpeed and the two angles mean the same thing under every type that shows
-        // them, so no default depends on _currentType.
+        // Every reset re-commits the WHOLE group (OpLevelObjectEffectAngle carries an IEffectAngle, not a
+        // field), so field and group resets are both one undo step. No slot is shared between types here, so
+        // no default depends on _currentType (unlike Scale and Shape).
 
         private void ResetCurve()
         {
@@ -363,14 +353,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private static IFloat DefaultAngleA() => new FloatValue(EffectRules.Angle.A_Default);
         private static IFloat DefaultAngleB() => new FloatValue(EffectRules.Angle.B_Default);
 
-        // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
-        // objects: OpLevelObjectEffectXxx is keyed by EffectId and already reaches every
-        // EffectObject pointing at it, so five selected objects sharing one preset must produce ONE
-        // operation - five would be five identical writes and five children in the undo step for
-        // one logical edit.
-        //
-        // Draft mode is unchanged and deliberately single-target: the resource editor edits one
-        // copy before Save, and there is no selection behind it at all.
+        // One operation per DISTINCT EffectId in one undo step: OpLevelObjectEffectXxx already reaches every
+        // EffectObject on the preset. Draft mode stays single-target (the resource editor edits one copy).
         private void ExecuteOrApply<TOperation>(Action<TOperation, EffectId> init)
             where TOperation : LevelEditorOperation, IEffectResourceOperation
         {

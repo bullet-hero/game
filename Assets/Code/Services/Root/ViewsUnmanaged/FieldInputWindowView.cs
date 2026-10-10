@@ -13,28 +13,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
-    // THE ONE PLACE A FIELD IS TYPED INTO ON A PHONE. Every text and numeric field in the game keeps
-    // its inline editing on desktop and gives it up entirely on a phone, where PointerScrubService
-    // consumes the press and opens this instead. Three problems collapse into one component that way:
-    //
-    //   - keyboardType is set ONCE, here, instead of at the forty-odd places fields are built (and in
-    //     the two .uxml files that declare a hundred more, where it could not be set at all);
-    //   - Done and Cancel are BUTTONS, rather than a guess about what a soft keyboard's own keys did;
-    //   - the bar is anchored to the top of the screen, so the keyboard - which in landscape covers
-    //     the lower half - can never cover the field being typed into. Android reports its keyboard
-    //     rect late and sometimes wrongly; this design never has to ask.
-    //
-    // IT IS ONE ROW, and that follows from the last of those: it was three stacked rows, which on a
-    // short phone reached down into the keyboard it exists to type over. Everything in it but the
-    // title is a control sized for a thumb, so stacking bought height and nothing else.
-    //
-    // COMMIT SEMANTICS ARE THE FIELD'S OWN, never chosen here: a field carrying isDelayed (almost
-    // everything in the editor) is written on Done alone, and one without it is written on every
-    // keystroke - which is what the command palette and the level search need, since the list under
-    // the bar has to filter as the author types.
-    //
-    // The sign key is functional rather than decorative: Android's NumberPad and DecimalPad ship no
-    // minus key, so it is the only way to enter a negative value on a phone.
+    // The one place a field is typed into on a phone (desktop keeps inline editing): one row pinned to the
+    // top, so the soft keyboard cannot cover it. keyboardType is set here once; the sign key exists because
+    // NumberPad has no minus. Commit semantics are the field's own (isDelayed commits on Done).
 
     /// <summary> The on-phone editor for one field: a title, a big text field, and a way out. </summary>
     // IInitializable is load-bearing for the same reason it is on HintWindowView: nothing AddChild's
@@ -44,10 +25,8 @@ namespace BH.Services.Root.ViewsUnmanaged
         private const string DoneKey = "root_field-input_done";
         private const string CancelKey = "root_field-input_cancel";
 
-        // THE FIVE BUTTONS AROUND THE FIELD ARE LABELLED BY FieldInputStyle.uss, not from here. They
-        // carried "+/-", "-", "+", "<" and ">" as text on the grounds that a glyph needs no
-        // translation - which was true and still left this one screen drawing its controls in the
-        // text font while every other button in the game wears a real icon.
+        // The five buttons are labelled by icons in FieldInputStyle.uss, not by text, like every other
+        // button.
 
         private readonly ILocalizedText _text;
         private readonly KeybindingsService _keybindings;
@@ -74,19 +53,9 @@ namespace BH.Services.Root.ViewsUnmanaged
         // flipping the sign and opening all set the text, and none of them is the author typing.
         private bool _writing;
 
-        // THE SOFT KEYBOARD BELONGS TO THE FIELD'S FOCUS, and nothing else - reflected against 6000.6,
-        // UI Toolkit's TouchScreenTextEditorEventHandler opens it on FocusInEvent and closes it on
-        // FocusOutEvent, and its own Done/Cancel keys end in the field's Blur(). Three consequences
-        // shape everything below:
-        //
-        //   - Focus() is REFUSED while the bar is still display:none (canGrabFocus reads
-        //     resolvedStyle.display, which only catches up on the next style pass), so a Focus() in
-        //     the same call as Show() did nothing and the keyboard never rose. It is retried per
-        //     scheduler tick until it lands.
-        //   - A blur this view did not ask for, with no press on the bar behind it, is the keyboard's
-        //     own Done or Cancel. It closes the bar with a commit - on Cancel UI Toolkit has already
-        //     put the saved text back, so committing that is the revert.
-        //   - Hiding blurs the field explicitly, or the keyboard outlived the bar it was typing into.
+        // The soft keyboard follows the field's FOCUS only: Focus() is refused while the bar is display:none
+        // (retried per tick), an unrequested blur is the keyboard's own Done/Cancel (close with a commit),
+        // and hiding blurs explicitly. Docs/Issues/TEXT_INPUT_HISTORY.md section 10.
         private IVisualElementScheduledItem _focusRequest;
         private bool _hasFocus;
         private bool _selfBlur;

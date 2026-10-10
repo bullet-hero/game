@@ -10,29 +10,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // ONE registration on the panel root, and every control in the game that carries a `tooltip`
-    // shows one - HintRouter's trick, for the property UI Toolkit fills and then never draws. No
-    // view opts in, nothing is queried per rebind, and a button cloned into a pooled row at frame
-    // 40000 is handled exactly like one authored in UXML, because the router never holds an element
-    // for longer than the hover that produced it.
-    //
-    // WHY IT PICKS RATHER THAN READING evt.target. A disabled element receives no pointer events at
-    // all, and disabled is precisely when a tooltip is worth most - `undo`, `redo` and `save` spend
-    // most of a session greyed out, and "why can I not press this" is the question they raise.
-    // panel.Pick answers for the element under the point whatever its enabled state, and the walk
-    // up from there finds the first ancestor that has something to say.
-    //
-    // TOUCH GETS A LONG PRESS, because a finger has no hover - the same wall LongHoverGesture
-    // documents from the other side, where it simply refuses to arm. An element whose hold is
-    // ALREADY spoken for is left alone: LongPressGesture marks itself with
-    // `tooltip-press-taken` and this stays silent for that subtree, so the hierarchy's
-    // multi-select hold and the level browser's context menu keep working exactly as before. The
-    // gesture always wins; the tooltip is what gives way.
-    //
-    // NOTHING IS CONSUMED, and no callback here is anything but passive - TrickleDown so a handler
-    // further down cannot hide a press from us, and not one call to StopPropagation. A tooltip has
-    // not earned the press that dismisses it, which is the same line HintRouter draws between
-    // itself and a modal's backdrop.
+    // One registration on the panel root; it PICKS rather than reading evt.target (a disabled element
+    // gets no pointer events). Touch gets a long press and yields to tooltip-press-taken; nothing is
+    // consumed. Why: Assets/Code/Services/Root/ViewsUnmanaged/CLAUDE.md
 
     /// <summary> Draws the `tooltip` of whatever control the pointer is resting on. </summary>
     public class TooltipRouter : IInitializable, IDisposable

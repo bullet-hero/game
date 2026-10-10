@@ -10,13 +10,9 @@ using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // The one domain whose origin never varies: eases are an SDK enum with a preset asset each, not a
-    // resource collection a level can add to, so every entry is game-defined and always will be.
-    //
-    // Points are looked up by ease rather than carried on the entry, because a SearchEntry holds an id
-    // and not a payload of curve data - the alternative is a per-domain entry type, which is exactly
-    // what one generic index exists to avoid. The preset list is a couple of dozen items, so the scan
-    // costs nothing at the bind rate a list can produce.
+    // The one domain whose origin never varies (an SDK enum with a preset asset each). Points are looked up
+    // by ease, not carried on the entry: an entry holds an id, and a per-domain entry type is what one
+    // generic index avoids.
 
     /// <summary> Ease presets, previewed as their own curve. </summary>
     public class EaseSearchProvider : BaseSearchProvider

@@ -1,14 +1,7 @@
 namespace BH.Services.Shared.Keybindings
 {
-    // const string rather than an enum, and for the same reason EditorCommandIds is: these are the
-    // KEYS of a dictionary in a file people edit. An unknown id there has to be a warning the
-    // resolver ignores, not a cast that fails, and an id that is retired has to keep decoding to
-    // nothing rather than silently becoming whichever enum member inherited its number.
-    //
-    // The dot-separated prefix is a namespace, not a hierarchy anything walks: it is what makes an
-    // id readable in a diff and what the settings screen groups by when the catalog's own Category
-    // is not enough. Renaming one is a breaking change for every settings.json that carries it, so
-    // treat these like the SDK treats Names.
+    // const string, not an enum: these are dictionary KEYS in a user-edited file, so an unknown or
+    // retired id must be ignored, not cast. Renaming one breaks every settings.json carrying it.
 
     /// <summary> Every shortcut the game has, addressed by the id its binding is stored under. </summary>
     public static class ShortcutId
@@ -38,26 +31,14 @@ namespace BH.Services.Shared.Keybindings
         public const string EditorToolScissors = "editor.tool_scissors";
         public const string EditorToolMarquee = "editor.tool_marquee";
 
-        // THE TWO TOGGLES BESIDE THEM, on the same rung and for the same reason. Z X C V B N is one
-        // block on the keyboard and one block on every timeline's toolbar, left to right: fold,
-        // magnet, Selection, Marquee, Scissors, Edges. A timeline that carries fewer tools drops
-        // them from the RIGHT (Local has Z X C V and nothing else), so the block never gains a hole
-        // and the four letters an author presses most never move between tabs.
+        // The two toggles beside the tools: Z X C V B N is one block on the keyboard and on every toolbar.
         public const string EditorToolSnap = "editor.tool_snap";
         public const string EditorExpansionCycle = "editor.expansion_cycle";
 
         public const string EditorFold = "editor.fold";
 
-        // THE FIVE TIMELINE TABS, LEFT TO RIGHT ON THE HOME ROW, and the order is the whole
-        // mnemonic: Q W E R T sit over lvl / lcl / aud / evt / pfb exactly as the tab strip draws
-        // them. Bare letters like the tools beside them and for the same reason - a tab is switched
-        // dozens of times a minute while editing - which is also why they go through the same focus
-        // refusal (EditorInputRoles.ResolveShortcut) rather than reaching the panel service raw.
-        //
-        // T IS WHAT TAP TEMPO GAVE UP. The tap had it because it is pressed in time with the music
-        // and cannot hold a modifier; it is still reachable from the Beat Grid window on Shift+T,
-        // which is where tapping actually happens, so it ships unbound rather than moved onto a
-        // letter nobody would guess.
+        // Tabs Q W E R T sit over lvl / lcl / aud / evt / pfb as the strip draws them; T was Tap Tempo's.
+        // Bare letters: same focus refusal as the tools (EditorInputRoles.ResolveShortcut).
 
         public const string EditorTabTimelineLevel = "editor.tab_timeline_level";
         public const string EditorTabTimelineLocal = "editor.tab_timeline_local";
@@ -67,16 +48,8 @@ namespace BH.Services.Shared.Keybindings
         public const string EditorBeatTap = "editor.beat_tap";
         public const string EditorBeatWindow = "editor.beat_window";
 
-        // ONE FAMILY ON THE FOUR ARROWS, and the direction IS the answer: left, right and down name
-        // the panels docked on those edges, up names the tool clusters floating over the viewport -
-        // the one arrow with no panel behind it. Nothing has to be remembered.
-        //
-        // Ctrl rather than a bare arrow, and the reason is that these are POLLED and therefore have
-        // no focus scope. The nav.* family already ships on the bare arrows, but it is matched
-        // against a KeyDownEvent and so reaches the hierarchy only while the hierarchy holds focus;
-        // these fire wherever the author is looking, so bare arrows would fold a panel every time a
-        // selection was walked down a list - and would still steer the preview avatar, whose Move is
-        // on the arrows too.
+        // Ctrl+arrows because these are POLLED with no focus scope; bare arrows belong to nav.* and the
+        // preview avatar. Left, right, down name docked panels, up the floating tool clusters.
 
         public const string EditorToggleLeftPanel = "editor.panel_left";
         public const string EditorToggleRightPanel = "editor.panel_right";
@@ -88,10 +61,7 @@ namespace BH.Services.Shared.Keybindings
         /// <summary>Held, not pressed - the "and this one too" modifier.</summary>
         public const string EditorMultiSelect = "editor.multi_select";
 
-        // THE KEYBOARD HALF OF TWO CONTROLS THAT ALREADY EXISTED. Both are one press of a button in
-        // the viewport's tool overlay (multi-select-status, prefab-mode-status), and that overlay is
-        // hideable and a long way from the timeline - which is exactly where a keyframe selection is
-        // built and where dropping it is wanted most.
+        // Keyboard half of two buttons (multi-select-status, prefab-mode-status) in a hideable overlay.
 
         /// <summary>Drops every selection at once - objects, keyframes, audio and beat.</summary>
         public const string EditorDeselect = "editor.deselect";
@@ -134,10 +104,7 @@ namespace BH.Services.Shared.Keybindings
 
         #region Window
 
-        // THE ONE SHORTCUT THAT IS NOT ABOUT THE GAME AT ALL. It belongs to the window the game is
-        // drawn in, which is why it is Global rather than owned by a screen and why it is the only
-        // entry whose id carries no screen in it - the same gesture on the menu, in a run and in
-        // the editor, because the thing it acts on is the same in all three.
+        // Not about the game: it belongs to the window, hence Global and the only id carrying no screen.
 
         /// <summary>Desktop only - a phone has one window and it is the screen.</summary>
         public const string ToggleFullscreen = "window.toggle_fullscreen";
@@ -150,10 +117,7 @@ namespace BH.Services.Shared.Keybindings
 
         #region Navigation
 
-        // One family for every list-shaped surface - the timelines, the frame hierarchy, the raw
-        // view - even though left/right seeks in one and folds in the others. Someone rebinding
-        // "navigate left" means it everywhere, and splitting it would put four more near-identical
-        // rows on the settings screen to express a distinction nobody asked for.
+        // One family for every list-shaped surface: rebinding "navigate left" means it everywhere.
 
         public const string NavigateUp = "nav.up";
         public const string NavigateDown = "nav.down";

@@ -29,20 +29,9 @@ namespace BH.Services.GameEditor.Services
             LevelResources incoming, CancellationToken token);
     }
 
-    // EVERY WAY A RESOURCE ENTERS THE OPEN LEVEL FROM OUTSIDE IT goes through here: a collection's
-    // checklist, a row of a library browser, a Library pick in a search picker. Each is the SDK's
-    // CollectionImportPlanner (closure, identity, fresh ids, free file names) followed by the same four
-    // steps - ask about conflicts, copy media into the level folder, load the file resources, and stage
-    // every add plus the credits as ONE undo step, since the author made one decision.
-    //
-    // THE PERSONAL LIBRARY IS A COLLECTION WITH NO MANIFEST: an entry there is wrapped as a one-resource
-    // collection (`FromLibrary`) and planned exactly the same way, which is what replaced the two answers
-    // the old paths gave an id the level already had - the browser threw and the picker silently kept
-    // the level's copy. Both now ask.
-    //
-    // LOADING HAPPENS BEFORE STAGING, as LevelResourcesService.AddTexture does it: a texture, font or
-    // clip is registered with RegistryManager asynchronously, and an operation must stay synchronous.
-    // A load that fails aborts the whole import before anything is staged.
+    // EVERY way a resource enters the open level from outside goes through here: the SDK's
+    // CollectionImportPlanner, then conflicts, media copy, file load, ONE undo step. Loading comes BEFORE
+    // staging (an operation must stay synchronous); a failed load aborts the import.
 
     /// <summary> Imports resources from a collection or the personal library into the open level. </summary>
     public sealed class CollectionImportService

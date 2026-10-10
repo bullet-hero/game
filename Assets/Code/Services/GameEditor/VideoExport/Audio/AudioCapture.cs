@@ -16,14 +16,9 @@ using Unity.Collections;
 
 namespace BH.Services.GameEditor.VideoExport.Audio
 {
-    // THE MAIN-THREAD HALF OF THE OFFLINE MIX: everything that touches Unity happens here, once, at the
-    // start of an export - AudioClip.GetData (main thread only) and the game's own FrameMath over the
-    // volume and pan keyframes (the same evaluation BuildAudioJob runs, random keys and easing
-    // included). What comes out is plain arrays, and OfflineAudioMixer mixes them on the encoder
-    // thread at the end.
-    //
-    // GetData works because an editor session always decodes audio on load (Core's AudioLoadPlanner);
-    // a track whose clip is missing or undecodable is SILENT, which is what the game plays for it too.
+    // The main-thread half of the offline mix: AudioClip.GetData and the game's own FrameMath over the volume
+    // and pan keys run once at export start; OfflineAudioMixer mixes the plain arrays on the encoder thread.
+    // A track whose clip is missing or undecodable is SILENT, as in the game.
 
     /// <summary> Gathers a level's tracks for <see cref="OfflineAudioMixer"/>. </summary>
     public static class AudioCapture

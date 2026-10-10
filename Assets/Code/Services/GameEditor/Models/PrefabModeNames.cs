@@ -3,13 +3,8 @@ using System.Text;
 
 namespace BH.Services.GameEditor.Models
 {
-    // THE ONE PLACE A SESSION IS NAMED, because two surfaces name it and must not diverge: the
-    // Prefab timeline's own breadcrumb and the main toolbar's Prefab Mode status. Both took the same
-    // fallback expression by copy before sessions could nest, and both now have a CHAIN to render
-    // rather than a name.
-    //
-    // At depth one Chain returns exactly what those labels showed before, so the localized strings
-    // keep their single {0} and no key changed when nesting landed.
+    // The one place a session is named: the Prefab timeline breadcrumb and the toolbar status both
+    // render this Chain. At depth one it equals the old single label, so the {0} strings are unchanged.
 
     /// <summary> What an open Prefab Mode session is called, and what a stack of them reads as. </summary>
     public static class PrefabModeNames

@@ -10,6 +10,34 @@ be the record. Each scope's own `## Composition root` section describes what tha
 (`ResourceManager`, `FileLoaderService`, `LevelLoaderService`, `LevelStateBuilder`, `LevelPlayer`),
 `ScopeManager`, `UserLogger`, `RootEntryPoint`.
 
+Registration traps, each of which fails silently:
+
+- **The level source list is a ready INSTANCE, never a factory.** VContainer also resolves
+  `IReadOnlyList<T>` as "every `T` registered here", and a CHILD scope building that collection found
+  no `ILevelSource` of its own, so a factory in the root was answered with an empty list in `MenuScope`
+  and `EditorScope`. The browser still listed levels (`LevelsExplorer` resolves in the root and got the
+  real list) while its source filter row was empty. The list is decided at boot from the `BuildSpec`.
+- **The `BuildSpec` is resolved once and reaches the game by two roads**: `BuildSpecService`, and the
+  level/collection source lists, which do not go through a service. Resolving only inside the service
+  would leave the sources reading whichever spec the scene carried. The serialized field is written by
+  the build alone (`BuildSpecSceneProcessor` on the temporary scene copy) and is empty on disk: a saved
+  value is a second answer that travels through git (the scene once carried `Spec_ANDROID_FREE` while
+  every desktop session ran as Windows/Independent).
+- **`AvatarSettings` is registered at the root**, not per screen, because the warm bot's verifier needs
+  the hit rule (a hit costs a life, then blocks damage for `DamageTimeout`); a replay without it counts
+  every frame of an overlap and reports an order of magnitude too many hits.
+- **Boot order.** `RootEntryPoint` logs the version line first (the same formatter the Settings screen
+  shows, so a screenshot and a log never name two builds), then starts the Steam handshake without
+  awaiting it. Steam decides what a session IS within a second of launch (its log runs `LaunchApp` ->
+  `Game process added` -> `WaitingGameWindow` -> `Completed` before the menu exists), so a game that
+  identifies itself later is a process the client launched and never heard from. It runs on the main
+  thread: the Steam pipe belongs to the thread that opened it. The command line only picks the first
+  screen (`BootScopeKey`); that screen resolves the level and autoplay.
+- **Every level-source failure is a warning and a skipped source**, never a throw: it runs inside
+  `Configure`, so an escape takes the container down, and none of the causes (client not running,
+  nothing subscribed, no app id) is the player's problem. A source the spec names but the code cannot
+  resolve yet is skipped the same way - a spec authored ahead of the code is a legitimate state.
+
 ## There is exactly ONE `PanelRenderer` in the game, and it belongs to `RootScope`
 
 Each screen used to build its own from its own `VisualTreeAsset`, which meant `ScopeManager.Load`

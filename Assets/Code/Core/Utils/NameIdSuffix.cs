@@ -1,15 +1,7 @@
 namespace BH.Core.Utils
 {
-    // A created object is named "<Kind>_<its own id>" (GameEditor's CreateObjectOperation), and an
-    // unnamed audio track is LISTED as "Track_<its own id>" (Services.GameEditor's timelines), so
-    // the digits after the last underscore read as identity rather than as part of the name. A copy
-    // is minted a new id and must not go on advertising the one it was made from - two objects both
-    // called Shape_12 is exactly the confusion that suffix exists to prevent.
-    //
-    // Two things this deliberately does NOT do. It never ADDS a suffix: a copy of "intro" stays
-    // "intro", since inventing one would name objects the author chose not to name. And it only
-    // touches a suffix that is ENTIRELY digits - "Wave_2b" and "Boss_v2_intro" are names an author
-    // wrote, and rewriting either would lose what they said.
+    // "<Kind>_<id>" and "Track_<id>" read as identity: a copy gets a new id and must not advertise the old
+    // one. Never ADDS a suffix, and only rewrites an ALL-DIGIT one ("Wave_2b" is what the author wrote).
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]

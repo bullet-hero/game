@@ -13,24 +13,16 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // WHY THIS LIVES HERE AND NOT BESIDE THE VIEW IT FEEDS: AlignmentPresetsView is in GameEditor,
-    // which is engine-and-UI-agnostic editing logic and has no reference to Services.GameEditor - so
-    // it cannot reach ShapePreviewCanvas, the one thing in the project that can draw a shape into a
-    // VisualElement. The view therefore takes a factory and this supplies it, which keeps the
-    // dependency pointing the way the assemblies already do.
-    //
-    // The geometry is built from the CATALOGUE rather than read out of the generated library, and
-    // that is deliberate: six small shapes built once when an inspector opens costs nothing, and it
-    // means the preset column draws correctly in a project whose library has not been generated yet
-    // - which is exactly the state somebody debugging the generator is in.
+    // Lives here because AlignmentPresetsView is in GameEditor, which has no reference to Services.GameEditor
+    // and cannot reach ShapePreviewCanvas; the view takes a factory. Geometry comes from the CATALOGUE, not
+    // the generated library (six small shapes cost nothing, and the column draws before generation).
 
     /// <summary> The "pivot on this form's centre of mass" buttons, for AlignmentPresetsView. </summary>
     public static class ShapePivotPresetFactory
     {
-        // A LOOSER TOLERANCE THAN THE FORM COLUMN'S Mathf.Approximately, on purpose: a built-in
-        // form's geometry is generated and lands on its box centre exactly, while a level shape's
-        // corners were dragged by hand. A button a thousandth of the rect away from the grid's
-        // own centre cell is a duplicate of it, not a second answer.
+        // A looser tolerance than the form column's Mathf.Approximately, on purpose: built-in geometry lands
+        // on its box centre exactly, a level shape's corners were dragged by hand. A thousandth off the
+        // centre cell is a duplicate.
 
         /// <summary> How far a shape has to balance from its box centre to earn a button. </summary>
         private const float BoxCentreEpsilon = 1e-3f;
@@ -61,15 +53,9 @@ namespace BH.Services.GameEditor.Utils
             return _cached;
         }
 
-        // BOTH SHAPE FIELDS ARE READ, not just the drawn one. The pivot is a single point and
-        // the renderer and the narrowphase are mapped through the same one
-        // (CollisionUtils.LocalToGlobalFast), so "spin this about its balance point" is the same
-        // request whether the author is looking at the silhouette or at the hitbox.
-        //
-        // A BUILT-IN SHAPE IS DELIBERATELY NOT COLLECTED. It is game-defined - which is decided
-        // by which collection the id resolves in, never by the id's own value - and the form
-        // column beside the grid already carries every built-in form whose centre of mass is
-        // not its box centre.
+        // BOTH shape fields are read: the pivot is one point shared by renderer and narrowphase
+        // (CollisionUtils.LocalToGlobalFast). A built-in shape is NOT collected: it is game-defined (decided
+        // by the collection the id resolves in) and the form column already carries the off-centre ones.
 
         /// <summary> The level-defined shapes these objects use that are worth a centre-of-mass
         /// button, in first-seen order. Clears <paramref name="result"/> first. </summary>

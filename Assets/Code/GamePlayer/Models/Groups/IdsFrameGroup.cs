@@ -47,10 +47,8 @@ namespace BH.GamePlayer.Models.Groups
         public NativeList<ObjectId> QueryScratch;
         public NativeList<AudioId> AudioQueryScratch;
 
-        // Only the opaque pool is collected and sorted. The transparent one is handed its indices in
-        // arrival order as it always was, because Entities Graphics re-sorts that archetype by depth
-        // anyway (DepthSorted_Tag) - any batching order built here would not survive it, and building
-        // it would cost a sort per frame for nothing.
+        // Only the opaque pool is collected and sorted: Entities Graphics re-sorts the transparent archetype
+        // by depth anyway (DepthSorted_Tag), so a batching order built here would not survive.
 
         /// <summary>Scratch BuildIdsJob collects this frame's opaque shapes into, then sorts by
         /// (material, mesh) before handing out dense indices. Never read outside that job.</summary>
@@ -80,15 +78,9 @@ namespace BH.GamePlayer.Models.Groups
         public bool HasIds => InstanceCount > FrameIndex.Reserved;
         public bool HasAudioIds => AudioTrackCount > 0;
 
-        // The shape index space is PARTITIONED, not shared: opaque slots occupy
-        // [0, ShapesOpaqueCapacity) and transparent ones [ShapesOpaqueCapacity, ShapesCapacity).
-        // The split exists because the two pools have different entity archetypes - the transparent
-        // prototype carries Entities Graphics' DepthSorted_Tag and the opaque one must not - and an
-        // archetype is fixed at prototype creation, so a shape picks its pool by picking an index.
-        //
-        // The consequence every consumer has to respect: there is no single [0, count) loop over
-        // shapes any more. Anything walking shapes - collision above all - must walk BOTH ranges, and
-        // getting it wrong is silent: transparent objects simply stop being collidable.
+        // The shape index space is PARTITIONED: opaque [0, ShapesOpaqueCapacity), transparent
+        // [ShapesOpaqueCapacity, ShapesCapacity). There is no single [0, count) loop over shapes: walk BOTH
+        // ranges, or transparent objects silently stop being collidable.
 
         /// <summary> First index of the transparent pool inside the shared shape index space. </summary>
         public int ShapeTransparentBase => ShapesOpaqueCapacity;
@@ -103,10 +95,8 @@ namespace BH.GamePlayer.Models.Groups
         public ShapeIndexSpace ShapeSpace =>
             new(ShapeOpaqueEnd, ShapeTransparentBase, ShapeTransparentEnd);
 
-        // Capacities are read back off the containers themselves, not stored separately - the whole
-        // group is reallocated when a capacity changes, so the arrays are always the truth. The one
-        // exception is the opaque half, which is a partition boundary rather than an array length and
-        // therefore has to be carried.
+        // Capacities are read off the containers (the whole group reallocates on change). The opaque half is
+        // a partition boundary, not an array length, so it is carried.
         public int InstancesCapacity => Ids.Length;
         public int ShapesOpaqueCapacity { get; private set; }
         public int ShapesTransparentCapacity => ShapeIndex2Index.Length - ShapesOpaqueCapacity;

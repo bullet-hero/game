@@ -11,9 +11,7 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// What the header line of each inspector tab says. Asserted as PARTS rather than as text - the
-    /// formatter emits keys and the string table is what turns them into a sentence, so a test that
-    /// compared strings would be testing the translation instead of the decision.
+    /// What each inspector tab's header says, asserted as key PARTS so the translation is not tested.
     /// </summary>
     [TestFixture]
     public class BriefInfoFormatterTests
@@ -135,10 +133,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(BriefInfoFormatter.KeyNotPlaying, line.Status.Key);
         }
 
-        // The same status computed against a TEMPLATE ROOT, which is where it went wrong: the root
-        // is a field of the Prefab and never an entry in its Objects, so the span resolve answers
-        // "no such object" - which is not the same statement as "plays on no frame". Every root the
-        // author selected in Prefab Mode was reported as not playing.
+        // A template ROOT is a field of the Prefab, not an entry in Objects: "no such object" is not "plays
+        // nowhere".
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

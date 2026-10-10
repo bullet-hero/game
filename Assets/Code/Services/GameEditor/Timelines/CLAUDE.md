@@ -200,10 +200,10 @@ supports.
   `TimelineBeatMath`, the beat twin of `TimelineMarkerMath`), feeds `BeatGridDrawer`, and contributes
   the snap candidates - so what is DRAWN and what a drag CATCHES come out of one collection instead
   of two that have to be kept in agreement. The grid stays visible while the toggle is off; only the
-  pull goes away. **Two surfaces carry no such button, for opposite reasons**: the Prefab tab,
-  because a template's timeline is its own time and unrelated to the level's music; and the Beat
-  window's strip, because its whole subject IS the beat grid, so snapping a segment to it would
-  be snapping it to itself. The toggle stays session state either way - only the button is absent.
+  pull goes away. **The button exists only in the Beat window's strip** (`BeatTimelineView`, where the
+  grid is the subject); the five bottom-panel timelines keep only the ordinary magnet, the Prefab
+  one because a template's timeline is its own time, unrelated to the level's music. The toggle stays
+  session state either way - only the button is absent.
 - **What each gesture commits**: an edge drag → the existing `OpLevelObjectSpan`/
   `OpLevelAudioTrackSpan`/`OpLevelBeatSpan` (so a drag and a typed number in the inspector are one
   edit); a slip → `OpLevelObjectSlip` (new), `OpLevelAudioTrackOffsetTime`, or - on a beat segment -
@@ -396,6 +396,13 @@ additive with a zero default, so no model generation moved and no migrator exist
   fraction of a second instead of on frame 50 of 60. A framerate with no proper divisor at all (a
   prime) falls back to the plain ladder; a composite one that has simply run out of divisors takes
   a whole second.
+- **Each format anchors where its own counting starts.** A time label names the instant a frame BEGINS,
+  so a time ruler anchors on `FrameRules.MinFrame` (a whole-second step at 60 fps lands on frames 1, 61,
+  121 = 0:00, 0:01, 0:02, where zero would put them a frame early). A frame ruler anchors on ZERO, which is
+  not a frame, so it reads the round numbers an author says aloud (50, 100, 150); `MarkFrame` collapses
+  the mark that lands on zero onto the first frame. Divisors matter below a second: step 3 at 60 fps gives
+  :00 :03 ... :57 and back to :00, where 7 would drift across the second boundary. When none fits, a
+  composite framerate (60 stops at 30) jumps to a whole second, a prime takes the plain ladder.
 - **The line step is DERIVED from the label step by dividing it** (`SelectMinorStep`, largest of
   ÷10/6/5/4/3/2 that still fits). While both drawers picked out of one ladder anchored to the
   timeline's first frame,
@@ -443,15 +450,15 @@ additive with a zero default, so no model generation moved and no migrator exist
   what makes a child anchored to the root follow the template's length instead of its own authored
   one. **It uses the ordinary `SelectionService`**, which is scope-relative - inside a template the
   set holds that template's own ids - so click, ctrl-click and marquee behave exactly as they do on
-  the level timeline. What it still has no tie to is live preview; see that type's own header comment).
+  the level timeline. It has no live preview: no `TimeArrowDrawer`, no `PlayData` sync, frames are the
+  template's own - see `Docs/Editor/PREFAB_MODE.md`).
   **`BeatTimelineView` is the sixth, and the only one outside the bottom panel's `TabView`** - it is
   the Beat window's own strip (two lanes: the level's audio as read-only waveform clips, its beat
   segments as editable ones). It works there because `BaseTimelineView` resolves every element it
   needs through `Root.Q`, i.e. inside its own subtree, and decides whether to draw from
   `IsDisplayedInHierarchy` plus a parent-chain retry rather than from any tab's selected state -
-  which is exactly what a modal needs, a closed window being a hidden subtree. It carries **no**
-  `timeline-beat-snap` button: this strip's subject IS the beat grid, so snapping a segment to it
-  would be snapping it to itself.
+  which is exactly what a modal needs, a closed window being a hidden subtree. It is the one
+  surface that carries the `timeline-beat-snap` button.
 
 - **A LEVEL SURFACE MUST GUARD ITSELF AGAINST A TEMPLATE'S IDS.** An `ObjectId` is unique only inside
   its own scope, so a template's inner id can numerically equal a level object's. Entering Prefab

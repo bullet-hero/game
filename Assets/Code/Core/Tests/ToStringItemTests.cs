@@ -5,11 +5,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    /// <summary>
-    /// The localized-string fallback chain. A level authored in one language and read in another is
-    /// the ordinary case rather than an error, so what matters is that every step of the chain works
-    /// and that the last one still shows something.
-    /// </summary>
+    /// <summary> The localized-string fallback chain: reading a level in another language is the ordinary
+    /// case, so every step must work and the last still show something. </summary>
     public class ToStringItemTests
     {
         private static StringLocalized Localized(params (string code, string value)[] entries)

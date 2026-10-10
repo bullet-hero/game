@@ -72,3 +72,6 @@ assuming a non-empty slice.
   numbers), and a fixed number is compared only while its target is Fixed. `Services.Root.Tests`'
   `QuickSetupPresetsTests` pins all three properties. Lives here rather than in `Services.Shared`
   because the default it must match comes from `GameSavesFlow.ApplyPlatformGraphics`.
+
+- `Utils/QuitProcessTerminator.cs` - a disabled workaround for a Unity 6 / Windows process-lingers-after-quit bug;
+  why it is off and when it may return: `Docs/Architecture/APP_QUIT.md`.

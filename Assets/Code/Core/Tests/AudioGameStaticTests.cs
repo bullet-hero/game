@@ -6,23 +6,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // A TABLE OF SIXTY MIXER PARAMETERS, HAND-MAINTAINED IN THREE PLACES AT ONCE: a string constant
-    // naming the parameter, an `Index_` constant giving its slot, and an entry in `Properties`
-    // pairing the two. Nothing in the project reads all three together, so the three ways they can
-    // fall out of step are all silent:
-    //
-    //   an index that does not match the entry's position   -> the wrong parameter is written
-    //   a name declared with no entry, or the reverse       -> a parameter that is never applied
-    //   two entries sharing an index                        -> one effect quietly overwrites another
-    //
-    // None of those throws, and none of them looks wrong in the source: the file is 250 lines of
-    // aligned constants, which is precisely the shape a reader's eye slides over. The indices are
-    // used to address a flat per-track array, so a wrong one is a plausible number.
-    //
-    // `Pitch` and `Volume` are declared beside the rest and are deliberately NOT in `Properties` -
-    // they are the track's own two knobs rather than user-authored effect parameters, so "every
-    // declared name has an entry" is false on purpose and is stated here rather than left as a
-    // discrepancy the next reader has to rediscover.
+    // Name constant, Index_ constant and Properties entry are hand-maintained apart; a mismatch is silent.
+    // Pitch and Volume are the track's own knobs and are deliberately NOT in Properties.
 
     /// <summary> AudioGameStatic's parameter table: the indices are a dense permutation, every entry
     /// agrees with its own constants, and the allocation size still covers the count. </summary>

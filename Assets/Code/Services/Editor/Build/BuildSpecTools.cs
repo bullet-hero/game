@@ -6,14 +6,8 @@ using UnityEngine;
 
 namespace BH.Services.Editor.Build
 {
-    // The Editor's REPORT on the spec system. It used to carry a second command,
-    // `Assign Active Build Spec`, which wrote the matching spec into the open scene so Play mode
-    // would use it - and that was the wrong shape twice over: it had to be remembered, and its
-    // answer outlived the question, travelling to every other machine as a scene diff.
-    // `BuildSpecEditorResolver` answers it continuously now, from the active build target, and
-    // writes nothing. What is left here is the question a human still asks on purpose: "which spec
-    // does my current target even use, and are its symbols set" - otherwise three questions spread
-    // across the profile, the player settings and the asset folder.
+    // The Editor's report on the spec system: "which spec does my target use, and are its symbols set".
+    // It writes nothing; BuildSpecEditorResolver answers the rest continuously.
 
     /// <summary> Editor report on the per-build spec assets. </summary>
     public static class BuildSpecTools

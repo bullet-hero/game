@@ -4,13 +4,9 @@ using BH.Services.GameEditor.Models;
 
 namespace BH.Services.GameEditor.Utils
 {
-    /// <summary>
-    /// Level-global counterpart of KeyOperationTypes/AudioKeyOperationTypes - maps a KeyTrack to
-    /// its structural OpXxx (Add/Remove/Move) Type for OperationPool.Get(Type), for the subset of
-    /// KeyTrack values that have no owning ObjectId/AudioId at all (EventsTimelineView's tracks -
-    /// CameraEvents/PostProcessingEvents/PlayerEvents/most of GameEvents). Every returned Type
-    /// implements ILevelKeyframeOperation, not IKeyframeOperation/IAudioKeyframeOperation.
-    /// </summary>
+    /// <summary> Level-global counterpart of KeyOperationTypes/AudioKeyOperationTypes for the KeyTrack values
+    /// with no owning id (EventsTimelineView's tracks). Every returned Type implements
+    /// ILevelKeyframeOperation. </summary>
     public static class LevelKeyOperationTypes
     {
         public static Type GetStructural(KeyTrack track) => track switch

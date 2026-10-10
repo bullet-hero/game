@@ -48,16 +48,9 @@ namespace BH.Services.GameEditor.Models
             builder.RemoveInframeShape(ObjectId, ref levelState);
         }
 
-        // Both current callers (InframeSelectionService/InframeCameraRectService) only ever draw
-        // axis-aligned segments (horizontal or vertical). RectTransform2D.Apply composes a child's
-        // `scale` onto its parent's along the CHILD's OWN pre-rotation local axes ("size.x" always
-        // scales by "scale.x", regardless of the child's own baked-in rotation) - so a segment
-        // rotated +/-90 deg to represent a vertical line would have its length axis (visually
-        // running along the parent's Y) scaled by the parent's X scale instead, shearing the strip
-        // under any non-uniform parent Scale. Keeping rotation at 0 and swapping which axis carries
-        // "length" vs "thickness" instead avoids that mismatch entirely - the fallback below (kept
-        // for a hypothetical genuinely-diagonal caller) still uses the old rotated-strip approach,
-        // which remains exact only for uniform parent Scale.
+        // Callers draw axis-aligned segments only. RectTransform2D.Apply scales a child along its OWN
+        // pre-rotation axes, so a rotated strip shears under a non-uniform parent Scale: rotation stays
+        // 0 and length/thickness swap axes. The diagonal fallback below is exact for uniform scale only.
         public static RectTransform2D BuildTransform(float2 pointA, float2 pointB, float thickness, float layer)
         {
             var (position, rotation, size) = BuildSpan(pointA, pointB, thickness);
@@ -66,10 +59,8 @@ namespace BH.Services.GameEditor.Models
         }
 
         /// <summary>
-        /// The three fields of <see cref="BuildTransform"/> a moving line actually changes - the
-        /// other four (scale/anchors/pivot) are always the defaults and are written once at creation.
-        /// Split out so MarchingDashesJob can rebuild a dash without composing a whole
-        /// RectTransform2D just to discard most of it.
+        /// The three fields of <see cref="BuildTransform"/> a moving line changes; the rest are written once
+        /// at creation. Lets MarchingDashesJob rebuild a dash without composing a whole RectTransform2D.
         /// </summary>
         public static (float2 position, float rotation, float2 size) BuildSpan(float2 pointA, float2 pointB, float thickness)
         {

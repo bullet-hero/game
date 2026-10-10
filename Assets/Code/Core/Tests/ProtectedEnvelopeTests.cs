@@ -16,16 +16,8 @@ using UnityEngine.TestTools;
 
 namespace BH.Core.Tests
 {
-    // THE SWEEP IS WHAT THESE EXIST FOR, and it is the one thing here that fails silently and
-    // permanently. Removing a level's protection writes level.json; leaving level.json.gpg beside it
-    // means the probe finds the encrypted one first and asks forever for a passphrase the author has
-    // just deleted - and the level they can still see in the browser never opens again. It is the
-    // same failure DeleteOtherFormats was written for one layer down, where converting a level to
-    // Blob left the json behind and every later edit went to a file nothing read.
-    //
-    // The other half is that NONE of the refusals throw. A wrong passphrase is a sentence shown to a
-    // player, and an exception thrown across a loading screen is not one - so each of them is
-    // asserted as a value coming back.
+    // The sweep is the point: removing protection must not leave level.json.gpg beside level.json (the probe
+    // would ask forever for a deleted passphrase). Refusals come back as values, never exceptions.
     public class ProtectedEnvelopeTests
     {
         private const string BaseName = "level";

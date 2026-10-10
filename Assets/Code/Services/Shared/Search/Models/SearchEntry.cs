@@ -2,21 +2,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.Services.Shared.Search.Models
 {
-    // One row of a search result, and the only shape the generic UI ever sees. A provider fills it
-    // while collecting and reads its own Payload back on Activate; nothing in between interprets it.
-    //
-    // HasSpan is a field rather than "Span is default", because a default(FrameSpan) is NOT a
-    // recognisable empty value: FrameSpan stores its duration biased by one so that no illegal value
-    // is representable, so the all-zero struct reads back as a legal one-frame span on the
-    // timeline's first frame. A
-    // domain with no time at all (a command, an ease preset) would otherwise claim to live on the
-    // level's first frame and pass an author's frame filter.
-    //
-    // ORIGIN IS A FILTER AND A LABEL, NEVER A RANK. Game-defined against user-defined once sat in
-    // the ranking as a tier and was removed from it; what came back is the axis alone, read by the
-    // picker's own chips and by the cell's badge. Order still carries the catalogue position - each
-    // provider numbers both of its tiers with one running counter - so an untouched picker opens in
-    // exactly the order it always did, and nothing here can reorder it.
+    // A row of a result, the only shape the generic UI sees. HasSpan is a field, not "Span is default":
+    // default(FrameSpan) is a legal one-frame span on frame 1 and would pass a frame filter.
+    // Origin is a filter and a label, never a rank: Docs/Architecture/SEARCH.md
 
     /// <summary> One indexed, searchable thing. </summary>
     public readonly struct SearchEntry
@@ -41,10 +29,8 @@ namespace BH.Services.Shared.Search.Models
         public readonly bool HasSpan;
 
         /// <summary>
-        /// Where this entry sits in its own domain's catalogue, and nothing else - it orders rows
-        /// that a query cannot tell apart, never rows of another domain (see SearchService.IsBetter).
-        /// A domain whose entries have no order of their own leaves it at zero and falls back to the
-        /// name, which is what every domain did before this existed.
+        /// Position in its own domain's catalogue; orders rows a query cannot tell apart, never rows of
+        /// another domain (SearchService.IsBetter). Zero falls back to the name.
         /// </summary>
         public readonly int Order;
 

@@ -1,24 +1,8 @@
 namespace BH.Services.Shared.Build
 {
-    // WHICH build this is, decided at compile time by the scripting symbols BUILD_CLIENT.md defines
-    // and read in exactly one place. Every build sets three of them - BH_BUILD_<PLATFORM>,
-    // BH_BUILD_<CHANNEL> and BH_BUILD_<PLATFORM>_<CHANNEL> - from the Build Profile that produces it.
-    // The combined symbol is what per-build CODE gates on (an `#if`, or an asmdef's
-    // defineConstraints); this type answers the same question as data, for everything that has to
-    // branch at runtime or pick a config asset.
-    //
-    // A symbol rather than a field on an asset, because a hand-switched field is one someone
-    // eventually forgets: the failure is a Google Play build shipping another store's links with
-    // nothing in the project able to notice. A symbol travels with the profile that produced the
-    // binary.
-    //
-    // THE TWO HALVES FALL BACK DIFFERENTLY, and that asymmetry is the point:
-    // - The PLATFORM is knowable without any of our symbols, since Unity defines its own. So a
-    //   missing BH_BUILD_<PLATFORM> degrades to Unity's answer, which is never a lie - and the
-    //   Editor, which sets none of ours, still reports the platform it is actually running on.
-    // - The CHANNEL is not knowable from anything but our own symbol. A build with none is exactly
-    //   what Independent means (BH site, GitHub, torrents), so that is what it degrades to - the
-    //   least restricted answer, which shows an author everything rather than hiding it.
+    // Read in exactly one place; the three BH_BUILD_* symbols come from the Build Profile (BUILD_CLIENT.md).
+    // The halves fall back differently: a missing PLATFORM symbol degrades to Unity's own define, a missing
+    // CHANNEL to Independent, the least restricted answer. Why: BUILD_SPECIFICATIONS.md
 
     /// <summary> The platform and distribution channel this build was compiled for. </summary>
     public static class BuildSpecifications

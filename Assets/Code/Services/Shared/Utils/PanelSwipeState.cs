@@ -1,15 +1,8 @@
 namespace BH.Services.Shared.Utils
 {
-    // One panel's whole state machine, and it is a type of its own for one reason: the transitions
-    // between a press, a drag, a release and a click are exactly where this feature has already
-    // gone wrong once, and none of it is reachable from EditMode while it lives inside a service
-    // that needs a VisualElement to construct. The rule the tests here exist to hold is that
-    // `Dragging` is raised by MOVEMENT and never by a press - a press that turns out to be a click
-    // is never released as a drag, so a flag raised on the press would stay up for good and
-    // `Step` would refuse to animate the panel the click had just retargeted.
-    //
-    // Nothing here touches an element. What is drawn from it - the panel's `display`, the handle's
-    // rotation, the flex shares - is the service's half, written from these numbers.
+    // One panel's state machine: press, drag, release and click are where this feature went wrong, and a
+    // service needing a VisualElement is out of EditMode's reach. `Dragging` is raised by MOVEMENT, never by
+    // a press, or Step refuses to animate after a click. Docs/Editor/PANELS.md
 
     /// <summary>
     /// A docked panel's width and the gesture acting on it, in percent of the screen. Pure state:
@@ -73,9 +66,8 @@ namespace BH.Services.Shared.Utils
         }
 
         /// <summary>
-        /// The swipe ended: settle where it was let go, or close if it came under Min. A swipe that
-        /// closed the panel remembers nothing new - what a later click reopens to is the last width
-        /// the panel was actually left open at.
+        /// The swipe ended: settle where it was let go, or close under Min. A swipe that closed the panel
+        /// remembers nothing new (a click reopens to the last width it was left open at).
         /// </summary>
         public void Release(PanelRange range)
         {

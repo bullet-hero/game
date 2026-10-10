@@ -4,19 +4,9 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // TWO SMALL THINGS THAT EVERYTHING ELSE LEANS ON. `TimeData` is the clock every simulated frame
-    // is stepped by, and `LevelSourceIds` names the places a level can come from - neither is
-    // complicated and both are the kind of thing that gets changed by someone fixing something
-    // nearby.
-    //
-    // `Update` ACCUMULATES rather than assigns, which is the one thing about `TimeData` that can be
-    // got wrong silently: an assignment would leave `Time` holding the last frame's delta, so a
-    // level would run at a constant near-zero clock and simply never advance - no exception, no log,
-    // a frozen level that still ticks.
-    //
-    // The source ids double as localization key suffixes (`level-source_<id>`), so their VALUES are
-    // part of the text contract and not merely internal names - which is why they are asserted as
-    // literals here rather than compared to themselves.
+    // TimeData.Update ACCUMULATES (an assignment would freeze the level at a near-zero clock). The
+    // LevelSourceIds values are localization key suffixes (level-source_<id>), so they are asserted as
+    // literals.
 
     /// <summary> TimeData's accumulating clock, and the level source ids that double as text keys. </summary>
     public class TimeDataTests

@@ -372,10 +372,7 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.Normal)]
         public void Add_DuplicateId_ThrowsArgumentException_NotAssertionException()
         {
-            // ВАЖНО: после фикса атомарности Add() исключение изменилось с
-            // UnityEngine.Assertions.AssertionException на System.ArgumentException.
-            // Старый тест Add_DuplicateId_TriggersAssert (из исходного набора) нужно
-            // обновить на этот вариант, иначе он будет падать после правки.
+            // A duplicate Add now throws ArgumentException (atomic Add), not an AssertionException.
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
             tree.Add(new TimelineItem(1, 1f, 1f, 1));
 

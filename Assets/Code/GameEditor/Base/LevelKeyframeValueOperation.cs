@@ -9,11 +9,8 @@ using BH.SDK.Rules;
 namespace BH.GameEditor.Base
 {
     /// <summary>
-    /// Non-generic surface of LevelKeyframeValueOperation&lt;,&gt; - lets callers (InspectorEventKeyXxxView
-    /// track views) Init whichever concrete OpXxxValue a level-global track maps to without needing
-    /// its exact closed generic type, only its System.Type (for OperationPool.Get(Type)) and this
-    /// interface. Mirrors IKeyframeValueOperation/IAudioKeyframeValueOperation's role for the
-    /// RectObject/Audio hierarchies.
+    /// Non-generic surface of LevelKeyframeValueOperation&lt;,&gt; for callers holding only a System.Type
+    /// (InspectorEventKeyXxxView). Mirrors IKeyframeValueOperation for the level-global tracks.
     /// </summary>
     public interface ILevelKeyframeValueOperation
     {
@@ -21,20 +18,8 @@ namespace BH.GameEditor.Base
     }
 
     /// <summary>
-    /// Level-global counterpart of KeyframeValueOperation&lt;TObject,TKeyframe,TKeyState&gt;/
-    /// AudioKeyframeValueOperation&lt;TKeyframe,TKeyState&gt; - in-place edit of an EXISTING
-    /// keyframe's payload and/or Ease (Frame never changes here - that's LevelKeyframeOperation's
-    /// Move), for a track with NO owning id at all (one List&lt;TKeyframe&gt; for the whole level -
-    /// see LevelKeyframeOperation's own doc comment for the full track list).
-    ///
-    /// Constrained to IFrame (not IKeyframe), same reasoning as LevelKeyframeOperation - Checkpoint
-    /// (GameEvents.Checkpoints) and BoolKey (PlayerEvents.Visibles/Controls/Collisions) have no
-    /// Ease at all, but still need their non-Frame fields edited in place here.
-    ///
-    /// The runtime mirror is a NativeSortedList&lt;int,TKeyState&gt; keyed DIRECTLY by frame (see
-    /// LevelKeyframeOperation's own doc comment) - so the state write is a plain positional
-    /// SetValueAtIndex(index, value), unlike KeyframeValueOperation/AudioKeyframeValueOperation's
-    /// owner-keyed NativeListedHashMap.SetElement(id, index, value).
+    /// Level-global counterpart of KeyframeValueOperation: in-place edit of an existing keyframe. The state
+    /// write is positional (SetValueAtIndex into a frame-keyed NativeSortedList), not owner-keyed SetElement.
     /// </summary>
     public abstract class LevelKeyframeValueOperation<TKeyframe, TKeyState> : LevelEditorOperation, ILevelKeyframeValueOperation
         where TKeyframe : class, IFrame, ICopyable<TKeyframe>, new()

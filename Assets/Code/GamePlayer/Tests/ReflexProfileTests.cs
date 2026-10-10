@@ -5,15 +5,9 @@ using UnityEngine;
 
 namespace BH.GamePlayer.Tests
 {
-    // THE FIRST CASE IS THE LOAD-BEARING ONE. The menu profile exists to make one screen cheap, and
-    // the only way that can go wrong quietly is by moving the game's own numbers - nothing on screen
-    // says a run is now planning against half a horizon. Comparing Game against a hand-written
-    // expectation would merely restate the asset; comparing it against the very object under test is
-    // what catches a stray edit inside ToRuntime's new switch.
-    //
-    // Every case builds the settings with CreateInstance, i.e. against the FIELD defaults rather than
-    // Assets/Settings/Game/ReflexBotSettings.asset. That is deliberate: what is asserted here is the
-    // resolution logic, and pinning it to the shipped asset would turn every retune into a red test.
+    // The first case is load-bearing: the menu profile must not move the game's own numbers, so Game is
+    // compared against the object under test (ToRuntime). Settings use CreateInstance (field defaults), not
+    // the shipped asset, so a retune stays green.
 
     public class ReflexProfileTests
     {
@@ -78,10 +72,8 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // The whole point of the menu profile, stated as one number: at one slot, ReflexLookahead's
-        // BuildTail finds its target already met by the head slot - which is rasterized from the LIVE
-        // frame - so no future frame is ever built. The second assert says the same thing about
-        // memory: the ring is one grid rather than RingSlots of them.
+        // At one slot BuildTail's target is already met by the head slot (rasterized from the LIVE frame): no
+        // future frame is built, and the ring is one grid, not RingSlots of them.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

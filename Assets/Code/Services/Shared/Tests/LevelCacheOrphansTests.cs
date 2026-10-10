@@ -6,11 +6,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE REFUSAL IS THE POINT OF THIS FIXTURE. Statistics and backups are swept by comparing what is
-    // on disk against a scan of every level source, and a scan comes back empty for reasons that have
-    // nothing to do with the device owning no levels - a folder not created yet, a cancelled walk, a
-    // source that threw. Treated as an answer, that deletes the player's entire history from a button
-    // labelled as a cleanup.
+    // An empty scan is a refusal, not an answer: it must never delete a player's history.
     [TestFixture]
     internal class LevelCacheOrphansTests
     {

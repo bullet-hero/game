@@ -2,19 +2,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Warm.Models
 {
-    // THE PRODUCT OF A BAKE, AND THE ONLY PART OF IT THAT OUTLIVES ONE. The grids the plan was
-    // relaxed over are tens of megabytes and are dropped the moment the route is final; this is a few
-    // hundred kilobytes and lives for the run.
-    //
-    // THAT IS A DELIBERATE DEPARTURE from the discipline the reflex bot's lookahead states in its own
-    // header - take memory lazily and never give it back. That rule is right for a ring of thirty
-    // grids reused every tick; it is wrong for thousands of them used exactly once, where holding
-    // them for the session would cost more than the whole rest of the game.
-    //
-    // THE WAYPOINTS ARE UNIFORMLY STRIDED, which is what makes the lookup O(1) rather than a search.
-    // A repair pass rewrites positions in place and never changes which frames exist, so that
-    // property holds for the life of the route - and the follower, which runs every frame of every
-    // playthrough, never pays for the fact that the middle of the route was re-planned three times.
+    // The only part of a bake that outlives it (hundreds of KB, against tens of MB of grids). It is not
+    // taken lazily and kept like the reflex ring: thousands of grids used once. Waypoints are
+    // UNIFORMLY STRIDED for an O(1) lookup, and repair rewrites positions in place, never which frames exist.
 
     /// <summary> A route baked before the run: where to be, at every planning frame of the level. </summary>
     public sealed class WarmRoute
@@ -51,17 +41,8 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// handed to a follower. </summary>
         public void Set(int index, in WarmWaypoint waypoint) => _waypoints[index] = waypoint;
 
-        // INTERPOLATED, NOT STEPPED, and that is what the avatar's own chase needs of it. A target
-        // that jumped a whole slot at a time would have the avatar sprinting at each new point and
-        // stopping dead on it - the plan says where to be at the ENDS of a slot, and the straight line
-        // between them is the only reading of it the avatar can actually walk. A DASHED leg is the one
-        // exception and WarmMath.RouteTarget owns it: the dash is scaled to the distance the cursor
-        // asks for, so a paced target is no dash at all.
-        //
-        // PAST EITHER END IT CLAMPS rather than failing. Before the first waypoint the level has not
-        // started moving anything; past the last one there is nothing left to dodge. Standing still at
-        // the nearest planned point is correct in both cases and needs no separate branch anywhere
-        // above.
+        // Interpolated, not stepped: a target jumping a slot at a time would have the avatar sprint and
+        // stop dead. Clamps past either end (nothing to dodge). A DASHED leg is WarmMath.RouteTarget's.
 
         /// <summary> Where the avatar should be at a level frame. False when there is no route. </summary>
         public bool TryGetPosition(int frame, out float2 position)
@@ -69,10 +50,8 @@ namespace BH.GamePlayer.Bots.Warm.Models
             position = float2.zero;
             if (_waypoints.Length == 0) return false;
 
-            // STRICTLY BEFORE, because the route's OWN first frame is a leg like any other and the
-            // dash rule lives on the leg. Clamping it to the first waypoint answers "stand on
-            // yourself" for the one frame a dash flagged there would be launched on, which is the one
-            // frame that decides whether it is launched at all.
+            // STRICTLY BEFORE: the route's first frame is a leg like any other and carries the dash rule;
+            // clamping it would answer "stand on yourself" on the frame a dash is launched on.
             if (_waypoints.Length == 1 || frame < _waypoints[0].Frame)
             {
                 position = _waypoints[0].Position;
@@ -95,12 +74,8 @@ namespace BH.GamePlayer.Bots.Warm.Models
             return true;
         }
 
-        // THIS SIDE IS STATELESS, AND THAT IS THE POINT. It answers "is the dash being spent
-        // across this level frame" out of the route alone, so the same route can be followed twice -
-        // a restart, an Editor round trip - with nothing to reset. What it does NOT do is debounce:
-        // a follower asked twice for one level frame, which happens on every display running faster
-        // than the level, would fire two dashes off one flag. Turning a span into an edge is the
-        // FOLLOWER's job, because only the follower knows which frames it has already answered.
+        // Stateless: answers from the route alone, so a restart needs no reset. It does NOT debounce; the
+        // follower turns a span into an edge, since only it knows which frames it has answered.
 
         /// <summary> Whether the dash is spent travelling across this level frame. </summary>
         public bool IsDashing(int frame)

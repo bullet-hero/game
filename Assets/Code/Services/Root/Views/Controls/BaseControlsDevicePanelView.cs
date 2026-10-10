@@ -16,16 +16,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views.Controls
 {
-    // ONE FOLDOUT PER DEVICE, ALL OF THEM SHOWN AT ONCE. This used to be a priority list that picked one
-    // device and a single block below it that re-bound itself to whichever row was selected; the list
-    // went with the priority setting, and with it the only reason to show one device at a time. So the
-    // fields every device shares (Active, the mode, the five knobs) moved down into this base and are
-    // instanced once per device from ControlsDeviceCommon.uxml - four copies of the same names, each
-    // queried from its own panel root, never from the screen's.
-    //
-    // The mode still decides which of the device's OWN fields mean anything (a dead zone means nothing
-    // to a delta, an on-screen stick exists only in Direction), so a subclass reads Mode in PushOwn and
-    // this base re-pushes the whole panel whenever the mode dropdown changes.
+    // One foldout per device, all shown at once. Shared fields (Active, mode, five knobs) are instanced per
+    // device from ControlsDeviceCommon.uxml: names repeat four times, queried from each panel's root. Mode
+    // gates the OWN fields.
 
     /// <summary>
     /// Base of the four per-device panels: a foldout titled with the device, its Active checkbox, the

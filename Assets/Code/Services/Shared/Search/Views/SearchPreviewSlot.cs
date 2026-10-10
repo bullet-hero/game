@@ -5,20 +5,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Search.Views
 {
-    // One rectangle, two mutually exclusive ways of filling it. A search result may be a texture (an
-    // Image), a shape or an ease curve (a Painter2D canvas), a theme (a grid of colour swatches) or a
-    // font (a text sample) - and the palette mixes those domains in ONE list, so a row cannot know at
-    // construction which kind it will be handed. Both live in the same slot, absolutely positioned
-    // over each other, and showing one hides the other.
-    //
-    // Canvases are POOLED BY TYPE inside the slot rather than created per bind. A virtualised ListView
-    // rebinds rows continuously while scrolling, and `new ShapePreviewCanvas(...)` per bind is an
-    // allocation per row per scrolled frame. The pool is per slot, not global: a slot shows one canvas
-    // at a time and reuses its own, so nothing has to be returned.
-    //
-    // The slot never interprets what it shows. A provider hands it a texture or a canvas it built
-    // itself; everything specific to a domain - a UV sub-rect, a triangle list, a colour matrix -
-    // stays with the provider that knows about it.
+    // One rectangle, two exclusive fillings (Image for textures; Painter2D canvas for shapes, eases, themes).
+    // Canvases are POOLED BY TYPE per slot: a rebind per scrolled frame must not allocate.
+    // It never interprets what it shows; domain-specific picture logic stays with the provider.
 
     /// <summary> A fixed rectangle showing either an image or a Painter2D canvas, never both. </summary>
     public class SearchPreviewSlot : VisualElement
@@ -56,14 +45,8 @@ namespace BH.Services.Shared.Search.Views
             element.style.left = 0;
         }
 
-        // TWO OVERLOADS BECAUSE A SLOT SHOWS TWO KINDS OF PICTURE, and `Image` keeps them in two
-        // separate properties that do not clear each other: a slot that drew a level cover and is
-        // then handed an icon would draw both, the stale texture winning. So each setter clears the
-        // other property, and the pair is the only place that has to know it.
-        //
-        // The texture overload is what a LEVEL'S OWN content needs - a cover loaded from a folder,
-        // a texture resource, an atlas sub-rect - and none of that can be vector. The VectorImage
-        // one is for the project's own icon set, which is entirely .svg now.
+        // TWO OVERLOADS: `Image` keeps two properties that do not clear each other, so each setter clears
+        // the other. Texture = a level's own content (never vector); VectorImage = the project's .svg icons.
 
         /// <summary> Shows a texture, optionally only a sub-rect of it (an atlas entry's UV). </summary>
         public void SetImage(Texture texture, Rect? uv = null)

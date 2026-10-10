@@ -82,6 +82,9 @@ being affordable. **Two draw paths therefore share one drawer.**
   operation: `BaseTimelineView._rebuildBuffer` and `LevelTimelineView._spanResolveCache` both used
   to be `new`'d with one entry per object in the level, per edit.
 
+The measurements behind the mesh path and the occlusion sweep are in
+`Docs/Plans/TIMELINE_ELEMENT_COST_PLAN_COMPLETED.md`.
+
 ## A lane label is a name or a number, and it truncates rather than shrinks
 
 `LaneTextDrawer` serves all five timelines out of one `Config`, and two things about its labels are
@@ -149,5 +152,9 @@ every decision in it different from its neighbours'.
 `ITimelineDrawer` implementations (grid lines, frame labels, lane
   labels, clip/point items, the playhead arrow, the level's markers), each independently
   pooled/virtualized. `MarkersDrawer` is the second one owning **two** layers (a line in the content
-  + a flag in the ruler) - read its header for why that forces the flag to the ruler's bottom edge
-  rather than a later registration index.
+  + a flag in the ruler). A drawer creates all its layers in `Initialize` and creation order is
+  z-order per container, so ONE registration index serves both: the line must sit below the clips
+  (register before `TimelineItemsDrawer`), which puts the flag layer below `FrameTextDrawer`'s, where
+  a full-height flag would hide behind the numbers. Anchoring the flag to the ruler's BOTTOM instead
+  of filling it makes the relative order stop mattering (the trick `TimeArrowDrawer.CreateFrameBar`
+  uses too). Two drawers, one per container, were rejected: they duplicate the whole pool/diff loop.

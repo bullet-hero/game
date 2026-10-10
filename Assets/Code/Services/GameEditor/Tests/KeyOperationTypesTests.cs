@@ -10,23 +10,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // ONE TRACK, FOUR TABLES, AND NOTHING THAT NOTICES WHEN ONLY THREE WERE UPDATED. Adding an
-    // animatable field means adding a `KeyTrack` member, a structural `OpKeyXxx`, an in-place
-    // `OpKeyXxxValue`, and an entry in each of the maps that turn the enum back into those types -
-    // and the maps are `switch` expressions whose default arm THROWS. So a track added to the enum
-    // and forgotten in a map is not a compile error and not a silent wrong answer: it is an
-    // `ArgumentOutOfRangeException` thrown at whatever moment the author first clicks that lane,
-    // from a service several layers away from the enum that caused it.
-    //
-    // THE PARTITION IS THE INVARIANT. `KeyTrack` holds three disjoint groups - the object's own
-    // tracks, an audio track's two, and the level-global event tracks - and each group is answered
-    // by exactly one of the three tables. "Exactly one" is what makes this checkable at all: a track
-    // no table answers is the forgotten case, and a track TWO tables answer is a lane whose edits
-    // land in whichever of two places the caller happened to ask.
-    //
-    // The one deliberate ambiguity is `Color`, which `ShapeObject` and `TextObject` share with
-    // different keyframe shapes underneath - so it is the one track resolved from the OBJECT rather
-    // than from the enum, and the two branches must not collapse onto one type.
+    // The KeyTrack partition: each track is answered by exactly one of three tables, `Color` resolved from
+    // the OBJECT. A forgotten map entry throws at the first click (Docs/Editor/INSPECTOR.md).
 
     /// <summary> The KeyTrack -> operation tables: every track is answered by exactly one family,
     /// each family's structural and value maps cover the same tracks, and every type they name is

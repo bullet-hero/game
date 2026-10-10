@@ -33,13 +33,8 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(0, highest);
         }
 
-        // ==================== exact match ====================
-        //
-        // AN EXACT MATCH IS THE LOWER BOUND, NOT BOTH OF THEM. It used to be both, which the callers
-        // read as "one keyframe" and answered with its value unchanged - freezing the object for the
-        // whole cell that keyframe sits on and then snapping it to wherever the interpolation had
-        // reached. The value AT the keyframe is the same either way (t is zero at the cell's start);
-        // what changed is that the rest of the cell now moves.
+        // AN EXACT MATCH IS THE LOWER BOUND, NOT BOTH: both read as "one keyframe" and freeze the object for
+        // the keyframe's cell. The value AT the key is unchanged.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

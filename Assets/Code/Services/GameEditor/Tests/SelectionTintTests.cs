@@ -4,10 +4,8 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // What is pinned here is the ONE case a plain inversion gets wrong, because it is the case that
-    // looks like the rule working: a mid grey inverts to a mid grey, so the marker a reader just
-    // clicked goes on looking exactly as it did. Everything else in this file is there so that
-    // fixing the grey cannot quietly break the ordinary colours around it.
+    // The one case plain inversion gets wrong: a mid grey inverts to itself, so the clicked marker must still
+    // differ.
 
     public class SelectionTintTests
     {
@@ -76,12 +74,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(0f, result.b, Tolerance);
         }
 
-        // A TIMELINE ITEM IS OPAQUE, so what comes out of here is too - whatever alpha went in.
-        // Alpha used to be carried through on the grounds that an author who made a marker faint
-        // meant it to be faint; TimelineItemsDrawer.ResolveTint now strips it before this is ever
-        // reached, because a half-transparent clip on a lane holding a thousand overlapping ones is
-        // not a colour anyone authored and TimelineOcclusion could not be sound with it. Both
-        // branches have to agree.
+        // A timeline item is opaque: TimelineItemsDrawer.ResolveTint strips alpha first, so both branches
+        // must agree.
         [TestCase(0.5f, 0.5f, 0.5f)]
         [TestCase(1f, 0f, 0f)]
         [Author(Metadata.Author.Vertoker)]

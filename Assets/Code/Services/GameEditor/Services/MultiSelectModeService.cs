@@ -10,22 +10,12 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
-    // Sticky, and that is the entire reason it exists rather than "hold Shift". A finger has no
-    // modifier key, so on touch there is no gesture that means "and this one too" - the mode
-    // supplies one by making an ordinary tap additive for as long as it is on. Shift and Ctrl keep
-    // working unchanged on desktop; they are folded into the same AdditiveClick answer so no view
-    // reads a keyboard modifier directly any more.
-    //
-    // It deliberately depends on NOTHING that can reach a selection service. The dependency chain
-    // runs MultiSelectModeService -> EditorInputCameraView -> SelectionService -> PrefabModeService,
-    // so taking a selection service (or PrefabModeService) here would close a VContainer cycle. The
-    // two rules that need to read selection state - leave the mode when nothing is selected any
-    // more, leave it when Prefab Mode opens - are wired from EditorView instead, which already
-    // holds every piece involved.
+    // Sticky: a finger has no modifier, so the mode makes an ordinary tap additive. It depends on NOTHING
+    // that can reach a selection service (VContainer cycle via EditorInputCameraView -> SelectionService ->
+    // PrefabModeService); the "leave when nothing is selected" rule is wired from EditorView.
 
     /// <summary>
-    /// Whether an ordinary click adds to the selection instead of replacing it. Entered by
-    /// Ctrl-clicking or long-pressing a hierarchy row / timeline clip / the viewport, left through
+    /// Whether an ordinary click adds to the selection. Entered by Ctrl-click or a long press; left through
     /// the toolbar button, Escape, or the selection emptying.
     /// </summary>
     public class MultiSelectModeService : IInitializable, IDisposable
@@ -37,10 +27,8 @@ namespace BH.Services.GameEditor.Services
         private readonly Subject<bool> _modeChanged = new();
         private readonly CompositeDisposable _disposables = new(2);
 
-        // Two different questions, and conflating them is what made the toolbar button lie.
-        // IsActive is the mode itself - entered by a gesture, left by an explicit action.
-        // IsMultiSelectNow is whether it APPLIES to the click happening right now, which under
-        // MultiSelectRequiresHold additionally depends on Ctrl being held at this instant.
+        // IsActive is the mode; IsMultiSelectNow is whether it applies to THIS click (under
+        // MultiSelectRequiresHold it also needs Ctrl held). Conflating them made the toolbar button lie.
         public bool IsActive { get; private set; }
 
         // A mode entered by a gesture that had no modifier to offer - a long press. It ignores
@@ -51,20 +39,14 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Fires whenever <see cref="IsActive"/> changes. </summary>
         public IObservable<bool> ModeChanged => _modeChanged;
 
-        // Ctrl by default, and Shift is deliberately NOT what it ships on: UI Toolkit's own TreeView
-        // already owns shift-click as RANGE select, and a modifier that means "toggle this one" in
-        // five places and "take everything between" in a sixth is worse than one that means the same
-        // thing everywhere. The player may still rebind it - to Shift included, which is their call
-        // to make and not one the shipped default should make for them.
+        // Ctrl by default, not Shift: UI Toolkit's TreeView owns shift-click as RANGE select, and one
+        // modifier meaning "toggle" everywhere beats a split. Rebindable.
         /// <summary> The modifier that means "and this one too". </summary>
         public bool ModifierHeld => _keybindings.IsHeld(ShortcutId.EditorMultiSelect);
 
         /// <summary>
-        /// Whether multi-selection applies to the click happening right now. Releasing Ctrl while
-        /// <see cref="BH.SDK.Models.SettingGroups.GameEditorSettings.Selection.MultiRequiresHold"/> is on
-        /// turns this false WITHOUT leaving the mode or clearing anything - what was already picked
-        /// stays picked, only the next plain click replaces it. Turn that setting off (Settings >
-        /// Game Editor) and the mode applies on its own, modifier or not.
+        /// Whether multi-selection applies to THIS click (under MultiRequiresHold Ctrl must be held;
+        /// releasing it keeps the mode).
         /// </summary>
         public bool IsMultiSelectNow =>
             IsActive && (_sticky || !RequiresHold || ModifierHeld);

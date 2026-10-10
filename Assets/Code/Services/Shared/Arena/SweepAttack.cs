@@ -6,13 +6,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Arena
 {
-    // A bar turning about one end. It is the one preset whose motion is a rotation, and it costs
-    // nothing extra for exactly the reason ArenaHazard exists: angular velocity is a field on the same
-    // entry every other hazard uses, so the same job moves it.
-    //
-    // The pivot is the bar's own END rather than its centre (pivot.x = 0), so `position` is the point
-    // it turns about and the bar reaches out from there. A centre pivot would make it a propeller
-    // with two arms, which is twice the hazard and half the escape.
+    // Pivots on its END (pivot.x = 0), so position is the turning point; a centre pivot is a two-armed
+    // propeller.
 
     /// <summary> A long bar rotating slowly about one of its ends. </summary>
     public sealed class SweepAttack : IArenaAttack

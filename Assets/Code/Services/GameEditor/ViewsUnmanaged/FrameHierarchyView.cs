@@ -82,10 +82,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly TreeView _treeView;
         private readonly Button _expansionCycle;
 
-        // The button's own hold, not a row's, and the only gesture here that opens a window
-        // rather than a menu. LongPressGesture does NOT consume the press, so the click behind it
-        // is still coming and would cycle the mode on top of opening the window - the flag is
-        // what swallows it, the same shape LevelBrowserView takes.
+        // The button's own HOLD opens a window, not a menu. LongPressGesture does not consume the press, so a
+        // flag swallows the click behind it (as LevelBrowserView does).
         private LongPressGesture _cycleLongPress;
         private bool _cycleLongPressFired;
         private readonly List<ItemData> _treeSource;
@@ -97,18 +95,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         /// <summary> Cached so the per-frame sort in <see cref="SortRows"/> allocates no delegate. </summary>
         private readonly Comparison<ItemData> _rowOrder;
 
-        // This view rebuilds on EVERY simulated frame the playhead moves through, which during a
-        // timeline scrub is every single Unity frame. A rebuild is SetRootItems + RefreshItems, and
-        // RefreshItems rebinds every visible row - each rebind writes a Label's text, so the cost
-        // lands as UI Toolkit layout + text shaping, not as anything this file appears to do. Two
-        // gates keep that off the scrub path: the frame's own composition signature (an unchanged
-        // composition needs no rebuild at all, and consecutive frames are almost always identical),
-        // and actual visibility (a collapsed panel / unselected tab still gets ticked here).
-        //
-        // The signature covers what the TREE is built from - composition, parenting, types. Anything
-        // else a row displays (a name, the Active flag its checkbox mirrors) can change with
-        // the signature untouched, which is what the LevelEditor.AnyApplied subscription is for: any
-        // operation invalidates it outright. Keep both in lockstep if a row ever shows something new
+        // Rebuilt per simulated frame, so gated by a composition signature and actual visibility. What it
+        // cannot see (Active) invalidates via LevelEditor.AnyApplied: keep both in lockstep.
         // (real object names, per the TODO in UpdateFramePrePass, would have to join the signature).
 
         private ulong _lastSignature;
@@ -124,34 +112,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         /// the only string in this tree the table answers. </summary>
         private const string CameraNameKey = "editor_frame-hierarchy_camera";
 
-        // Guards OnSelectedIndexesChanged against its own programmatic TreeView mutations below
-        // (OnAdd/OnRemove/OnFocusOut) - TreeView.AddToSelectionById/RemoveFromSelectionById/
-        // ClearSelection all raise selectedIndicesChanged synchronously same as a real user click,
-        // so without this a SelectionService-driven update would loop straight back into
-        // _selection.Select/Deselect and re-trigger itself. Only a genuine click inside this
-        // TreeView (which never sets this flag) should ever push a change back to SelectionService.
+        // Guards OnSelectedIndexesChanged against this view's own programmatic TreeView mutations: they raise
+        // selectedIndicesChanged synchronously like a click and would loop back into SelectionService. Only a
+        // real click may push a change back.
         private bool _suppressSelectionSync;
 
-        // WHAT IS UNFOLDED SURVIVES THE REBUILD, and it has to be kept outside the TreeView to do
-        // so: SetRootItems rebuilds the row identities from scratch on every simulated frame the
-        // composition changes, resetting expansion along with selection, so a tree the author had
-        // opened into snapped shut on the next edit. Restored below in the same suppressed window
-        // ResyncTreeSelection uses, and for the same reason.
+        // Unfolded state survives the rebuild, so it lives outside the TreeView (SetRootItems resets
+        // expansion along with selection); restored in the same suppressed window as ResyncTreeSelection.
 
-        // OWNED BY ExpansionService NOW, not by this view, and resolved per access rather than
-        // cached: the level timeline folds by the same state (TimelineCollapseRules), the active
-        // scope decides which instance answers, and the sync setting decides whether the two
-        // surfaces share one. A cached reference would survive an entry into Prefab Mode and fold
-        // rows of a scope it was never about.
+        // Owned by ExpansionService, resolved per access and never cached: the active scope decides which
+        // instance answers, and a cached one would fold rows of a scope it was never about.
 
         /// <summary> Which rows the author has unfolded - see <see cref="HierarchyExpansion"/> for
         /// why it is a default plus its exceptions rather than a flag per row. </summary>
         private HierarchyExpansion Expansion => _expansions.Hierarchy;
 
-        // Guards OnItemExpandedChanged against this view's own ExpandItem/CollapseItem/ExpandAll
-        // calls, which raise itemExpandedChanged exactly as a click on the arrow does - the same
-        // arrangement as _suppressSelectionSync, and without it a restore would record itself and
-        // an ExpandAll would fill the exception set with every node in the tree.
+        // Twin of _suppressSelectionSync: ExpandItem/CollapseItem/ExpandAll raise itemExpandedChanged like an
+        // arrow click, so a restore would record itself.
         private bool _suppressExpansionSync;
 
         /// <summary> Object waiting to be scrolled to, Null when there is none - see TryReveal. </summary>
@@ -196,11 +173,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _treeView = Root.Q<TreeView>("frame-hierarchy-tree");
             _expansionCycle = Root.Q<Button>("hierarchy-expansion-cycle");
 
-            // A TreeView builds its own ScrollView, so the shared scrollview1 class cannot be
-            // authored on it in the UXML - and without it the tree scrolls with the default runtime
-            // theme's near-white scrollbar, which is the one piece of this panel not wearing the
-            // project's colours. Tagging the element reuses Style.uss' existing rules; copying them
-            // into FrameHierarchyStyle.uss would fork the scrollbar's look for one tree.
+            // A TreeView builds its own ScrollView, so `scrollview1` cannot be authored in UXML; tagging it
+            // reuses Style.uss instead of forking the scrollbar look.
             _treeView.Q<ScrollView>()?.AddToClassList("scrollview1");
             // Only initial capacities - these collections grow on their own, unlike the per-frame
             // native buffers the same number sizes (see LevelPlayerSettings.Recommended).
@@ -230,12 +204,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             void GetList(List<ItemData> value) => value.Clear();
         }
 
-        // One Row per recycled element, created on its first bind and kept in userData: the three
-        // Q<> lookups and the change handler registration are per-ELEMENT work, while bind/unbind run
-        // per REBIND (every visible row, on every rebuild). The handler reads its target off the Row
-        // instead of capturing it, so it registers exactly once and can never be double-registered
-        // or left holding a stale ObjectId - the failure mode the previous per-bind lambda had to
-        // unregister in three places to avoid.
+        // One Row per recycled element, made on first bind and kept in userData: lookups and the change
+        // handler are per-ELEMENT work, bind/unbind per REBIND. The handler reads its target off the Row, so
+        // it registers once and never holds a stale ObjectId.
         private sealed class Row
         {
             public readonly Label Name;
@@ -265,10 +236,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
 
-        // The CHECKBOX's userData is the source of truth, the row element's is only a lookup
-        // shortcut: registering the change handler twice on one element would toggle two objects per
-        // click (the exact bug the previous per-bind lambda existed to work around), so the check
-        // that decides whether to register has to sit on the element the handler is registered on.
+        // The CHECKBOX's userData is the source of truth: the handler is registered on that element, and a
+        // second registration would toggle two objects per click.
         private Row GetRow(VisualElement element)
         {
             if (element.userData is Row cached) return cached;
@@ -285,17 +254,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             active.userData = row;
             active.RegisterCallback<ChangeEvent<bool>>(OnActiveChanged);
 
-            // Focusable so a click lands keyboard focus inside this tab and the arrows below work
-            // straight away - the same reason RawView builds its own rows focusable. A TreeView does
-            // NOT take focus from a click by itself, and without this the KeyDownEvent handler on
-            // Root is never on the event's path: the arrows silently did nothing.
+            // Focusable so a click puts keyboard focus in the tab (a TreeView does not take it from a click);
+            // otherwise the Root KeyDownEvent handler is off the event path and the arrows do nothing.
             element.focusable = true;
 
-            // Both ways into this row's context menu: a hold on touch, the secondary button on a
-            // mouse (EditorInputRoles owns which is which). The row itself needs no selecting: the
-            // TreeView already selected it on pointer-down, long before either of these fires.
-            // Trickle-down, so the drag candidate is recorded before this tree's own selection
-            // handling runs. The press itself is left alone - see the drag region's header.
+            // Context menu: a hold on touch, the secondary button on a mouse (EditorInputRoles). Trickle-down
+            // so the drag candidate is recorded before the tree's own selection handling; the press itself is
+            // left alone.
             element.RegisterCallback<PointerDownEvent>(OnRowPointerDown, TrickleDown.TrickleDown);
 
             _rowLongPresses.Add(new LongPressGesture(element, Selection.LongPressDelay,
@@ -323,10 +288,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _rowMenuItems.Clear();
 
-            // The same one selection control the toolbar, the viewport and the level timeline carry -
-            // one label, one action, decided by SelectionSummaryService rather than by this row, and
-            // present only when it would do something. The row itself needs no "Select" item: the
-            // TreeView selected it on pointer-down, before this menu existed.
+            // The one selection control every surface carries (SelectionSummaryService), present only when it
+            // would do something. No "Select" item: the TreeView selected the row on pointer-down.
             if (_selectionSummary.HasSelection)
             {
                 _rowMenuItems.Add(EditorContextMenuItems.OfCommand(_commands,
@@ -343,11 +306,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     : "editor_context-menu_activate"),
                 () => SetRowActive(objectId, !obj.Active),
                 iconClass: obj.Active ? "ctx-icon--hidden" : "ctx-icon--visible"));
-            // FOLDING FOR THE TIMELINE, FROM THE TREE, and only while the two are NOT synced:
-            // synced, this row's own arrow already is that control, and a second way to press it
-            // sitting in the menu beside it explains nothing except that the author forgot the
-            // setting. Offered on an object something hangs off, since folding a leaf hides
-            // nothing.
+            // Fold for the timeline only while the two are NOT synced (synced, the row's own arrow is that
+            // control), and only on an object something hangs off.
             if (!_expansions.Synced &&
                 TimelineCollapseRules.HasChildren(_gameData.ActiveObjectScope, objectId))
             {
@@ -374,10 +334,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _rowMenuItems.Add(ContextMenuItem.Of(_text.Get("editor_context-menu_pack-prefab"),
                     () => _prefabPack.Pack(objectId),
                     iconClass: "ctx-icon--prefab"));
-            // Where that row used to be for a placement and its materialized children: those
-            // cannot be packed (PrefabPackService.CanPack) and are exactly the objects that already
-            // belong to a template, so what the row offers them is the way in. The two conditions
-            // are complementary - no row ever shows both.
+            // Complement of the pack row: placements and materialized children cannot be packed
+            // (PrefabPackService.CanPack) and already belong to a template, so they are offered the way in.
             else if (_prefabModeService.TryResolveOpenTarget(objectId, out var openTarget, out _)
                      && _prefabModeService.CanEnter(openTarget))
                 _rowMenuItems.Add(ContextMenuItem.Of(_text.Get("editor_context-menu_open-prefab"),
@@ -448,15 +406,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         /// `--size-hierarchy-indent`, which no stylesheet can hand to C#. </summary>
         private const float IndentWidth = 20f;
 
-        // UI TOOLKIT RESERVES -1 AS "NO PARENT", AND ObjectId.Camera IS -1. `BaseTreeViewController`
-        // walks `GetParentId` up to -1 to answer how deep a row sits, and it answers -1 for a root -
-        // so a row whose OWN id is -1 is indistinguishable from the root, and every object parented
-        // to the camera measured at depth zero and drew flush with it. Nothing else collides:
-        // LocalPlayer (-2), PrefabRoot (-3) and the inframe ids are all further out.
-        //
-        // The camera's ROW id is moved rather than its ObjectId, which the format owns and cannot
-        // change, and it is moved to a value no id can reach rather than to a neighbouring one. Both
-        // directions live here so a row id and an ObjectId can never be swapped by accident.
+        // UI Toolkit reserves -1 as "no parent" and ObjectId.Camera is -1, so camera children measured at
+        // depth zero. The camera's ROW id is moved to int.MinValue (the format owns ObjectId); both
+        // directions live here so the two ids cannot be swapped.
         private const int CameraRowId = int.MinValue;
 
         private static int ToRowId(ObjectId objectId)
@@ -465,23 +417,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private static ObjectId ToObjectId(int rowId)
             => rowId == CameraRowId ? ObjectId.Camera : new ObjectId(rowId);
 
-        // BOTH HALVES OF "HOW DEEP IS THIS ROW", and they are one method because they are one
-        // answer: the arrow says whether this row opens, the indent says what it hangs under, and
-        // setting either without the other is what produced a tree with no visible nesting at all.
-        //
-        // THE INDENT IS OURS, and Unity's own is switched off in the sheet (see
-        // `.unity-tree-view__item-indents` there). The TreeView writes the width of its indent
-        // elements INLINE, from the `--unity-tree-view-indent` custom property, so a USS rule for
-        // them is silently outranked - which is exactly what happened: a `width: 20px` rule sat in
-        // the sheet doing nothing and a child row lined up flush with its parent.
-        //
-        // A LEAF KEEPS ITS ARROW'S SLOT AND ONLY LOSES THE ARROW. Collapsing it outright
-        // (`display: none`) was the previous answer and it made the tree unreadable in the one way
-        // that matters: an icon's left edge stopped meaning anything, since a leaf spent no arrow
-        // and sat a whole glyph left of an expandable sibling at the SAME depth - so a nested leaf
-        // could line up left of the thing it hangs under. Reserving the slot makes every icon at one
-        // depth share one column, which is the only reason the indent step is then free to be
-        // smaller than the arrow: nesting is read off the column, not off the arrow's own width.
+        // Arrow and indent are one answer: setting either without the other gave a tree with no visible
+        // nesting. The indent is ours (the TreeView writes widths inline from --unity-tree-view-indent). A
+        // leaf keeps its arrow's slot, hidden. ViewsUnmanaged/CLAUDE.md.
         private void UpdateNesting(Row row, VisualElement element, int index)
         {
             // The template is a grandchild of the row: unity-tree-view__item > __item-content > this.
@@ -525,14 +463,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return; // early quit for non-user objects
             }
 
-            // A VALID id is not a promise that the model still holds it. The rows come from the
-            // player's frame state and the checkbox from the level model, and the two are one
-            // simulation apart: deleting an object removes it from the scope immediately, while it
-            // stays in the frame state until the next simulated frame - and a paused editor may not
-            // produce one for a while. Until then the row is legitimately still there with nothing
-            // behind it, exactly like the camera/player/inframe rows below, and is bound the same
-            // way. Indexing here instead threw KeyNotFoundException on the first rebind after any
-            // delete (a mouse move over the panel is enough to trigger one).
+            // A valid id is not a promise the model holds it: rows come from the frame state, the checkbox
+            // from the live level, one simulation apart (a delete leaves the row until the next frame).
+            // Indexing threw KeyNotFoundException.
             if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var target))
             {
                 row.Active.style.display = DisplayStyle.None;
@@ -553,13 +486,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 row.Id = ObjectId.Null;
         }
 
-        // THIS TREE IS A LEVEL SURFACE: its rows come from LevelFrameState.FrameIds (see
-        // ComputeFrameSignature), and only the NAMES on them are read through ActiveObjectScope. The
-        // selection, meanwhile, is scope-relative - inside Prefab Mode it holds the open template's
-        // own ids, unique only within it. So this view neither reads nor writes the selection while a
-        // template is open: reading it would highlight whichever row happened to share the number,
-        // writing it would put a level id into a set that means template ids. The tree stays inert
-        // in Prefab Mode exactly as it was before the selection existed there.
+        // A level surface: rows come from LevelFrameState.FrameIds, but the selection is scope-relative. In
+        // Prefab Mode it holds template ids, so this view neither reads nor writes it (a wrong row would
+        // light, or a level id enter a template set).
         private bool SelectionApplies => _gameData.ActivePrefabId == null;
 
         private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
@@ -574,17 +503,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var select = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).ObjectId);
             var newIds = new HashSet<ObjectId>(select);
 
-            // Ctrl is the ONLY way in, here as everywhere else. A multi-row report used to enter the
-            // mode too, because the TreeView's own shift range-select could produce one behind this
-            // view's back - that gesture is now suppressed outright (see SuppressRangeSelect), so a
-            // selection this view did not make one row at a time cannot happen any more.
+            // Ctrl is the ONLY way into multi-select; the TreeView's shift range-select is suppressed
+            // (SuppressRangeSelect), so no multi-row report this view did not make can arrive.
             if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
 
-            // A TreeView reports a plain click as "the selection is now exactly this one row",
-            // which is a replace - the one thing the mode must not do while it applies. Treated as a
-            // toggle on top of whatever was already selected instead, then mirrored back into the
-            // tree. Gated on IsMultiSelectNow rather than IsActive, so releasing Ctrl under
-            // MultiSelectRequiresHold gives back a plain replacing click here too.
+            // A plain click is reported as "exactly this row" (a replace); in the mode it is a toggle, then
+            // mirrored back. Gated on IsMultiSelectNow so releasing Ctrl under MultiSelectRequiresHold gives
+            // a replacing click.
             if (_multiSelectMode.IsMultiSelectNow && newIds.Count == 1)
             {
                 foreach (var clicked in newIds)
@@ -617,29 +542,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.InitializeImpl();
             _playerService.LevelSimulated.Subscribe(UpdateFrame).AddTo(_disposables);
-            // Everything a row shows that the composition signature can't see (Active, and names
-            // once they stop being derived from the id) changes only through an operation. A level
-            // load is the other one: the frame number can land on the same composition signature the
-            // previous level happened to have.
+            // What the signature cannot see (Active, later names) changes only via an operation; a level load
+            // is the other, as a new level's frame can land on the same signature.
             _editor.AnyApplied.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
             // A different level is a different tree, so what was unfolded in the previous one means
             // nothing - and this is also the only sweep the exception set gets, which is what keeps
             // an id whose object was deleted from living forever.
             _playerService.LevelInitialized.Subscribe(_ => OnLevelInitialized()).AddTo(_disposables);
-            // The camera row's name is the one text in this tree that comes from the string table,
-            // and a language change moves nothing else - no operation is applied and the composition
-            // signature is unchanged - so the rebuild has to be forced from here or the row keeps
-            // the previous language until something unrelated invalidates it.
+            // The camera row's name is the one string-table text, and a language change moves nothing else
+            // (no operation, same signature), so the rebuild is forced here.
             _text.LanguageChanged.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
             // The inframe filter is a preference now (Editor Settings), and nothing simulates a frame
             // while a settings screen is open - without this the tree keeps the rows it was built
             // with until the playhead next moves.
             _gameData.OnSettingsChanged += OnSettingsChanged;
-            // The OTHER surface folding the same state: a timeline collapsed a subtree (or a
-            // reveal unfolded one) and, while the two are synced, this tree's own arrows are
-            // describing it. RestoreExpansion runs inside the rebuild, so a forced one is the
-            // whole of what is needed - and it is harmless when the write came from here, since
-            // the tree already shows what it wrote.
+            // The OTHER surface folding the same state: while synced, a timeline fold or reveal shows in this
+            // tree's arrows. RestoreExpansion runs in the rebuild; harmless when the write came from here.
             _expansions.Changed.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
             // The button as well as the rows: the mode moves when the TIMELINE cycles it and the
             // two are synced, and what the middle rung means moves when the author edits the mask
@@ -670,27 +588,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         #region Drag and drop (reparenting)
 
-        // DRAGGING A ROW ONTO ANOTHER CHANGES ITS PARENT, and the whole point of it being a drag is
-        // that the tree already draws the answer: a reparent moves a row under another one, so the
-        // gesture and its result are the same picture. Everything deciding WHETHER a given drop is
-        // allowed is Utils/HierarchyDropRules, which is pure and tested; what lives here is the
-        // pointer state machine and the highlight.
-        //
-        // A MOUSE AND A PEN ONLY, and that is a deliberate hole rather than an omission. A finger has
-        // one gesture on this panel and the list already owns it - a touch that moves vertically is
-        // how the tree scrolls, and that same movement is what would start a drag. The two cannot be
-        // told apart by direction here (the rows ARE the vertical axis), and the hold that could
-        // disambiguate them is already the context menu. On a phone the parent is changed from the
-        // inspector's own Parent row, which is what it is for.
-        //
-        // THE PRESS IS NOT CONSUMED. The TreeView selects a row on pointer-down and that has to keep
-        // working - a drag that began by clearing the selection would carry whatever was selected
-        // BEFORE rather than the row under the cursor. Only movement past the threshold takes the
-        // pointer, by capturing it, which is also what stops the tree scrolling under a live drag.
-        //
-        // THE DROP IS RESOLVED ON EVERY MOVE rather than once at the end, so a cycle, a no-op onto
-        // the current parent and a chain past the depth cap all read as "this does nothing" while
-        // the button is still down - instead of as silence after it was released.
+        // A row dragged onto another reparents it (Utils/HierarchyDropRules decides; this is the pointer
+        // state machine and highlight). Mouse and pen only, the press is not consumed, the drop is resolved
+        // on every move: ViewsUnmanaged/CLAUDE.md.
 
         /// <summary> A row the drop would land on. </summary>
         private const string DropTargetClass = "hierarchy-row--drop";
@@ -941,12 +841,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         #region Keyboard navigation (arrow keys)
 
-        // UI Toolkit's own collection navigation is unavailable here, exactly as it is in RawView:
-        // EditorScope disables keyboard focus navigation for the whole editor panel
-        // (UIFocusUtils.DisableFocusNavigation swallows NavigationMoveEvent, which is what a
-        // TreeView's KeyboardNavigationManipulator drives itself off). So all four arrows are
-        // handled here, which is also what lets left/right mean fold/unfold rather than "move focus
-        // sideways".
+        // Arrows are handled here: EditorScope disables focus navigation for the editor panel
+        // (UIFocusUtils.DisableFocusNavigation swallows NavigationMoveEvent, which a TreeView navigates by),
+        // as in RawView. Left/right mean fold/unfold.
         private void OnKeyDown(KeyDownEvent evt)
         {
             // A focused text field owns its own caret keys - the same guard every keyboard shortcut
@@ -1001,10 +898,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 SelectIndex(next);
         }
 
-        // Fold, then step OUT: on an already-folded row the useful move is to its parent, which is
-        // how a deep branch is climbed without reaching for the mouse. The parent is found by
-        // INDENTATION rather than by id - the ids here are ObjectIds, and TreeView's own "no parent"
-        // answer is a sentinel a real ObjectId (Camera is -1) could be mistaken for.
+        // Fold, then step OUT: an already-folded row moves to its parent, found by INDENTATION, not id
+        // (TreeView's "no parent" sentinel could be mistaken for ObjectId.Camera, -1).
         private void Fold()
         {
             var index = _treeView.selectedIndex;
@@ -1028,34 +923,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
 
-        // Deliberately NOT suppressed: a keyboard move is a selection change exactly as a click is,
-        // and OnSelectedIndexesChanged is what carries it into SelectionService for the rest of the
-        // editor. _suppressSelectionSync exists for this view's own programmatic mirroring of a
-        // selection made elsewhere, which this is not.
+        // Deliberately NOT suppressed: a keyboard move is a selection change like a click, and
+        // OnSelectedIndexesChanged carries it to SelectionService.
         private void SelectIndex(int index)
         {
             _treeView.SetSelection(index);
             _treeView.ScrollToItem(index);
 
-            // Focus follows the selection, and it has to: rows are recycled elements, so the one
-            // that had focus can be scrolled away and rebound to a different object, taking the
-            // keyboard with it - after which the next arrow press would reach nothing. Null while
-            // the row for that index has not been built yet, in which case focus stays where it is
-            // and the arrows keep working from there.
+            // Focus follows the selection: rows are recycled, so the focused element can scroll away and be
+            // rebound, taking the keyboard along. Null while the row is not built yet; focus stays.
             _treeView.GetRootElementForIndex(index)?.Focus();
         }
 
         #endregion
 
-        // Shift-clicking a row is UI Toolkit's own range select, and this editor does not have one:
-        // Ctrl is the only modifier that touches a selection anywhere (see MultiSelectModeService),
-        // and a key meaning "toggle this one" in five places and "take everything between" in a sixth
-        // is worse than one that means the same thing everywhere. Shift additionally dashes the
-        // preview avatar, so a range select was one keypress away from moving the player as well.
-        //
-        // Swallowed on the way DOWN, before the TreeView's own handler sees it - there is no way to
-        // ask for a range-less multi selection, and undoing the range afterwards would show it for a
-        // frame and fight the tree's internal anchor.
+        // Shift-click is UI Toolkit's range select, which this editor lacks: Ctrl is the only selection
+        // modifier (MultiSelectModeService) and Shift also dashes the avatar. Swallowed on the way DOWN;
+        // undoing it afterwards fights the tree's anchor.
         private static void SuppressRangeSelect(PointerDownEvent e)
         {
             if (!e.shiftKey || e.ctrlKey) return;
@@ -1096,22 +980,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _suppressSelectionSync = false;
         }
 
-        // The scroll half of a selection made ANYWHERE else - a clip clicked on the level timeline,
-        // an inspector picker, a search result. Only a genuinely new selection reaches this
-        // (SelectionRevealService); the tree is scrolled where it stands and no panel or tab is ever
-        // switched, so a hierarchy the author is not looking at is simply already in the right place
-        // when they look at it.
+        // The scroll half of a selection made elsewhere (SelectionRevealService reports only a genuinely new
+        // one): scrolls in place, never switches a panel or tab.
         private void OnRevealed(ObjectId objectId)
         {
             _pendingReveal = objectId;
             TryReveal();
         }
 
-        // Three things have to be true at once and rarely are on the same frame: the panel is up
-        // (a hidden subtree's ScrollToItem lands on a frozen layout), the tree currently holds a row
-        // for the object (it is rebuilt per simulated frame, and the object may not be in this one at
-        // all), and the row index is resolvable. So the request is kept until it can be carried out,
-        // and dropped only once it has been - or once the object stops being selected.
+        // Three conditions rarely hold at once: the panel is up (a hidden subtree's ScrollToItem lands on a
+        // frozen layout), the tree holds a row for the object (rebuilt per frame), the index resolves. The
+        // request is kept until then.
         private void TryReveal()
         {
             if (!_pendingReveal.IsNotNull()) return;
@@ -1134,14 +1013,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (!SelectionApplies) return;
 
-            // Fix: was a direct indexer access (_childrenRegistry[objectId]) - threw
-            // KeyNotFoundException whenever SelectionService selected an objectId that isn't
-            // part of the CURRENTLY simulated frame's hierarchy (e.g. selected from Timeline,
-            // where an object can be selected outside the frame range shown here right now).
-            //
-            // objectId is always a real LEVEL-scope id here - SelectionApplies above is what makes
-            // that true - so it never needs translating (it used to, via the since removed
-            // GameData.TryResolveFrameId).
+            // objectId is always a LEVEL-scope id here (SelectionApplies), but may be outside the CURRENT
+            // frame's hierarchy (selected from a timeline), so TryGetValue, never the indexer.
             if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
             _suppressSelectionSync = true;
             _treeView.AddToSelectionById(bind.Data.id);
@@ -1159,25 +1032,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _suppressSelectionSync = false;
         }
 
-        // Whether inframes - the objects an effect spawns while it plays - get rows of their own.
-        // A per-device preference (BH.SDK's GameEditorSettings, Editor Settings > Home), off by
-        // default: those rows are engine-owned, cannot be selected or edited, and appear and vanish
-        // on their own as the playhead moves. It used to be a Toggle inside this panel's own options
-        // window, which was the only thing that window - and the tab's whole header - existed for.
+        // Whether inframes (objects an effect spawns) get rows: a per-device preference, off by default;
+        // those rows are engine-owned, unselectable and come and go with the playhead
+        // (ViewsUnmanaged/CLAUDE.md).
         private bool RenderInframes => _gameData.Settings.GameEditor.Interface.RenderInframes;
 
         private void OnSettingsChanged(UserSettings settings) => ForceUpdateFrame();
 
-        // Only visually clears the TreeView's own highlight when focus moves elsewhere - must NOT
-        // flow back into SelectionService.Deselect (see _suppressSelectionSync), otherwise clicking
-        // ANY unrelated UI (an Inspector field, a preset button, ...) would silently deselect
-        // whatever object/keyframe is currently selected everywhere else in the editor.
+        // Only clears the tree's own highlight; must NOT flow into SelectionService.Deselect
+        // (_suppressSelectionSync), or clicking any unrelated UI would deselect everything everywhere.
         private void OnFocusOut(FocusOutEvent evt)
         {
-            // Focus moving INSIDE this tab is not a loss of it. Stepping between rows with the
-            // arrows (which focuses the row it lands on, see SelectIndex) and ticking a row's own
-            // Active checkbox both produce a FocusOutEvent that bubbles up to here, and clearing on
-            // those wipes the highlight of a selection that is still very much made.
+            // Focus moving INSIDE this tab is not a loss: arrow stepping (SelectIndex) and a row's Active
+            // checkbox raise a bubbling FocusOutEvent that would wipe a live highlight.
             if (evt.relatedTarget is VisualElement next && Root.Contains(next)) return;
 
             _suppressSelectionSync = true;
@@ -1231,16 +1098,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             UpdateFramePrePass();
             UpdateFramePass();
 
-            // SetRootItems rebuilds the TreeView's row identities from scratch every simulated
-            // frame (this runs on basically every edit, not just structural ones) - the TreeView
-            // resets ITS OWN selection state as a side effect, firing selectedIndicesChanged([])
-            // once. Without suppressing, that one empty-selection notification cascades into
-            // OnSelectedIndexesChanged deselecting whatever is actually selected in
-            // SelectionService - reproducibly on the very next resimulate after a fresh selection
-            // (e.g. right after adding the first Size keyframe on a Text object), never again
-            // afterwards (the TreeView's selection is already empty by then, so no further change
-            // to notify). Suppress the cascade, then explicitly resync the TreeView's visual
-            // selection FROM SelectionService (see OnAdd) since the rebuild just wiped it.
+            // SetRootItems rebuilds row identities and resets the TreeView's selection, firing
+            // selectedIndicesChanged([]) once; unsuppressed, that deselects the real selection in
+            // SelectionService. Suppress, then resync the visual selection FROM SelectionService (OnAdd).
             _suppressSelectionSync = true;
             _treeView.SetRootItems(_treeSource);
             RestoreExpansion();
@@ -1273,18 +1133,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         #region Expansion
 
-        // THE TWO END RUNGS COST O(exceptions) RATHER THAN O(rows), which is the whole point of
-        // storing a mode plus its exceptions: the tree comes back from SetRootItems fully collapsed,
-        // so the common case (the author has unfolded a handful of branches) touches exactly those,
-        // and the Expanded rung pays one ExpandAll before collapsing the handful they closed again.
-        //
-        // PARTIAL CANNOT, and that is the rung's price rather than an oversight: the base answer
-        // differs per row's KIND, so there is no single ExpandAll or CollapseAll to start from and
-        // every registered row has to be asked. A hierarchy is one panel's worth of rows plus its
-        // registry - not the 19k objects a level timeline folds - so the walk is worth the rung.
-        //
-        // Every call passes refresh:false - the one RefreshItems the caller already does covers it,
-        // and a refresh per item would make this quadratic.
+        // The two END rungs cost O(exceptions): the tree returns collapsed, so only the unfolded handful is
+        // touched (Expanded pays one ExpandAll first). PARTIAL must ask every registered row (the base
+        // differs per kind) - fine for one panel's rows. Every call passes refresh:false.
 
         /// <summary> Re-applies <see cref="Expansion"/> to a tree whose rows have just been rebuilt.
         /// Runs between SetRootItems and RefreshItems, exactly like ResyncTreeSelection. </summary>
@@ -1450,29 +1301,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             else TryReveal();
         }
 
-        // FNV-1a over exactly what UpdateFramePrePass/UpdateFramePass read, in the order they read
-        // it. 64-bit specifically because a collision here is silent: the tree would keep showing
-        // the previous frame's composition.
-        //
-        // Hashing the RAW order is deliberately conservative now that SortRows imposes the displayed
-        // one: the query can hand back the same objects in a different order (see FrameHierarchyOrder),
-        // and this reads that as a change and rebuilds into an identical tree. Making it
-        // order-independent would have to fold Layer in instead - which every layer edit already
-        // invalidates through LevelEditor.AnyApplied - to buy the handful of rebuilds it saves.
+        // FNV-1a over exactly what UpdateFramePrePass/UpdateFramePass read, in that order; 64-bit because a
+        // collision is silent. Hashing the RAW order is conservative (SortRows imposes the display order,
+        // FrameHierarchyOrder): a reorder rebuilds an identical tree.
 
-        // AN ID IN THE FRAME NEED NOT STILL BE IN THE LEVEL STATE, and reading one as if it were is
-        // what used to throw here (`Key: ObjectId=-1317 is not present`, from an Active toggle during
-        // playback). LevelFrameState is a SNAPSHOT taken by the last simulate, while LevelState is
-        // live: every overlay service in this folder creates and destroys inframe objects on its own
-        // Tick - the marching ants, the gizmo handles, the grid, the collider fills - and the avatar
-        // does the same on every respawn. Between such a destroy and the next simulate the frame goes
-        // on listing an id nothing owns any more, and any UI event landing in that window (this one
-        // runs from LevelEditor.AnyApplied, i.e. from a click) reads it.
-        //
-        // So absence is ordinary data, not an error: it means "destroyed after this frame was built",
-        // the row goes away, and the signature has to CHANGE when it happens - hence a sentinel
-        // folded in rather than the entry being skipped, which would let a vanished object hash
-        // identically to one that was never there.
+        // An id in the frame may be gone from LevelState (the frame is the last simulate's snapshot; overlay
+        // services and the avatar destroy inframe objects on their own Tick). Absence is ordinary: the row
+        // goes, and a sentinel is folded into the hash so it differs from never-present.
 
         /// <summary> Cheap fingerprint of the frame's object composition (ids, types, parenting,
         /// inframe filter). Equal signatures mean an identical tree, so the rebuild can be skipped. </summary>
@@ -1511,11 +1346,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // composition, so the signature would not see it either way. Renames arrive as an operation,
         // and every operation runs ForceUpdateFrame through AnyApplied, which drops this cache whole.
 
-        /// <summary> Display name for a row, cached per object so a rebuild allocates nothing.
-        /// The object's authored name when it has one; the type plus its id otherwise - which is
-        /// also what the rows with no model behind them get (camera, player, inframe spawns).
-        /// The type is part of the key's validity: an id reused by a different object type
-        /// (e.g. across a level reload) must not keep the previous name. </summary>
+        /// <summary>
+        /// Display name, cached per object: the authored name, else type plus id (also for rows with no
+        /// model). The type is part of the key: a reused id of another type must not keep the old name.
+        /// </summary>
         private string GetName(ObjectId objectId, FrameHierarchyType type)
         {
             if (_nameCache.TryGetValue(objectId, out var cached) && cached.Type == type)

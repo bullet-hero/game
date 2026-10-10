@@ -5,29 +5,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Avatars
 {
-    // THE BODY IS A GRID NOW, AND WHOLENESS IS WHAT IS LEFT OF IT. A fill amount over one shape is
-    // what this wanted to be and is not drawable - no clipping, no stencil, baked geometry - so the
-    // body is built out of cells instead and health takes them away. The hitbox ring underneath is
-    // the skeleton the shell was hiding: at full wholeness nothing of it shows, and a body coming
-    // apart is what reveals it.
-    //
-    // A LOST CELL IS A GHOST, NOT A HOLE (2026-09-28, after 1.0.0). When lost cells vanished, the
-    // remaining health had to be read off an irregular shape with nothing to compare it against, and
-    // playtesting said it read poorly. A lost cell now stays on the body, dark and half transparent
-    // (GhostColor), so the whole square is always there and health reads as "lit out of 25" - the
-    // amount-filled reading Just Shapes & Beats gets from a fill. The shatter itself was trimmed in
-    // the same pass: less noise and shallower tears, so the lit/ghost boundary is one clean front.
-    //
-    // A RANK PER CELL, BUILT ONCE PER SEED. The first shape of this compared each cell's score
-    // against wholeness directly and needed no state at all - and it does not work: three weighted
-    // terms summed are a BELL, not a uniform spread, so nearly every score sat between 0.3 and 0.7.
-    // Wholeness 0.25 took the whole body and 0.75 took nothing. Measured, not guessed: 0 cells left
-    // at 0.25, 63 at 0.75.
-    //
-    // Ranking fixes the spread by construction - rank 0 is the first cell to go, rank 24 the last,
-    // and wholeness w keeps the top w of them. The build is O(n log n) over 64 bytes and
-    // runs when the SEED changes, i.e. once a level; AvatarData holds the result beside the skin
-    // colours it already keeps.
+    // The body is a grid; wholeness is what is left of it (no clipping, so no fill amount). A lost cell is a
+    // GHOST, not a hole. A RANK per cell is built once per seed: summed weights are a bell, not a spread.
+    // Docs/Issues/AVATAR_HUD_HISTORY.md
 
     /// <summary>
     /// The avatar's body as a 5x5 grid: where each cell sits, and how lit wholeness still keeps it.
@@ -47,20 +27,8 @@ namespace BH.Services.Shared.Avatars
         /// <summary> Size of one cell, in the body's own 1x1 space. </summary>
         public const float CellSize = 1.02f / Side;
 
-        // HOW THE SHELL COMES APART, as three weights that sum to one:
-        //
-        //   distance - the rim goes first. A body eaten from the middle reads as a hole rather than
-        //              as damage, and the rim is also where a hit visually lands.
-        //   wound    - a few tears rather than an even fade. Without this the body dissolves like a
-        //              fog, which says "fading out", not "taking damage".
-        //   noise    - what keeps the two above from looking like a pattern, and what makes two
-        //              avatars on one screen come apart differently.
-        //
-        // THE FIRST BALANCE WAS 0.45 / 0.3 / 0.25 AND READ WRONG: the tears cut too far in, so the
-        // body lost its middle while the rim was still there, which is a hole rather than erosion.
-        // 0.68 / 0.18 / 0.14 fixed that. With ghost cells the front between lit and dark IS the
-        // health reading, so it was trimmed again to 0.8 / 0.12 / 0.08: the rim decides, the tears
-        // only roughen the front.
+        // Three weights summing to one: the rim goes first (distance), a few tears (wound), noise. The rim
+        // decides because the lit/ghost front IS the health reading. AVATAR_HUD_HISTORY.md
 
         /// <summary> How much the rim is favoured over the middle. </summary>
         public const float DistanceWeight = 0.8f;
@@ -83,18 +51,14 @@ namespace BH.Services.Shared.Avatars
         /// <summary> Longest it reaches. Well short of the middle on purpose. </summary>
         public const float WoundDepthMax = 0.38f;
 
-        // WHAT A BODY AT NOTHING LOOKS LIKE WITH THE EFFECT OFF. Not zero: an invisible avatar is
-        // not a readable one, and the skeleton ring underneath is the thing meant to show through,
-        // not the whole screen. The same floor a skin's own minimum wholeness will take once skins
-        // exist to carry one.
+        // Not zero: an invisible avatar is not a readable one; the ring underneath is what should show
+        // through.
 
         /// <summary> Alpha the body fades to at zero wholeness when the shatter effect is off. </summary>
         public const float FadedAlpha = 0.25f;
 
-        // DARK FIRST, TRANSPARENT SECOND, for the reason AvatarRingStyle's spent segment is dark:
-        // alpha alone over a pale level reads as "still there". Not opaque, because the hitbox ring
-        // under the body is what a lost cell is meant to reveal - a ghost that hid it would take the
-        // hitbox reading away exactly as health runs out.
+        // Dark first, transparent second (as the spent ring segment), and not opaque: it must not hide the
+        // ring.
 
         /// <summary> How far a lost cell's colour is pulled towards <see cref="AvatarRingStyle.HitboxDim"/>. </summary>
         public const float GhostDarken = 0.6f;
@@ -113,10 +77,7 @@ namespace BH.Services.Shared.Avatars
         public static float4 GhostedCellColor(float4 body, float lit)
             => math.lerp(GhostColor(body), body, math.saturate(lit));
 
-        // THREE CHANNELS OFF ONE SEED, because HashRandom's key is five authored coordinates plus a
-        // channel and these three draws must never collide: a cell's noise, a tear's angle and that
-        // tear's depth are different questions asked of the same seed. The band is this subsystem's
-        // own, the way Core's RandomTracks carves one out per feature.
+        // Three channels off one seed, in this subsystem's own band of HashRandom channels.
 
         private const int ChannelNoise = 0x0501;
         private const int ChannelWoundAngle = 0x0502;
@@ -145,10 +106,7 @@ namespace BH.Services.Shared.Avatars
         {
             var position = CellPosition(index);
 
-            // DERIVED FROM Side RATHER THAN WRITTEN DOWN: a corner cell's centre sits half a cell in
-            // from each rim, so the far corner is (0.5 - 0.5/Side) on both axes. A constant here was
-            // right for the 8x8 this started as and silently wrong for every other size - the far
-            // cells simply stopped reaching 1 and the rim bias weakened.
+            // Derived from Side, not a constant: a constant was right for the 8x8 this started as only.
             var cornerDistance = (0.5f - 0.5f / Side) * math.SQRT2;
             var distance = math.saturate(math.length(position) / cornerDistance);
 
@@ -193,23 +151,13 @@ namespace BH.Services.Shared.Avatars
             return ranks;
         }
 
-        // A CELL FADES OUT RATHER THAN BLINKING OUT, and the width below is what makes that visible:
-        // with a hard cutoff exactly one cell changes per 1/36 of wholeness, which at any real
-        // animation speed is a row of squares popping. A quarter of the range means several cells
-        // are part-way at once, so the shell has a soft edge that travels inwards.
-        //
-        // THE VANISH POINTS ARE SQUEEZED BY THE SAME WIDTH, which is the whole trick: spread evenly
-        // over [0, 1] the outermost cell would still be fading at full wholeness. Multiplying by
-        // (1 - FadeWidth) leaves exactly that much headroom, so wholeness 1 is every cell solid and
-        // wholeness 0 is every cell gone - the two values that have to be exact.
+        // A cell FADES out (a hard cutoff pops a row of squares); the vanish points are squeezed by this
+        // width so wholeness 1 is every cell solid and 0 every cell gone.
 
         /// <summary> How much of the wholeness range one cell's fade is spread over. </summary>
         public const float FadeWidth = 0.26f;
 
-        // THE LAST CELL IN THE TEAR ORDER HOLDS while anything is left, rather than fading on the
-        // ramp with the rest: the soft front means no cell is ever fully lit at a wholeness as low as
-        // one cell's worth, and "the last of it" has to read as one clear cell, not a smear of four
-        // at a third each. It goes only at exactly zero, which nothing but a hard reset reaches.
+        // The last cell in the tear order holds fully lit while anything is left; it goes at exactly zero.
 
         /// <summary> How lit a cell of this rank is at this wholeness, in [0, 1] - its alpha for a
         /// grid that loses cells (the shadow), its body-to-ghost blend for one that keeps them. </summary>
@@ -222,10 +170,7 @@ namespace BH.Services.Shared.Avatars
             return math.saturate((math.saturate(wholeness) - vanish) / FadeWidth);
         }
 
-        // A TEAR IS A SEGMENT FROM THE RIM INWARDS, not a blob: it starts on the body's edge at an
-        // angle the seed picks and reaches towards - but not to - the middle, so the shell opens up
-        // from outside rather than hollowing out. Distance to the segment is what spreads its pull,
-        // so a cell beside a tear leaves before a cell the same distance out on clean shell.
+        // A tear is a segment from the rim inwards, reaching towards but not to the middle.
 
         /// <summary> How strongly the nearest tear pulls at <paramref name="position"/>, in [0, 1]. </summary>
         public static float WoundInfluence(float2 position, uint seed)

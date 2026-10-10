@@ -2,18 +2,9 @@ using UnityEngine;
 
 namespace BH.Shared.Rendering
 {
-    // The rectangle difference `target - frame`, and it exists because NOTHING clears the part of the
-    // backbuffer a letterboxed camera never draws into. URP imports the backbuffer with
-    // `clearOnFirstUse` off for every camera that is not compositing offscreen UI for an HDR display,
-    // and a camera's own clear honours its viewport - so the bars are whatever the swap-chain image
-    // held before. On a desktop that reads as stable black and looks intentional; on a tile-based
-    // mobile GPU the tiles outside the viewport are never resolved and the bars flicker with old
-    // frames, which is exactly what was reported. Painting them is the fix, and it is the same one
-    // URP applies to itself (`OffscreenUICoverPrepass`, a full-screen-viewport black blit).
-    //
-    // Four rects rather than the two `CameraMath.CalculateCameraTargetRect` can actually produce: the
-    // decomposition costs nothing extra and stays correct if a camera rect is ever off-centre, which
-    // a two-rect version would silently get wrong.
+    // Nothing clears the backbuffer outside a letterboxed camera's viewport (stale tiles flicker on mobile
+    // GPUs), so the bars are painted. Four rects, not two: correct for an off-centre rect too.
+    // Docs/Issues/UI_OVERLAY_HISTORY.md
 
     /// <summary> Splits the area of <c>target</c> not covered by <c>frame</c> into axis-aligned rects,
     /// in render-target pixels (origin bottom-left, as <c>CommandBuffer.SetViewport</c> takes them). </summary>

@@ -1,14 +1,7 @@
 namespace BH.Services.Shared.Audio
 {
-    // A CLOSED LIST OF ROLES, NOT A SOUND PER BUTTON. The same decision Style.uss' --radius-* scale
-    // makes: a rule picks the rung its ROLE sits on, and a literal beside one element is a bug
-    // unless that element is genuinely off the scale. Eleven rungs is what the two Kenney sets can
-    // fill with sounds that are dry and short enough to sit under an interface rather than on top
-    // of it; a twelfth wants a reason, not a spare clip.
-    //
-    // NONE OF THESE VARY. One clip per role, no random pick out of the five clicks the library
-    // ships, no pitch jitter - the sound accompanies a press the player already made and must not
-    // become something they listen TO. A varied click is a click that draws attention to itself.
+    // A closed list of ROLES, not a sound per button; a new role wants a reason, not a spare clip.
+    // None of them vary: one clip per role, no random pick, no pitch jitter. Why: INTERFACE_SOUND.md
 
     /// <summary> What an interface sound says, independent of which clip says it. </summary>
     public enum UiSound : byte

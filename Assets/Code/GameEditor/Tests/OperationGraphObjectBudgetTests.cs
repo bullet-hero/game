@@ -9,15 +9,8 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // THE BUDGET THE NODE COUNT COULD NOT EXPRESS. OperationGraphTests covers eviction driven by
-    // Capacity; every case here keeps the node count far below it and drives eviction off
-    // LevelEditorOperation.RetainedObjects alone, because the failure this guards against is a
-    // history reporting 3/512 while holding three copies of a fifty-thousand object level.
-    //
-    // The lag is asserted rather than worked around: LevelEditor.Execute calls Add before Redo, so
-    // an operation's cache does not exist when its own node enters the graph and the budget can only
-    // be enforced on the NEXT Add. A test that expected the budget to bite immediately would be
-    // pinning a behaviour the graph cannot have.
+    // Eviction driven by RetainedObjects alone (a history can read 3/512 while holding three copies of a 50k
+    // level). The lag is asserted: Add runs before Redo, so the budget bites on the NEXT Add.
     public class OperationGraphObjectBudgetTests
     {
         private const int NoNodeLimit = 4096;

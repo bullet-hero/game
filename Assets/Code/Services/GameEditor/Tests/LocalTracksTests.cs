@@ -12,22 +12,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // TWO SWITCHES OVER ONE MAPPING, AND THE FILE'S OWN HEADER FORBIDS A THIRD. `Get` wraps a track
-    // in delegates so a copy can carry the keyframe itself; `Scan` answers "is there a key here"
-    // with no allocation for the per-frame readout. They are deliberately the same switch written
-    // twice - the alternative was a second table of "which list does this KeyTrack mean", which is
-    // exactly what that header rules out - so what is left to guard is that the two copies agree.
-    //
-    // THE HARD PART IS THAT DISAGREEMENT IS INVISIBLE FROM EITHER SIDE. A track `Get` carries and
-    // `Scan` forgot reports an empty scan, and an empty scan is also what an UNANIMATED track
-    // reports - the header says so itself. So neither answer is wrong-looking; the readout simply
-    // stops marking keyframes on one lane, on one object type, and nothing says why.
-    //
-    // What is checkable without a second table is therefore the SHAPE: which (object type, track)
-    // pairs are carried at all, that the 29 tracks belonging to other owners are refused by both,
-    // and that a populated track is seen by both. The first of those is spelled out below rather
-    // than derived - a table test's whole job is to state the intended table once, somewhere a
-    // change has to walk past.
+    // Get and Scan are the same switch written twice; the table of (object type, track) pairs is spelled out
+    // once.
 
     /// <summary> LocalTracks: which tracks each concrete object type carries, that Get and Scan
     /// refuse the same ones, and that a populated track is visible through both. </summary>

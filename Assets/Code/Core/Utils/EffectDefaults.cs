@@ -5,18 +5,13 @@ using UnityEngine;
 
 namespace BH.Core.Utils
 {
-    // BURST READS THIS TYPE, AND THAT IS THE WHOLE REASON IT IS NOT PART OF EffectGameStatic.
-    // Touching one static field runs the WHOLE declaring type's static constructor, and Burst
-    // executes that constructor at compile time - so a single `Shader.PropertyToID` sitting in it
-    // fails every job in the assembly with BC1091 ("External and internal calls are not allowed
-    // inside static constructors"), naming a member the job never reads. EffectMath reads these
-    // defaults from inside BuildInstancesJob; EffectGameStatic's shader ids are main-thread only.
-    // Keep the two apart: a default value belongs here, an engine handle belongs there.
+    // Burst reads this type, which is why it is not part of EffectGameStatic: touching one static runs
+    // the WHOLE type's static constructor at compile time, and one Shader.PropertyToID there fails
+    // every job with BC1091. A default value belongs here, an engine handle there.
 
     /// <summary>
-    /// Default values of every effect property, mirrored from the SDK's <see cref="EffectRules"/>
-    /// as engine vector types. The override mask compares against these, so a value equal to one
-    /// is never pushed to the VFX graph.
+    /// Default values of every effect property, mirrored from <see cref="EffectRules"/> as engine types.
+    /// The override mask compares against these: a value equal to one is never pushed to the VFX graph.
     /// </summary>
     public static class EffectDefaults
     {
@@ -46,10 +41,8 @@ namespace BH.Core.Utils
             EffectRules.Shape.BoxSize_X_Default,
             EffectRules.Shape.BoxSize_Y_Default);
 
-        // ONE SLOT, TWO SHAPES. Index_ShapeHeight carries a Cone's Height and a Circle's Aspect,
-        // and the override mask has exactly one default to compare against - so the two SDK
-        // constants behind it have to agree, or one of the shapes would push a value the graph
-        // already holds. Pinned by a test rather than left to whoever edits EffectRules next.
+        // One slot, two shapes: Index_ShapeHeight is a Cone's Height and a Circle's Aspect, with one
+        // default to compare against - the two SDK constants must agree (pinned by a test).
 
         public const float Shape_Height_Default = EffectRules.Shape.ConeHeight_Default;
 

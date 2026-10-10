@@ -2,23 +2,9 @@ using UnityEngine;
 
 namespace BH.Shared.Rendering
 {
-    // THE LETTERBOX USED TO BE `camera.rect`, AND READING IT THERE WAS FREE. It is not there any
-    // more: writing a viewport that moves every frame made URP resize its intermediate targets every
-    // frame, which cost 30 to 45 ms per frame on Android against 20 ms for the same letterbox
-    // standing still - `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md` has the measurement and the three
-    // hypotheses it refuted. The camera now renders full-screen at a constant size and the letterbox
-    // is applied when the frame is composited, so the rect has to live somewhere both the renderer
-    // feature and the input path can read it, and they share no assembly but this one.
-    //
-    // A MUTABLE STATIC, like `OverlayUICompositeFeature.Current` and `.Suppressed` beside it, for the
-    // same reason: a renderer feature is instantiated by the pipeline asset, not by the container, so
-    // nothing can be injected into it. The writer is `GameCameraService` and there is exactly one -
-    // if a second appears, this stops being a static.
-    //
-    // FULL SCREEN IS THE IDENTITY AND THE DEFAULT, so every screen that has no level behind it - the
-    // menu, the editor, a scene mid-load - behaves exactly as it did before this existed, and both
-    // composite passes skip themselves. A writer that forgets to reset leaves the NEXT screen boxed,
-    // which is why `GameCameraService.Dispose` resets rather than trusting the next writer.
+    // A MUTABLE STATIC with ONE writer, `GameCameraService` (a second means this stops being a static): a
+    // renderer feature is built by the pipeline asset, so nothing injects into it. Full screen is the
+    // identity; a writer that forgets to reset boxes the NEXT screen, so Dispose resets.
 
     /// <summary> The normalized viewport the level occupies, in Unity's bottom-up viewport space.
     /// The whole screen when nothing is letterboxing. </summary>

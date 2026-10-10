@@ -6,41 +6,13 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Reflex.Jobs
 {
-    // HOW FAR EVERY CELL REALLY IS, rather than how far away it looks.
-    //
-    // Everything before this measured reach as a straight line and then patched the consequences: a
-    // disc that says "within ten units" of a cell behind a wall, a sampled segment that says "not that
-    // one" without saying which one instead, an escape hatch for the case where refusing everything
-    // left nothing. All three exist because the bot had no idea what a ROUTE was.
-    //
-    // One wave of Dijkstra out of the cell the avatar stands in answers it for every cell at once,
-    // which is the whole reason this is affordable at all: it is not a query per candidate, it is one
-    // pass. 32x18 cells with eight neighbours each is about 4600 relaxations - microseconds against
-    // the couple of milliseconds the rasterizer already spends.
-    //
-    // CROSSING ONE LETHAL CELL COSTS MORE THAN A DETOUR AROUND THE WHOLE GRID. That is the entire
-    // ordering: BlockCost dwarfs any distance the grid can hold, so a route that stays clear always
-    // beats a route that does not, however far it goes. And when every route is blocked - the bot is
-    // inside something - the costs stay comparable and the cheapest is the one crossing the FEWEST
-    // lethal cells. Damage minimisation is not a second mode here either; it is what the same number
-    // degrades into.
-    //
-    // Two numbers come back per cell because they answer different questions. Cost orders them and
-    // carries the blocking; Distance is the actual length walked, and it is what the reach test needs -
-    // a cell whose route is long is out of reach, and a cell whose route is blocked is out of reach for
-    // walking but not for a dash with i-frames.
+    // Route-true distance: one Dijkstra wave out of the avatar's cell answers every cell at once. Cost
+    // orders cells and carries the blocking (BlockCost dwarfs any distance, so a clear route always beats
+    // a blocked one, and when all are blocked the fewest lethal cells wins); Distance is the length walked.
 
-    // THE GATE IS A DEBUGGING SWITCH, AND THESE JOBS OBEY IT LIKE EVERY OTHER ONE. Exempting them was
-    // tried and reverted: the number it produced was right and the shape was wrong. `BH_USE_BURST` is
-    // absent from Player Settings because Burst-compiled code is what a debugger cannot step into -
+    // Gated on BH_USE_BURST like every job here: Burst code is what a debugger cannot step into -
     // NOT for the VFX bug that BuildInstancesJob's TODO blamed for years, which is fixed - so a job
-    // that ignores the define is a job the author cannot step into on the day they need to.
-    //
-    // What the exemption measured is worth keeping, because it is the difference between the two
-    // configurations and it is enormous: on weathergirl this job costs 2.8 us per cell managed and
-    // about a fortieth of that compiled - `raster max 22.20 ms` against `0.56`, on the same 7500-cell
-    // tick. A SHIPPED BUILD HAS BURST ON, so a frame budget argued from a define-off measurement is
-    // off by a factor of forty. See Docs/Bots/REFLEX_BOT.md.
+    // that ignores the define cannot be stepped into. REFLEX_BOT.md section 5: 22 ms managed, 0.6 compiled.
 #if BH_USE_BURST
     [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low,
         Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
@@ -54,11 +26,9 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
 
         [ReadOnly] public NativeArray<float> Collapsed;
 
-        /// <summary> Which cells a COLLIDER makes lethal, as opposed to the camera's own border. Only
-        /// the first is a thing a route can be refused for - being swept off screen is not damage, and
-        /// blocking on the clearance alone would wall the bot in behind a moving camera on every side
-        /// and pin it to the cell it stands in. Docs/Bots/REFLEX_BOT.md §4 makes this distinction once
-        /// already, for the straight-line check this replaced. </summary>
+        /// <summary> Which cells a COLLIDER makes lethal, as opposed to the camera's own border: being
+        /// swept off screen is not damage, so only these can refuse a route. Same distinction as the
+        /// straight-line check this replaced (REFLEX_BOT.md section 4). </summary>
         [ReadOnly] public NativeArray<int> FirstHit;
 
         [ReadOnly] public int2 Resolution;
@@ -81,13 +51,8 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
         /// <summary> Where the wave starts - the cell the avatar occupies. </summary>
         [ReadOnly] public int2 Origin;
 
-        // BOUNDING THIS TO THE SCAN'S OWN WINDOW WAS TRIED AND REVERTED. It saves an initialise and a
-        // copy of every cell outside the box plus the wave that would have flooded them, and every one
-        // of those cells is one the reach filter throws away unread - so it looks free. It cost
-        // weathergirl two hits (5 -> 7) and volcano none.
-        //
-        // What it gives up is the detour that leaves the box and comes back, and that turns out to be
-        // how the bot gets out of the sections it is still dying in. The wave stays global.
+        // The wave stays GLOBAL: bounding it to the scan window was measured and reverted (REFLEX_BOT.md
+        // section 5) - the detour that leaves the box and comes back is how the bot escapes.
 
         /// <summary> Ordering: distance plus BlockCost per lethal cell entered. </summary>
         [WriteOnly] public NativeArray<float> RouteCost;
@@ -149,36 +114,9 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
                     // once and its danger is a property of standing in it.
                     var step = dx == 0 ? orthogonal.y : dy == 0 ? orthogonal.x : diagonal;
 
-                    // A CELL IS A WALL WHEN IT CLOSES BEFORE THE AVATAR COULD GET THERE, AND NOT
-                    // MERELY WHEN IT CLOSES. What this test used to read was
-                    // `Collapsed[index] <= 0f`, and that erased the horizon from the route entirely -
-                    // by arithmetic rather than by judgement.
-                    //
-                    // ReflexMath.Forgive caps a lethal cell AT ZERO, deliberately (see its header:
-                    // the magnitude of a future hit means nothing, only its date does). The slack a
-                    // far slot is forgiven is `(1 - e^(-t/DecaySeconds)) * InfluenceRadius`, which at
-                    // the end of a 1.5 s horizon with DecaySeconds 0.75 is 6.84 of 8 - so a cell whose
-                    // ONLY problem is a hit 1.45 seconds away collapses to exactly 0.0. And
-                    // `0.0 <= 0.0` is true. The ceiling of the forgiveness and the threshold of the
-                    // route were the same number, so a cell that closes in a second and a half blocked
-                    // a route exactly as hard as one the avatar is standing inside right now.
-                    //
-                    // That is why the horizon kept failing to pay for itself in ways the docs record
-                    // as mysteries: a finer grid sees more and the route threw the extra sight away;
-                    // DecaySeconds answered non-monotonically because the slack only ever moved the
-                    // positive branch; and weathergirl reported NOWHERE TO GO on ticks whose own
-                    // `safeCells` was not zero.
-                    //
-                    // The date is read off FirstHit, which is written from the obstacle term alone -
-                    // the same reason PickReflexTargetJob reads `cornered` off it rather than off the
-                    // clearance, so a moving camera cannot make every cell a wall. The margin is one
-                    // slot, rounded against the avatar.
-                    //
-                    // ONLY THE "CLOSES" DIRECTION IS MODELLED, and that is what keeps Dijkstra
-                    // correct: a later arrival can only ever add walls, so the cost stays
-                    // non-decreasing in the distance already walked. The opposite - a cell lethal now
-                    // that OPENS by the time the avatar reaches it - needs waiting as a move and
-                    // breaks the FIFO property this heap relies on. It is deliberately not modelled.
+                    // A cell is a wall when it closes BEFORE the avatar could get there, not merely when it
+                    // closes: Forgive caps a lethal cell at zero, so `<= 0` erased the horizon (REFLEX_BOT.md
+                    // s7). Only "closes" is modelled: "opens" needs waiting as a move and breaks the heap.
                     var arrival = WalkSpeed > 0f
                         ? (distance + step) / WalkSpeed
                         : 0f;

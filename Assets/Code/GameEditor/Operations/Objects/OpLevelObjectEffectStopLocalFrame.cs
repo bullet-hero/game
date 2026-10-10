@@ -6,10 +6,8 @@ using BH.Shared.Utils;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // Custom LevelEditorOperation (not EditEffectResourceOperation<int>) because the runtime side
-    // stores this as a TIME (EffectConfigState.stopLocalTime), converted via the level's own
-    // Framerate - EditEffectResourceOperation's GetValue/SetValue(ref LevelState) pair has no
-    // access to Level.Settings.Framerate, only the Level-side hooks do.
+    // Custom (not EditEffectResourceOperation): the runtime stores a TIME (EffectConfigState.stopLocalTime)
+    // via the level's Framerate, which only the Level-side hooks can reach.
     public class OpLevelObjectEffectStopLocalFrame : LevelEditorOperation
     {
         public override string OperationNameKey => "op_level_object_effect_stop_local_frame";

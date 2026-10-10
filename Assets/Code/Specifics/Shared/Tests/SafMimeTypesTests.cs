@@ -3,10 +3,7 @@ using NUnit.Framework;
 
 namespace BH.Specifics.Shared.Tests
 {
-    // The table exists so a document provider does not rename what it creates - `level.json.txt` is
-    // what an unlucky MIME type produces, and a level folder's file names are content this project
-    // promises other tools can read. So the two cases that matter are "a known extension keeps its
-    // own type" and "an unknown one lands on the type providers leave alone".
+    // A known extension keeps its own type; an unknown one lands on the type providers leave alone.
 
     [TestFixture]
     public class SafMimeTypesTests

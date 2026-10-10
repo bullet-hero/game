@@ -67,19 +67,9 @@ namespace BH.Services.Root.Services
         }
     }
 
-    // EVERY COLLECTION THE GAME CAN SEE, read once per scan. It is the collection counterpart of
-    // LevelsExplorer + LevelsCache folded into one, as the library services are, because nothing here
-    // has a "currently open" special case: a collection is read whole (a manifest and a few envelope
-    // files) and kept in memory until the next scan.
-    //
-    // ITS OWN SerializationService, never the shared one. The shared instance caches one JsonSerializer
-    // per format, which is not thread-safe, and FileLoaderService guards its uses with a lock this
-    // service cannot take - so this one owns an instance nobody else touches, and every call on it is
-    // sequential.
-    //
-    // THE BUSY SLOT IS THE CALLER'S. Every writing method here is reached from a button, a shortcut or
-    // the command palette, and the view is what holds BusyGateService's handle across the await - the
-    // same arrangement as the library services' Save/Delete.
+    // Own SerializationService, never the shared one: its per-format JsonSerializer is not thread-safe
+    // and FileLoaderService's lock cannot be taken here. The busy slot is the caller's (the view holds
+    // BusyGateService's handle across the await), as with the library services.
 
     /// <summary> Lists, creates, edits, archives and deletes resource collections. </summary>
     public sealed class CollectionsService : IDisposable
@@ -271,11 +261,8 @@ namespace BH.Services.Root.Services
                 protection, passphrase, token).AsUniTask();
         }
 
-        // COPYING INTO A COLLECTION, from anywhere that holds resources: the open level, the personal
-        // library, another collection. The export planner decides the closure, the collection-local ids
-        // and the media names; what is left here is where the bytes come FROM - a LevelPath source is a
-        // file of the source's own store, an AbsolutePath one is a file anywhere on this device - and
-        // the rewrite of the target.
+        // The export planner decides closure, ids and media names; left here is where bytes come FROM
+        // (LevelPath: the source's store, AbsolutePath: any file on the device) and the target rewrite.
 
         /// <summary> Copies <paramref name="selection"/> and everything it needs from the source into a
         /// collection of the player's own, credits included, and rewrites that collection. The caller
@@ -354,11 +341,8 @@ namespace BH.Services.Root.Services
             return media;
         }
 
-        // A FILE FROM THIS DEVICE, straight into a collection - the one way a texture, a font or a track
-        // reaches one without passing through a level first. The bytes are handed in rather than a
-        // path, because on Android the picked "path" is a SAF uri only PickedLocationStores can open.
-        // Bytes the collection already holds under the same kind are not added twice: the existing
-        // entry is the answer, which is also what an import into a level does (MediaFingerprints).
+        // Bytes, not a path: an Android pick is a SAF uri only PickedLocationStores can open. Same bytes
+        // already held under the same kind are not added twice (MediaFingerprints).
 
         /// <summary> Adds a texture, font or audio file to a collection of the player's own, under a
         /// fresh id and a free name in media/. Returns that entry, and whether it was new - false

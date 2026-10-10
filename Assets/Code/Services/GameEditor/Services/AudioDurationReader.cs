@@ -4,19 +4,9 @@ using BH.Shared.Logging;
 
 namespace BH.Services.GameEditor.Services
 {
-    // How long a song is, WITHOUT decoding it. The obvious way to answer this is to load the file
-    // as an AudioClip and read clip.length, and that is the wrong shape here twice over: it is
-    // asynchronous, while the song is read synchronously at pick time, and it decodes a
-    // several-megabyte file to learn one number that is written in its header.
-    //
-    // .ogg and .wav carry the length in a place a few reads away. Anything else - an .mp3, whose
-    // length is genuinely expensive to know exactly because a variable-bitrate file has to be walked
-    // frame by frame - answers zero, which the generator reads as "unknown" and falls back to its own
-    // default length.
-    //
-    // Its one caller is EditorCreateLevelView, which reads a picked song's length here so a new audio
-    // level is as long as its music, and that is in this assembly, so it stays here. A caller from
-    // another layer is what would move it down.
+    // Reads a song's length from its container header, never by decoding (async, and several MB for one
+    // number).
+    // .mp3 answers 0 = "unknown" (a VBR file needs a frame walk); the generator then uses its default length.
 
     /// <summary> Reads a song's duration out of its container header. </summary>
     public static class AudioDurationReader
@@ -46,11 +36,9 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        // An Ogg stream is a chain of pages, each starting with "OggS". The LAST page's granule
-        // position is the total sample count, and the sample rate is in the Vorbis identification
-        // header inside the first page - so the duration is those two numbers and nothing else has
-        // to be touched. The last page is found by scanning backwards over a tail window rather
-        // than walking every page forward, since a page is at most ~64 KB.
+        // The LAST Ogg page's granule position is the sample count; the rate is in the first page's Vorbis
+        // header.
+        // The last page is found by scanning a tail window backwards (a page is at most ~64 KB).
         private static float ReadOggSeconds(string path)
         {
             using var stream = File.OpenRead(path);
@@ -106,10 +94,8 @@ namespace BH.Services.GameEditor.Services
             return 0;
         }
 
-        // A RIFF/WAVE file states its own sample rate and byte rate in the fmt chunk and the sample
-        // count as the size of the data chunk, so the duration is one division. Chunks are walked
-        // rather than assumed to be in a fixed order, which they are not in files written by tools
-        // that add metadata ahead of the audio.
+        // Chunks are walked, not assumed in a fixed order: tools that add metadata put chunks ahead of the
+        // audio.
         private static float ReadWavSeconds(string path)
         {
             using var stream = File.OpenRead(path);

@@ -6,13 +6,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // A FILE PICKER'S ANSWER IS A `string`, AND WHICH KIND IT IS DECIDES WHICH IO STACK OPENS IT.
-    // The whole risk of keeping it a string rather than a type is that this one test is wrong - a
-    // Windows path read as a uri stops opening on desktop, a content uri read as a path stops
-    // opening on Android, and both look like "the picker did nothing".
-    //
-    // The drive letter is the case worth having: `C:\Levels` carries a colon exactly where a
-    // scheme's would be, which is why the test is a real scheme rather than `Contains(":")`.
+    // The picker answer is a string: a real scheme test, since `C:\Levels` has a colon where a scheme's would
+    // be.
 
     [TestFixture]
     public class PickedLocationTests
@@ -80,10 +75,7 @@ namespace BH.Services.Shared.Tests
             => Assert.That(PickedLocation.IsUri(location), Is.False);
     }
 
-    // `PickedLocationStores` is the only thing allowed to turn one of those strings into a stream or
-    // a store, so what is pinned here is its DESKTOP half plus the answer it gives when a uri
-    // arrives in a build with no native storage installed - which is every desktop build, and is
-    // exactly the shape a caller has to null-check.
+    // Desktop half of PickedLocationStores, plus the null answer for a uri on a build with no native storage.
 
     [TestFixture]
     public class PickedLocationStoresTests

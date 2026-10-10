@@ -8,11 +8,8 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
-    // TWO INDEPENDENT ON/OFF SWITCHES, and conflating them is the mistake this file exists to
-    // catch. PostProcessingEvents.Active is level-wide and NOT keyframed - it drives the Volume's
-    // weight, i.e. whether the stack runs at all - while each key carries its own Active, so one
-    // effect can switch itself off mid-track without touching the others. A group that lost the
-    // level-wide flag would run the whole stack on a level that asked for none of it.
+    // Two independent switches: PostProcessingEvents.Active is level-wide and NOT keyframed (the Volume
+    // weight); each key carries its own Active. A group losing the level-wide flag runs the whole stack.
 
     public class PostProcessingGroupTests
     {

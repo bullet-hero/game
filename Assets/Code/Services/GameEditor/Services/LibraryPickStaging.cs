@@ -9,15 +9,9 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.GameEditor.Services
 {
-    // WHAT A SEARCH PICKER'S LIBRARY TIER COSTS ITS CALLER. An entry in that tier is a theme, shape or
-    // effect this level does not hold yet, so writing its id straight into a field would leave a
-    // reference resolving to nothing. The caller asks NeedsImport first; when the answer is yes it
-    // opens a group, stages the import here (with everything the resource needs, and the author asked
-    // about a conflicting id), and assigns the id this returns - which is not always the id picked, since
-    // "import as a copy" mints a new one.
-    //
-    // PREFABS HAVE THEIR OWN DOOR, LevelPrefabsService.StageFromLibraryAsync, which predates this and
-    // routes through the same importer.
+    // A picker's library tier hands over a theme, shape or effect the level does not hold: ask NeedsImport,
+    // Stage inside the caller's group, and assign the RETURNED id ("import as a copy" mints a new one).
+    // Prefabs have their own door, LevelPrefabsService.StageFromLibraryAsync.
 
     /// <summary> Imports a picked library theme, shape or effect in the caller's own undo step. </summary>
     public sealed class LibraryPickStaging

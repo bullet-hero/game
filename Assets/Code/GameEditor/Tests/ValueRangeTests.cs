@@ -5,12 +5,8 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // Covers ValueRange and ValueClampReporter rather than BoundedFieldRow, and that split is the
-    // point of the design: UI Toolkit dispatches ChangeEvent only for a control attached to a live
-    // panel, so anything living inside the VisualElement would be unreachable from EditMode by
-    // construction (same reason GeneratorFormBuilder routes every write through Write() and
-    // ShapeMeshGraph lives outside ShapeMeshCanvas). All the clamp/snap/report decisions therefore
-    // live in these two types, and the row is left as wiring.
+    // Covers ValueRange and ValueClampReporter, not BoundedFieldRow: ChangeEvent fires only on a live panel,
+    // so the decisions live in these two types and the row is wiring.
 
     [TestFixture]
     public class ValueRangeTests

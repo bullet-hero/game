@@ -7,31 +7,13 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Reflex.Jobs
 {
-    // The ring's K slots folded into one grid the bot can read: for every cell, the WORST it gets
-    // across the horizon, with a far frame forgiven more than a near one.
-    //
-    // Cells are addressed in the HEAD slot's uv space and reached in every other slot through that
-    // slot's own affine map, so a camera that pans, zooms or rotates across the window still resolves
-    // to the same world point in each slot. Doing it the long way - world transform per cell per slot -
-    // is tens of thousands of transforms per tick for an answer this gets in one multiply-add.
-    //
-    // The camera EDGE is resolved here rather than baked into the ring, and that is why it stays
-    // exact: it is analytic in uv, so it costs nothing per slot and does not quantize to the grid.
-    // A cell that leaves the frame at slot k is therefore a negative EDGE, never a hit - being pushed
-    // off screen is not damage, and letting it fire FirstHit would make the bot flee the border as if
-    // it were a bullet.
+    // The ring's K slots folded into one grid: per cell the WORST over the horizon, a far frame forgiven
+    // more than a near one, addressed in the HEAD slot's uv and reached in every other slot through its
+    // affine map. A cell leaving the frame is a negative EDGE, never a hit (REFLEX_BOT.md section 5).
 
-    // THE GATE IS A DEBUGGING SWITCH, AND THESE JOBS OBEY IT LIKE EVERY OTHER ONE. Exempting them was
-    // tried and reverted: the number it produced was right and the shape was wrong. `BH_USE_BURST` is
-    // absent from Player Settings because Burst-compiled code is what a debugger cannot step into -
+    // Gated on BH_USE_BURST like every job here: Burst code is what a debugger cannot step into -
     // NOT for the VFX bug that BuildInstancesJob's TODO blamed for years, which is fixed - so a job
-    // that ignores the define is a job the author cannot step into on the day they need to.
-    //
-    // What the exemption measured is worth keeping, because it is the difference between the two
-    // configurations and it is enormous: on weathergirl this job costs 2.8 us per cell managed and
-    // about a fortieth of that compiled - `raster max 22.20 ms` against `0.56`, on the same 7500-cell
-    // tick. A SHIPPED BUILD HAS BURST ON, so a frame budget argued from a define-off measurement is
-    // off by a factor of forty. See Docs/Bots/REFLEX_BOT.md.
+    // that ignores the define cannot be stepped into. REFLEX_BOT.md section 5: 22 ms managed, 0.6 compiled.
 #if BH_USE_BURST
     [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low,
         Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
@@ -58,21 +40,9 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
 
         [WriteOnly] public NativeArray<float> Collapsed;
 
-        // ANSWERED WITH THE PADDED RADIUS, AND SPLITTING THAT OFF WAS MEASURED AND REVERTED. The
-        // argument for splitting is good and the measurement disagrees with it: `AvatarRadius` carries
-        // the sampling margin because a cell's clearance is sampled at its CENTRE, which reads like
-        // the right pessimism for "how much room" and the wrong one for "when does this become
-        // lethal". Answering the date with the avatar's real body instead cost volcano five hits and
-        // weathergirl one.
-        //
-        // The reason is that FirstHit is not only a date - it is what `cornered` is made of, and
-        // `cornered` is what arms the escape dash and lifts the route's veto. Narrowing it made the
-        // bot far less alarmed: escape dashes over a volcano run went from 48 to 19 and `impact` read
-        // as infinity through stretches that killed it. The padding is doing real work here too.
-        //
-        // What the tight-space problem actually needed was the other half of that change, which
-        // stands: `cornered` RELAXES the dash's landing check rather than waiving it. See
-        // PickReflexTargetJob.
+        // Answered with the PADDED radius: FirstHit is what `cornered` is made of, and splitting the
+        // padding off was measured and reverted (REFLEX_BOT.md section 5). `cornered` relaxes the
+        // dash's landing check rather than waiving it - see PickReflexTargetJob.
 
         /// <summary> Earliest slot at which this cell is inside a collider, or int.MaxValue. Only ever
         /// read when the collapsed clearance is negative - it is the "survive longer" tie-break, not a
@@ -101,11 +71,8 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
                 obstacle -= AvatarRadius;
                 if (obstacle < 0f && slot < firstHit) firstHit = slot;
 
-                // SATURATED while inside, RAW while outside - see ReflexMath.EdgeClearance for why the
-                // asymmetry is the whole point. Saturation is what stops the border being an attractor
-                // (its distance peaks in the middle of the frame, so an uncapped term is a pyramid with
-                // its apex at the centre); the raw negative branch is what makes a border the camera is
-                // about to sweep the bot with count as the wall it really is.
+                // SATURATED inside, RAW outside (ReflexMath.EdgeClearance): the border must not be an
+                // attractor, yet a border the camera is about to sweep the bot with is a real wall.
                 var edge = ReflexMath.EdgeClearance(
                     ReflexMath.SignedRectDistance(uv, map.CameraFullSize) - AvatarRadius,
                     EdgeWeight, InfluenceRadius);

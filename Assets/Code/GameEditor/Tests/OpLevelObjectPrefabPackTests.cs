@@ -12,15 +12,8 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // Driven against a Prefab as TargetScope for OpLevelObjectPrefabFlattenTests' reason: the
-    // operation skips its LevelState writes when the pinned scope is not level.Game, so the model
-    // half runs with no LevelState and no native collections. The template it CREATES still lands in
-    // level.Resources.Prefabs, which is what a nested pack does too.
-    //
-    // What the fixture is really for is the pair of properties that make a pack reversible: the
-    // level must look identical afterwards (same start frame, same effective layers, same parent),
-    // and a redo-after-undo must reuse the very same template and placement rather than mint a
-    // second pair beside them.
+    // What makes a pack reversible: the level looks identical (start frame, effective layers, parent) and a
+    // redo reuses the same template and placement. Prefab as TargetScope.
     public class OpLevelObjectPrefabPackTests
     {
         private static OperationPool MakePool()
@@ -46,11 +39,8 @@ namespace BH.GameEditor.Tests
             return obj;
         }
 
-        // A SHAPE WHERE THE TEST IS NOT ABOUT PROMOTION. A selection whose one root is a plain
-        // RectObject makes that node the template's root (PrefabPackUtils' own header), so it stops
-        // being an entry in Objects and its layer moves to the placement - which is right, and
-        // would quietly turn every test below into a test of that one path. A shape cannot be
-        // promoted, so it is what an ordinary pack is exercised through.
+        // A shape, not a rect: a plain RectObject root is promoted to the template's root and every test
+        // would pin that.
         private static ShapeObject AddShape(Prefab scope, string name, int startFrame = 0,
             int frameDuration = 10, int layer = 0, ObjectId parentId = default)
         {
@@ -144,10 +134,8 @@ namespace BH.GameEditor.Tests
             }
         }
 
-        // THE CASE THAT CRASHED PLAYBACK. A span is absolute, so packing has to move a child onto
-        // the template's timeline exactly as it moves its root - a child left where it was came back
-        // out (startFrame - MinFrame) frames late, outside the very parent LevelState fits it
-        // against, and BuildInstancesJob threw "Frame must be at least 1" on the first frame it drew.
+        // A span is absolute: packing moves a child onto the template's timeline like its root, or
+        // BuildInstancesJob throws "Frame must be at least 1".
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -182,11 +170,8 @@ namespace BH.GameEditor.Tests
             return null;
         }
 
-        // An effective layer is the sum of the whole parent chain, so what has to hold is the SUM:
-        // the packed object's layer is rebased onto the first layer ABOVE the template's own root
-        // (which occupies zero) and the rest of the offset goes to the placement. Asserting a zero
-        // placement instead was asserting half of that - true only while the template described its
-        // content in the level's own layers rather than in its root's. See PrefabPackUtils' own note.
+        // An effective layer is a chain SUM: the packed layer is rebased above the template root's, the rest
+        // goes to the placement.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -210,10 +195,7 @@ namespace BH.GameEditor.Tests
                 "and the draw order is the sum, unchanged");
         }
 
-        // THE DEGENERATE CASE THE ROOT EXISTS FOR: one plain group node packs into a template whose
-        // ROOT it becomes, rather than into placement -> node -> children. Nothing disappears - the
-        // node is the root row in Prefab Mode, under its own name - and nothing moves, because the
-        // two halves the template does not own (its layer and its span) go to the placement.
+        // One plain group node packs into the template's ROOT, not placement -> node -> children.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

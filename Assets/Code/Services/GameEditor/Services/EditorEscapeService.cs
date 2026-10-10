@@ -13,22 +13,9 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
-    // THE WAY OUT OF THE EDITOR FOR SOMEBODY HOLDING A GAMEPAD, and it exists because there was
-    // none. Leaving is `_scopeManager.Load("Menu")` behind the Quit button inside
-    // `EditorSettingsView`/`LevelSettingsView`, and both of those are opened by a toolbar button
-    // with a pointer. The editor deliberately kills focus navigation (`EditorScope.ConfigureUI`
-    // calls `UIFocusUtils.DisableFocusNavigation`, because `RawView` and `FrameHierarchyView` handle
-    // the arrows themselves), so a player who picked "Editor" from the menu with a pad arrived
-    // somewhere with no reachable exit at all.
-    //
-    // What it does NOT do is make the editor navigable. It opens the one screen that already holds
-    // Quit; that screen carries `nav-layer`, so navigation comes alive under it and nowhere else -
-    // see the exception in `UIFocusUtils.OnNavigationMove`.
-    //
-    // TWO GESTURES, and the second is not redundant. Back is the obvious one and costs nothing, but
-    // it is also what every open panel and every mode consumes first, so on a busy screen it may
-    // never reach here. Start is what a console player presses to find a way out, it is bound to
-    // nothing else in this project, and it is unconditional.
+    // The way out of the editor for a gamepad: focus navigation is off here (EditorScope.ConfigureUI), so
+    // Quit was unreachable. This opens the screen holding Quit (nav-layer, UIFocusUtils.OnNavigationMove).
+    // Two gestures: Back is consumed first by panels and modes; Start is bound to nothing else.
 
     /// <summary>
     /// Opens the editor's settings screen - the one holding Quit - when a player with a gamepad has
@@ -67,13 +54,9 @@ namespace BH.Services.GameEditor.Services
 
         public void Dispose() => _disposables.Dispose();
 
-        // ANYTHING ELSE OPEN GETS THE PRESS. This is an OBSERVER of Back rather than something Back
-        // closes (`SubscribeCancelWindow`), so it sees every press including the ones a window is
-        // about to answer, and it has to decline all of those itself. Two questions, because
-        // neither covers the other: `HasCancelWindow` is exactly "something is claiming Back", and
-        // `ActiveLayer` catches the surfaces that carry `nav-layer` without subscribing to Back at
-        // all - the context menu and the confirmation windows. The layer is sampled from the
-        // PREVIOUS frame's walk, so one closed during this very press still counts as open.
+        // Anything else open gets the press. This OBSERVES Back (SubscribeCancelWindow), so it declines
+        // itself: HasCancelWindow = something claims Back; ActiveLayer = nav-layer surfaces that do not
+        // (context menu, confirmations), sampled from the PREVIOUS frame's walk.
         private void OnCancel()
         {
             if (_keybindings.HasCancelWindow) return;

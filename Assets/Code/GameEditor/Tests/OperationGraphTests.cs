@@ -10,19 +10,12 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // What is being pinned here is the promise the ring buffers could not make: an abandoned branch
-    // SURVIVES. Everything else - the undo/redo pointer, the redo-takes-the-branch-you-left rule -
-    // is the behaviour that must NOT have changed, which is why it is asserted at all.
-    //
-    // The capacity tests are the ones worth reading twice: eviction has to be able to say which of
-    // several branches goes first, and getting that wrong is invisible until a long session drops
-    // the line the author was standing on.
+    // Pinned: an abandoned branch SURVIVES, and the pointer and redo-follows-the-branch-you-left rules did
+    // NOT change. The capacity tests are the ones to read twice.
     public class OperationGraphTests
     {
-        // Every case here is about the NODE budget, so the object one is switched off outright -
-        // zero is the "no ceiling" value a desktop resolves to, not a number that would have to be
-        // kept above whatever each case happens to build. The object budget has its own fixture,
-        // OperationGraphObjectBudgetTests.
+        // Every case is about the NODE budget, so the object budget is off (0 = no ceiling, what a desktop
+        // resolves to).
         private const int NoObjectBudget = 0;
 
         // Parameterless by necessity - OperationPool's static constructor Activator.CreateInstances

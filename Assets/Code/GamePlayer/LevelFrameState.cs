@@ -30,16 +30,9 @@ namespace BH.GamePlayer
         /// <summary> Current size of every group above. Only ever changed through EnsureCapacity. </summary>
         public FrameCapacities Capacities;
 
-        // Play-mode exit destroys every LifetimeScope's GameObject in an order Unity does not
-        // define, so a child scope's service can legitimately run after a root-scope singleton it
-        // depends on is already gone: EditorService.Dispose -> PlayerService.DisposeLevel ->
-        // LevelPlayer.ResetCapacity lands here after RootScope already disposed LevelPlayer. Resize
-        // then double-disposed every group. It only ever threw once a level had actually grown the
-        // buffers, because otherwise Resize early-returns on "nothing changed" and never gets as far
-        // as disposing anything.
-        //
-        // Mirrors LevelState.Initialized (BH.Core), which exists for the same teardown-order reason
-        // and which BaseInframeService already checks before touching level state.
+        // Play-mode exit disposes scopes in an undefined order, so this can run after LevelPlayer is
+        // already gone; Resize double-disposes once a level has grown the buffers.
+        // Mirrors LevelState.Initialized (BH.Core), which exists for the same teardown-order reason.
 
         /// <summary> False before construction and after Dispose - every mutating call is a no-op then. </summary>
         public bool Initialized { get; private set; }

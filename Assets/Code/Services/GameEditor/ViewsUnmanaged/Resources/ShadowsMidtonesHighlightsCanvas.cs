@@ -4,32 +4,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
-    // FOUR NUMBERS THAT CANNOT BE READ AS NUMBERS. ShadowsMidtonesHighlights divides the luminance
-    // range into three bands with two pairs of limits, and nothing about "0.0 / 0.3" and "0.55 / 1.0"
-    // says where the shadows stop, how far the midtones reach, or how much the bands overlap - which
-    // is the whole of what an author is choosing. URP's own volume inspector answers it with a strip
-    // above the three trackballs, and this is that strip: same curves, same three colours, so the
-    // graph reads identically to the one every Unity author has already seen.
-    //
-    // THE MATH IS URP'S, TAKEN FROM ITS OWN EDITOR SHADER (ShadowsMidtonesHighlightsCurves.shader)
-    // rather than guessed: x is luminance scaled to max(highlightsEnd, 1), the shadows weight is
-    // 1 - smoothstep(shadowsStart, shadowsEnd, x), the highlights weight is
-    // smoothstep(highlightsStart, highlightsEnd, x), and the midtones weight is whatever the other
-    // two leave. Note that this is hlsl's smoothstep - two edges and a sample - and NOT
-    // Mathf.SmoothStep, which interpolates between two values by a third argument; the two have the
-    // same name and different meanings, which is why the one below is written out.
-    //
-    // IT ONLY DRAWS. The limits are edited by the two fields under it, exactly as they are in URP's
-    // inspector, so there is no drag here to commit, no operation to push and no question about what
-    // a drag means while several keyframes are selected.
-    //
-    // WHAT IT DOES THAT URP CANNOT is dim a band the keyframe has switched off. URP has no such
-    // flags - its three ranges are always on - while this format carries one per band, so a graph
-    // ignoring them would show a division that is only half applied.
-    //
-    // Painter2D HAS NO BLEND MODES, so the screen-blended fills of the original are approximated by
-    // translucent ones with the curve stroked over the top. The strip is read for its shape, and the
-    // shape is exact.
+    // URP's Shadows/Midtones/Highlights band strip (its curves and colours), draw-only: the limits are the
+    // fields under it. Weights follow ShadowsMidtonesHighlightsCurves.shader (hlsl smoothstep, not
+    // Mathf.SmoothStep); disabled bands are dimmed.
 
     /// <summary> The luminance split of a ShadowsMidtonesHighlights keyframe, drawn as URP draws it. </summary>
     public class ShadowsMidtonesHighlightsCanvas : VisualElement

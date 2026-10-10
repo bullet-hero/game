@@ -3,17 +3,9 @@ using UnityEngine;
 
 namespace BH.Specifics.Android
 {
-    // A CALLBACK FROM `AndroidJavaProxy` ARRIVES ON ANDROID'S UI THREAD, not on Unity's, and almost
-    // nothing in this project may be touched from there - a `UniTaskCompletionSource` completing off
-    // the main thread resumes its whole continuation chain off the main thread, which is where a
-    // picker's answer would go on to build a store, open a loading screen and touch UI Toolkit.
-    //
-    // So one hidden object owns the hop. It is created lazily, on the first pick of the session, and
-    // then kept: a picker is used a handful of times per session and a `GameObject` per pick is
-    // churn for nothing. `DontDestroyOnLoad`, because a screen swap happens while a picker is open.
-    //
-    // The queue is a plain `Action` under a lock rather than anything cleverer: at most one picker
-    // can be open at a time, since the system dialog is modal over the whole app.
+    // An AndroidJavaProxy callback arrives on Android's UI thread, and completing a UniTaskCompletionSource
+    // there would resume the continuation chain off Unity's main thread. This one hidden DontDestroyOnLoad
+    // object owns the hop, created lazily and kept. A plain Action under a lock: at most one picker is open.
 
     /// <summary> Moves a JNI callback onto Unity's main thread. </summary>
     internal sealed class SafCallbackHelper : MonoBehaviour

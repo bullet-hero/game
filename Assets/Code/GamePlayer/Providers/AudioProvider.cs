@@ -129,15 +129,9 @@ namespace BH.GamePlayer.Providers
             if (_root) Object.Destroy(_root.gameObject);
         }
 
-        // THE POOL DIES WITH _root, AND NOTHING TELLS THIS PROVIDER SO. Play-mode exit destroys the
-        // scene's objects in an order Unity does not define, so every source instantiated under _root
-        // can already be gone while this object is still reachable: VContainer disposes a scope from
-        // OnDestroy, and its PlayerLoopRunner can tick once more in between. So both public entry
-        // points ask _root first - one Unity null check standing in for the whole pool, since a
-        // source exists only as its child. Without it `Disable`'s Stop() throws
-        // MissingReferenceException out of LevelPlayer.ClearLevel (reached from GameEntryPoint,
-        // EditorService and BackgroundBotService alike) and takes the rest of that teardown with it.
-        // The native collections are guarded separately because they are freed by a different owner.
+        // THE POOL DIES WITH _root AND NOTHING TELLS THIS PROVIDER: play-mode exit destroys scene objects in
+        // an undefined order, so both entry points ask _root first (one null check stands in for the pool),
+        // or Disable's Stop() throws out of LevelPlayer.ClearLevel.
 
         public void Apply(ref LevelFrameState state, FrameData data) =>
             Apply(ref state, data, AudioSettings.dspTime);
@@ -170,11 +164,9 @@ namespace BH.GamePlayer.Providers
             SetSourcesActive(0);
         }
 
-        // The per-track "prev == next resourceId" check in UpdateContent only detects a track
-        // switching to a DIFFERENT resource - it can't detect the same AudioResourceId now
-        // pointing at a different AudioClip instance (e.g. after LevelResourcesService.ReimportAudio
-        // destroys the old clip and registers a fresh one under the same id). Called right after a
-        // successful reimport to reassign any track currently playing that resource onto the new clip.
+        // UpdateContent's "prev == next resourceId" check cannot see the same id now pointing at a different
+        // AudioClip instance (ReimportAudio registers a fresh one). Called after a reimport to reassign those
+        // tracks.
         public void RefreshClip(AudioResourceId audioResourceId)
         {
             for (var trackIndex = 0; trackIndex < _resourceIds.Length; trackIndex++)
@@ -210,11 +202,9 @@ namespace BH.GamePlayer.Providers
             _currentCount = count;
         }
 
-        // Pool slots are keyed by a DENSE frame index, and BuildIdsJob fills that index straight from
-        // interval-tree query order - so the track occupying slot N changes as tracks enter and leave
-        // a frame. Comparing AudioResourceId alone missed two tracks sharing one clip swapping slots:
-        // the source kept playing from the other track's position while every FrameAudio entry for
-        // that slot now belonged to this one. The AudioId is what actually identifies the track.
+        // Slots are keyed by a DENSE frame index filled in interval-tree query order, so the track in slot N
+        // changes as tracks enter and leave. AudioResourceId alone cannot tell two tracks sharing a clip from
+        // a swap.
         private void UpdateContent(ref LevelFrameState state)
         {
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
@@ -243,22 +233,18 @@ namespace BH.GamePlayer.Providers
                 }
             }
         }
-        // Editor-only override: forces every track silent regardless of its own keyframed volume,
-        // without touching FrameAudio.Volumes itself (so nothing needs to be restored/re-simulated
-        // when unmuted - the next UpdateProperties call just reads the real volume again). Set by
-        // Services.GameEditor's EditorAudioMuteService, which also resets this to false on its own
-        // Dispose so the mute can never leak past the level editor's own lifetime.
+        // Editor-only override: forces every track silent without touching FrameAudio.Volumes, so unmuting
+        // needs no re-simulation. EditorAudioMuteService resets it on Dispose, so it never outlives the level
+        // editor.
         public bool Muted { get; set; }
 
         /// <summary> Mirrors GraphicsSettings.Audio.Render - false releases every source and skips the
         /// whole per-frame audio pass, so every level plays silent. </summary>
         public bool Render { get; set; } = true;
 
-        // A MULTIPLIER, never a write. What a track plays at is the level's own keyframed
-        // Volume, computed by BuildAudioJob every frame, so the player's setting can only scale
-        // it - assigning it would silently discard authored content. Pushed by Services.Root's
-        // AudioApplier through LevelPlayer.GameVolume; 1 is "the level as authored", which is
-        // what an editor session that never touches settings gets.
+        // A MULTIPLIER, never a write: the level's keyframed Volume (BuildAudioJob) is authored content, so
+        // the player's setting only scales it. Pushed by AudioApplier through LevelPlayer.GameVolume; 1 = as
+        // authored.
 
         /// <summary> Scales every track's own volume. 1 leaves the level exactly as authored.
         /// </summary>
@@ -334,11 +320,9 @@ namespace BH.GamePlayer.Providers
                     Pause(source, trackIndex);
 
                     if (!decision.Seek || !_useScrubTime) continue;
-                    // Scrubbing a paused timeline is meant to be audible - this is the burst that
-                    // makes it so. It can only be reached by the playhead actually moving, never by
-                    // the act of pausing. A stopped level clock zeroes basePitch, which would make
-                    // the burst silent, so the track's own speed stands in for it there.
-                    // The position is written inside the burst, not here: see SeekPlaying.
+                    // Scrubbing a paused timeline is audible through this burst. Reached only by the playhead
+                    // actually moving, never by pausing. A stopped level clock zeroes basePitch, so the
+                    // track's own speed stands in. The position is written inside the burst: see SeekPlaying.
                     ScrubAsync(source, trackIndex, predictedTime,
                         basePitch != 0f ? basePitch : trackSpeed).Forget();
                 }
@@ -373,10 +357,9 @@ namespace BH.GamePlayer.Providers
             }
         }
 
-        // A reversed track plays the clip end-to-start, so the distance BuildAudioJob travelled is
-        // measured down from the clip's end instead of up from its start. That is the whole of the
-        // reversal: the pitch sign (set in UpdateSources) is what actually plays the samples
-        // backwards, this only decides where it starts from.
+        // A reversed track plays the clip end-to-start, so the travelled distance is measured down from the
+        // clip's end. The pitch sign (UpdateSources) plays the samples backwards; this only picks the
+        // starting point.
         private static float ToClipTime(AudioSource source, float travelledTime, float trackSpeed) =>
             trackSpeed < 0f ? source.clip.length - travelledTime : travelledTime;
 
@@ -400,12 +383,9 @@ namespace BH.GamePlayer.Providers
 
         // Audio
 
-        // ORDER IS LOAD BEARING, and getting it wrong is silent: Play() restarts an already-playing
-        // source from zero and discards a position written just before it. Writing time first and
-        // then calling Play() therefore never moved the source at all - it replayed the first audio
-        // buffer forever while the level clock ran away from it, so every frame measured a bigger
-        // desync, seeked, and restarted it again. Seeking a source that is already running needs no
-        // Play() at all; that is also what keeps a re-seek from clicking.
+        // ORDER IS LOAD BEARING, and silent: Play() restarts a playing source from zero and discards a
+        // position written just before it, so write-then-Play never moves the source. A running source needs
+        // no Play() to seek, which also keeps a re-seek from clicking.
         private static void SeekPlaying(AudioSource source, float localTime)
         {
             if (!source.isPlaying) source.Play();
@@ -418,10 +398,8 @@ namespace BH.GamePlayer.Providers
             SeekPlaying(source, localTime);
             _played[trackIndex] = true;
         }
-        // Unconditional, and it cancels any scrub burst in flight: while the author drags the
-        // playhead every Apply chops the previous burst and starts a fresh one at the new position,
-        // which is what makes scrubbing follow the cursor. Once dragging stops, no Apply runs and
-        // the last burst plays out its full ScrubTime.
+        // Unconditional, and it cancels any scrub burst in flight: while dragging, every Apply chops the
+        // previous burst and starts a fresh one at the new position, so scrubbing follows the cursor.
         private void Pause(AudioSource source, int trackIndex)
         {
             CancelScrub(trackIndex);
@@ -441,10 +419,9 @@ namespace BH.GamePlayer.Providers
                 .SuppressCancellationThrow();
             if (canceled) return;
 
-            // Anything that invalidated this burst - a newer scrub, real playback, a destroyed or
-            // reassigned slot - bumped the version. Without this the burst could pause a track that
-            // is legitimately playing again, or touch a destroyed AudioSource. The bounds check comes
-            // first: EnsureCapacity may have shrunk the pool out from under this index entirely.
+            // Anything that invalidated this burst (a newer scrub, real playback, a destroyed or reassigned
+            // slot) bumped the version. The bounds check comes first: EnsureCapacity may have shrunk the
+            // pool.
             if (trackIndex >= _sources.Length || !source || _sources[trackIndex] != source) return;
             if (_scrubVersions[trackIndex] != version) return;
 
@@ -453,11 +430,9 @@ namespace BH.GamePlayer.Providers
         }
         private void CancelScrub(int trackIndex) => _scrubVersions[trackIndex]++;
 
-        // A resource whose file failed to load never reaches AudioRegistry at all (RegistryManager
-        // skips it and keeps the level open), and a track can outlive the resource it points at, so
-        // a registry miss is ordinary content - not a broken invariant. Indexing the registry here
-        // threw a KeyNotFoundException out of Simulate every frame and took the whole level down;
-        // a missing clip must cost that one track its sound and nothing else.
+        // A resource whose file failed to load never reaches AudioRegistry (RegistryManager keeps the level
+        // open), and a track can outlive its resource: a registry miss is ordinary content, costing that
+        // track its sound.
         private void AddClip(AudioSource source, int trackIndex, AudioResourceId audioResourceId)
         {
             _resourceIds[trackIndex] = audioResourceId;

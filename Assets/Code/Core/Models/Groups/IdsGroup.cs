@@ -6,21 +6,9 @@ using BH.Core.Utils;
 
 namespace BH.Core.Models.Groups
 {
-    // The one place in the project that converts a half-open FrameSpan into an inclusive interval.
-    // NativeIntervalIndex matches on [From, To] with both ends included and offers no half-open
-    // query, so a span has to hand it LastFrame - and it can, unconditionally, because FrameSpan
-    // guarantees FrameDuration >= 1.
-    //
-    // Every caller passes whole spans for exactly this reason: keeping the conversion here is what
-    // stops a bare -1 from appearing anywhere else.
-    //
-    // THE SPAN INDEX IS NativeIntervalIndex NOW, and the swap is what made an edit affordable. What
-    // it replaced was a centered interval tree built by recursive median partitioning: every write
-    // marked it dirty and the next query rebuilt ALL of it - measured at ~28 ms on 20 000 intervals
-    // against ~0.006 ms for the query itself, while the timeline commits an operation per DRAGGED
-    // FRAME. Read NativeIntervalIndex's own header for what replaced it and why the obvious simpler
-    // structure would not have done. Nothing about the answers changed: both ends still inclusive,
-    // and the order of results is still nobody's promise.
+    // The one place a half-open FrameSpan becomes an inclusive interval (NativeIntervalIndex matches [From,
+    // To]): LastFrame, always valid since Duration >= 1. Every caller passes whole spans so no bare -1
+    // appears elsewhere. Why the index is not the old interval tree: Docs/Architecture/NATIVE_COLLECTIONS.md
 
     public struct IdsGroup : IDisposable
     {
@@ -36,13 +24,9 @@ namespace BH.Core.Models.Groups
             Id2ParentId[objectId] = parentObjectId;
         }
 
-        // Frame2Id answers "which objects are alive on frame N", so an object that is alive on no
-        // frame simply is not in it - there is no interval that matches nothing (FrameSpan cannot be
-        // empty, and Interval rejects From > To). It still belongs in Id2ParentId: the hierarchy
-        // exists whether or not anything of it plays, and its own children resolve through it.
-        //
-        // Because of this, Frame2Id is NOT the roster of what has been added - LevelStateBuilder
-        // tears a level down off Instances.ObjectTypes instead, which holds every object either way.
+        // Frame2Id answers "alive on frame N", so an object alive on no frame is not in it (no empty
+        // interval), yet stays in Id2ParentId. Hence Frame2Id is not the roster: teardown reads
+        // Instances.ObjectTypes.
 
         /// <summary> Registers an object that plays on no frame at all, i.e. one authored entirely
         /// outside its parent's span. </summary>
@@ -71,19 +55,9 @@ namespace BH.Core.Models.Groups
             Id2ParentId.Remove(objectId);
         }
 
-        // THE TEARDOWN PAIR, and it exists because Frame2Id used to answer a removal by SCANNING
-        // every interval it holds. One removal was O(objects), so removing a whole level one object
-        // at a time was O(objects^2) - measured at 4s for 8000 objects and rising with the square,
-        // i.e. a level swap on a heavy level read as a hang rather than as a wait.
-        //
-        // NativeIntervalIndex finds a removal by binary search instead, so the quadratic term is
-        // gone - but the pair stays, because dropping every span in one call is still strictly less
-        // work than n removals that each shift the array behind them.
-        //
-        // Splitting them is safe in exactly one direction: an INFRAME object never enters Frame2Id
-        // (AddInframe writes Id2ParentId and InframeIds alone), so clearing the tree wholesale can
-        // only ever reach level objects - while Id2ParentId holds both kinds and therefore still has
-        // to be unlinked one id at a time.
+        // The teardown pair: dropping every span in one call is cheaper than n removals that each shift the
+        // array. An INFRAME object never enters Frame2Id, so clearing it wholesale reaches level objects
+        // only; Id2ParentId holds both kinds and is unlinked one id at a time. NATIVE_COLLECTIONS.md
 
         /// <summary> <see cref="RemoveDefault"/> for a whole-level teardown: leaves the span to
         /// <see cref="ClearSpans"/>, which drops every one of them at once. </summary>
@@ -138,11 +112,8 @@ namespace BH.Core.Models.Groups
             Audio2Id.Clear();
         }
 
-        // THE "PARTIAL BUILD" THIS USED TO ASK FOR IS THE INDEX'S OWN TWO WRITE MODES NOW. Add
-        // appends and leaves the array unsorted, so loading a level is n appends and ONE sort here;
-        // Update and Remove work in place and need no rebuild at all, which is what an editor drag
-        // takes. A query builds first if anything is still pending, so forgetting this call is slow
-        // rather than wrong.
+        // The index's two write modes: Add appends unsorted (load = n appends and ONE sort here), Update and
+        // Remove work in place. A query builds if pending, so forgetting this call is slow, not wrong.
 
         /// <summary> Sorts and indexes every object span added since the last call. </summary>
         public void RebuildObjects()

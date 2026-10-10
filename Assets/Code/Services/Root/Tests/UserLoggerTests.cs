@@ -10,20 +10,8 @@ using UnityEngine;
 
 namespace BH.Services.Root.Tests
 {
-    // THE CONSOLE HOLDS A SESSION'S WORTH OF LINES, SO A LINE MAY NOT BE FROZEN IN THE LANGUAGE IT
-    // WAS WRITTEN IN. That is the whole reason an entry keeps a KEY rather than resolved text, and
-    // it is invisible in review: resolving at log time compiles, reads fine, and shows up only as a
-    // console that stays half English after the player switches language - which reads as the
-    // console being broken rather than as a language having changed.
-    //
-    // The opposite case is just as load-bearing and is the reason `Key` is nullable rather than
-    // always set: a file path, a serializer's own message and a rule's own text are DATA, not
-    // language, and running one through the table would either miss (and print the path back) or,
-    // worse, hit some unrelated entry.
-    //
-    // The buffer is the other half. It is a ring of `UserLoggerSettings.Capacity`, so a long session
-    // drops its OLDEST lines and keeps the newest - the opposite way round would make the console
-    // useless exactly when something has just gone wrong - and both readers walk it newest first.
+    // An entry keeps a KEY (resolved at read, so a language switch relabels it) unless the text is DATA;
+    // the buffer is a ring of Capacity that drops the oldest and is read newest first.
 
     /// <summary> UserLogger: what an entry stores, when it resolves, and the ring the console and
     /// the crash report both read. </summary>
@@ -251,10 +239,7 @@ namespace BH.Services.Root.Tests
 
         #endregion
 
-        // ONLY THE MEMBERS THE LOGGER ACTUALLY CALLS ARE ANSWERED. The interface is wide because the
-        // settings screen and the level browser need it to be; a logger asks three of its members (the
-        // two Gets, and TryGetTemplate for the English line it writes to the Unity console), and a fake
-        // pretending to answer the rest would be describing a table nobody consults here.
+        // Only the three members the logger calls are answered (two Gets, TryGetTemplate).
         private sealed class FakeText : ILocalizedText
         {
             private readonly string _key;

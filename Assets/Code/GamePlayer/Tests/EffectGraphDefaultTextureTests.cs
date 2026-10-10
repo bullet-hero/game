@@ -6,23 +6,9 @@ using UnityEngine;
 
 namespace BH.GamePlayer.Tests
 {
-    // AN ASSET THE GRAPHS DEPEND ON THAT NOTHING NAMES IN CODE. An effect with no authored texture
-    // pushes nothing at all - EffectMath.GetEffectCore leaves Index_ParticleTexture out of the
-    // override mask - so it renders with the GRAPH's own default for that slot, and the graph
-    // multiplies that map into colour AND alpha. The default therefore has to be an opaque white
-    // texture; anything else tints every colour authored on every untextured effect in the game,
-    // and a missing one tints them twice over.
-    //
-    // It failed exactly that way once: the default pointed into Assets/Art/Sprites/UI/, that whole
-    // folder was deleted in a UI icon rework, and every effect - level content and the avatar's
-    // trail/dash alike - started drawing grey and half transparent while the inspector went on
-    // showing the authored (1,1,1,1). Nothing was logged, by Unity or by us: a dangling object
-    // reference in a .vfx reads back as null and a null texture slot is not an error.
-    //
-    // It reads the GUID out of the .vfx text rather than asking the compiled graph, for the reason
-    // EffectGraphCapacityTests states: checking the compiled value would need GamePlayer.Tests to
-    // reference Unity.VisualEffectGraph.Runtime, which it does not. The half that actually breaks
-    // is the reference, and that half is in the text.
+    // The graphs' default texture (named by no code) must be opaque white: an untextured effect pushes
+    // nothing and the graph multiplies it into colour AND alpha. A missing one tints grey with no log. Read
+    // from the .vfx text (EffectGraphCapacityTests).
 
     /// <summary> Both effect graphs default their particle texture to an asset that exists and is
     /// opaque white. </summary>

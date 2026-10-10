@@ -1,15 +1,8 @@
 namespace BH.GamePlayer.Bots.Warm.Models
 {
-    // WHAT THE BAKE IS WILLING TO PROMISE, said out loud. The bot's whole selling point is zero
-    // damage, and a bake that could not deliver it must not be indistinguishable from one that could
-    // - so the count that survived verification travels with the route and is logged next to how the
-    // plan was shaped.
-    //
-    // TWO HIT COUNTS, NOT ONE, AND THE PAIR IS THE DIAGNOSTIC. PlanHits is what the coarse grid
-    // thought; VerifiedHits is what replaying the real avatar against the real narrowphase actually
-    // found. Plan 0 with Verified 3 means the grid is too coarse for this level - the cells are wider
-    // than the gaps. Plan 3 with Verified 3 means the level genuinely has no clean line through it,
-    // which is a different problem with a different answer, and only the pair separates them.
+    // What the bake is willing to promise. PlanHits is what the coarse grid thought, VerifiedHits what
+    // the real avatar against the real narrowphase found; the PAIR is the diagnostic (plan 0 / verified 3
+    // = grid too coarse; plan 3 / verified 3 = no clean line exists).
 
     /// <summary> What one bake did, and what it is willing to claim. </summary>
     public readonly struct WarmBakeReport
@@ -54,16 +47,9 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// <summary> Milliseconds spent re-planning around what the replay found. </summary>
         public readonly double RepairMs;
 
-        // WHAT THE ROUTE COSTS, AS AGAINST WHAT THE FIELD HOPED FOR. PlanHits is the DP's
-        // cost-to-end at the start cell, read before the forward walk and before the refinement -
-        // so it says whether a clean line EXISTS, not whether the one built is clean. These two
-        // count the waypoints that were actually produced.
-        //
-        // StandHits are waypoints whose own cell is lethal - what the plan should already have
-        // avoided. CrossHits are LEGS: the straight line between two waypoints, which the DP never
-        // charges at all, since it costs the cell a route stands in and the cell it moves to but
-        // nothing in between. Which of the two carries the count is what separates "the field is
-        // blind about where the route stops" from "the field is blind about how it gets there".
+        // PlanHits is the DP's cost-to-end at the start cell, so it says a clean line EXISTS; these two
+        // count the waypoints actually produced: StandHits = lethal waypoint cells, CrossHits = legs
+        // the DP never charges. WARM_BOT.md, "The route's own hit counts".
 
         /// <summary> Waypoints standing in a cell the plan itself calls lethal. </summary>
         public readonly int RouteStandHits;

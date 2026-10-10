@@ -8,12 +8,8 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Core.Models.Collections
 {
-    // A FOLDER OF COLLECTION FOLDERS, the collection twin of DirectoryLevelSource, with the same rule
-    // about creating itself: the player's own folder is created on first use, anybody else's never.
-    //
-    // A SUBFOLDER WITHOUT A MANIFEST IS NOT OFFERED. Unlike a level folder, which the level cache probes
-    // and drops on its own, a collection is classified HERE, because the same folder of Workshop items
-    // holds levels and collections side by side and each consumer must see only its own kind.
+    // The collection twin of DirectoryLevelSource: the player's own folder is created on first use, anybody
+    // else's never. A subfolder without a manifest is not offered: levels and collections share a folder.
 
     /// <summary> Collections read out of a directory, one subfolder per collection. </summary>
     public sealed class DirectoryCollectionSource : ICollectionSource

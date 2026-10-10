@@ -4,11 +4,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // The report window is the one place a conversion's losses reach a person, and everything it
-    // shows is derived from a machine-facing code. These pin the derivation rather than the wording:
-    // what has to hold is that a code becomes readable text, that a count and a path are only shown
-    // when they mean something, and that the copy button produces the whole report rather than what
-    // happens to fit on screen.
+    // Pins the derivation, not the wording: code to readable text, count and path only when meaningful, full
+    // copy.
     public class InteropTextServiceTests
     {
         [Test]

@@ -70,12 +70,9 @@ namespace BH.GamePlayer.Models.Effects
         // Offsets
         // ----------------------------------------------------------------------------------------
 
-        // The four 128-byte curve/gradient fields that used to open this struct are gone - they
-        // are content, they now live in LevelState's CurvesGroup as real AnimationCurve/Gradient
-        // objects, and carrying them here cost 512 of the struct's 800 bytes to move data that
-        // cannot change without moving EffectControlData.StateVersion. Their property indexes still
-        // exist (they still name a graph parameter); they simply address nothing in here - see
-        // NoData below.
+        // Curves and gradients are content, held as real objects in LevelState's CurvesGroup: carrying them
+        // here cost 512 of 800 bytes and they cannot change without moving EffectControlData.StateVersion.
+        // Their property indexes still name a graph parameter but address nothing in here - see NoData.
         private const int OffsetStart = 0;
         
         private const int Offset_Core_ParticleTextureUV =     OffsetStart + 16 * 0;
@@ -136,11 +133,9 @@ namespace BH.GamePlayer.Models.Effects
         
         public const int ByteSize = OffsetEnd1 + 4; // 4 padding
         
-        // Not every property index addresses a field in here any more: a curve or a gradient is a
-        // managed object living in LevelState's CurvesGroup, so its index has no data slot. Zero
-        // cannot say that - it is a real dataIndex - and leaving those four entries at the default
-        // would silently reinterpret whatever sits at offset 0 as a curve. Hence a sentinel, and a
-        // check on the way in.
+        // A curve or gradient index has no data slot (a managed object in CurvesGroup). Zero is a real
+        // dataIndex, so a default entry would reinterpret offset 0 as a curve: hence a sentinel and a check
+        // on the way in.
 
         /// <summary> Property2Data value for a property that has no slot in this struct. </summary>
         public const int NoData = -1;

@@ -2,14 +2,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Elements
 {
-    // The `?` that opens the full-screen hint window - a header plus a scrolling body, for the
-    // things that need more than two sentences: spans and anchors, the seed tiers, the beat grid,
-    // the timeline tools, Raw, Rules, Prefab Mode, the generators.
-    //
-    // Click only, with no hover gesture. A hover that dimmed the whole screen and took it over
-    // would be a trap, not an affordance - opening a modal is a decision, and a decision needs a
-    // press. See HintTooltipButton's header for why these are two types and for the placement rule
-    // both of them share.
+    // Opens the full-screen hint window (header plus scrolling body, for more than two sentences). Click
+    // only: a hover that dimmed and took over the screen would be a trap. Placement rule: HintTooltipButton.
 
     /// <summary> A `?` button that opens its hint as a full-screen window. </summary>
     [UxmlElement("HintWindowButton")]

@@ -7,11 +7,8 @@ using BH.SDK.Utils;
 
 namespace BH.GameEditor.Operations
 {
-    // THE CREDITS HALF OF AN IMPORT. Records arriving with resources from a collection are merged into
-    // the level's list: a record for the same resource (the same family and id - which an add
-    // operation earlier in the same group may just have created empty, see ResourceMetaSync.Ensure)
-    // is replaced, anything else is appended. Undo puts the list back exactly as it was, which is why
-    // the whole list is kept rather than a patch - the same trade OpMetaResourcesMeta makes.
+    // The credits half of an import: a record for the same resource (family and id, maybe just created empty
+    // by ResourceMetaSync.Ensure in the same group) is replaced, others appended. Undo keeps the whole list.
 
     /// <summary> Adds or replaces resource credit records, as one step. </summary>
     public class OpMetaMergeResourceRecords : LevelEditorOperation

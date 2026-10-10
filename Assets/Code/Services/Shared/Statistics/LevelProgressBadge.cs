@@ -2,11 +2,8 @@ using System;
 
 namespace BH.Services.Shared.Statistics
 {
-    // THE THREE NUMBERS AND THE ONE FLAG A LEVEL CARD SHOWS, and nothing else. A card is drawn for every level in a
-    // folder on every keystroke of the search field, so what it reads has to be a value it can copy
-    // rather than a model it has to walk - and keeping the type this narrow is also what lets the
-    // browser take its progress through an interface with no reference to the statistics service at
-    // all (see ILevelProgressSource).
+    // The three numbers and the one flag a card shows; a value it can copy, since a card is drawn per
+    // level on every keystroke of the search field. This narrowness is what ILevelProgressSource relies on.
 
     /// <summary> What one level looks like in a list. </summary>
     public readonly struct LevelProgressBadge
@@ -20,18 +17,9 @@ namespace BH.Services.Shared.Statistics
         /// <summary> Runs that reached the end. </summary>
         public readonly int Clears;
 
-        // WHO FINISHED IT, WHICH IS A DIFFERENT QUESTION FROM WHETHER IT WAS FINISHED. `Clears` is a
-        // plain counter and knows nothing about the conditions of the run it counted, so a level a
-        // bot walked through and one the player beat by hand read identically on the card. They are
-        // not the same achievement, and this project already says so everywhere else - a record is
-        // filed under a RunProfile precisely because lives, speed, checkpoints and the bot change
-        // what a number means.
-        //
-        // IT IS DERIVED FROM THE RECORDS, so it inherits their one limit: a file holds at most
-        // StatisticsRules.MaxRecordProfiles of them and drops the oldest when it overflows. A player
-        // who cleared a level unaided long ago and has since set records under many other profiles
-        // can therefore lose the evidence. The failure is toward the bot mark, never away from a
-        // clear - the card still says the level was finished.
+        // Who finished it differs from whether it was finished: `Clears` knows nothing of the run's setup.
+        // Derived from the records, so an old unaided clear can age out (StatisticsRules.MaxRecordProfiles):
+        // toward the bot mark, never away from a clear. Why: STATISTICS_HISTORY.md
 
         /// <summary> Whether any surviving record finished the level with no bot driving. </summary>
         public readonly bool ClearedUnassisted;

@@ -3,10 +3,8 @@ using BH.SDK.Models.Enums.Controls;
 
 namespace BH.Core.Models.Controls
 {
-    // A set of devices, used for exactly one thing: what a platform PERMITS. It lives here rather than
-    // in the SDK because permission is a property of the running build, not of the save format - a file
-    // never states which devices a platform allows, and a stored answer would be wrong the moment the
-    // game shipped on one more platform.
+    // A set of devices used for one thing: what a platform PERMITS. Not in the SDK: permission belongs to the
+    // running build, not the save format, and a stored answer would be wrong once the game ships on one more.
 
     /// <summary>
     /// A set of <see cref="ControlDevice"/>s. Never serialized.

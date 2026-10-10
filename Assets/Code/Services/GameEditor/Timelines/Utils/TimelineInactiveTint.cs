@@ -2,23 +2,9 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // WHAT AN INACTIVE CLIP LOOKS LIKE, and it is a derivation in code for TimelineCollapseTint's
-    // own reason: a new Color field on a serialized settings group reads back as transparent black
-    // out of the asset already on disk, so every inactive clip would come up invisible until
-    // somebody filled it in by hand. That file's header records the trap in full.
-    //
-    // A CAST APPLIED LAST, NOT A COLOUR OF ITS OWN. Inactive is orthogonal to the two questions the
-    // row's colour already answers - is it prefab-sourced, is its subtree folded away - so it wraps
-    // whatever those resolved to rather than replacing it. Three states therefore survive together:
-    // what kind of row it is, whether content hides under it, and whether the level draws it at all.
-    //
-    // IT WASHES OUT RATHER THAN DIMMING. Dimming is the obvious spelling of "disabled" and is the
-    // one that cannot work here: an ordinary clip is already `--color-background3` (37,37,38) on a
-    // near-black timeline, so taking light off it makes it vanish into the lane instead of reading
-    // as switched off - and a clip too narrow for an element has no border left to give it an edge
-    // (TimelineItemsMesh). Killing most of the chroma and lifting the result toward a neutral slate
-    // says "inert" in the one direction this theme has room for, and it stays clear of the fold's
-    // warm amber, which is the only other cast a clip can take.
+    // Derived in code for TimelineCollapseTint's reason, and a cast applied LAST: inactive is orthogonal to
+    // prefab-sourced and folded. It WASHES OUT (chroma killed, lifted toward a slate), not dims: a dark clip
+    // would vanish into the lane.
     public static class TimelineInactiveTint
     {
         /// <summary> The neutral an inactive row is lifted toward. </summary>

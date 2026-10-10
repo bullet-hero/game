@@ -5,20 +5,9 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.GameEditor.Services
 {
-    // ONE GATE IN FRONT OF EVERYTHING THAT CAN LOSE UNSAVED WORK. Seven operations reach it and no
-    // two of them are on the same screen - opening a level, creating one, restoring a backup, copying
-    // the level and opening the copy, rewriting it in another format, setting a password, leaving for
-    // the menu, and playing it. They used to answer the question three different ways: three asked,
-    // two threw the edits away without a word, and the rest called `Save()` on the author's behalf
-    // and then carried on. The point of one gate is that which of them the author happened to press
-    // cannot decide what becomes of their work.
-    //
-    // SAVE MEANS SAVE AND CARRY ON, hence `true`. It used to return false - "saved, now press it
-    // again" - which reads as deliberate for a level browser and as a bug everywhere else, and five
-    // of the seven callers are everywhere else.
-    //
-    // The service ASKS, it never guesses: with no level open, or with nothing unsaved, there is no
-    // modal at all and the caller goes straight through.
+    // ONE gate in front of everything that can lose unsaved work (seven operations, on different screens).
+    // Save means save AND CARRY ON, hence true. It ASKS, never guesses: no level open or nothing unsaved
+    // means no modal.
 
     /// <summary> Asks what to do with the open level's unsaved edits before an operation that would
     /// lose them. </summary>
@@ -43,10 +32,8 @@ namespace BH.Services.GameEditor.Services
         public UniTask<bool> ConfirmReplaceAsync(CancellationToken token)
             => ConfirmAsync(UnsavedChangesKind.Replace, token);
 
-        // PLAY IS THE ONE OPERATION THAT MAY NOT OFFER DISCARD, and the reason is not in this file:
-        // the trip back from Game re-reads the level FROM DISK, so discarding here would look like it
-        // worked and take the work at the RETURN instead - the one shape a confirmation must never
-        // produce. Two answers, and the Save button says what it is about to do.
+        // PLAY may not offer discard: the trip back from Game re-reads the level FROM DISK, so it would take
+        // the work at the RETURN.
 
         /// <summary> True when the caller may go on and play the open level. Save or Cancel. </summary>
         public UniTask<bool> ConfirmPlayAsync(CancellationToken token)

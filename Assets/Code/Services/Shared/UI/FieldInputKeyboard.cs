@@ -2,16 +2,8 @@ using UnityEngine;
 
 namespace BH.Services.Shared.UI
 {
-    // WHICH SOFT KEYBOARD A FIELD DESERVES, answered in one place because until now it was answered
-    // nowhere: `keyboardType` was never set on any field in this project, so every numeric field on
-    // a phone opened a full QWERTY and the author hunted for the digits.
-    //
-    // The sign button is the part worth writing down. Android's numeric layouts - `NumberPad` and
-    // `DecimalPad` both - ship NO MINUS KEY, and most of this project's numeric fields accept
-    // negative values (a position, an offset, a rotation). So the `+/-` button in the input window is
-    // the only way to enter one, which makes it a functional control rather than a convenience, and
-    // it is asked for here rather than inferred at the window, where "it is a number" and "it can be
-    // negative" would drift apart.
+    // Which soft keyboard a field deserves, answered in one place. The sign button is functional: Android's
+    // NumberPad and DecimalPad ship NO MINUS KEY. Docs/Issues/TEXT_INPUT_HISTORY.md
 
     /// <summary> What kind of value a field holds, as far as a soft keyboard is concerned. </summary>
     public enum FieldInputKind : byte

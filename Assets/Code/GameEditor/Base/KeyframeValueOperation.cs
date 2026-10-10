@@ -12,10 +12,8 @@ using BH.SDK.Rules;
 namespace BH.GameEditor.Base
 {
     /// <summary>
-    /// Non-generic surface of KeyframeValueOperation&lt;,,&gt; - lets callers (InspectorKeyXxxView
-    /// track views) Init whichever concrete OpKeyXxxValue a track maps to without needing its
-    /// exact closed generic type, only its System.Type (for OperationPool.Get(Type)) and this
-    /// interface. Mirrors IKeyframeOperation's role for the structural Add/Remove/Move hierarchy.
+    /// Non-generic surface of KeyframeValueOperation&lt;,,&gt; for callers holding only a System.Type
+    /// (InspectorKeyXxxView). IKeyframeOperation's counterpart for in-place edits.
     /// </summary>
     public interface IKeyframeValueOperation
     {
@@ -23,12 +21,8 @@ namespace BH.GameEditor.Base
     }
 
     /// <summary>
-    /// In-place edit of an EXISTING keyframe's payload and/or Ease (Frame never changes here -
-    /// that's KeyframeOperation&lt;,,&gt;'s Move). Deliberately a separate hierarchy from
-    /// KeyframeOperation&lt;,,&gt; (Add/Remove/Move are structural - they change how many
-    /// keyframes exist or where; this only ever replaces one element in place) even though it
-    /// duplicates the tiny sorted-search helper, to keep "structural" and "value edit" concerns
-    /// from tangling in one base class.
+    /// In-place edit of an EXISTING keyframe's payload/Ease (Frame never changes: that is KeyframeOperation's
+    /// Move). Its own hierarchy so structural and value edits do not tangle, despite the duplicated search.
     /// </summary>
     public abstract class KeyframeValueOperation<TObject, TKeyframe, TKeyState> : LevelEditorOperation, IKeyframeValueOperation
         where TObject : RectObject

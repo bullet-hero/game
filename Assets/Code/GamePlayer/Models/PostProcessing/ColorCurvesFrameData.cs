@@ -1,13 +1,8 @@
 namespace BH.GamePlayer.Models.PostProcessing
 {
-    // THE ONE FRAME DATA THAT CARRIES AN ADDRESS RATHER THAN VALUES. Every other post-processing
-    // effect resolves to numbers a job can lerp; a ColorCurves key resolves to eight AnimationCurves,
-    // which no job may touch. So the job answers the part it can - WHICH two keyframes bracket the
-    // playhead and how far between them it sits - and PostProcessingProvider does the resolving on
-    // the main thread out of LevelState's ColorCurvesGroup, keyed by those same two frames.
-    //
-    // There is no Lerp here for the same reason: two curves are blended per SAMPLE, not per field,
-    // and that blend is the provider's own (see ApplyColorCurves).
+    // The one frame data that carries an ADDRESS, not values: ColorCurves resolves to AnimationCurves no job
+    // may touch, so the job answers which two keyframes bracket the playhead and t; PostProcessingProvider
+    // resolves them. No Lerp: curves blend per SAMPLE (ApplyColorCurves).
 
     /// <summary> Which ColorCurves keyframes this frame sits between, and how far. </summary>
     public struct ColorCurvesFrameData

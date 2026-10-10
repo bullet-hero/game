@@ -8,13 +8,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.Inspector
 {
     /// <summary>
-    /// The Text object's 3x3 Horizontal x Vertical alignment picker - one mutually-exclusive grid
-    /// (unlike Services.Shared.UI.ButtonMaskGroupWrapper's independent multi-toggle BitMask64),
-    /// since exactly one of the 9 cells is ever the "current" alignment. Reuses the same
-    /// SetCheckedPseudoState ":checked" highlight convention as ButtonMaskGroupWrapper/
-    /// TimelineItemsDrawer, just scoped to one (Horizontal, Vertical) pair instead of a mask.
-    /// Manually `new`'d by InspectorTextView (its owner), not DI-registered - same convention as
-    /// ButtonMaskGroupWrapper/ToggleImageButtonWrapper.
+    /// The Text object's 3x3 alignment picker: one mutually exclusive grid (unlike ButtonMaskGroupWrapper's
+    /// BitMask64), manually `new`'d by InspectorTextView like ButtonMaskGroupWrapper.
     /// </summary>
     public class TextAlignmentGridWrapper : IDisposable
     {
@@ -61,11 +56,8 @@ namespace BH.Services.GameEditor.Inspector
                 cell.Button.SetCheckedPseudoState(cell.Horizontal == horizontal && cell.Vertical == vertical);
         }
 
-        // No cell is current when the bound objects disagree - a 3x3 grid has no square meaning
-        // "several answers", so the honest reading is none of them highlighted. Clicking one still
-        // commits that absolute alignment to every target, which is why the same-cell no-op below
-        // has to be skipped while mixed: the cell that LOOKS unselected may already be the
-        // representative's, and refusing the click would make the grid feel broken.
+        // No cell is current when the targets disagree. A click still commits that absolute alignment to
+        // every target, so the same-cell no-op below must be skipped while mixed.
         public void SetMixed()
         {
             _mixed = true;

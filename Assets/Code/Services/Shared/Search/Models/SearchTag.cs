@@ -2,19 +2,9 @@ using System;
 
 namespace BH.Services.Shared.Search.Models
 {
-    // Tags are the third filter axis, orthogonal to domain and origin: a domain says which collection
-    // an entry came from, an origin says who wrote it, a tag says something about its current STATE.
-    // That difference decides what may be a tag at all - anything a provider can answer while
-    // collecting, from data it already reads.
-    //
-    // A [Flags] mask rather than a string set, and that caps the vocabulary at 32. It is the right
-    // trade here: a level can hold LevelRules.MaxObjects (262 144) entries, so a per-entry
-    // HashSet<string> is 262k allocations plus a hash lookup per filtered entry per keystroke, while
-    // a mask is one AND. A tag nobody can express as a bit is a sign it wanted to be a domain.
-    //
-    // InFrame is the one tag NOT baked into the index - see SearchIndexService, it is resolved per
-    // query against the current playhead, since baking it would invalidate the whole index every tick
-    // of playback.
+    // The STATE axis, orthogonal to domain and origin: anything a provider answers while collecting.
+    // A [Flags] mask caps the vocabulary at 32 on purpose: one AND per entry per keystroke, no HashSet each.
+    // InFrame is the one tag NOT baked into the index: resolved per query against the playhead.
 
     /// <summary> State facts about one entry, filterable as a set. </summary>
     [Flags]

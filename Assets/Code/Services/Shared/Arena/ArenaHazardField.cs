@@ -12,15 +12,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Arena
 {
-    // THE HAZARDS OF AN ARENA, WITHOUT THE ARENA. The pool, the one Burst motion job and the spawner
-    // every attack calls - moved out of the menu's BackgroundBotService when the sandbox needed the
-    // same field, so the two screens differ only in who decides what fires, never in how a hazard
-    // lives. Nothing here loads a level or owns a clock: the owner starts both, and calls Tick only
-    // while its level state is up.
-    //
-    // Allocated on the first Ensure and kept until Dispose - "allocate lazily, keep for the session",
-    // the rule every native buffer in this project follows. A screen that never opens its arena
-    // allocates none of it.
+    // The hazards of an arena without the arena: shared by the menu and the sandbox. Loads no level and owns
+    // no clock - the owner calls Tick only while its level state is up. Allocated once, kept.
 
     /// <summary> A pool of inframe hazards: spawned by attacks, moved by one job, swept when they die. </summary>
     public sealed class ArenaHazardField : IHazardSpawner, IDisposable
@@ -82,10 +75,8 @@ namespace BH.Services.Shared.Arena
             var slot = _free.Pop();
             var id = _idPool.Get();
 
-            // The entry carries the FULL-STRENGTH colour and the fade length; what is drawn is that
-            // colour with the fade applied, computed here for the birth frame and by the job for
-            // every frame after it. Filling both in one place is what keeps a preset to placement
-            // math - none of them mentions the fade at all.
+            // The entry holds the full-strength colour; the fade is applied here for the birth frame, by the
+            // job after.
             var entry = hazard;
             entry.Color = color;
             entry.FadeSeconds = _settings.fadeSeconds;
@@ -93,10 +84,7 @@ namespace BH.Services.Shared.Arena
             var spawnColor = color;
             spawnColor.w *= MoveJob.Fade(entry.Age, entry.Life, entry.FadeSeconds);
 
-            // Parented to the camera: a hazard then letterboxes and scales with the arena instead of
-            // drifting off whatever the screen happens to be. The ColliderId is what makes it a hazard
-            // rather than decoration - an inframe object with ShapeId.Null there is what every overlay
-            // in the project passes.
+            // Camera-parented so a hazard letterboxes with the arena; the ColliderId makes it a hazard.
             _builder.AddInframeShape(id, ObjectId.Camera, true, shapeId, colliderId, transform,
                 spawnColor, ref _gameData.LevelState);
 
@@ -208,11 +196,7 @@ namespace BH.Services.Shared.Arena
                 var id = Ids[index];
                 RectInstances.SetInframe(id, transform);
 
-                // THE FADE IS COSMETIC AND THE HITBOX IS NOT. Only the alpha moves - a hazard is
-                // lethal from the frame it is spawned to the frame it is despawned, including both
-                // fades, because a collider that appeared a tenth of a second before it could be seen
-                // would be exactly the unfair moment the whole arena is tuned against. It is short
-                // enough that this is a look rather than a warning.
+                // The fade is cosmetic, the hitbox is not: lethal from spawn to despawn, both fades included.
                 var colour = hazard.Color;
                 colour.w *= Fade(hazard.Age, hazard.Life, hazard.FadeSeconds);
                 ShapeInstances.SetInframeColor(id, colour);

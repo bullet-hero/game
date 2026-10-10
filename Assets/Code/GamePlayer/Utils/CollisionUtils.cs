@@ -63,17 +63,9 @@ namespace BH.GamePlayer.Utils
             localRadius = globalRadius / minAbsScale;
         }
 
-        // A collider vertex goes through the SAME mapping the renderer applies to the same shape's
-        // mesh (RectTransform2D.GetRootMatrix), and that is a contract rather than a coincidence: a
-        // hitbox that does not sit where its shape is drawn is invisible by construction. It used
-        // not to hold - the narrowphase scaled by `scale` alone and treated `position` (the PIVOT
-        // point) as the shape's centre, while the rendered mesh AND this file's own GetAABB
-        // broadphase both went through `size` and `pivot`. Every object with a non-default Size or
-        // Pivot therefore carried a hitbox matching neither its art nor its own AABB pre-check.
-        //
-        // Derived from GetRootMatrix directly: for a local vertex v,
-        //   P = R(rotation) * ((v - (pivot - 0.5)) * size * scale) + position
-        // The two must stay in lockstep - ColliderMappingTests is what fails if they drift again.
+        // A collider vertex goes through the SAME mapping the renderer applies to the shape's mesh
+        // (RectTransform2D.GetRootMatrix): P = R(rotation) * ((v - (pivot - 0.5)) * size * scale) + position.
+        // Lockstep with it - ColliderMappingTests fails if the two drift.
 
         /// <summary> Maps a shape's authored triangle into world space, exactly as the renderer
         /// maps that same shape's mesh. </summary>

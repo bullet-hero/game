@@ -4,20 +4,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // What a file-backed resource is CALLED, for a search that matches on titles. This is a real gap
-    // rather than a convenience: TextureResource, FontResource and AudioResource carry no Name at all
-    // - only an id and a list of Sources - which is why the old pickers showed a bare number in the
-    // corner of a cell. A number is enough to tell two cells apart when you can see both; it is
-    // useless to type into a search box.
-    //
-    // So the name is the SOURCE FILE's, recovered through the registry the same way FontSelectorView
-    // already did it for its rows. The id stays as the subtitle, because it is what the format
-    // actually stores and what an author cross-references against the Metadata tab.
-    //
-    // A resource whose file failed to load has no registry entry at all - it is named as missing
-    // rather than throwing the whole picker away, which is the behaviour FontSelectorView documented.
-    // That answer still carries the id: these titles are also what ReferenceNameService puts on a
-    // picker BUTTON, where "(not loaded)" alone names nothing the author could go and look for.
+    // What a file-backed resource is CALLED for title search: Texture/Font/AudioResource carry no Name, so it
+    // is the SOURCE FILE's via the registry and the id stays the subtitle. A file that failed to load is
+    // named as missing, still with its id (a picker BUTTON shows it, ReferenceNameService).
 
     /// <summary> Human-readable titles for the file-backed resource domains. </summary>
     public static class SearchResourceTitles

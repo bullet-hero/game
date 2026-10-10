@@ -3,11 +3,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE STILL EDGE IS THE PROPERTY, not the two numbers: the upper amount must leave the bottom
-    // edge exactly where it was and the lower amount the top edge, because that is the whole
-    // difference between an eye being LIDDED and an eye being SHRUNK. Both edges are derived from
-    // the scale/offset pair here the same way AvatarData does it, so a sign slip in either half
-    // fails these rather than showing up as an avatar that squints oddly.
+    // The still edge is the property: lidded, not shrunk.
 
     /// <summary>
     /// <see cref="EyeOpennessMath"/>: closing an eye by squashing it rather than covering it.

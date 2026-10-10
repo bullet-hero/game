@@ -10,14 +10,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // The single most valuable test around the two-pool split, and the reason is its failure mode:
-    // a collision pass that keeps a plain [0, ShapeInstanceCount) loop covers the OPAQUE range only,
-    // so every transparent object silently stops being collidable. No error, no log, no exception -
-    // the player just walks through bullets. Nothing else in the suite reports that.
-    //
-    // The job is driven by calling Execute per index rather than scheduled, which is what an
-    // EditMode test can do and is also exactly what the scheduler does: the partition lives in the
-    // job's own guard, not in the schedule, so this covers the real decision.
+    // The most valuable test around the two-pool split: a plain [0, ShapeInstanceCount) loop covers the
+    // OPAQUE range only and transparent objects silently stop being collidable. Execute per index; the
+    // partition lives in the job's guard.
 
     public class ShapeCollisionRangeTests
     {
@@ -185,10 +180,8 @@ namespace BH.GamePlayer.Tests
             fixture.Dispose();
         }
 
-        // Active gates collision, not just rendering. The flag it replaced (Visible) gated drawing
-        // only, so an object hidden in the editor went on killing the player with nothing on screen
-        // to explain it - a failure mode with no error and no log, found only by being hit by
-        // something invisible.
+        // Active gates collision, not just rendering: an object hidden in the editor must not keep killing
+        // the player.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

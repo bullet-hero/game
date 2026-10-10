@@ -1,9 +1,8 @@
 namespace BH.Specifics.Shared.Steam.Discord
 {
-    // DISCORD ALLOWS FIVE ACTIVITY UPDATES PER TWENTY SECONDS, and a client over that budget silently
-    // drops the rest - the presence then shows a state the player left long ago. One send per
-    // `MinInterval` stays inside the budget whatever the game does; the caller keeps only the LATEST
-    // pending presence and sends it when the throttle opens, so a burst collapses into its last word.
+    // Discord allows five activity updates per twenty seconds and silently drops the rest. One send per
+    // `MinInterval` stays inside; the caller keeps only the LATEST pending presence, so a burst collapses
+    // into its last word.
 
     /// <summary> Spaces Rich Presence updates far enough apart for Discord to accept every one. </summary>
     public sealed class DiscordUpdateThrottle

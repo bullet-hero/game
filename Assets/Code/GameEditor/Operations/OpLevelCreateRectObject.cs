@@ -11,11 +11,9 @@ namespace BH.GameEditor.Operations
 
         protected override void UpdateCreatedObject(RectObject obj)
         {
-            // NOTHING, AND THAT IS THE DECISION. A bare rect is a group node: it draws nothing, so it
-            // has no extent of its own, and an empty Sizes track is exactly that - zero. It is also
-            // why one cannot be clicked in the viewport (see PickObjectsJob) and is selected from the
-            // hierarchy or a timeline instead. An author who wants a rect with a rect adds a size
-            // keyframe, which seeds the unit square (OpKeySize) and brings the click back with it.
+            // Nothing, by decision: a bare rect is a group node with no extent (empty Sizes = zero), so it
+            // cannot be clicked in the viewport (PickObjectsJob). A size key (OpKeySize) seeds the unit
+            // square.
         }
     }
 }

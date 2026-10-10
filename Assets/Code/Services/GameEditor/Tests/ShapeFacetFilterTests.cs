@@ -6,9 +6,8 @@ using BH.Services.Shared.Search.Models;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// ShapeFacetFilter - the shape picker's four axes. It is pure by construction (it takes decoded
-    /// parameters, never an id), which is what lets the whole 497-shape catalogue be swept here
-    /// without a level, a registry or a panel.
+    /// ShapeFacetFilter is pure (decoded parameters, never an id), so the whole 497-shape catalogue is swept
+    /// here.
     /// </summary>
     public class ShapeFacetFilterTests
     {

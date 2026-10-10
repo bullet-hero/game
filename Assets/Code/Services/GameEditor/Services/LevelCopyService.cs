@@ -18,22 +18,9 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Services
 {
-    // TURNS A LEVEL THE EDITOR CANNOT OPEN INTO ONE IT CAN. Today that is a level the game ships;
-    // the day a workshop folder appears it is that too, because the decision is made on
-    // ILevelSource.IsWritable rather than on anything builtin-shaped.
-    //
-    // A COPY MINTS A NEW LevelId, and that is not tidiness: statistics live in stats/<levelId>.json,
-    // so a copy sharing the original's id would file its runs against the original - and the copy is
-    // editable, so a player could strip one bare, clear it in seconds and have it counted against the
-    // level the game shipped. The same reasoning as LevelArchiveGenerator's own minting.
-    //
-    // WHICH FILES ARE COPIED COMES FROM THE MODEL, never from a directory listing - the rule
-    // docs/issues/ARCHIVE_HISTORY.md already states for packaging. A listing cannot work here anyway:
-    // on Android the source is a set of zip entries with no directory to walk.
-    //
-    // NEVER File.Copy. The source may have no filesystem behind it at all, so every read goes through
-    // UnityWebRequest - which works on every platform and in every packaging - and every write goes
-    // through File.
+    // Turns a level the editor cannot open into a writable one (ILevelSource.IsWritable). A copy mints a NEW
+    // LevelId: stats live in stats/<levelId>.json. Files come from the MODEL, not a directory listing
+    // (ARCHIVE_HISTORY.md; Android has zip entries), and never File.Copy: reads go through UnityWebRequest.
     public class LevelCopyService
     {
         private readonly LevelLoaderService _levelLoader;
@@ -86,16 +73,9 @@ namespace BH.Services.GameEditor.Services
             return await CopyAsync(source, level, token);
         }
 
-        // THE LEVEL ALREADY IN MEMORY IS COPIED FROM MEMORY, never re-read, and that is what makes
-        // the Dangerous Zone's own entry point a "save a copy" rather than a duplicate of the file:
-        // the copy carries the state the author is looking at, unsaved edits included, while the
-        // level that stays open keeps whatever was last written to it. The same split every Save As
-        // makes.
-        //
-        // THE MODEL IS CLONED HERE rather than by the caller. The copy is written, opened and edited
-        // from that moment on, so a caller handing its own live Level in would find the editor
-        // writing into the level it still has open - and one clone of a model is nothing beside the
-        // resource files this then copies.
+        // The open level is copied FROM MEMORY (unsaved edits included; the open one keeps what was last
+        // written) and cloned here, not by the caller: the copy is edited from then on, and the editor would
+        // write into the Level still open.
 
         /// <summary> Writes an editable copy of a level that is already loaded. The documents are not
         /// written here - see WriteDocumentsAsync. </summary>

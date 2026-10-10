@@ -15,13 +15,8 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // The two grid jobs, driven off the same array fixture ShapeCollisionRangeTests uses - the jobs
-    // read arrays, not a LevelState, so nothing here has to build a level.
-    //
-    // The fixture is a 9x9 grid over an 18x18 camera at the origin, so one cell is exactly 2 world
-    // units and cell (4,4) sits on the origin. An influence radius of 4 then reaches exactly two
-    // cells out from a collider standing at the centre, which makes every expected number below one
-    // that can be read off by hand.
+    // Fixture: a 9x9 grid over an 18x18 camera at the origin (cell = 2 units, cell (4,4) on the origin); an
+    // influence radius of 4 reaches two cells out. The jobs read arrays, not a LevelState.
 
     /// <summary>
     /// <see cref="RasterizeClearanceGridJob"/> and <see cref="CollapseClearanceWindowJob"/>: what one
@@ -53,18 +48,9 @@ namespace BH.GamePlayer.Tests
 
         private static int Index(int x, int y) => ReflexMath.CellIndex(new int2(x, y), Resolution);
 
-        // The rasterizer's tally is diagnostics and nothing here reads it, but Unity's safety system
-        // does not know that: every NativeContainer field must be constructed before a job is
-        // scheduled (leaving it default fails to SCHEDULE rather than to assert), and Temp memory is
-        // rejected outright for a scheduled job. So the fixture owns ONE buffer and hands it to every
-        // rasterizer it builds. Allocating one per call - as this did, with TempJob and no Dispose -
-        // leaves the allocation alive past the four frames Unity allows a TempJob one, which is a
-        // "JobTempAlloc has allocations that are more than the maximum lifespan of 4 frames old"
-        // exception during the run and a "Leak Detected : TempJob allocates N" warning at the next
-        // domain reload. N was exactly the number of Rasterizer calls a full run makes: 34.
-        //
-        // Persistent rather than TempJob because a buffer that lives for a whole test IS what TempJob
-        // forbids; the four-frame rule does not apply to it, and TearDown is what frees it.
+        // One Persistent work buffer is shared by every rasterizer: a NativeContainer must be constructed to
+        // schedule, Temp is rejected, and a TempJob per call outlives its 4-frame lifespan (34 leaks, one per
+        // Rasterizer call in a run).
         private static NativeArray<long> _work;
 
         [SetUp]
@@ -396,14 +382,8 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // COMPARED IN WORLD UNITS, NOT AS BITS, and that is not a loosening - it is the difference
-        // between the two things this could be asserting. What it is FOR is that no update is lost
-        // under contention, and a lost update is a whole cell's worth of clearance, not a ULP.
-        //
-        // Bit equality stopped being available the moment the job was Burst-compiled: `Schedule` runs
-        // the compiled version and `RunSerial` calls Execute directly, which does not, so the two
-        // sides are Burst-with-FloatMode.Fast against managed IEEE. They disagreed by exactly one
-        // ULP (1082130433 against 1082130432) - reassociation, doing what it was asked to do.
+        // Compared in WORLD UNITS, not bits: a lost update is a whole cell of clearance, and Schedule (Burst,
+        // FloatMode.Fast) differs from managed RunSerial by an ULP (1082130433 vs 1082130432).
 
         /// <summary> The lock-free min, run for real. Many shapes crowding the same cells is the case
         /// where a lost update would show, and a serial pass over the same data is the reference. </summary>
@@ -601,10 +581,8 @@ namespace BH.GamePlayer.Tests
                     Collapse(nearWindow);
                     Collapse(farWindow);
 
-                    // Both windows contain the same danger; the far one's later slots are forgiven,
-                    // but slot 0 is never decayed, so the cell the box stands on stays lethal in both.
-                    // Slot 0 is never decayed, so the cell the box stands on stays lethal in both -
-                    // and Forgive may lift it at most to touching, never into clearance.
+                    // Slot 0 is never decayed, so the cell the box stands on stays lethal in both windows;
+                    // Forgive lifts it at most to touching.
                     Assert.AreEqual(-1f, nearWindow.Collapsed[Index(4, 4)], 0.001f);
                     Assert.LessOrEqual(farWindow.Collapsed[Index(4, 4)], 0f);
 
@@ -668,15 +646,9 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // The edge weight interpolates towards "no constraint", it does not scale the distance. The
-        // two read the same at 1 and differ everywhere else, and scaling is silently catastrophic at
-        // 0: the term collapses to a constant -AvatarRadius, so every cell in the level reads as bad
-        // as standing on a bullet and the bot has nowhere it prefers to be.
-        //
-        // And whatever it is set to, it only ever governs the INSIDE. The pair below is the whole
-        // asymmetry: the weight decides how much a nearby border bothers the bot, and decides nothing
-        // at all about a cell the camera will have left, because that cell is somewhere the avatar is
-        // clamped out of rather than somewhere it would rather not be.
+        // The edge weight interpolates towards "no constraint", it does not scale the distance (scaling at 0
+        // collapses the term to -AvatarRadius everywhere). It governs only the INSIDE: a cell the camera has
+        // left is clamped out, not disliked.
 
         /// <summary> Weight 0 means a border the bot is INSIDE is not a consideration. </summary>
         [Test]
@@ -695,10 +667,8 @@ namespace BH.GamePlayer.Tests
                 {
                     Collapse(window, edgeWeight: 0f, avatarRadius: 0.5f);
 
-                    // Cell (0,4) sits one world unit in from the left edge - half of it once the
-                    // avatar's own radius is taken off - and weight 1 would report exactly that. With
-                    // the border ignored it reads as saturated instead: the obstacle term's own cap,
-                    // which still carries the radius like every other clearance.
+                    // Cell (0,4) is 1 unit in from the left edge (0.5 after the radius); with the border
+                    // ignored it saturates at the obstacle cap.
                     Assert.AreEqual(Influence - 0.5f, window.Collapsed[Index(0, 4)], 0.001f);
                     Assert.AreEqual(Influence - 0.5f, window.Collapsed[Index(4, 4)], 0.001f);
                 }
@@ -713,15 +683,10 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        /// <summary> But no weight excuses LEAVING the frame. The camera pans 30 units in one slot,
-        /// so the cell the bot is standing on is far behind it - and it read as fully saturated room
-        /// until the weight stopped being allowed to flip the sign. That is the whole of "the bot
-        /// cannot see the camera moving": the future border was resolved per slot, correctly, and then
-        /// interpolated away.
-        ///
-        /// The number it lands on is the FLOOR rather than the 21.5 units it really is: outside is
-        /// outside, and letting the magnitude through let one slot's border swamp every obstacle in
-        /// the window. See ReflexMath.EdgeClearance. </summary>
+        /// <summary>
+        /// No weight excuses LEAVING the frame: the cell behind a 30-unit pan reads as the FLOOR, not the
+        /// real 21.5 (ReflexMath.EdgeClearance).
+        /// </summary>
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -899,10 +864,9 @@ namespace BH.GamePlayer.Tests
 
         #region The exact narrowphase
 
-        // ProbeExactCollisionJob is the bot's only look at real geometry, and it exists because a grid
-        // cell on these levels is fourteen avatar radii across. It reuses the collision job's guard
-        // recipe verbatim - IsLive, IsEnabled, GlobalActiveMasks - so the two cannot disagree about
-        // what counts as a collider, and these tests are here to keep that true.
+        // ProbeExactCollisionJob is the bot's only look at real geometry (a grid cell is ~14 avatar radii
+        // across) and reuses the collision job's guards (IsLive, IsEnabled, GlobalActiveMasks); these tests
+        // keep the two in agreement.
 
         private static void Probe(Shapes shapes, NativeArray<float2> points,
             NativeArray<bool> blocked, float radius = 0.4f)

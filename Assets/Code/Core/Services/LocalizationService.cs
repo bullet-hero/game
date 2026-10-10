@@ -6,14 +6,8 @@ using UnityEngine;
 
 namespace BH.Core.Services
 {
-    // The one place that knows which language the game is currently being read in. Everything else
-    // either asks this to resolve an IString, or - for level text, which is resolved thousands of
-    // times a frame - lets LevelState's TextsGroup hold the resolved result and re-resolve on change.
-    //
-    // No event here. GameData.OnSettingsChanged already exists and is already where screens learn
-    // that settings moved; a second notification channel in Core would just be a second thing to
-    // subscribe to and forget to unsubscribe from. Services.Root's SettingsApplier is what turns
-    // that one event into a call to SetLanguage.
+    // The one place that knows the current language. No event on purpose: GameData.OnSettingsChanged is
+    // the channel, SettingsApplier calls SetLanguage. Why: Docs/Architecture/RESOURCES.md
 
     /// <summary>
     /// The active language, and IString resolution against it.
@@ -51,10 +45,7 @@ namespace BH.Core.Services
         public string Resolve(IString value)
             => value == null ? string.Empty : value.ToStringItem(Current);
 
-        // Unity reports a SystemLanguage enum rather than a code, and its ToString is close enough to
-        // useless as one ("ChineseSimplified"). Only the handful the format's own language codes are
-        // likely to name are mapped; anything else falls back to the default rather than inventing a
-        // code no level would match against.
+        // Only the SystemLanguage values the format's codes name are mapped; the rest fall back to default.
         /// <summary> The device's own language as a code the format uses. </summary>
         public static string SystemLanguageCode() => Application.systemLanguage switch
         {

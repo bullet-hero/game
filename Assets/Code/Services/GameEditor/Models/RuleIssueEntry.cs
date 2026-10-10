@@ -11,16 +11,9 @@ namespace BH.Services.GameEditor.Models
         Meta = 1,
     }
 
-    // A UI row, not a finding. The SDK's RuleIssue re-reads its value off the live model on every
-    // GetValue() call, which is exactly wrong for a list the author scrolls through while fixing
-    // things one by one - the untouched rows would silently re-render as the draft changes around
-    // them. This snapshots what the row says at the moment it was built, and keeps the RuleIssue
-    // alongside purely so a Fix button has something to apply.
-    //
-    // Graph findings share the row shape rather than getting a list of their own: to an author they
-    // are the same kind of news ("this is wrong, here"). They never carry a repair (see GraphIssue),
-    // so a graph row is always CanFix = false and keeps no finding of its own - IsGraph is what a row
-    // is asked, and it only decides whether the row reads its Message or its Value.
+    // A UI row, not a finding: RuleIssue re-reads its value off the live model on every GetValue(), so
+    // this snapshots what the row says when built and keeps the RuleIssue only for a Fix button.
+    // Graph findings share the row shape; they never carry a repair (CanFix = false), IsGraph picks Message.
 
     /// <summary> One row of the rules list: a rule or graph finding, as it read when analyzed. </summary>
     public readonly struct RuleIssueEntry

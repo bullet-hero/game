@@ -23,12 +23,9 @@ namespace BH.Services.Shared.Steam.Discord
         public override int GetHashCode() => HashCode.Combine(Label, Url);
     }
 
-    // WHAT CROSSES THE SEAM IS FINISHED TEXT, not game state. Everything this project decides - which
-    // screen says what, which level may be named, how long a field may be - is decided on the tested
-    // side of the seam by `DiscordPresenceComposer`, so the native side is left with one job: copy
-    // these fields into a Discord `Activity`. Value equality is part of the contract, because the
-    // native side drops an update equal to the last one it sent - Discord rate-limits activity
-    // updates, and a restart-heavy run would otherwise spend the budget repeating itself.
+    // What crosses the seam is FINISHED TEXT: the composer decides everything, the native side only copies
+    // it. Value equality is part of the contract: the native side drops an update equal to the last one
+    // (Discord rate limit).
 
     /// <summary> A Rich Presence as Discord will show it: localized, clamped, ready to send. </summary>
     public sealed class DiscordActivityText : IEquatable<DiscordActivityText>

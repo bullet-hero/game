@@ -17,20 +17,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // WHEN THE NUMBERS MOVE AND WHEN THEY REACH THE DISK. StatisticsStore owns the files; this owns
-    // the clock, the screen accounting, and the one door every screen submits through. App-wide,
-    // because three of the things it measures - time in the app, time per screen, and which control
-    // device is leading - are exactly the things no screen can measure about itself.
-    //
-    // THE FLOW OF DATA IS STRICTLY UPWARDS. Services.Root cannot see Services.Game or
-    // Services.GameEditor, so the screens call Submit*; nothing here reaches down into a run. The
-    // one thing it hands back down is ILevelProgressSource, which the level browser reads without
-    // naming this type at all.
-    //
-    // TWO CADENCES, both from StatisticsRules so a reader of the file can state what it promises:
-    // time enters the model once a second, and a dirty model reaches the disk every thirty. A crash
-    // therefore costs at most thirty seconds of play - and never a run, because the end of a run
-    // flushes on the spot.
+    // StatisticsStore owns the files; this owns the clock, screen accounting and the one door screens
+    // submit through (data flows UPWARDS: Services.Root cannot see Game or GameEditor). Time enters the
+    // model once a second, disk every thirty (StatisticsRules); a run end flushes at once.
 
     /// <summary> Owns when the statistics change and when they are written. </summary>
     public class StatisticsService : ILevelProgressSource, IInitializable, ITickable, IDisposable
@@ -132,10 +121,7 @@ namespace BH.Services.Root.Services
             FlushAsync().Forget();
         }
 
-        // WHAT A SECOND IS CHARGED TO. The screen totals do not add up to the app total and are not
-        // meant to: the app total is measured on its own, so neither number can end up being the
-        // other minus a rounding error. A loading screen is charged to loading rather than to the
-        // screen underneath it, since the whole point of that number is being able to see it shrink.
+        // Screen totals do not add up to the app total by design; loading is charged to loading.
         private void AccumulateTime(double seconds)
         {
             Global.Profile.TotalAppSeconds += seconds;

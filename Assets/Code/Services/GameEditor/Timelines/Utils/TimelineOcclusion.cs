@@ -3,35 +3,9 @@ using System.Collections.Generic;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // WHAT IS ENTIRELY BEHIND SOMETHING ELSE IS NOT DRAWN AT ALL. A level whose objects collapse
-    // onto a handful of effective layers puts most of its clips on the same lane, on top of each
-    // other, and every one of them that is wide enough to be read costs a real VisualElement - a
-    // style resolution, a layout entry, a clipping context and a draw range, every frame, to render
-    // nothing. See Docs/Plans/TIMELINE_ELEMENT_COST_PLAN_COMPLETED.md for the measurement that led here.
-    //
-    // THE Z-ORDER HAD TO BE SPECIFIED BEFORE ANYTHING COULD BE CULLED. Clip elements are siblings
-    // in one layer, so their z-order was their pool rental order - arbitrary, and unstable across
-    // sessions. Culling needs to name the winner of an overlap, so Order below IS that rule now.
-    // A WIDER CLIP LIES UNDER A NARROWER ONE, which is the half that carries information: a short
-    // clip inside a long one is the thing an author is looking for, and it must never be the thing
-    // that disappears. Pinned items (selected, or inside the gesture in flight) sit on top of their
-    // whole lane and are never culled - selection feedback outranks every saving here.
-    //
-    // ELEMENTS AND MESH QUADS ARE TWO Z-CLASSES, not one. `timeline-items-mesh-layer` is registered
-    // before `timeline-items-layer`, so every quad is under every element: an element may be culled
-    // only by elements, a quad by any surviving element or by a quad above it.
-    //
-    // THE TEST IS DELIBERATELY CONSERVATIVE - it culls less than a perfect one would, never more.
-    // A clip's container rounds by --radius-small, so its four corners are not filled and a clip
-    // strictly inside another could show through those arcs. Two things are therefore accepted as
-    // proof of complete cover, and nothing else is: an occluder with the EXACT same span (its arcs
-    // land in exactly the same places, so there is nothing to show through), or a candidate lying
-    // entirely inside the merged SOLID interiors of the occluders above it - each occluder's span
-    // shrunk by CornerClearancePx at both ends. Every missed cull costs one element and nothing
-    // else; a wrong cull would lose a pixel the author authored, which is the trade this takes.
-    //
-    // Vertical geometry needs no such rule: every item on a lane has the same top and the same
-    // height, so the arcs always line up on that axis.
+    // Culls what is entirely behind something else (Drawers/CLAUDE.md). Order IS the z-rule: a wider clip
+    // lies UNDER a narrower one, pinned items are never culled, an element is culled only by elements.
+    // Conservative: only an EXACT same span or the merged solid interiors count as cover.
 
     /// <summary> One item as the occlusion sweep sees it - a lane, a pixel span, and which of the
     /// two z-classes it is drawn in. </summary>

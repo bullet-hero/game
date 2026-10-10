@@ -13,29 +13,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Game.Services
 {
-    // WHERE A RUN BEGINS AND ENDS, and nothing else. Everything it computes lives in
-    // RunAccumulator/StatisticsMath (Services.Shared) so it can be tested in the ordinary EditMode
-    // lane; what stays here is the wiring, which is the part that has to answer three traps in the
-    // player lifecycle. All three are properties of events this service does not own:
-    //
-    // (1) LevelStopped FIRES ON A RESTART. Restart, RestartFrom and RestartFromCheckpoint all call
-    //     Stop() and then Resume(), synchronously, so LevelStopped and LevelStarted arrive in the
-    //     same frame. The close is therefore DEFERRED by one frame: if a LevelStarted arrives first
-    //     it was a restart, and if the next Tick arrives first the run really did end. Nothing in
-    //     PlayerService had to change for this, and no restart can be miscounted as a clear.
-    //
-    // (2) A DEATH DOES NOT END A RUN under the default settings - the level rewinds to its last
-    //     checkpoint, GameCycleService.Start() hands the lives back, and play carries on. So deaths
-    //     are counted from GameDeath rather than inferred from an ending, progress is a maximum so
-    //     the rewind cannot lower it, and the life count is read at the close.
-    //
-    // (3) AN EDITOR ROUND TRIP NEVER INITIALIZES THE LEVEL, so LevelInitialized does not fire and
-    //     nothing here may hang off it. The level identity is read at LevelStarted, which fires on
-    //     every path in, and the final close hangs off Dispose rather than off LevelDisposed.
-    //
-    // WHAT IS NOT HERE: the menu background arena. It runs in MenuScope and this service is
-    // registered only in GameScope, so the arena cannot reach the statistics at all - a structural
-    // answer rather than a launch-source check that someone has to remember to write.
+    // Only the wiring lives here (the math is in Services.Shared's RunAccumulator). LevelStopped fires on a
+    // restart (the close is deferred a frame), a death does not end a run, and an editor round trip never
+    // initializes the level. Services/Game/CLAUDE.md and Docs/Issues/STATISTICS_HISTORY.md
 
     /// <summary> Collects one run at a time and hands it to the statistics service. </summary>
     public class GameStatisticsService : IInitializable, ITickable, IDisposable
@@ -246,11 +226,8 @@ namespace BH.Services.Game.Services
                 meta?.LevelVersion);
         }
 
-        // THE EDITOR RULE, and the one judgement call this service makes. A run launched from the
-        // editor plays a level that exists only in memory and differs from the file on disk, so a
-        // record set on it is reproducible by nobody - not even by the author after one undo. It
-        // still counts towards how much the level was played, because that is honest; it may not
-        // set a record, a best progress or a first clear.
+        // The editor rule: a run from the editor plays an in-memory level, so it counts towards play time
+        // but may not set a record, a best progress or a first clear.
         private bool MayRecord()
         {
             if (!_gameData.PlayerInfo.Initialized) return true;

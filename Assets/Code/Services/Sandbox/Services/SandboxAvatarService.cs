@@ -16,14 +16,9 @@ using UnityEngine.InputSystem;
 
 namespace BH.Services.Sandbox.Services
 {
-    // The menu's MenuAvatarService with the player's hands on it: input on, the bot a switch rather
-    // than a constant, and the lives ring counting whatever the side panel set. A DEATH PLAYS AS IT
-    // DOES IN A RUN - the avatar leaves on GameDeath and comes back through Respawn, which
-    // SandboxArenaService calls at the bottom of its slowdown - only there is no checkpoint, so it
-    // comes back where a level start would put it.
-    //
-    // The side panel does not need a gate here: ControlPointerGuard is an allow-list, and the panel
-    // is laid over the screen's `control-surface`, so a press on it never reaches a driver.
+    // The menu's MenuAvatarService with the player's hands on it: input on, the bot a switch, the lives ring
+    // counting what the panel set. It returns through Respawn at the level-start spot (no checkpoint).
+    // No gate for the panel: ControlPointerGuard is an allow-list and the panel covers `control-surface`.
 
     /// <summary> The avatar the player steers in the sandbox. </summary>
     public class SandboxAvatarService : BaseAvatarService

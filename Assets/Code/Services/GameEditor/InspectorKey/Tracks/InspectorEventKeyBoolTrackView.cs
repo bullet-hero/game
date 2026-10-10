@@ -16,10 +16,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Shared hand-rolled leaf for PlayerEvents.Visibles/Controls/Collisions - all 3 tracks are the
-    /// exact same shape (single BoolKey.Value Toggle, no Ease since BoolKey is IFrame only), so one
-    /// class is instantiated 3x by InspectorKeyView (foldout name + GetKeyframes accessor + op Type
-    /// passed in per instance) rather than 3 near-identical files.
+    /// Shared leaf for PlayerEvents Visibles/Controls/Collisions (a single BoolKey toggle, no Ease),
+    /// instantiated per track by InspectorKeyView with its foldout name, accessor and op Type.
     /// </summary>
     public class InspectorEventKeyBoolTrackView : IInspectorEventKeyTrackView
     {

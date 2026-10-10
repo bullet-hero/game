@@ -25,23 +25,8 @@ using BH.Services.Shared.Audio;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Wires KeybindingsService.DeleteAction to whatever is currently selected. WHICH domains one
-    /// press reaches is <see cref="EditorInputRoles.ResolveDeleteTargets"/>'s answer (read it for why
-    /// keyframes outrank the object owning them); this service is what carries that answer out.
-    ///
-    /// Extension point for future domains: each domain gets its own TryDeleteXxx() returning
-    /// whether it consumed the press. TryDeleteSelectedKeyframes() covers all three KeyId domains
-    /// (object/audio/event, the last via LevelKeyOperationTypes - see EventsTimelineView) and takes
-    /// priority, returning early since it's mutually exclusive with object selection
-    /// (SelectionService/KeySelectionService enforce that - see KeySelectionService's own doc
-    /// comment) - this also already covers a Prefab-Mode-selected keyframe correctly, since it
-    /// resolves via GameData.ActiveObjectScope, scope-agnostic by design. THERE IS NO PREFAB-MODE
-    /// BRANCH: the selection is scope-relative, so TryDeleteSelectedObjects() deletes a template's
-    /// objects through the same path it deletes the level's (operations redirect at
-    /// LevelEditorOperation.TargetScope). It used to be a second source of "what is pointed at".
-    /// TryDeleteSelectedObjects() and TryDeleteSelectedAudioTracks() are NOT mutually exclusive with
-    /// each other (SelectionService and AudioSelectionService are independent selection sets on
-    /// different tabs), so both always run rather than short-circuiting on the first hit.
+    /// Carries out the global Delete keybinding (EditorInputRoles.ResolveDeleteTargets picks the domains). No
+    /// Prefab Mode branch: selection is scope-relative. Objects and audio tracks both always run.
     /// </summary>
     public class DeleteSelectionService : IInitializable, IDisposable
     {
@@ -116,12 +101,8 @@ namespace BH.Services.GameEditor.Services
                 hasAudioTracks: _audioSelection.SelectedCount > 0,
                 hasBeatSegments: _beatSelection.SelectedCount > 0);
 
-            // ONE SOUND FOR THE WHOLE PRESS, ahead of the branches rather than inside each of
-            // them: Delete reaches several domains at once by design, and a removal that happened
-            // to clear both objects and audio tracks is still one act the author performed.
-            // Announced on intent rather than on success, because every TryDeleteXxx re-checks its
-            // own selection and a press that resolved to a target is what the author is asking
-            // about - the failure case is already audible through UserLogger.
+            // ONE sound for the whole press, announced on intent: a failure is already audible through
+            // UserLogger.
             if (targets != DeleteTargets.None) _audio.PlayUi(UiSound.Drop);
 
             if (targets.HasFlag(DeleteTargets.Keyframes)) { TryDeleteSelectedKeyframes(); return; }
@@ -137,10 +118,8 @@ namespace BH.Services.GameEditor.Services
 
             var keys = _keySelection.SelectedKeys.ToArray(); // snapshot - Execute below can trigger re-entrant selection changes
 
-            // One Delete press is one undo step, whichever mix of object/audio/event tracks the
-            // selection spans - the child types are heterogeneous, which is exactly what a builder
-            // is for over ExecuteForEach. No name key: every track has its own OpKeyXxx, so the
-            // first child's is the only honest label.
+            // One Delete press is one undo step whatever mix of object/audio/event tracks is selected. No
+            // name key: every track has its own OpKeyXxx, so the first child's is the only honest label.
             using var group = _editor.BeginGroup(_operationPool, _gameData);
 
             foreach (var key in keys)
@@ -174,16 +153,9 @@ namespace BH.Services.GameEditor.Services
         {
             if (_objectSelection.SelectedCount == 0) return false;
 
-            // Deselect BEFORE executing the deletes, not after: LevelEditor.Execute fires
-            // AnyApplied synchronously per operation, which SelectionService.ReaffirmSelection
-            // listens to and replays (OnReaffirm) for every id still in SelectedIds - if deselection
-            // happened last, the first delete in this loop would re-affirm a selection that
-            // includes objects Execute just removed from LevelState, and e.g. InspectorView.OnAdd
-            // would index LevelState.Instances.ObjectTypes[objectId] for an id that no longer exists.
-            // THE TEMPLATE'S ROOT IS FILTERED OUT RATHER THAN REFUSING THE PRESS: it is selectable
-            // like any other row but it is not content - a template without a root materializes onto
-            // nothing (see Prefab.Root) - so a selection of the root plus three objects deletes the
-            // three. Outside Prefab Mode no id can be PrefabRoot, so the filter costs nothing there.
+            // Deselect BEFORE executing: AnyApplied makes ReaffirmSelection replay ids Execute just removed
+            // (a dead id in InspectorView.OnAdd). The template's root is filtered out, not refused:
+            // selectable but not content.
             _deleteRoots.Clear();
             foreach (var objectId in _objectSelection.SelectedIds)
                 if (objectId != ObjectId.PrefabRoot)
@@ -197,16 +169,9 @@ namespace BH.Services.GameEditor.Services
             return true;
         }
 
-        // A DELETE TAKES THE SUBTREE, and it is not a convenience - leaving a child behind writes an
-        // object whose parent no longer exists. The runtime will not draw it, the hierarchy has no
-        // row to put it under, and the only thing that still knows it is there is the rules analyzer,
-        // reporting an object the author cannot find. ObjectSubtreeUtils owns which ids that comes
-        // to (a placement's materialized children are not among them - destroying the placement is
-        // what removes those).
-        //
-        // Grouped, so it is ONE undo press - and so the restore runs in reverse (OpGroup.Undo),
-        // which is why the targets go in deepest-last and come out of the group deepest-first: a
-        // parent is put back before the child that looks for it.
+        // A delete takes the SUBTREE: a left-behind child is an orphan (not drawn, no hierarchy row, found
+        // only by the rules analyzer). Grouped = one undo; targets go in deepest-last so Undo restores a
+        // parent before its child.
         private void DeleteSubtrees(IEnumerable<ObjectId> objectIds)
         {
             _deleteTargets.Clear();

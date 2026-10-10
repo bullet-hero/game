@@ -6,13 +6,9 @@ using UnityEngine.Experimental.Rendering;
 
 namespace BH.Core.Tests
 {
-    // Every level image is decoded at runtime by ImageConversion.LoadImage, and three things about
-    // what it produces are load-bearing for how FileResourceLoader loads one: the FORMAT it picks
-    // (which decides whether a shape can take the opaque path at all), whether it keeps the
-    // mip-chain the texture was constructed with, and what Texture2D.Compress does to the result.
-    // None of the three is stated completely by the documentation, and all three are what the load
-    // plan is written against - so they are pinned here rather than assumed. A Unity upgrade that
-    // changes one fails these instead of quietly changing how every level looks.
+    // Pins what ImageConversion.LoadImage and Texture2D.Compress do (format, mip chain, compression) that
+    // the load plan is written against; a Unity upgrade changing one fails here.
+    // Docs/Architecture/TEXTURE_LOADING.md
     public class TextureDecodeContractTests
     {
         private static byte[] EncodePng(TextureFormat format, int width, int height)
@@ -141,10 +137,7 @@ namespace BH.Core.Tests
             Object.DestroyImmediate(transparent);
         }
 
-        // Measured, and the reason TextureDecoder rounds a size before compressing: a side that is
-        // not a multiple of four makes Compress do NOTHING AT ALL - no exception, no warning, the
-        // texture stays exactly as it was. Left alone, "compression: on" would apply to some of a
-        // level's images and not others, with nothing on screen saying which.
+        // A side that is not a multiple of four makes Compress do NOTHING (no exception): hence the rounding.
         [TestCase(62, 62)]
         [TestCase(63, 65)]
         [TestCase(7, 7)]

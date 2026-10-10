@@ -5,20 +5,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // THE HALF OF THE CONTRACT THAT HANDS THE AVATAR BACK. IBotDriver.TryGetInput may answer false,
-    // and what that means is not "an error happened" but "the player keeps their own device this
-    // frame" - BaseAvatarService.GetInput falls straight through to the device on it.
-    //
-    // THE WARM BOT PLAYS NOW, AND THIS PATH IS STILL THE ONE THAT MATTERS MOST ON IT. A driver with no
-    // route is what a CANCELLED bake leaves behind, and cancelling is the player saying "start the
-    // level, I will steer" - so these tests are the guarantee that pressing Cancel leaves them in
-    // control rather than with an avatar that stands still. Same answer for a bake that failed, and
-    // for a route belonging to a different level.
-    //
-    // NULL DEPENDENCIES ARE THE POINT, NOT A SHORTCUT. A driver with no route must answer before it
-    // touches anything, and passing nulls is what proves it does: if the declining path ever grew a
-    // read of the level, the player time or the settings, these throw instead of going quietly wrong
-    // in the one moment a player has no bot and does not know it.
+    // A driver with no route (cancelled or failed bake) answers false before touching anything, so null
+    // dependencies are the proof; false hands the avatar back to the player's device.
 
     public class BotDriverContractTests
     {

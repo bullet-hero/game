@@ -6,16 +6,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Arena
 {
-    // A HOLLOW RING GROWING FROM NOTHING, and the ideal hazard for a reactive dodger: the danger
-    // field grows outward from under the avatar continuously, so leaving needs no lead time at all -
-    // at every instant the correct move is simply "further from the centre", which is exactly what a
-    // clearance field says. Every other preset asks the bot to be somewhere else by the time
-    // something arrives; this one asks it to keep walking.
-    //
-    // THE CENTRE IS GENUINELY SAFE, and by construction rather than by intent: the collider is the
-    // ring's own shape, so its triangles are the rim and nothing else, and
-    // RasterizeClearanceGridJob's hollow branch measures it as such. A filled circle here would be a
-    // different attack with the same picture.
+    // A hollow ring: the centre is safe BECAUSE the collider is the ring's own triangles
+    // (RasterizeClearanceGridJob's hollow branch). A filled circle would be a different attack.
 
     /// <summary> A ring expanding from a point. </summary>
     public sealed class BloomAttack : IArenaAttack

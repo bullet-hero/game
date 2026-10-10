@@ -4,11 +4,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // A level's base location is a resolved path on desktop and a jar: URI inside an Android APK,
-    // and one join has to serve both. Path.Combine cannot: it discards its left argument when the
-    // right one is rooted, and on Windows it produces backslashes, which are not legal in a URI
-    // path - ToFileUri passes a string that already carries a scheme through untouched, so those
-    // backslashes would reach UnityWebRequest verbatim.
+    // One join serves a desktop path and a jar: URI. Path.Combine drops its left side for a rooted right
+    // one and yields backslashes, which would reach UnityWebRequest verbatim.
     public class ResourceUtilsCombineUriTests
     {
         private const string JarBase =

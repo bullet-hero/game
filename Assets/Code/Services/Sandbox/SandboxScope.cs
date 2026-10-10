@@ -11,10 +11,8 @@ using VContainer;
 
 namespace BH.Services.Sandbox
 {
-    // THE SANDBOX IS ITS OWN SCREEN rather than a mode of Game or Menu: an arena the player drives,
-    // with a panel that fires attacks, changes the control mode live and runs the tutorial. It shares
-    // the arena with the menu's background (Services.Shared's Arena/) and nothing with Game - no
-    // checkpoints, no result screen, no statistics, because nothing here is a run.
+    // Its own screen, not a mode of Game or Menu: an arena the player drives. It shares the arena with the
+    // menu's background (Services.Shared's Arena/) and nothing with Game - nothing here is a run.
 
     /// <summary> The sandbox screen's composition root. </summary>
     public class SandboxScope : RootChildLifetimeScope

@@ -157,13 +157,9 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void Materialize_KeptReservedParent_SurvivesWithoutALookup()
         {
-            // PrefabRoot, Camera and LocalPlayer are never keys in Objects, so a ContainsKey test
-            // would throw all three away - and a template's own top level is exactly PrefabRoot.
-            //
-            // THE HOST IS A REAL Prefab, and it has to be: a reserved parent is checked against
-            // the DESTINATION now, mirroring RuleParentObjectIdValid, and PrefabRoot means "the
-            // template I am inside" - which a plain scope is not. The complementary cases are
-            // Materialize_ACameraParentDoesNotCrossIntoATemplate and its inverse below.
+            // PrefabRoot, Camera and LocalPlayer are never keys in Objects. The host is a REAL Prefab: a
+            // reserved parent is checked against the destination, and PrefabRoot means "the template I am
+            // in".
             var template = new Prefab();
             var inner = new RectObject
             {
@@ -443,10 +439,7 @@ namespace BH.Core.Tests
         }
         // ==================== CollectIds: what a delete has to take ====================
 
-        // THE ORPHAN IS THE FAILURE THIS PREVENTS. Deleting a parent and leaving its child behind
-        // writes an object whose ParentObjectId names nothing: the runtime declines to draw it, the
-        // hierarchy has no row to put it under, and the rules analyzer reports an object the author
-        // cannot reach. One was found in a real level exactly that way.
+        // Deleting a parent and leaving its child writes an orphan (a ParentObjectId naming nothing).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -468,11 +461,8 @@ namespace BH.Core.Tests
         }
 
 
-        // ONE BUFFER FOR BOTH ARGUMENTS IS WHAT A CALLER ACTUALLY DID, and it deleted nothing at
-        // all: DeleteSelectionService filled its roots list, handed that same list over as the
-        // output, and this method's first act cleared it - so the lazy walk over `roots` found an
-        // empty collection, collected nothing, and Delete reported an empty selection while the
-        // objects stayed on screen. The snapshot is what makes the signature honest.
+        // One buffer for both arguments deleted nothing: the first act of the method cleared the roots list
+        // it was walking. The snapshot makes the signature honest.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -552,12 +542,8 @@ namespace BH.Core.Tests
             Assert.AreEqual(0, ids.Count);
         }
 
-        // A PASTE DROPS AN ORDINARY PARENT AND KEEPS A RESERVED ONE, which is the one
-        // exception to "a paste lands at the top level". Camera and LocalPlayer are fixed
-        // runtime addresses rather than ids a scope minted, so "does this still resolve where
-        // the copy is going" has the same answer everywhere - and a copy of an object parented
-        // to the camera that lands at the top level reads a different transform and a different
-        // effective layer than the thing it was copied from.
+        // A paste keeps a RESERVED parent (Camera, LocalPlayer: fixed runtime addresses), drops an ordinary
+        // one.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -639,10 +625,7 @@ namespace BH.Core.Tests
             Assert.AreEqual(ObjectId.Null, created[0].ParentObjectId);
         }
 
-        // A FOLDED SUBTREE'S LANES ARE FREE TO A PASTE. The set arrives from the surface that drew
-        // the fold (Services.GameEditor's TimelineCollapseRules) and names what is not on screen;
-        // climbing over those lanes is what dropped a copy far above anything the author can point
-        // at. See LayerMath's own note - the create path has taken the same set for longer.
+        // A folded subtree's lanes are free to a paste (the set comes from TimelineCollapseRules).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

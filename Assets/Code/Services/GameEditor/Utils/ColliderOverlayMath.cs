@@ -6,32 +6,15 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Utils
 {
-    /// <summary>
-    /// The arithmetic behind both collider overlays (SelectionColliderOverlayService, the per-object
-    /// one, and ColliderOverlayService, the global mode) - kept out of them so it is testable without
-    /// a LevelState, exactly like GridMath is for the viewport grid.
-    ///
-    /// Two things here are decisions rather than details.
-    ///
-    /// The overlay's transform is the target object's OWN global transform with nothing but the layer
-    /// replaced. That is only correct because collision and rendering now share one mapping
-    /// (CollisionUtils.LocalToGlobal, which is derived from RectTransform2D.GetRootMatrix) - a fill
-    /// drawn with the object's transform therefore lands exactly where the collider is tested. Before
-    /// that fix the overlay would have needed a transform of its own, and any such conversion is a
-    /// second place for the two to drift apart. There is no conversion here on purpose.
-    ///
-    /// The HUE is GraphicsSettings.CollidersMode.Color, shared with the game's Colliders Only mode; only its
-    /// RGB is read here. The opacity stays the editor's own per-overlay setting
-    /// (GameEditorSettings.Selection.ColliderOpacitySelection / ColliderOpacityView).
-    /// </summary>
+    /// <summary> The arithmetic behind both collider overlays, outside them so it needs no LevelState. The
+    /// overlay uses the target's OWN global transform, only the layer replaced: collision and rendering share
+    /// one mapping (CollisionUtils.LocalToGlobal). The HUE is CollidersMode.Color (RGB only), opacity the
+    /// editor's own. </summary>
     public static class ColliderOverlayMath
     {
-        // NO MARGIN ANY MORE, and the constant stays only to say so. It was 1.25 because 31 of the
-        // 80 shipped presets reached outside their own rect, out to roughly 0.58, so culling on the
-        // rect alone dropped objects whose collider still poked into the viewport. Every built-in
-        // shape is AABB-centred now and provably inside [-0.5, 0.5] (the generator audits it, and
-        // ShapeGeometryUtils.Sanitize clamps a level's own geometry into the same box), so the rect
-        // IS the bound and padding it only draws overlays nobody can see.
+        // No margin: the constant stays to say so. Every built-in shape is AABB-centred inside [-0.5, 0.5]
+        // (the generator audits it, ShapeGeometryUtils.Sanitize clamps a level's own geometry), so the rect
+        // IS the bound and padding only draws overlays nobody can see.
         private const float ShapeBoundsMargin = 1f;
 
         /// <summary> The overlay's colour: the setting's RGB at the caller's opacity - the setting's
@@ -47,10 +30,9 @@ namespace BH.Services.GameEditor.Utils
             return target;
         }
 
-        // Size stays at the default and the diameter goes into scale, so the overlay reads the same
-        // way every other one here does (see GizmosShapeFactory). The drawn circle is the Circle
-        // preset's polygon, while the real test is an exact CircleTriangle - so this is the player's
-        // collider to within the preset's own tessellation, not to the pixel.
+        // Size stays default and the diameter goes into scale, like every other overlay (GizmosShapeFactory).
+        // The drawn circle is the Circle preset's polygon while the test is an exact CircleTriangle: accurate
+        // to the preset's tessellation, not the pixel.
 
         /// <summary> The transform for the player's own circular collider. </summary>
         public static RectTransform2D BuildPlayerTransform(float2 position, float radius, float layer)

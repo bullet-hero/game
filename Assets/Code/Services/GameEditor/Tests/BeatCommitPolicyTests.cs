@@ -4,9 +4,7 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// Which of the Beat window's buttons are live. The rule exists because ONE tapper now feeds two
-    /// destinations that used to sit in two panels, so "which of these can I press right now" has to
-    /// be answerable in one place rather than inferred from whichever panel happened to be open.
+    /// Which of the Beat window's buttons are live, answered in one place for both destinations.
     /// </summary>
     [TestFixture]
     public class BeatCommitPolicyTests

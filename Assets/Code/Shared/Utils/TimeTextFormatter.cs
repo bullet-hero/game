@@ -4,19 +4,9 @@ using BH.SDK.Rules;
 
 namespace BH.Shared.Utils
 {
-    // AUTO-PRECISION IS THE HALF OF THIS THAT IS NOT OBVIOUS, and it is why every entry point takes
-    // a step. A TimelineTimeFormat names the MAXIMUM detail a label may carry, never the exact text:
-    // printed literally, TimecodeFrames on a ruler stepping in whole seconds would spell every label
-    // "0:21:00", "0:22:00" - a column of zeroes wide enough to shrink the font, carrying nothing. So
-    // a component is printed only where the step can make it differ between two neighbouring labels,
-    // which collapses TimecodeFrames into Timecode exactly when the frame field would be constant.
-    // The step is a caller's argument rather than state here because the ruler already computes it
-    // and the readout has none (it passes 1 - the playhead moves one frame at a time, so every
-    // component varies).
-    //
-    // Nothing here allocates beyond the returned string, and the returned string is what the drawers
-    // cache: a ruler formats a couple of dozen labels per redraw, and both callers key a cache on
-    // the frame.
+    // A TimelineTimeFormat names the MAXIMUM detail of a label, so every entry point takes the ruler
+    // step and prints a component only where the step can make neighbouring labels differ.
+    // Allocates nothing beyond the returned string, which the drawers cache. EDITOR_VIEWS.md
 
     /// <summary>
     /// Spells a frame the way <see cref="TimelineTimeFormat"/> asks - for a timeline ruler and for
@@ -64,18 +54,8 @@ namespace BH.Shared.Utils
             // is what tells two labels apart, at or above one it is the same digits on every label.
             var withFrames = format == TimelineTimeFormat.TimecodeFrames && stepFrames < framerate;
 
-            // A TIMECODE IS A MEASUREMENT, NOT A NAME, and every one of its fields therefore
-            // counts from zero - the frame field included, however much it looks like a frame
-            // number. It is not one: it is the subdivision of a second, exactly as the seconds
-            // field is the subdivision of a minute, and it answers "how far past the second is
-            // this" rather than "which frame is this". Spelling it from one made truncation LIE -
-            // ".60" cut down to "0:00" claims a whole second that has not passed - and made a
-            // timecode disagree with every editor an author has ever used. So the timeline's first
-            // frame is 0:00.00, its sixtieth is 0:00.59, and its sixty-first is 0:01.00.
-            //
-            // The frame NUMBER still counts from one, and that is not a contradiction: a frame is
-            // a cell with a name, an instant is a point on a ruler. The timecode measures the
-            // instant the named cell BEGINS.
+            // A timecode is a measurement, so every field counts from zero, the frame field included:
+            // frame 1 is 0:00.00. The frame NUMBER still counts from one; this is the instant it begins.
             var elapsed = frame - FrameRules.MinFrame;
 
             var totalSeconds = elapsed / framerate;
@@ -112,19 +92,9 @@ namespace BH.Shared.Utils
             return Builder.ToString();
         }
 
-        // A CLOCK, NOT A TIMECODE, and the transport readout is the only thing that wants one. Every
-        // other readout here spells a FRAME - a cell, snapped to the grid - because that is what it
-        // is addressing. The transport answers "where is the playhead", and the playhead is not on
-        // the grid: scrubbing lands it on a cell, but playback runs it continuously through them, so
-        // spelling it as a frame froze it into 16 ms steps and hid the one fact the readout exists
-        // to show. Handed the clock instead, it reads the grid exactly while paused - a scrub writes
-        // ToTime(frame) into the clock, which is the cell's own instant - and runs smoothly while
-        // playing, with no mode to switch between the two.
-        //
-        // Milliseconds rather than a frame field for the reason the frame field would reintroduce:
-        // a frame NUMBER counts from one and a sub-second field measures from zero, so frame 60
-        // beside ".59" reads as one quantity contradicting itself. Milliseconds cannot be mistaken
-        // for a frame number. Three digits at any framerate, where the frame field grew with it.
+        // A clock, not a timecode: the transport readout addresses the playhead, which playback runs
+        // between grid cells, so a frame spelling froze it. Milliseconds cannot be mistaken for a
+        // frame number and give three digits at any framerate. Docs/Editor/EDITOR_VIEWS.md
 
         /// <summary> A clock reading - "MM:SS.mmm", or "H:MM:SS.mmm" once the level reaches an hour.
         /// Takes SECONDS, not a frame, and is the one entry point here that does. </summary>
@@ -178,16 +148,11 @@ namespace BH.Shared.Utils
             return Builder.ToString();
         }
 
-        // THERE IS NO PARSER HERE, and that is a fact about the one field that takes a frame by
-        // typing rather than an omission: the playhead readout registers as FieldInputKind.Integer,
-        // which opens a NUMBER PAD on a phone - a colon cannot be typed into it at all. So a frame is
-        // entered as a frame whichever format the label is currently spelling, and the format stays a
-        // display decision end to end.
+        // No parser on purpose: the playhead field is FieldInputKind.Integer (a phone number pad has
+        // no colon), so a frame is typed as a frame whatever format the label spells.
 
-        // A PLAYHEAD IS NOT ON A BEAT, which is why the readout cannot spell one. It sits wherever
-        // the clock left it, so "11.3" would name the beat it is nearest rather than where it is -
-        // a ruler LABEL is anchored to the beat it marks and has no such problem. Bars therefore
-        // degrade to the finest time format, which addresses the exact frame the playhead is on.
+        // A playhead is not on a beat, so a bars label would name the nearest beat rather than where it
+        // is; bars degrade to the finest time format, which addresses the exact frame.
 
         /// <summary> The format a single-frame readout may use, given what the author picked. </summary>
         public static TimelineTimeFormat ForReadout(TimelineTimeFormat format) =>

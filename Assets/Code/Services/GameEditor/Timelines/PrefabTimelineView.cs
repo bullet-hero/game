@@ -34,51 +34,10 @@ using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.Timelines
 {
-    /// <summary>
-    /// Prefab Mode's own object timeline - a self-contained data editor over
-    /// PrefabModeService.ActivePrefab.Objects, with no live playback preview (no PlayData/time-arrow
-    /// sync - materialized placements elsewhere in the level still update live via
-    /// PrefabMaterializer.Resync, this timeline just doesn't scrub against that shared clock any
-    /// more). Prefab Mode does not know or care which specific placement it was entered through -
-    /// see PrefabModeService's own doc comment.
-    ///
-    /// SELECTION IS THE ORDINARY ONE: SelectionService is scope-relative, so inside a template it
-    /// holds this template's own ids and this timeline drives it exactly as LevelTimelineView does -
-    /// click, ctrl-click, marquee. It held a single local highlight of its own instead, which is
-    /// what made multi-selection impossible here; the inspector and the Local timeline now follow
-    /// the selection rather than being bound by hand from the click handler.
-    ///
-    /// Coordinates here are LOCAL to the template itself, exactly the same relationship a keyframe's
-    /// Frame has to its owning object's span start (see FrameUtils.ToLocalFrame/ToGlobalFrame) - a
-    /// template's own RectObject.Span IS already stored local (0 = the template's own
-    /// start, see PrefabMaterializer.ApplyPlacementFrameOffset's own comment), so item positions are
-    /// used as-is. The template's own editable frame range comes from its ROOT's span
-    /// (Prefab.Root, editable as the length field on the root's inspector and on the right panel's
-    /// "Prefab" tab) instead of any specific placement's own span, since a template can be
-    /// referenced by many/zero placements and has no live one to derive a range from any more.
-    ///
-    /// Layer is local to a RectObject's immediate parent everywhere in the project (see
-    /// BH.Core.Utils.LayerMath), not baked/offset like Frame - a template's own top-level object (no
-    /// parent inside the template) naturally resolves to an effective layer equal to its own raw
-    /// Layer, i.e. "root = 0" falls out of LayerMath.GetGlobalLayer for free when the scope passed in
-    /// is the active Prefab template itself, with zero special-casing needed here.
-    ///
-    /// THE ROOT ROW (PlacementRowId) STANDS FOR A REAL OBJECT: Prefab.Root, addressed by
-    /// ObjectId.PrefabRoot, which carries the template's name and its positional tracks and which
-    /// every object with an unset/PrefabRoot parent hangs off. It is drawn at lane 0 over its OWN
-    /// span, which is the template's whole timeline (see Prefab.Root) - not a synthesized range,
-    /// which is what it was while the length lived in a field beside the root. It is
-    /// SELECTABLE: clicking it binds the inspector and the local timeline to the root, where
-    /// it used to clear the highlight and jump to the "Prefab" tab. What it is still not is
-    /// EDITABLE AS A CLIP - it is mapped in _objectIdToTimelineId but deliberately absent from
-    /// _bindings, which is what makes drag, edge-resize, slip and cut skip it by construction
-    /// rather than by four separate guards.
-    ///
-    /// Creating/moving objects here works entirely through the SAME operations LevelTimelineView
-    /// uses (OpLevelCreateRectObject, OpLevelObjectMove, ...) with zero special-casing - see
-    /// LevelEditorOperation.TargetScope/EditorExtensions.Execute, which already redirect them at
-    /// GameData.ActiveObjectScope (== ActivePrefab while Prefab Mode is active).
-    /// </summary>
+    /// <summary> Prefab Mode's object timeline: a data editor over the active template's Objects in
+    /// template-local frames, bounded by Prefab.Root's span, with no live preview (no time arrow, no
+    /// PlayData sync). Selection and operations are the Level ones (TargetScope); the root row is no clip
+    /// (PREFAB_MODE.md). </summary>
     public class PrefabTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource
     {
         private readonly GameData _gameData;
@@ -122,11 +81,9 @@ namespace BH.Services.GameEditor.Timelines
         // between the two timelines (only genuinely prefab-sourced rows get tinted, not everything).
         private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
-        // What the template does not draw - LevelTimelineView's own _inactiveIds, see there. The
-        // ROOT is folded in by hand: it is a FIELD rather than an entry in Objects, so ActiveMath's
-        // walk stops one short of it and an unticked root would otherwise leave its whole template
-        // reading as live. The root's own row is marked with it, since a template whose root is off
-        // draws nothing at all.
+        // What the template does not draw (LevelTimelineView._inactiveIds). The ROOT is folded in by hand:
+        // it is a FIELD, so ActiveMath's walk stops one short of it, and a template whose root is off draws
+        // nothing.
         private readonly HashSet<ObjectId> _inactiveIds = new();
 
         // A drag's own working sets, reused rather than allocated per gesture - LevelTimelineView
@@ -140,18 +97,14 @@ namespace BH.Services.GameEditor.Timelines
         private readonly HashSet<ObjectId> _carriedObjects = new();
         private readonly List<int> _carriedItems = new();
 
-        // Folding, in LevelTimelineView's own two sets and filled by the same rules - see there.
-        // The template's ROOT is a parent like any other here (everything hangs off it), so
-        // folding it hides the whole template, which is legal and occasionally what an author
-        // wants while looking at a nested placement.
+        // Folding: LevelTimelineView's two sets, same rules. The ROOT is a parent like any other, so folding
+        // it hides the whole template.
         private readonly HashSet<ObjectId> _hiddenIds = new();
         private readonly HashSet<ObjectId> _parentIds = new();
 
-        // The root's row. It stands for a REAL object - Prefab.Root, addressed by
-        // ObjectId.PrefabRoot - and is selectable like any other row; what it is not is editable as
-        // a clip, which is why it is mapped in _objectIdToTimelineId and never bound in _bindings.
-        // The id is its own rather than the root's because a TimelineItem is keyed by int and -3 is
-        // a legal lane, not a legal row id here.
+        // The root's row (Prefab.Root): selectable, mapped in _objectIdToTimelineId, never bound in
+        // _bindings. Its id is its own: a TimelineItem is keyed by int and -3 is a legal lane, not a legal
+        // row id.
         private const int PlacementRowId = int.MinValue;
 
         // One pass over the template resolves every span, parents before children - see
@@ -269,11 +222,9 @@ namespace BH.Services.GameEditor.Timelines
             _prefabModeService.SelectionClearRequested.Subscribe(_ => ClearSelection()).AddTo(Disposables);
             _prefabModeService.SelectionRequested.Subscribe(SelectObjects).AddTo(Disposables);
 
-            // THE CLIP VISUALS AND THE BOUND PANELS BOTH HANG OFF THE SERVICE, not off the click
-            // handler, which is what makes a marquee, a bridge request and a pop bind identically.
-            // OnAdd/OnRemove plus OnReaffirm drive the per-id highlight (the replay after every edit
-            // is exactly what a focus-driven highlight needs); OnChanged fires once per real
-            // mutation and is what the panels and the frame's own record follow.
+            // The clip visuals and bound panels hang off the SERVICE, not the click handler, so a marquee, a
+            // bridge request and a pop bind identically. OnChanged fires once per real mutation; the
+            // highlight follows OnAdd/OnRemove/OnReaffirm.
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
             _selection.OnReaffirm.Subscribe(OnSelectionAdd).AddTo(Disposables);
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
@@ -298,11 +249,8 @@ namespace BH.Services.GameEditor.Timelines
             void Close(ClickEvent _) => _prefabModeService.ExitPrefabMode();
         }
 
-        // Swaps the whole timeline (breadcrumb + button row + scrollviews) for a "Not editing a
-        // Prefab" placeholder while Prefab Mode isn't active - same pattern as LocalTimelineView's
-        // own "Select something" placeholder. The breadcrumb and the button row are SIBLINGS of the
-        // body rather than children of it, so both have to be hidden explicitly; left alone, "Save
-        // & Close" for a Prefab nothing is editing floats above the placeholder.
+        // Swaps the whole timeline for a "Not editing a Prefab" placeholder. The breadcrumb and button row
+        // are SIBLINGS of the body, so both are hidden explicitly.
         private void UpdateActiveVisibility()
         {
             var active = _prefabModeService.IsActive;
@@ -359,10 +307,8 @@ namespace BH.Services.GameEditor.Timelines
             _title.text = _text.Get("editor_prefab-timeline_title",
                 PrefabModeNames.Chain(_prefabModeService.Frames));
 
-            // THE SAME RULE THE LEVEL TIMELINE USES, from the same place (PrefabTintRules): a
-            // nested placement's own id, plus every id it already flattened into this template. A
-            // placement inside a template is an ordinary entry in that template's Objects, so
-            // "prefab inside a prefab" needs nothing of its own here.
+            // The Level timeline's rule from the same place (PrefabTintRules): a nested placement's id plus
+            // every id it already flattened into this template.
             PrefabTintRules.CollectPrefabSourced(prefab, _prefabTaggedIds);
 
             // Its own two passes over the template, for CollectPrefabSourced's reason: a parent
@@ -386,14 +332,9 @@ namespace BH.Services.GameEditor.Timelines
                 // Folded away by an ancestor - no row, exactly as on the level timeline.
                 if (_hiddenIds.Contains(obj.ObjectId)) continue;
 
-                // WHAT IT PLAYS AS, not what it says - exactly LevelTimelineView's own pass, and
-                // for the same reason: an anchored edge follows its parent's and an authored span
-                // hanging outside its parent plays on fewer frames than it claims. Inside a template
-                // the parent of a top-level object is the ROOT, whose span is the template's whole
-                // timeline (FrameSpanFitMath resolves it through ObjectScopeExtensions), so a child
-                // anchored to it is drawn at the template's length rather than at its own stale one.
-                // Already local (0 = the template's own start) - see PrefabMaterializer.
-                // ApplyPlacementFrameOffset's comment - so no conversion is needed here either.
+                // What it PLAYS AS, as LevelTimelineView: a top-level object's parent is the ROOT, whose
+                // span is the template's whole timeline, so an anchored child is drawn at the template's
+                // length. Spans are already template-local; no conversion.
                 if (!FrameSpanFitMath.TryResolve(prefab, obj.ObjectId, _spanResolveCache,
                         out var played)) continue;
 
@@ -417,22 +358,16 @@ namespace BH.Services.GameEditor.Timelines
                 BindItem(objectIdValue, obj.ObjectId);
             }
 
-            // The root's row: its OWN span, read exactly like every authored span above it, on
-            // lane 0 because the root's Layer is pinned at zero and nothing reads it (see
-            // Prefab.Root). RulePrefabRootFixed is what keeps that span starting on
-            // FrameRules.MinFrame - the timeline counts from one, and this row used to be
-            // synthesized from frame 0, which hung its left edge one frame outside the ruler and
-            // stopped its right edge one frame short. See PlacementRowId's own comment.
+            // The root's own span on lane 0 (its Layer is pinned at zero); RulePrefabRootFixed keeps it
+            // starting on FrameRules.MinFrame.
             var rootSpan = prefab.Root.Span;
             var prefabDuration = rootSpan.FrameDuration;
             _items[PlacementRowId] =
                 new TimelineItem(PlacementRowId, rootSpan.StartFrame, prefabDuration, 0);
 
-            // MAPPED FOR SELECTION, DELIBERATELY NOT BOUND. _objectIdToTimelineId is what the
-            // highlight tint and arrow navigation read; _bindings is what every mutating gesture
-            // reads (drag, edge-resize, slip, cut), and the root's absence from it is what makes
-            // all four skip the row by construction rather than by four separate guards. That is the
-            // existing "the row exists and is not editable content" mechanism and it is kept.
+            // MAPPED FOR SELECTION, NOT BOUND: _objectIdToTimelineId feeds highlight and navigation,
+            // _bindings feeds every mutating gesture, so drag, resize, slip and cut skip the root by
+            // construction.
             _objectIdToTimelineId[ObjectId.PrefabRoot] = PlacementRowId;
 
             RebuildTimeline(_items.Values);
@@ -458,10 +393,8 @@ namespace BH.Services.GameEditor.Timelines
             }
         }
 
-        // NOT PART OF Rebuild, exactly as on the level timeline: a rebuild runs on every applied
-        // operation, so resetting the scroll inside it yanked the view back onto the root row -
-        // both axes - after every single edit made in Prefab Mode. Entering a session (or finding
-        // one already open) is the only moment the view has no place of its own to keep.
+        // NOT PART OF Rebuild: a rebuild runs on every applied operation, and resetting the scroll inside it
+        // yanked the view back to the root row after every edit.
         private void ResetView()
         {
             Focus(0);
@@ -520,10 +453,8 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
 
-        // Everything on this timeline lives in the TEMPLATE's own frame space, so the candidates are
-        // its own clips and its own two bounds. There is no playhead here (this view registers no
-        // TimeArrowDrawer - see this type's header) and no level markers either: a template is not
-        // placed anywhere yet, so a level frame means nothing to it.
+        // The template's own clips and two bounds, in its own frame space. No playhead (no TimeArrowDrawer)
+        // and no level markers: a template is not placed anywhere.
         protected override void CollectSnapFrames(List<int> buffer)
         {
             base.CollectSnapFrames(buffer);
@@ -542,11 +473,9 @@ namespace BH.Services.GameEditor.Timelines
             TimelineSnapMath.AddCandidate(buffer, prefab.Root.Span.FrameDuration);
         }
 
-        // THE SAME THREE GESTURES AS THE LEVEL TIMELINE, and a template's objects include NESTED
-        // placements, so the placement branches are not optional here either. What is different is
-        // the scope: everything below edits the active template's own Objects, which is why the
-        // operations carry TargetScope and why the resync fans the edit out to every placement of
-        // this template rather than to one object.
+        // Same three gestures as the Level timeline, placement branches included (a template holds NESTED
+        // placements). Operations carry TargetScope, and the resync fans out to every placement of this
+        // template.
         private void OnItemEdgeDragged((int id, TimelineItemEdge edge, int deltaFrame) drag)
         {
             if (_prefabModeService.ActivePrefab is not { } prefab) return;
@@ -649,13 +578,9 @@ namespace BH.Services.GameEditor.Timelines
             return _bindings.TryGet(id, out objectId);
         }
 
-        // LevelTimelineView.OnTimelineItemClicked's branch structure, and deliberately the same one:
-        // ctrl-click toggles AND enters the sticky mode, a plain click on an already-selected clip
-        // drops it, and any other plain click replaces the selection.
-        //
-        // THE ROOT ROW IS AN ORDINARY TARGET (Prefab.Root, ObjectId.PrefabRoot) - it carries the
-        // template's name and its positional tracks. It is not in _bindings, which is what keeps
-        // drag, edge-resize, slip and cut off it by construction, so it is resolved separately here.
+        // OnTimelineItemClicked's structure as on the Level timeline: ctrl-click toggles AND enters sticky
+        // mode, a plain click on a selected clip drops it, any other replaces. The ROOT row is an ordinary
+        // target, resolved separately since it is not in _bindings.
         private void OnTimelineItemClicked(int id)
         {
             var objectId = id == PlacementRowId ? ObjectId.PrefabRoot : ObjectId.Null;
@@ -749,13 +674,8 @@ namespace BH.Services.GameEditor.Timelines
                 _itemsDrawer.SetItemSelected(timelineId, false);
         }
 
-        // Reported unconditionally - whether a report counts is PrefabModeService's decision (it
-        // drops the ones a transition causes), and splitting that across two files is how it rots.
-        // This is what a pop restores the outer template from.
-        //
-        // The inspector needs nothing from here at all: it rebinds off SelectionService.OnChanged
-        // and splits against GameData.ActiveObjectScope, which IS the template. Neither does the
-        // right panel's tab, which EditorPanelsService switches on OnAdd for every scope.
+        // Reported unconditionally: whether a report counts is PrefabModeService's decision (it drops
+        // transition-caused ones), and a pop restores the outer template from it.
         private void OnSelectionChanged()
         {
             if (!_prefabModeService.IsActive) return;
@@ -767,12 +687,8 @@ namespace BH.Services.GameEditor.Timelines
             _prefabModeService.ReportSelection(_selectionBuffer);
         }
 
-        // Same shape as LevelTimelineView.OnItemsDragged, bounded by the template's own timeline
-        // (its root's span) instead of the active placement's own span. THE ROOT ROW IS NEVER
-        // DRAGGABLE, and that holds by construction rather than by a guard: it is not in _bindings,
-        // so the TryGet below skips it, and the same absence is what makes edge-resize, slip and
-        // cut skip it too. Its span is not the author's to move - the start is pinned
-        // (RulePrefabRootFixed) and the length is set as a number in the inspector.
+        // As LevelTimelineView.OnItemsDragged, bounded by the template's timeline (root span). The root row
+        // is never draggable by construction: it is not in _bindings, so the TryGet below skips it.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
         {
             var prefab = _prefabModeService.ActivePrefab;
@@ -794,10 +710,8 @@ namespace BH.Services.GameEditor.Timelines
                 var deltaFrame = drag.deltaFrame;
                 var deltaLane = drag.deltaLane;
 
-                // Objects here are already in the template's own local space (0 = its start) - see
-                // PrefabMaterializer.ApplyPlacementFrameOffset's comment - clamp against
-                // [0, prefabDuration), not any specific placement's absolute span. The clamp covers
-                // everything the move carries, so the subtree keeps its internal offsets.
+                // Template-local frames: clamp against the template's duration, not a placement's span. The
+                // clamp covers everything the move carries.
                 deltaFrame = OpLevelObjectMove.ClampDelta(prefab, objectId, deltaFrame, 0, prefabDuration);
 
                 var newLayer = obj.Layer + deltaLane;
@@ -822,10 +736,8 @@ namespace BH.Services.GameEditor.Timelines
             return _draggedObjects;
         }
 
-        // The rows the current drag moves although nothing selected them - LevelTimelineView
-        // .CollectCarriedItems' body, over the template's scope instead of the level's. A selected
-        // id that is itself carried by another selected one contributes nothing extra, and the root
-        // has no clip to move.
+        // The rows the drag moves unselected: LevelTimelineView.CollectCarriedItems over the template's
+        // scope; the root has no clip to move.
         private List<int> CollectCarriedItems()
         {
             _carriedItems.Clear();
@@ -851,10 +763,8 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void BuildContextMenu(List<ContextMenuItem> items)
         {
-            // The five rows the "+" offers, under the same names - these cannot BE the commands
-            // (each one needs the point the menu was opened on, which a command has nowhere to put -
-            // see EditorCommand's own header), so they borrow the commands' keys instead. Two
-            // surfaces naming one action differently is exactly what those ids exist to stop.
+            // The rows cannot BE the commands (each needs the pressed point, see EditorCommand), so they
+            // borrow the commands' keys: one name per action.
             items.Add(ContextMenuItem.Of(_commands.GetLabel(EditorCommandIds.AddRect),
                 OnAddRectFromContext, iconClass: "ctx-icon--rect"));
             items.Add(ContextMenuItem.Of(_commands.GetLabel(EditorCommandIds.AddShape),
@@ -867,12 +777,9 @@ namespace BH.Services.GameEditor.Timelines
                 OnAddPrefabFromContext, iconClass: "ctx-icon--prefab"));
         }
 
-        // The "+" has no press behind it, so it creates at the playhead instead of at a clicked
-        // (frame, layer) - which inside a template means the playhead converted into the placement's
-        // OWN local frames (EditorFrameUtils.GetActiveFrame). Nothing here has to arrange that:
-        // these rows are the REGISTERED COMMANDS, the same five the toolbar's own "+" offers, and
-        // they already land in this template because EditorExtensions.Execute pins TargetScope to
-        // GameData.ActiveObjectScope - which Prefab Mode repointed at it.
+        // The "+" creates at the playhead, in the placement's OWN local frames
+        // (EditorFrameUtils.GetActiveFrame). Its rows are the registered commands, which land in this
+        // template because EditorExtensions.Execute pins TargetScope to ActiveObjectScope.
         protected override void OnAddClicked()
         {
             if (_prefabModeService.ActivePrefab == null) return;
@@ -914,11 +821,9 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor.Execute(operation, _gameData);
         }
 
-        // Nested prefab placement - it is created pointing at NO template, and both bounds are
-        // applied when the author picks its PrefabId in the Inspector afterwards: the depth by
-        // PrefabMaterializer.RefuseTooDeep, the cycle by OpLevelObjectPrefabId, which is the one
-        // place a prefab edge is added. The picker stops offering a template that would close a
-        // loop (PrefabSearchProvider), and that is an affordance on top, never the check itself.
+        // A nested placement is created pointing at NO template; depth (PrefabMaterializer.RefuseTooDeep)
+        // and cycle (OpLevelObjectPrefabId, the one place an edge is added) are checked when its PrefabId is
+        // picked. The picker's filter (PrefabSearchProvider) is an affordance, not the check.
         private void OnAddPrefabFromContext()
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
@@ -927,10 +832,9 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor.Execute(operation, _gameData);
         }
 
-        // The clicked lane is a GLOBAL/effective position resolved WITHIN the template's own scope
-        // (see this type's header comment) - clamped as a global value, then converted to local by
-        // subtracting the selected parent's own effective layer within that same scope, same
-        // approach as LevelTimelineView.TryGetContextFrameLocalLayer.
+        // The lane is resolved WITHIN the template's scope, as
+        // LevelTimelineView.TryGetContextFrameLocalLayer: clamped as a global, then made local by the
+        // parent's effective layer.
         private bool TryGetContextFrameLocalLayer(out int frame, out int layer, out ObjectId parentId)
         {
             frame = 0;
@@ -964,10 +868,8 @@ namespace BH.Services.GameEditor.Timelines
 
         string ITimelineItemsSource.GetItemText(int id)
         {
-            // THE ROOT'S OWN NAME, not a fixed label - it is a real object whose Name is editable in
-            // the inspector, and a row that ignored that would be the one edit here with no visible
-            // effect. "[root]" stays as the fallback, since an unnamed template is ordinary and a
-            // blank row would be unreadable.
+            // The root's OWN name (editable in the inspector, so a fixed label would be a silent edit);
+            // "[root]" is the fallback for an unnamed template.
             if (id == PlacementRowId)
             {
                 var rootName = _prefabModeService.ActivePrefab?.Root?.Name;

@@ -6,10 +6,7 @@ using UniRx;
 
 namespace BH.Services.Shared.Tests
 {
-    // The slot exists because every write path into a level used to be an `async void` with no
-    // re-entrancy guard, so two Ctrl+S in a row started two concurrent writes against one path. What is
-    // pinned here is therefore the REFUSAL, and the two ways it could quietly stop refusing: a second
-    // caller getting a slot, and a stale handle freeing somebody else's.
+    // Pins the REFUSAL: a second caller must not get a slot, and a stale handle must not free another's.
     [TestFixture]
     public class BusyGateServiceTests
     {
@@ -81,10 +78,8 @@ namespace BH.Services.Shared.Tests
             CollectionAssert.AreEqual(new[] { true, false }, seen);
         }
 
-        // A SLOT OUTLIVES THE GATE, and quitting mid-write is how. Every write path holds its handle
-        // in a `using`, so the root scope disposes this service while `CreateLevelAsync` is still
-        // suspended, and the operation's `finally` then releases into a disposed Subject - an
-        // ObjectDisposedException thrown out of an `async void` on exit, which is what these two pin.
+        // A slot outlives the gate when quitting mid-write: its release must not throw into a disposed
+        // Subject.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -112,11 +107,8 @@ namespace BH.Services.Shared.Tests
             Assert.IsNull(slot);
         }
 
-        // THE SHAPE EVERY FIXED WRITE BUTTON NOW HAS: the slot is taken SYNCHRONOUSLY, before the
-        // body's first await, so a second press meets a taken gate and is dropped whole - the run in
-        // flight is neither cancelled nor doubled. That is the difference from `AsyncRunner`, whose
-        // own tests pin the opposite behaviour and which is what several of these buttons were
-        // relying on: it cancels the first run and starts a second.
+        // The slot is taken synchronously, so a second press is dropped whole (unlike AsyncRunner, which
+        // cancels).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

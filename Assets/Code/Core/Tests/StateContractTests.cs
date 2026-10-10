@@ -11,39 +11,9 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // SIXTY-NINE STRUCTS WITH ONE TEST FILE BETWEEN THEM UNTIL NOW, and the one they had
-    // (FontSizeKeyStateTests) is about one of them. These are the runtime shapes every keyframe and
-    // every level-global value is resolved into - `Core/Models/States/**` (42) and
-    // `Core/Models/KeyStates/**` (27) - and they are all read from inside jobs, out of native
-    // collections, at sixty frames a second. A defect in one of them is a wrong number on screen,
-    // never an exception, which is why a sweep is worth more here than a file per type would be.
-    //
-    // WHAT MAKES A SWEEP POSSIBLE IS THAT THEY PROMISE NOTHING INDIVIDUALLY. There is deliberately
-    // no `IState` - a KeyState is marked by `IKeyframeState` and a State by whichever value-shape
-    // interface it answers (`IFloatState`, `IVector2State`, `IColor4X4State`, ...), all of them
-    // declared `T : unmanaged` at every use site. So the checkable contract is the one every one of
-    // them signed by being stored where they are stored: blittable, safe at `default`, and - for the
-    // eight that claim it - a real equality.
-    //
-    // THREE THINGS ARE DELIBERATELY NOT ASSERTED, because asserting them would be inventing a rule
-    // rather than pinning one:
-    //
-    //   `[Serializable]` - present on most, absent on all eleven Audio states and on ThemeKeyState.
-    //     It matters only for inspector serialization, which none of them go through any more; the
-    //     attribute is a leftover, not a contract.
-    //   a `Default` static - present on 19 of 42, and where it exists it is not always `new()`
-    //     (EffectShapeSpreadState.Default carries values and its `Invalid` is the empty one). "Every
-    //     state has a Default" and "Default is default(T)" are both false today and neither is a
-    //     defect.
-    //   the ArgumentOutOfRangeException every SDK-enum-taking constructor throws on an unknown enum
-    //     value - real and shared by nearly all of them, but the enum arrives inside a model
-    //     interface (`IVector2.GetModelType()`), so reaching that branch needs a stub implementation
-    //     per interface rather than a value per type. Worth doing; not worth faking.
-    //
-    // THE `default(T)` SWEEP IS THE ONE WITH A SHIPPED CRASH BEHIND IT. `LevelState` is a struct
-    // held by value, so a session that never loads a level still holds one with every field at its
-    // default and still disposes it - see ManagedGroupDefaultStateTests, which is the same lesson
-    // one layer up, about the groups rather than about what they hold.
+    // Sweep over every State and KeyState struct (read in jobs from native collections): blittable, safe at
+    // default(T), and a real equality for the eight IEquatable ones. NOT asserted, being no rule:
+    // [Serializable], a Default static, and the enum ArgumentOutOfRange (needs a stub per interface).
 
     /// <summary> Every struct under Core/Models/States and Core/Models/KeyStates as a family: they
     /// are blittable, they survive being read at `default`, and the ones claiming equality keep it. </summary>
@@ -83,11 +53,8 @@ namespace BH.Core.Tests
 
         #endregion
 
-        // Every one of them is stored in a NativeSortedList, a NativeListedHashMap or a
-        // NativeFlattenedList, and every use site constrains T to `unmanaged`. A managed field would
-        // therefore not compile at the use site - but a field added to a state that nothing has
-        // stored YET compiles fine, and the failure arrives later, in another assembly, as a
-        // constraint error nobody connects to the field they added.
+        // Stored in native collections and constrained to `unmanaged` only at use sites: a managed field in
+        // a not-yet-stored state fails later, in another assembly.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -128,11 +95,8 @@ namespace BH.Core.Tests
             return null;
         }
 
-        // Reading a state that was never filled in has to answer something rather than throw: the
-        // struct arrives zeroed out of a native collection slot, out of a `default(LevelState)`, and
-        // out of every frame where a keyframe track is empty (which is legal data - see root
-        // CLAUDE.md). Every parameterless getter is called, because which one is safe is not
-        // something a reader of the call site can tell.
+        // A state arrives zeroed from native slots, default(LevelState) and empty tracks (legal data):
+        // every parameterless getter must answer instead of throwing.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -210,11 +174,8 @@ namespace BH.Core.Tests
             Assert.IsEmpty(failures, Report(failures));
         }
 
-        // The eight that claim IEquatable delegate the whole body to StateValuesEquatable, which
-        // switches on the variant and compares only the fields that variant uses. What that CANNOT
-        // get wrong is checked in StateValuesExtensionsTests; what it can is the wiring - a type
-        // whose Equals(object) forgot to unbox, or whose GetHashCode reads a different variant's
-        // fields than its Equals does.
+        // The eight IEquatable states delegate to StateValuesEquatable; this checks the wiring
+        // (Equals(object) unboxing, GetHashCode reading the same variant's fields as Equals).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

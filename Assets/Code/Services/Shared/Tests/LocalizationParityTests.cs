@@ -9,20 +9,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // A translator edits text between the markup, never the markup itself (DocsPublic/game/README.md),
-    // and every way of getting that wrong is silent in the game: a dropped </b> bolds the rest of the
-    // label, a translated {0} prints literally, a changed hint link opens nothing. LocalizationStyleTests
-    // checks each value on its own; this compares every translated value against its English one.
-    //
-    // An EMPTY value is skipped: it is a key not translated yet, which the fallback to English covers.
-    // Placeholders compare as a SET of names, not a multiset: a Smart Format plural repeats its value
-    // once per form ({0:plural:no keys|1 key|{} keys}) and languages have different numbers of forms,
-    // so only the selectors ({0}, {1}, ...) are the contract - the anonymous {} inside a form is not.
-    //
-    // Two rules are deliberately looser than "identical", because ru broke the identical versions on
-    // purpose: tags compare as the SET of kinds (a translation may bold one phrase more - balance is
-    // LocalizationStyleTests' job), and only the game's OWN link targets are compared - a hint key
-    // and a bullethero.space page. An external site may have a regional copy (vertoker.ru).
+    // Every translated value against its English one: placeholders as a SET of names, tags as a set of kinds,
+    // only the game's own link targets; an EMPTY value is skipped.
 
     [TestFixture]
     public class LocalizationParityTests

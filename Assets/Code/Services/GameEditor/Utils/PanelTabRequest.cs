@@ -17,21 +17,9 @@ namespace BH.Services.GameEditor.Utils
         Hold = 2,
     }
 
-    // A REQUEST AND AN AVAILABILITY ARE MEASURED ONE STEP APART, and this is what bridges the gap.
-    //
-    // A right-panel tab is available exactly when its own view has hidden its placeholder, and
-    // every one of those views writes that from a SCHEDULED rebind - one panel update after the
-    // selection that caused it, so that five keys arriving together rebind once.
-    // `EditorPanelsService` polls the placeholder from `Update`, which is one step EARLIER in the
-    // same frame. So the poll that follows "select this key and show me its tab" reads the
-    // placeholder of the PREVIOUS selection, finds the tab empty, and resolves the selection off
-    // it; a second click on the same key then works, because by then the rebind has landed. That
-    // was the whole of "the first click opens the panel on the wrong tab".
-    //
-    // Holding the request across that gap closes it for every tab at once, which is why it lives
-    // here rather than in each view pushing its placeholder early: `any` means something different
-    // in each of them (a bound audio track, a resolved EffectId), and an early answer the rebind
-    // then contradicts is a tab header that appears and vanishes.
+    // A request and an availability are measured one step apart: a tab becomes available via a SCHEDULED
+    // rebind while EditorPanelsService polls earlier in the frame and reads the PREVIOUS selection. Holding
+    // the request across the gap fixes every tab at once (Docs/Editor/EDITOR_VIEWS.md).
 
     /// <summary> A "select this tab" request that survives the tab not being ready to be selected
     /// yet, for a bounded number of polls. Pure state, no <c>TabView</c>. </summary>

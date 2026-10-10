@@ -2,6 +2,8 @@
 
 Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
 
+Per-view design facts (scrub fields, `FrameHierarchyView`, level create/open, resource tabs): `Docs/Editor/EDITOR_VIEWS.md`.
+
 
 ## Framing into the panel, not the screen (`EditorInputCameraView.FocusRect`)
 

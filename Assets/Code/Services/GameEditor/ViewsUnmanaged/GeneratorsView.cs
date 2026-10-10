@@ -23,19 +23,9 @@ using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // The one screen every Content/Modifier generator shares. Nothing here knows any generator by
-    // name: the list comes from GeneratorRegistry, the form from GeneratorFormBuilder, the labels
-    // from the generator's own NameKey. A new generator appears here by existing.
-    //
-    // Parameters are kept per generator for the lifetime of the modal, so switching to another
-    // generator and back doesn't silently discard what the author typed. Reset is the explicit way
-    // back to defaults.
-    //
-    // The context block (start/end frame, layer, seed) is deliberately NOT part of any generator's
-    // own parameters: every generator needs those four, and duplicating them into each parameters
-    // class would be four fields of boilerplate per generator plus four chances to name them
-    // differently. "Whole Level" belongs to the same block for the same reason - it is a statement
-    // about the window, not about any one generator, and mod_content_remover only reads a window.
+    // The one screen every Content/Modifier generator shares; nothing here knows a generator by name.
+    // Parameters are kept per generator while the modal lives (Reset restores defaults). The context block
+    // (window, layer, seed) is no generator's parameters: Docs/Editor/GENERATORS.md.
 
     /// <summary> Modal host for Content/Modifier generators: pick one, fill its auto-built form,
     /// see what it will cost, run it as a single undoable step. </summary>
@@ -169,11 +159,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
         protected override bool DetachWhenHidden => true;
 
-        // The list and the form are rebuilt on every Open, so nothing is kept alive while closed
-        // except what the author typed: their parameters, and which generator they were on (Generate
-        // closes the modal, and reopening onto a different generator would look like a reset).
-        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
-        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        // List and form are rebuilt on every Open; kept are the typed parameters and the chosen generator
+        // (Generate closes the modal, and a different one on reopen would look like a reset). Escape:
+        // KeybindingsService.SubscribeCancelWindow.
         protected override void ShowImpl()
         {
             base.ShowImpl();
@@ -224,23 +212,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Show();
         }
 
-        // The window is bounded by the timeline it writes into, not by whatever the author types: a
-        // generator handed an out-of-range window writes content the author never sees, either off
-        // the left edge (which RuleLevelFrame does report) or past the end they are working to.
-        // FrameDuration is a COUNT and the timeline counts frames from one, so the last legal frame
-        // IS that count - FrameRules.LastFrameOf spells it. Inside Prefab Mode the
-        // bound is the template's own FrameDuration - that is the timeline being edited there.
-        //
-        // Which end gives way depends on which end was just typed: editing Start pushes End along
-        // (the author is moving the window), editing End pulls it back to Start (the author is
-        // resizing it) - either way the two never cross.
-        //
-        // An anchor pins one edge of the window to the timeline's own edge, the same way FrameSpanView
-        // pins one edge of a span to its parent's - and with the same rule: the field stays editable,
-        // and typing into it wins and unpins that edge. "Whole Level" is not a third mechanism, it is
-        // the pair of them: both anchors on. Whichever way it is set, every consumer downstream
-        // (CreateContext, Run, the estimate) keeps reading the window off these two fields, and the
-        // author sees the numbers the run will actually get instead of trusting a hidden switch.
+        // The window is bounded by the timeline it writes into (the template's own FrameDuration in Prefab
+        // Mode). Editing Start pushes End along, editing End pulls it back. An anchor pins an edge as in
+        // FrameSpanView (typing wins and unpins); "Whole Level" is both anchors on.
         private void ClampContext(bool clampEndToStart, bool refresh = true)
         {
             if (!_gameData.ValidLevel) return;
@@ -288,13 +262,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             ClampContext(clampEndToStart: start);
         }
 
-        // Kept as the one-click shortcut it always was, but it now sets the two anchors rather than
-        // owning a state of its own - so the fields it fills stay editable, and editing one leaves
-        // the other pinned instead of silently turning the whole thing off.
-        //
-        // The toggles are written BEFORE the single ClampContext: that pass reads them to decide
-        // where each edge goes, so restoring a field first and clamping against a still-ticked anchor
-        // would overwrite what was just restored.
+        // The one-click shortcut sets the two anchors, not a state of its own. The toggles are written BEFORE
+        // the single ClampContext: it reads them, and clamping against a still-ticked anchor would overwrite
+        // a restored field.
         private void WriteWholeLevel(bool enabled)
         {
             CaptureOrRestore(start: true, enabled);
@@ -363,10 +333,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Select(FindListed(_currentKey) ?? _listed[0]);
         }
 
-        // The two headers are the only text on this screen the table did not already own: everything
-        // else here is either bound from the uxml or resolved through GeneratorTextService off a
-        // generator's own key. They were literals, so the list read "Content"/"Modifiers" in every
-        // language while the rows under them were translated.
+        // The two headers are the only text here the table did not already own (the rest is bound from uxml
+        // or resolved via GeneratorTextService).
         private void AddSection(GeneratorKind kind, string headerKey)
         {
             var any = false;
@@ -382,10 +350,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     any = true;
                 }
 
-                // No hint on the list row on purpose: picking a generator is what the row is for, and
-                // the same generator's hint already sits on the title the moment it is selected.
-                // Two `?` for one thing is noise, and the one in the list would be the one that has
-                // to compete with the click that selects it.
+                // No hint on the list row on purpose: the same generator's hint sits on the title once
+                // selected, and a `?` here would compete with the click that selects.
                 var button = new Button { text = GeneratorTextService.GeneratorLabel(generator, _loc) };
                 button.AddToClassList("btn1");
                 button.clicked += () => Select(scoped);
@@ -491,17 +457,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
 
-            // A run that would add nothing is refused with the reason, not offered as a Generate that
-            // silently does nothing. This is what "gen_beat_flash doesn't work" actually looks like:
-            // it drives off the level's MARKERS, and a level whose only marker sits outside the
-            // window has no beats to flash on - the generator is right to produce nothing, but the
-            // author needs to be told that rather than left pressing a button.
-            //
-            // The generator itself says whether an empty estimate is normal (IScopeGenerator
-            // .AllowsEmptyRun), rather than this deciding from Kind. Every Modifier edits and deletes
-            // what is already there, so Zero is its correct estimate - but so is a Content generator
-            // writing something GeneratorCost cannot measure, like gen_capacity_hint's bare advisory
-            // field, and keying off Kind alone left that one permanently disabled.
+            // A run that adds nothing is refused with the reason (e.g. gen_beat_flash with no marker in the
+            // window). The generator says whether empty is normal (IScopeGenerator.AllowsEmptyRun), not its
+            // Kind: a Content one GeneratorCost cannot measure (gen_capacity_hint) is also empty.
             if (cost.Objects == 0 && cost.Keyframes == 0 && cost.Resources == 0
                 && !_current.AllowsEmptyRun)
             {
@@ -566,10 +524,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 SplitLayers());
         }
 
-        // Only a Content generator has anything to group - a Modifier creates nothing, so an enabled
-        // toggle there would produce one empty container and no children. The name is the
-        // generator's own label rather than a field the author fills in: a container called "Radial"
-        // is what the hierarchy needs, and one more text field for it is friction, not control.
+        // Only Content has anything to group (a Modifier creates nothing). The container is named after the
+        // generator's label: a text field for it is friction, not control.
         private string GroupName()
         {
             if (_current == null || !_group.value) return null;
@@ -580,10 +536,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private bool SplitLayers()
             => _current != null && _splitLayers.value && _current.Kind == GeneratorKind.Content;
 
-        // A dangerous configuration is asked about, not refused: mod_content_remover's two headline
-        // uses (Invert on, or a whole-level window) are exactly the ones that delete far more than
-        // the window shows, and they are still what the author came for. The check runs against the
-        // same context the run will get, so it answers for THESE parameters, not for the generator.
+        // A dangerous configuration is asked about, not refused (mod_content_remover with Invert or a
+        // whole-level window is what the author came for); checked against the context the run will get.
         private void Run()
         {
             if (_current == null || !_gameData.ValidLevel) return;
@@ -631,10 +585,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 operation.SelectionSnapshotAfter = after;
             }
 
-            // Closing is part of running: what was generated is now selected in the viewport behind
-            // this modal, and leaving it open hides the one thing the author needs to look at to
-            // decide whether to undo. Running again is one toolbar click away, with the parameters
-            // still there (they outlive the modal, see _parametersByKey).
+            // Closing is part of running: the result is selected in the viewport behind the modal. Parameters
+            // outlive it (_parametersByKey).
             Hide();
         }
 
@@ -645,11 +597,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return ids.ToArray();
         }
 
-        // Deliberately NOT the selection, unlike EditorView's single-object create. A generator run
-        // is a batch, and dropping a batch under whatever happened to be selected inherits that
-        // object's transform, layer and lifetime - which reads as the generator having produced the
-        // wrong thing. A run parents to the scope root, or to its own container when grouping is on;
-        // the selection still matters, as a Modifier's target set (context.Selection).
+        // Deliberately NOT the selection: a batch dropped under it inherits that object's transform, layer
+        // and lifetime. Parents to the scope root or its own container; the selection is a Modifier's target
+        // set (context.Selection).
         private static ObjectId GeneratedParentId() => ObjectId.Null;
     }
 }

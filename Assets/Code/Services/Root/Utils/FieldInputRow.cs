@@ -3,17 +3,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Utils
 {
-    // WHAT THE ARROWS IN THE INPUT BAR WALK. A Vector2 or Vector3 value is three fields the author
-    // fills in one go, and closing the bar between each of them is what makes typing a position on a
-    // phone unbearable. So the bar is opened on a ROW rather than on a field.
-    //
-    // The row is DISCOVERED, never declared: it is the pressed field's nearest ancestor that holds
-    // more than one field, capped at a couple of levels up. Asking every place that builds a field
-    // to declare its siblings would touch forty call sites and both .uxml screens, and would go stale
-    // the first time one of them was rearranged - while the visual tree already knows the answer.
-    //
-    // The cap is what keeps a whole inspector from becoming one row: two levels reaches the X/Y/Z
-    // container of a composite field and stops well short of the panel holding twenty of them.
+    // The input bar's arrows walk a ROW, discovered and not declared: the pressed field's nearest ancestor
+    // holding more than one field, at most two levels up (an X/Y/Z container, never a whole inspector).
+    // Declaring siblings would touch forty call sites and go stale; the visual tree already knows.
 
     /// <summary> Collects the fields that belong to the same row as the one that was pressed. </summary>
     public static class FieldInputRow

@@ -57,17 +57,9 @@ namespace BH.Services.Root.Services
             avatarData.ReturnIds(_inframeObjectIdPool, _inframeEffectIdPool);
             BHLogger.Log<InframeAvatarService>($"Destroy avatar {avatarId}");
         }
-        // AvatarData is a STRUCT, so this hands out a COPY - and it holds per-avatar bookkeeping that
-        // has to survive between frames: _moveCurveScales/_dashCurveScales, the "what did I last
-        // write the scale curves with" guard. Anything that mutates the avatar must therefore store
-        // it back through SetAvatar, or the guard is written into a temporary and thrown away. That
-        // is what happened: every frame compared the avatar's real scale against the never-updated
-        // initial one, decided the curves had changed, rebuilt them and bumped the effect's
-        // StateVersion - so EffectsProvider Reinited and replayed the graph at frame rate, and the
-        // move trail could never live longer than one frame's worth of simulation.
-        //
-        // A ref-returning getter would make the round trip unnecessary, but the dictionary API for
-        // that (CollectionsMarshal.GetValueRefOrNullRef) is not in Unity's .NET profile.
+        // AvatarData is a STRUCT: this hands out a COPY holding per-avatar bookkeeping (_moveCurveScales),
+        // so a mutation must go back through SetAvatar, or the guard is lost and the effect Reinits every
+        // frame. No ref-returning getter: CollectionsMarshal is not in Unity's .NET profile.
 
         /// <summary> A COPY of the stored avatar - store it back with SetAvatar after mutating it.
         /// </summary>

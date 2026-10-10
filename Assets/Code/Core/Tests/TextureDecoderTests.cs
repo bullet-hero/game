@@ -5,12 +5,8 @@ using UnityEngine.Experimental.Rendering;
 
 namespace BH.Core.Tests
 {
-    // What the decoder promises, in the order the promises matter: an image never comes out bigger
-    // than the cap, an opaque file never comes out with an alpha channel (that is the whole opaque
-    // render path), "compress" actually compresses, and NOTHING here changes the colours. The last
-    // one is why every case that resamples is checked against the colour it started with - the
-    // repack path goes through a RenderTexture, and a wrong colour space there would tint every
-    // level's images without a single error anywhere.
+    // Promises, in order: never bigger than the cap, an opaque file never gains alpha, "compress" compresses,
+    // and colours never change (checked on every resampling case: the repack goes through a RenderTexture).
     public class TextureDecoderTests
     {
         private static readonly Color32 Flat = new(180, 90, 40, 255);
@@ -62,12 +58,8 @@ namespace BH.Core.Tests
             Assert.AreEqual(expected.b, actual.b, tolerance, $"blue: {expected} vs {actual}");
         }
 
-        // Nine positional arguments, several of them adjacent bools, is the signature a test
-        // transposes silently - so every case here builds its plan by name. The two filter questions
-        // are separate parameters on purpose: a test that means "pixel art" sets both, and one that
-        // means "the player chose Point" sets only the first. The two wrap axes take one parameter
-        // here and default together, since no decoder test is about them differing - the planner's
-        // own fixture is where that lives.
+        // Built by name: nine positional arguments with adjacent bools get transposed silently. The two
+        // filter questions are separate parameters; the two wrap axes default together.
         private static TextureLoadPlan Plan(bool compress = false, bool highQuality = false,
             int maxSide = 0, bool mipmaps = false, FilterMode filter = FilterMode.Bilinear,
             FilterMode resample = FilterMode.Bilinear,
@@ -272,13 +264,8 @@ namespace BH.Core.Tests
             Object.DestroyImmediate(texture);
         }
 
-        // THE AUTHOR'S CLAIM BEATS A HEADER THAT SAYS ALPHA IS POSSIBLE, and that is the only case
-        // TextureAlpha.Opaque exists for: a file that CANNOT be transparent is already stripped by
-        // the header path, while a PNG carrying an alpha channel it never uses below 255 is
-        // unprovable from 33 bytes and can only be declared.
-        //
-        // The slip this guards is writing the claim INSIDE the header.IsValid guard, where it would
-        // silently do nothing on exactly the containers the reader cannot answer for.
+        // The author's claim beats a header that says alpha is possible: the only case TextureAlpha.Opaque
+        // exists for. The claim must not sit INSIDE the header.IsValid guard, or it does nothing there.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -316,13 +303,8 @@ namespace BH.Core.Tests
             Object.DestroyImmediate(texture);
         }
 
-        // THE DECODER HALF OF THE SAMPLE/RESAMPLE SPLIT. A player who picks Point globally gets a
-        // point-sampled texture - and an image that was still reduced by averaging, because Repack
-        // reads plan.Resample rather than plan.Filter for the blit. Reading the wrong one turns a
-        // 4096 -> 32 reduction into fifteen discarded pixels in sixteen.
-        //
-        // A checkerboard is what makes the difference measurable at all: averaged, its centre reads
-        // as the mean of the two colours; point-sampled, it reads as one of them.
+        // Repack reads plan.Resample, not plan.Filter: Point sampling must not turn a 4096 -> 32 reduction
+        // into nearest-neighbour. A checkerboard makes it measurable (averaged reads as the mean).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

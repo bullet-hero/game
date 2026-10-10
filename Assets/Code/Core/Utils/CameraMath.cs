@@ -64,24 +64,9 @@ namespace BH.Core.Utils
             return new float2(position.x, position.y) + localCameraWorld;
         }
 
-        // ScreenToLocal2D above spans the WHOLE screen, and that is wrong for anything reading a
-        // gameplay pointer: a level whose authored aspect differs from the device's occupies only a
-        // letterboxed sub-rect and everything outside it is bar, not world, so mapping the full screen
-        // onto the camera's extents skews by exactly the bar size - invisible until it was reported,
-        // because the editor camera is full-screen.
-        //
-        // THAT SUB-RECT IS NO LONGER `camera.rect`. The camera is deliberately full-screen at a
-        // constant pixel size - a viewport that moved every frame made URP reallocate its render
-        // targets and cost 30 to 45 ms a frame on Android, see
-        // `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md` - and the letterbox is applied when the frame is
-        // composited. `BH.Shared.Rendering.LetterboxState` carries it, written by GameCameraService
-        // from `CalculateCameraTargetRect` below, and that is what a caller must pass here.
-        //
-        // The pair below takes the viewport into account. The overload taking an explicit Rect is the
-        // testable one (no Camera state involved beyond its extents); the one without reads
-        // `camera.rect`, which is now always the whole screen - keep it for a genuinely full-screen
-        // camera and pass the rect explicitly for anything reading a level. The original full-screen
-        // overloads stay, unchanged, for the editor's own camera.
+        // The full-screen overloads skew a gameplay pointer by the letterbox bar size. The camera is always
+        // full-screen, so pass LetterboxState's rect (from CalculateCameraTargetRect) to the Rect overload.
+        // Why camera.rect is not the letterbox: Docs/Issues/CAMERA_LETTERBOX_HISTORY.md
 
         /// <summary> Screen point (UI resolution space) to camera-local world offset, honouring the
         /// camera's viewport rect. </summary>
@@ -164,13 +149,8 @@ namespace BH.Core.Utils
             return math.float2(realAspect * zoom, realAspect / targetAspect * zoom);
         }
 
-        // This replaced CalculateRealFitHeight, which was the same question answered with mismatched
-        // units: it compared the target's HEIGHT/WIDTH ratio against a WIDTH/HEIGHT one, so anything
-        // wider than the screen came back cropped - a 32x9 target on a 16:9 screen asked for 9 of
-        // height where it needs 18. Its one caller was the editor's "frame the level camera" button,
-        // and a level camera is screen-shaped whenever ScreenLimit is None, which is why the bug hid:
-        // both branches agree exactly when the two aspects match. A Fixed/Bounds aspect does not
-        // match, and neither does an arbitrary object, so nothing may approximate this any more.
+        // Both sides compare the same ratio: a target wider than the screen must ask for MORE height.
+        // Screen-shaped levels (ScreenLimit None) agree by accident; Fixed/Bounds and objects do not.
 
         /// <summary> Camera height that fits <paramref name="targetSize"/> whole on a screen of
         /// <paramref name="realAspect"/> (width/height) - the larger of "as tall as it is" and "as
@@ -182,18 +162,9 @@ namespace BH.Core.Utils
             return math.max(targetSize.y, targetSize.x / realAspect);
         }
 
-        // The pair below is the framing counterpart of ScreenToLocalViewport2D above, and it exists for
-        // the mirror of that method's reason: the editor's camera IS full-screen, but the part of it an
-        // author can see is only the hole the docked panels leave (the `input-panel` element), so
-        // framing against the whole screen puts the framed thing behind the inspector as often as not.
-        // Feeding camera.rect the same sub-rect instead was rejected: the level's own content, the
-        // gizmo overlays and every pointer mapping already read a full-screen camera, and shrinking the
-        // rect would black out everything the panels are drawn ON TOP of - the viewport is a hole in the
-        // UI, not a letterbox.
-        //
-        // Two calls rather than one because the height is CLAMPED between them (CameraDragViewport
-        // Settings.Min/MaxSize), and the off-centre offset has to be measured against the half-size that
-        // survived that clamp, not against the one that was asked for.
+        // Framing twin of ScreenToLocalViewport2D: frames into the docked-panel hole (input-panel)
+        // camera.rect stays full-screen - the viewport is a hole in the UI, not a letterbox.
+        // Two calls: the height is clamped between them; the offset uses the half-size that survived.
 
         /// <summary> Full-screen camera height that fits <paramref name="targetSize"/> whole inside
         /// <paramref name="viewport"/> - a sub-rect of the screen in Unity's bottom-up normalized
@@ -220,19 +191,9 @@ namespace BH.Core.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetRealAspect() => Screen.width / (float)Screen.height;
 
-        // THE REAL ASPECT ARRIVES AS AN ARGUMENT, and both halves of that are load-bearing.
-        //
-        // It is not read here because the only caller is FrameMath.GetScreenLimit, which runs inside
-        // BuildCameraJob on a WORKER THREAD - Screen is main-thread-only, and under BH_USE_BURST a
-        // managed static call is not compilable at all, so a release build silently loses Burst on
-        // that job. The sample is taken where the job is SCHEDULED instead, which is provably the
-        // main thread (Unity refuses to schedule from anywhere else).
-        //
-        // And it is ONE sample rather than two, which is the correctness half: whatever this resolves
-        // to is divided by the real aspect again in CalculateCameraTargetRect, on the main thread, one
-        // step later. Two independent reads of Screen can disagree across a resize, and a
-        // ScreenLimitType.None frame then letterboxes itself - a level that asked for no bars gets the
-        // picture boxed into the middle of the window.
+        // The real aspect is an ARGUMENT: the caller runs in BuildCameraJob on a worker thread, where Screen
+        // is main-thread-only and a managed static call loses Burst. ONE sample shared with
+        // CalculateCameraTargetRect - two reads can disagree across a resize and box a None frame.
 
         /// <summary> The aspect this screen-limit state asks the camera to frame,
         /// <paramref name="realAspect"/> being the screen's own for the states that defer to it. </summary>

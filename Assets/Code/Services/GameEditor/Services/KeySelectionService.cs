@@ -9,25 +9,8 @@ using VContainer.Unity;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Selection for individual keyframes ("keys"), analogous to SelectionService but scoped
-    /// much narrower: mediates between LocalTimelineView and InspectorKeyView (the selected key's
-    /// value editor); it is NOT a general-purpose selection system and SelectionService/
-    /// AudioSelectionService themselves are untouched.
-    ///
-    /// A KeyId is exactly one of: object-domain (KeyId.Type == Object - a keyframe on the
-    /// currently selected RectObject's track), audio-domain (KeyId.Type == Audio - a keyframe on
-    /// the currently selected LevelTrack's Volume/StereoPan), or event-domain (KeyId.Type == Event
-    /// - one of EventsTimelineView's level-global tracks, see KeyId.Event). All three are mutually
-    /// exclusive by design:
-    ///  - deselecting the active object/audio track (SelectionService/AudioSelectionService's
-    ///    OnRemove) deselects every key that belonged to it;
-    ///  - selecting an object deselects every currently selected event key AND audio key;
-    ///    selecting an audio track deselects every currently selected event key AND object key;
-    ///    selecting an event key deselects every currently selected object AND audio track
-    ///    selection outright (via SelectionService/AudioSelectionService.DeselectAll).
-    /// Single-click-replaces vs shift-click-toggles policy is intentionally NOT here - it lives
-    /// in the caller (LocalTimelineView), same split of responsibility as SelectionService vs
-    /// LevelTimelineView.OnTimelineItemClicked.
+    /// Selection of keyframes (KeyId: object, audio or event) between LocalTimelineView and InspectorKeyView.
+    /// The three domains exclude each other and object/audio selection; the click policy is the caller's.
     /// </summary>
     public class KeySelectionService : IInitializable, IDisposable
     {
@@ -49,9 +32,7 @@ namespace BH.Services.GameEditor.Services
         public IObservable<KeyId> OnRemove => _onRemove;
 
         /// <summary>
-        /// Fires once per real mutation of the set - once for the whole of a bulk deselect, never
-        /// for a no-op. Multi-bind listeners (InspectorKeyView) rebuild off this rather than off
-        /// per-key OnAdd/OnRemove, so one action rebuilds them once.
+        /// Fires once per real mutation of the set (once for a bulk deselect, never for a no-op).
         /// </summary>
         public IObservable<Unit> OnChanged => _onChanged;
 

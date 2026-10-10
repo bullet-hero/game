@@ -19,17 +19,9 @@ namespace BH.Specifics.Shared.Steam
         Collection = 2,
     }
 
-    // ONE ITEM KIND ON STEAM, TWO ON DISK. A subscribed item's folder is either a level or a collection,
-    // and the Workshop does not say which on the disk half of the scan - its folders are named by
-    // published file id and nothing else. So the answer is read off the files, by the same marker each
-    // reader already locates: metadata.* makes a level (LevelLoaderService), collection.* makes a
-    // collection (CollectionReader). A folder holding BOTH is a level: a level folder is the older
-    // shape, every build before collections reads it that way, and a stray manifest beside a level
-    // must not hide it.
-    //
-    // PURE, taking names rather than touching a disk, for SteamWorkshopMerge's reason: everything
-    // around it is a live Steam client and untestable, so what can be decided without one is decided
-    // here.
+    // The disk half cannot say which kind an item is (folders are named by file id), so it is read off the
+    // marker files. A folder holding BOTH is a level: the older shape, which a stray manifest must not hide.
+    // Pure, taking names.
 
     /// <summary> Classifies a Workshop item folder by the files at its root. </summary>
     public static class WorkshopItemClassifier

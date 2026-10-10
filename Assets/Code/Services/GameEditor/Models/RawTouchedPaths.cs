@@ -2,20 +2,9 @@ using System.Collections.Generic;
 
 namespace BH.Services.GameEditor.Models
 {
-    // Which slots the current Raw session has rewritten, and the only thing the override dot reads.
-    //
-    // Ancestors are recorded alongside the path itself, because a change three levels down a COLLAPSED
-    // branch has to be visible from the row the author can actually see - a dot only on the edited row
-    // means a session looks empty until every branch is opened. Own and below are kept apart rather
-    // than merged so the two can be drawn differently: filled means "this field", hollow means
-    // "something under this".
-    //
-    // A structural edit marks the COLLECTION's path, not the item's: a removed item has no path any
-    // more, and an appended one has a path that shifts the moment anything before it is removed.
-    //
-    // Extracted out of the view for the reason this folder keeps extracting things: UI Toolkit
-    // dispatches ChangeEvent only for a control on a live panel, so logic living inside a
-    // VisualElement is untestable in EditMode by construction.
+    // Which slots the current Raw session rewrote; the only thing the override dot reads. Ancestors are
+    // kept apart from own paths (filled vs hollow dot). A structural edit marks the COLLECTION's path.
+    // Out of the view because UI Toolkit raises ChangeEvent only on a live panel: untestable in EditMode.
 
     /// <summary> The set of paths a Raw session has changed, plus their ancestors. </summary>
     public sealed class RawTouchedPaths

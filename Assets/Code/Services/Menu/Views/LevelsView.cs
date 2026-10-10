@@ -22,14 +22,8 @@ using VContainer.Unity;
 
 namespace BH.Services.Menu.Views
 {
-    // WHAT IS LEFT OF THIS SCREEN after the browser became shared: Back, the passphrase prompt, the
-    // loading spinner, and the one line that says what choosing a level means here - open its
-    // detail screen. Everything that is browsing - the field, the ranking, the source chips, the
-    // grid/list toggle and the cells - is LevelBrowserView, instanced identically by the editor's
-    // Open Level panel.
-    //
-    // The two screens were near-identical copies before, down to both having a `search` field whose
-    // handler was a Debug.Log. Neither had ever filtered anything.
+    // What is left after the browser became shared: Back, the passphrase prompt, the spinner and "choosing
+    // a level opens its detail screen". Browsing itself is LevelBrowserView, also instanced by the editor.
 
     public class LevelsView : View, ITickable
     {
@@ -107,10 +101,8 @@ namespace BH.Services.Menu.Views
             // and reading a file per row is cost for nothing.
             _browser.SetProgressSource(_statistics);
 
-            // BACK SHARES THE SEARCH ROW. It is authored in this screen's own markup, because it
-            // belongs to the screen rather than to the browser - the editor's copy has no Back at
-            // all - and it is moved into the browser's leading slot here, since that is the only
-            // place two elements from two different .uxml files can end up on one line.
+            // Back shares the search row: authored here because the editor's copy has none, and moved into
+            // the browser's leading slot, the only place two .uxml files can meet on one line.
             _browser.LeadingSlot?.Add(_back);
 
             _disposables = new CompositeDisposable(6);
@@ -202,10 +194,8 @@ namespace BH.Services.Menu.Views
             TryOpenLaunchTarget();
         }
 
-        // ASKED ON EVERY SCAN UPDATE, because a scan produces its levels one at a time and the one
-        // `--level` named may be the last to arrive. The service takes the request only on a match,
-        // so a target nothing answers for leaves the player standing in the browser with the search
-        // field already in front of them - which is the only useful place to be left.
+        // Asked on every scan update: scanning yields levels one at a time and `--level` may arrive last.
+        // The service takes the request only on a match, otherwise the player is left in the browser.
         private void TryOpenLaunchTarget()
         {
             if (!IsVisible) return;
@@ -232,23 +222,16 @@ namespace BH.Services.Menu.Views
         private void RefreshBrowser()
             => _browser.Refresh(_levelsCache.List, _levelsCache.SourceOf, _levelsCache.ConfidenceOf);
 
-        // THE CACHE IS DROPPED FIRST, and that is the whole difference between this and the fetch
-        // ShowImpl runs. LevelsExplorer.Fetch only ADDS - a level whose folder is gone stays listed
-        // forever otherwise - so a scan meant to answer "what is actually there now" starts from
-        // nothing. It is `Clear(MetaInfo)` rather than `Clear()` for the reason HideImpl already
-        // uses that overload: the level the game currently holds keeps its loaded meta, so nothing
-        // on screen is left pointing at a texture this call disposed. With no valid meta the
-        // overload IS Clear().
+        // The cache is dropped first: Fetch only ADDS, so a vanished folder would stay listed. Uses
+        // Clear(MetaInfo), not Clear(), so the held level keeps its loaded meta (no disposed texture).
         private void Rescan()
         {
             _levelsCache.Clear(_gameData.MetaInfo);
             _levelsExplorerFetchRunner.CallAsync();
         }
 
-        // ASKED HERE, BEFORE THE SCOPE SWITCH, which is the whole point of prompting from the
-        // browser: by the time the game scope starts loading, the passphrase is already cached and
-        // nothing downstream has to know the level was protected. A declined prompt leaves the
-        // browser exactly as it was.
+        // Asked here, before the scope switch: the passphrase is cached by the time the game scope loads,
+        // and a declined prompt leaves the browser as it was.
         private async UniTask LoadLevel(LevelMetaInfo info, CancellationToken token)
         {
             if (!info.IsValid()) return;
@@ -273,10 +256,8 @@ namespace BH.Services.Menu.Views
             Manager.Show<LevelView>();
         }
 
-        // NO PASSPHRASE IS ASKED FOR, and that is deliberate rather than an omission: deleting a
-        // level removes the folder, and being able to read what is inside it is not what decides
-        // whether its owner may throw it away. Asking would also mean a protected level nobody has
-        // the password to could never be removed at all.
+        // No passphrase on purpose: reading a level is not what decides whether its owner may delete it,
+        // and a protected level nobody has the password to could otherwise never be removed.
         private async UniTask DeleteLevel(LevelMetaInfo info, CancellationToken token)
         {
             if (!info.IsValid()) return;

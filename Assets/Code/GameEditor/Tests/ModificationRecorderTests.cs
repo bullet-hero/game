@@ -9,23 +9,9 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // WHAT A PER-INSTANCE OVERRIDE IS FOR, AND WHY GETTING IT WRONG IS SILENT. A direct edit landing
-    // on a materialized prefab child must not merely mutate that copy: the next
-    // PrefabMaterializer.Resync throws the copy away and rebuilds it from the template, so an edit
-    // that was not ALSO recorded as a Modification on the owning placement simply disappears the
-    // next time the template is touched. Nothing reports it - the object is still there, holding the
-    // template's value again.
-    //
-    // THE TRAP THIS FILE EXISTS FOR IS THE SCOPE-RELATIVE ObjectId. Every IObjectScope mints its own
-    // ids from 1, so the number 5 names a different object in a level than it does inside a
-    // template. Searching the wrong scope is therefore not a harmless miss: it can MATCH, against an
-    // unrelated object that happens to carry the same number, and record an override on a placement
-    // that has nothing to do with the edit. That is why the recorder takes the scope as an argument
-    // and why callers must hand it the same one the operation pinned - and it is the case
-    // `RecordsAgainstTheScopeItWasHanded` below drives with two scopes reusing one id on purpose.
-    //
-    // These are plain dictionaries and one static class - no Level, no LevelState, no materializer
-    // instance - because that is genuinely all the recorder touches.
+    // An edit on a materialized child must also be recorded on the owning placement, or the next Resync
+    // discards it. ObjectId is scope-relative: the wrong scope can MATCH an unrelated object
+    // (RecordsAgainstTheScopeItWasHanded).
 
     /// <summary> ModificationRecorder's TryFind/Record/Revert triad, including the scope-relative id
     /// trap its own header warns about. </summary>
@@ -189,10 +175,8 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(5, other.Value);
         }
 
-        // THE ONE THIS FILE IS REALLY FOR. Two scopes each hold a placement, and each claims a
-        // materialized child under the SAME numeric outer id - which is legal, because ids are
-        // scope-relative. Handing the recorder the wrong scope therefore does not fail to find
-        // anything; it finds the WRONG placement and writes an override onto it.
+        // Two scopes each hold a placement claiming a child under the SAME outer id; the wrong scope finds
+        // the WRONG one.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -235,10 +219,8 @@ namespace BH.GameEditor.Tests
             Assert.DoesNotThrow(() => ModificationRecorder.Revert(placement, key, previous));
         }
 
-        // The field is a stable number, which is what makes an override survive the template being
-        // re-materialized AND survive both a C# member rename and a JSON key rename. It used to be
-        // the [JsonProperty] name, so an override was only ever as stable as Names.cs - and three
-        // operations recorded a spelling their model never declared, which nothing could see.
+        // The field is a stable number, so an override survives re-materialization, a C# rename and a JSON
+        // key rename.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

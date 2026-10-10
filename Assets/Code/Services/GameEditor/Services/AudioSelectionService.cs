@@ -7,13 +7,8 @@ using UniRx;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Selection for LevelTrack audio clips on AudioTimelineView, analogous to SelectionService
-    /// (object selection) but scoped to AudioId. No raycast/world-click Process like
-    /// SelectionService has - audio tracks aren't rendered in the game world, selection only ever
-    /// comes from clicking a clip on the timeline itself (same restriction KeySelectionService has
-    /// for keyframes). Single-click-replaces vs shift-click-toggles policy is intentionally NOT
-    /// here - it lives in the caller (AudioTimelineView), same split of responsibility as
-    /// SelectionService vs LevelTimelineView.OnTimelineItemClicked.
+    /// Selection of LevelTrack audio clips (by AudioId), fed only by AudioTimelineView clicks. The
+    /// replace-vs-toggle click policy lives in the caller, as with SelectionService.
     /// </summary>
     public class AudioSelectionService : IDisposable
     {
@@ -29,9 +24,7 @@ namespace BH.Services.GameEditor.Services
         public IObservable<AudioId> OnRemove => _onRemove;
 
         /// <summary>
-        /// Fires once per real mutation of the set - once for the whole of DeselectAll, never for
-        /// a no-op. Multi-bind listeners (InspectorAudioView) rebuild off this rather than off
-        /// per-id OnAdd/OnRemove, so one action rebuilds them once.
+        /// Fires once per real mutation of the set (once for a whole DeselectAll, never for a no-op).
         /// </summary>
         public IObservable<Unit> OnChanged => _onChanged;
 

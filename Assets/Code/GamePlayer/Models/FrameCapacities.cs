@@ -5,10 +5,8 @@ using Unity.Mathematics;
 namespace BH.GamePlayer.Models
 {
     /// <summary>
-    /// How many slots every per-frame buffer family holds. Each family has its own capacity on
-    /// purpose: instance slots are a few hundred bytes of native memory each, while an effect or a
-    /// text slot also owns a real GameObject (VFX graph instance / UniTextWorld), so growing them
-    /// in lockstep with the instance count would instantiate thousands of objects nobody needs.
+    /// How many slots every per-frame buffer family holds. Each family has its own capacity on purpose: an
+    /// effect or a text slot also owns a real GameObject, so growing them with the instances is wasteful.
     /// </summary>
     [Serializable]
 #if BH_NO_CHECKS
@@ -19,15 +17,9 @@ namespace BH.GamePlayer.Models
     {
         public int Instances;
 
-        // Shapes are two families rather than one because they render through two entity pools with
-        // different archetypes - the transparent one carries Entities Graphics' DepthSorted_Tag, the
-        // opaque one deliberately does not - and an archetype is fixed when its prototype is created.
-        // A shape therefore cannot move between pools at runtime, only be assigned to one at build
-        // time, which means neither pool can lend the other a slot and each has to be sized alone.
-        //
-        // ShapesTotal is the size of the SHARED dense index space the two pools partition: opaque
-        // occupies [0, ShapesOpaque) and transparent [ShapesOpaque, ShapesTotal). Anything sizing a
-        // per-shape frame buffer wants ShapesTotal, not either half.
+        // Two shape families: the pools differ in archetype (transparent carries DepthSorted_Tag), fixed at
+        // prototype creation, so neither can lend the other a slot. ShapesTotal is the shared index space -
+        // opaque [0, ShapesOpaque), transparent [ShapesOpaque, ShapesTotal) - and sizes per-shape buffers.
 
         public int ShapesOpaque;
         public int ShapesTransparent;

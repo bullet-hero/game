@@ -7,16 +7,9 @@ using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // The second half of what content search looks through, beside the objects. It used to share a
-    // file with a marker source and a beat source, both of which are gone: they were reachable only
-    // from the mixed palette that no longer exists, and both are already navigable on the ruler they
-    // are drawn on. A track is not - it has a name the author gave it, which is the whole reason to
-    // search for one.
-    //
-    // Keyframes are deliberately NOT here either, and that one is a real gap rather than a removal. A
-    // keyframe's identity is a track plus a frame (KeyId), while SearchPayload holds one int or one
-    // Guid - packing two numbers into one would work today and break the first time a track index
-    // outgrew its half. The payload has to grow before a keyframe domain means anything.
+    // The second half of content search beside the objects: a track has a name the author gave it. Keyframes
+    // are NOT searchable: a KeyId is a track plus a frame and SearchPayload holds one int or one Guid, so the
+    // payload must grow first.
 
     /// <summary> The level's audio tracks. </summary>
     public class AudioTrackSearchProvider : BaseSearchProvider

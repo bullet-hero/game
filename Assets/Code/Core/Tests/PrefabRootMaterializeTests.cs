@@ -11,13 +11,8 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // THE OWNERSHIP TABLE, EXERCISED THROUGH THE EDIT-TIME HALF. PrefabRootUtils states which half
-    // of Prefab.Root travels onto a placement and which half is the placement's own; this drives
-    // that through MaterializePlacement and Resync, where PrefabExpandParityTests drives the same
-    // rule through the load-time expander and compares the two.
-    //
-    // What makes it worth its own file rather than a case in the parity fixture: parity proves the
-    // two halves AGREE, not that either is right. A rule both implement wrongly passes it.
+    // The PrefabRootUtils ownership table through the edit-time half (MaterializePlacement, Resync);
+    // PrefabExpandParityTests proves the two halves AGREE, not that either is right.
 
     /// <summary> A placement is the materialization of its template's root. </summary>
     public class PrefabRootMaterializeTests
@@ -65,12 +60,8 @@ namespace BH.Core.Tests
             return placement;
         }
 
-        // THE RESYNC CASES PLACE INSIDE ANOTHER TEMPLATE RATHER THAN AT LEVEL SCOPE, and that is a
-        // fixture constraint rather than a statement about the feature: Resync writes LevelState for
-        // a level-scope placement unconditionally, and a LevelState this fixture never built cannot
-        // be written to. A nested placement takes the same ResyncPlacement with syncLevelState
-        // false, so the rule under test - what ApplyRoot writes and what it leaves alone - is the
-        // identical code path.
+        // Resync cases place inside another template: Resync writes LevelState for a level-scope placement
+        // and this fixture builds none. A nested placement runs the same ResyncPlacement path.
         private static PrefabObject PlaceInside(Level level, Prefab host, Prefab template, int startFrame)
         {
             var placement = new PrefabObject
@@ -115,11 +106,8 @@ namespace BH.Core.Tests
                 "copied, not aliased - an edit to one must not reach the other");
         }
 
-        // WHERE the placement plays it owns; HOW LONG it plays the template does. The start is the
-        // anchor every copy is offset by (PrefabMaterializer.ApplyPlacementFrameOffset), so writing
-        // the root's over it would put the whole subtree somewhere else - while the length is the
-        // template's own timeline and a placement has no second one. Active and Layer are the
-        // placement's outright.
+        // WHERE the placement plays is its own, HOW LONG it plays is the template's: the start anchors every
+        // copy (ApplyPlacementFrameOffset). Active and Layer are the placement's outright.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -178,10 +166,8 @@ namespace BH.Core.Tests
             Assert.AreEqual(300, second.Span.StartFrame);
         }
 
-        // The other half of the same propagation, and the one the author asked for by name: the
-        // template's length is Prefab.Root.Span's duration, so re-lengthening the template
-        // re-lengthens every placement of it - through the exact same resync, with no per-placement
-        // edit and no override to lose. Their STARTS stay where the author put them.
+        // The template's length is Prefab.Root.Span's duration: re-lengthening it re-lengthens every
+        // placement through the same resync, and their STARTS stay.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -208,10 +194,8 @@ namespace BH.Core.Tests
             Assert.AreEqual(300, second.Span.StartFrame);
         }
 
-        // THE LINCHPIN. Every template-owned field is rewritten from the root on every resync, so a
-        // placement keeps a value of its own ONLY through a Modification keyed to
-        // ObjectId.PrefabRoot. Without that path a placement would snap back to the template the
-        // next time anything in it changed - which is to say it would stop being movable at all.
+        // The linchpin: template-owned fields are rewritten on every resync, so a placement keeps a value
+        // of its own ONLY through a Modification keyed to ObjectId.PrefabRoot.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

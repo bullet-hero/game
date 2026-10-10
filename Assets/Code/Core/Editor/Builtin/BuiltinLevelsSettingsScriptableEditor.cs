@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace BH.Core.Editor.Builtin
 {
-    /// <summary>
-    /// Sync and Restore, on the settings asset itself - the same arrangement as the shape generator
-    /// next door, and for the same reason: both act on the asset the author is looking at rather
-    /// than on one a menu item had to go and find.
-    /// </summary>
+    /// <summary> Sync and Restore, on the settings asset itself. </summary>
     [CustomEditor(typeof(BuiltinLevelsSettingsScriptable))]
     public class BuiltinLevelsSettingsScriptableEditor : UnityEditor.Editor
     {

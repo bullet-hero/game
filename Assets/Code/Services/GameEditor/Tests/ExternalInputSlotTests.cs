@@ -4,10 +4,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // What is pinned here is one ordering promise the create-level screen rests on: the host's own
-    // external input leads the form, whatever the reflection builder put in the container first.
-    // The rows themselves need a live panel to do anything, but their PLACEMENT does not - which is
-    // the whole reason the slot is a type instead of an Insert call inside the view.
+    // The host's external input leads the form whatever the reflection builder inserted first (placement
+    // needs no panel).
     public class ExternalInputSlotTests
     {
         private static VisualElement Generated(string name) => new() { name = name };

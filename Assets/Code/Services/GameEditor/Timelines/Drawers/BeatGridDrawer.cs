@@ -7,25 +7,12 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    // One layer, not two. MarkersDrawer needs a flag in the ruler because a marker is a single point
-    // an author has to be able to find; a beat grid is continuous by nature - it reads as texture
-    // behind the content, and a flag per beat would be a solid bar of them. That also frees this
-    // drawer from the registration-order bind that file's header documents: it only ever owns a
-    // content layer, so registering it early (below the clips, above the frame lines) is enough.
-    //
-    // Downbeats are drawn wider and brighter rather than in a different colour: the colour already
-    // means "which tempo section is this", and overloading it would make a segment's own colour
-    // unreadable on exactly the lines the author counts by.
+    // One layer, not two: a beat grid is texture, and a flag per beat would be a solid bar. Downbeats are
+    // wider and brighter rather than recoloured, since the colour already means "which tempo section".
 
-    /// <summary>
-    /// Draws the level's beat grid behind a timeline's content: one thin line per beat (or per
-    /// subdivision), heavier on the first beat of each bar, tinted with the owning segment's colour.
-    /// Informational only - every element is PickingMode.Ignore.
-    ///
-    /// Frames arrive from an <see cref="ITimelineBeatSource"/> already in the owning timeline's own
-    /// frame space (see <see cref="TimelineBeatMath"/>); this drawer never converts and never reads
-    /// the level.
-    /// </summary>
+    /// <summary> Draws the level's beat grid behind a timeline's content: a thin line per beat, heavier on
+    /// each bar's first, tinted with the segment's colour. Informational (PickingMode.Ignore); frames arrive
+    /// from an <see cref="ITimelineBeatSource"/> already in the owning timeline's space. </summary>
     public sealed class BeatGridDrawer : ITimelineDrawer
     {
         private readonly Config _config;

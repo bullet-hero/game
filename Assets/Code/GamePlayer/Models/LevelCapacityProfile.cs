@@ -5,9 +5,8 @@ using UnityEngine;
 namespace BH.GamePlayer.Models
 {
     /// <summary>
-    /// Per-platform capacity policy for the per-frame buffers. Holds the *parameters* of the hard
-    /// maximum, not the maximum itself - the actual ceiling is derived from the device the game is
-    /// running on (see GetMaximum), so the same asset works on a 4 GB phone and a 64 GB desktop.
+    /// Per-platform capacity policy for the per-frame buffers. Holds the parameters of the hard maximum; the
+    /// ceiling itself is derived from the device (see GetMaximum).
     /// </summary>
     [Serializable]
     public class LevelCapacityProfile
@@ -33,21 +32,15 @@ namespace BH.GamePlayer.Models
         [Min(1f)]
         [SerializeField] private float _growthFactor = 1.5f;
 
-        // An asset saved before this class existed deserializes into an all-zero profile (Unity has
-        // nothing to read the fields from). Zero capacities would technically still run - everything
-        // clamps to FrameCapacities.Min and grows from there - but only by reallocating constantly,
-        // so an unconfigured profile falls back to these instead. Configure the real numbers on the
-        // asset; these are just a safe floor.
+        // An asset saved before this class existed deserializes all-zero and would reallocate constantly, so
+        // an unconfigured profile falls back to these: a safe floor, not the real numbers.
         private static readonly FrameCapacities FallbackRecommended = new(1024, 768, 512, 256, 128, 16);
         private static readonly FrameCapacities FallbackAbsoluteMax = new(65536, 49152, 32768, 4096, 2048, 64);
         private static readonly FrameCapacities FallbackBytesPerElement = new(256, 1024, 1024, 16384, 4096, 2048);
         private const float FallbackMemoryBudgetRatio = 0.25f;
 
-        // The shape families are checked too, not just Instances. They were added after the asset
-        // was authored, so an existing profile deserializes them as 0 while Instances still looks
-        // configured - and a zero shape capacity clamps to FrameCapacities.Min and then reallocates
-        // on the very first frame that draws anything, forever. Checking only Instances would let
-        // that through silently.
+        // The shape families are checked too: an older profile deserializes them as 0 while Instances looks
+        // configured, and a zero shape capacity reallocates on the first drawing frame, forever.
 
         private bool IsConfigured => _recommended.Instances > 0 && _bytesPerElement.Instances > 0
                                      && _recommended.ShapesOpaque > 0 && _recommended.ShapesTransparent > 0;
@@ -60,11 +53,8 @@ namespace BH.GamePlayer.Models
         public float GrowthFactor => math.max(_growthFactor, 1f);
 
         /// <summary>
-        /// Derives the hard ceiling from the device's memory budget. The recommended configuration
-        /// defines both the baseline and the proportion between families: the budget is divided by
-        /// what the recommended configuration costs, and the resulting factor scales every family
-        /// uniformly. So the ceiling answers "how many times bigger than the baseline does this
-        /// device afford", never "let every family claim the whole budget on its own".
+        /// Derives the hard ceiling from the device memory: budget / recommended cost is one factor that
+        /// scales every family uniformly, so none claims the budget alone.
         /// </summary>
         /// <param name="systemMemoryMb">SystemInfo.systemMemorySize (megabytes).</param>
         public FrameCapacities GetMaximum(int systemMemoryMb)

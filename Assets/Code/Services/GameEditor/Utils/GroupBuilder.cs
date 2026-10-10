@@ -8,22 +8,12 @@ using BH.Services.Shared;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // Children accumulate in this builder's OWN list and the OpGroup is rented only at Commit, for
-    // one reason: the degenerate cases have to stay honest. Zero operations must execute NOTHING
-    // (an undo step that undoes nothing is worse than no step), and exactly one must execute
-    // ITSELF, unwrapped - that keeps the single-target path, which is every ordinary inspector
-    // field edit, bit-identical to what it has always been. Renting the group up front would mean
-    // un-parenting a child from it to unwrap, and OperationPool.Release recurses into a group's
-    // children, so the un-parenting and the release would race to own the same instance.
-    //
-    // Discard is the other half of that: an operation is rented before the caller can tell whether
-    // it has anything to do (per-object clamping in a timeline drag, a per-target "already this
-    // value" check in a multi-edit), so there has to be a way to hand it back unused.
+    // Children accumulate in the builder's own list and the OpGroup is rented only at Commit: zero operations
+    // execute NOTHING, one executes ITSELF unwrapped (the single-target path stays bit-identical); renting
+    // early would race un-parenting against OperationPool.Release. Discard returns an unused operation.
 
-    /// <summary>
-    /// Accumulates operations and applies them as one undo step. Dispose without
-    /// <see cref="Commit"/> returns everything rented so far to the pool, so a builder that is
-    /// abandoned mid-way leaks nothing.
+    /// <summary> Accumulates operations and applies them as one undo step. Dispose without <see
+    /// cref="Commit"/> returns everything rented so far to the pool, so an abandoned builder leaks nothing.
     /// </summary>
     public sealed class GroupBuilder : IDisposable
     {
@@ -37,11 +27,8 @@ namespace BH.Services.GameEditor.Utils
 
         public int Count => _children.Count;
 
-        /// <summary>
-        /// What <see cref="Commit"/> actually executed - the lone child when there was one, the
-        /// group otherwise. Null until then. Callers that fold a selection change into this batch's
-        /// undo step write the snapshots onto it (see <c>EditorExtensions.CommitAndReselectKeys</c>).
-        /// </summary>
+        /// <summary> What <see cref="Commit"/> executed: the lone child, else the group; null until then.
+        /// Callers folding a selection change into the batch write snapshots onto it. </summary>
         public LevelEditorOperation Committed { get; private set; }
 
         internal GroupBuilder(LevelEditor editor, OperationPool pool, GameData gameData, string nameKey)
@@ -79,10 +66,9 @@ namespace BH.Services.GameEditor.Utils
         {
             if (_committed) return false;
 
-            // Refused here rather than inside LevelEditor.Execute, even though that refuses too: a
-            // committed builder never disposes its children, so letting the call through would hand
-            // `Committed` a pooled instance that had already been reset - and the callers folding a
-            // selection change into this step write their snapshots onto exactly that reference.
+            // Refused here as well as in LevelEditor.Execute: a committed builder never disposes its
+            // children, so `Committed` would hold an already-reset pooled instance that selection snapshots
+            // are written onto.
             if (_editor.IsLocked) return false;
 
             _committed = true;

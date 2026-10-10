@@ -19,16 +19,8 @@ using VContainer.Unity;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Owns the render objects for every active marching-ants dash used by selection/camera
-    /// overlays. Callers describe a line (two points, thickness, dash step, two colors) through
-    /// Create/UpdateTransform/Destroy and get back a MarchingLineChildrenHandle; the dashes it
-    /// expands into are this class's business alone.
-    ///
-    /// Per-frame work is split deliberately: UpdateTransform only stores the line's own parameters
-    /// (one struct write, however many dashes it has), and LateTick expands every line into dash
-    /// transforms in MarchingDashesJob, off the main thread. That split is what keeps a large
-    /// selection affordable - the main thread's cost scales with LINES, the parallel job's with
-    /// dashes. Nothing here writes a dash transform on the main thread.
+    /// Owns the render objects of every marching-ants dash. LateTick expands lines into dashes in
+    /// MarchingDashesJob, so the main-thread cost scales with LINES, not dashes.
     /// </summary>
     public class MarchingLinesPool : ILateTickable, IDisposable
     {
@@ -47,11 +39,8 @@ namespace BH.Services.GameEditor.Services
         private NativeList<MarchingLine> _lines;
         private NativeList<int> _freeLines;
 
-        // The four DataVersions the resolved MarchingDashSlot indices were valid for. Any structural
-        // change to any of those maps - our own Create/Destroy/Resize, an editor operation adding or
-        // deleting a level object, a NativeListedHashMap auto-defragment - moves one of them and
-        // costs one full re-resolve pass. Steady state (a selection held while the level plays)
-        // moves none of them, which is the case this whole scheme is built for.
+        // The four DataVersions the resolved MarchingDashSlot indices were valid for: any structural change
+        // moves one and costs one full re-resolve pass. A held selection while the level plays moves none.
         private int _positionsVersion;
         private int _rotationsVersion;
         private int _sizesVersion;
@@ -238,12 +227,9 @@ namespace BH.Services.GameEditor.Services
             line.ColorB = colorB;
         }
 
-        // Grows/shrinks a line's dash count WITHOUT tearing down and rebuilding every dash: dash
-        // index i means the same stretch of the line regardless of total count (DashLayout.GetSpan
-        // only depends on i, stepLength and the offset, never on the total length), so the shared
-        // [0, min(oldCount, newCount)) dashes are just moved into the new segment as-is - no
-        // Ids/Instances Add or Remove for them, only their transform gets refreshed by the next job
-        // run. Only the actual count DELTA is registered/unregistered with LevelState.
+        // Resizes WITHOUT rebuilding: dash index i means the same stretch whatever the total
+        // (DashLayout.GetSpan), so the shared dashes move over as-is and only the count delta is
+        // (un)registered with LevelState.
         private void Resize(MarchingLineChildrenHandle handle, int newCount, ObjectId parentId,
             float4 colorA, float4 colorB, ref LevelState levelState)
         {

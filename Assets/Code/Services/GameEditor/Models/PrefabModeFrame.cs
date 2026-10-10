@@ -4,13 +4,8 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.Services.GameEditor.Models
 {
-    // ONE FRAME IS ONE OPEN TEMPLATE, and the stack of them (PrefabModeStack) is what used to be
-    // missing: Prefab Mode refused to open a template while another one was open, because Exit had
-    // nowhere to return to but the level, and returning there from a nested session silently lost
-    // whichever outer template was being edited.
-    //
-    // A class rather than a struct: Selection is mutated while the frame already sits in the stack,
-    // every time the selection moves inside this template.
+    // One frame is one open template; PrefabModeStack holds them (Docs/Editor/PREFAB_MODE.md).
+    // A class: Selection is mutated while the frame already sits in the stack.
 
     /// <summary> One open Prefab Mode session - the template being edited, the placement it was
     /// entered through (when there was one) and where the author was inside it. </summary>

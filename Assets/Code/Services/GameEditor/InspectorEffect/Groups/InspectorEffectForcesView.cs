@@ -23,12 +23,8 @@ using BH.Shared.Localization;
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
-    /// EffectData.Forces group - one row per field, each an existing IFloat/IVector2/IVector3
-    /// "Value" composite (same FloatValueView/Vector2ValueView/Vector3ValueView used for
-    /// Position/Scale/etc. keyframes) since every Forces field is already a plain polymorphic
-    /// Value on the SDK side - no bespoke widget needed. Bound by EffectId (resolved to
-    /// EffectData via Level.Resources.Effects) rather than EffectObject. See InspectorEffectView
-    /// (tab root) for the Bind/Unbind lifecycle this is driven by.
+    /// EffectData.Forces group: one row per field, each an existing IFloat/IVector2/IVector3 Value composite.
+    /// Bound by EffectId, see InspectorEffectView.
     /// </summary>
     public class InspectorEffectForcesView : IDisposable
     {
@@ -116,17 +112,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _foldout.style.display = DisplayStyle.None;
         }
 
-        // Every field is declared once, with its operation, its hint and its default beside each
-        // other - the same shape the audio inspector's FieldSpec has, spelled as arguments because
-        // here the three value kinds are three different generic types.
-        //
-        // The default arrives as a FACTORY rather than as a value: these are polymorphic Values and
-        // the model keeps whichever instance it is handed, so one shared object would put the same
-        // reference into every preset the reset reaches.
-        //
-        // The hint key is a whole literal at the call site and never composed out of containerName,
-        // even though it would be one line: LocalizationKeyAudit scans source for whole literals, so
-        // a composed key can go missing from the string table with nothing failing.
+        // Each field is declared once with its operation, hint and default; the default is a FACTORY because
+        // the model keeps the instance it is handed. The hint key is a whole literal, never composed from
+        // containerName (LocalizationKeyAudit scans source for literals).
 
         private FloatValueView CreateFloat(VisualElement root, string containerName, EditorSettings settings,
             Type operationType, string hintKey, Func<IFloat> defaultValue)
@@ -189,13 +177,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             Refresh();
         }
 
-        // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
-        // objects: OpLevelObjectEffectXxx is keyed by EffectId and already reaches every
-        // EffectObject pointing at it, so five selected objects sharing one preset must produce ONE
-        // operation rather than five identical writes.
-        //
-        // Draft mode is unchanged and deliberately single-target: the resource editor edits one copy
-        // before Save, and there is no selection behind it at all.
+        // One operation per DISTINCT EffectId in one undo step: OpLevelObjectEffectXxx already reaches every
+        // EffectObject on the preset. Draft mode stays single-target (the resource editor edits one copy).
         private void Execute<TValue>(Type operationType, TValue value)
         {
             if (!IsBind) return;
@@ -214,12 +197,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             group.Commit();
         }
 
-        // The one write, factored out so a single-field edit and a whole-group reset put the SAME
-        // operations into the buffer - the only difference being which builder they land in. A null
-        // builder means draft mode, where nothing is executed at all.
-        //
-        // Rented by Type, not by generic parameter: OperationPool keys its pools on the CONCRETE
-        // type, and LevelEditorOperation itself has none - asking for one would throw at runtime.
+        // The one write, shared by a single-field edit and a group reset (a null builder means draft mode).
+        // Rented by Type: OperationPool keys its pools on the CONCRETE type, LevelEditorOperation has none.
         private void Apply<TValue>(GroupBuilder group, Type operationType, TValue value)
         {
             if (group == null)

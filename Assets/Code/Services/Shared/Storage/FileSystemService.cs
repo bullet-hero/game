@@ -7,50 +7,17 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Storage
 {
-    // OS-LEVEL FILE SYSTEM ACCESS, and it now has TWO backends rather than one platform test. The
-    // vendored Standalone File Browser answers on Windows/Mac/Linux and the Editor; Android answers
-    // through `NativeStorageProvider`, i.e. the Storage Access Framework. Everything else still gets
-    // nothing, and says so.
-    //
-    // ONE BOOL BECAME FOUR CAPABILITIES, because Android can do some of this and not the rest. A
-    // single `IsSupported` had to answer "can I pick a file" and "is the answer a real path" at
-    // once, and on Android those differ: the picker works, the path does not exist. Greying a button
-    // on the wrong one of those either hides a feature that works or offers one that silently fails.
-    //
-    //   CanPickFile / CanPickFolder / CanSaveFile - is there a picker at all
-    //   CanRevealFolder                           - can a folder be shown in an OS file browser
-    //   CanUseRawPaths                            - is what a picker returns a `System.IO` path
-    //
-    // `CanUseRawPaths` IS THE ONE THAT DECIDES WHAT A FEATURE DOES rather than whether a button
-    // shows. Anything that reads a picked location with `System.IO` or keeps it as an
-    // `AbsolutePath` has to stage a copy (or refuse) where it is false; asking this is how it says
-    // so honestly instead of failing at the first `File.Exists`.
-    //
-    // THE PICKERS ARE ASYNC NOW, and that is forced rather than chosen: SAF answers through an
-    // Activity result, frames after the call. The desktop path completes synchronously inside the
-    // returned `UniTask`, so nothing about a desktop gesture changed.
-    //
-    // WHAT COMES BACK IS A LOCATION, NOT ALWAYS A PATH - on Android it is a `content://` uri. The
-    // only thing allowed to open one is `Services.Shared`'s `PickedLocationStores`; anything here
-    // that hands the string to `System.IO` is a bug on Android and must ask `CanUseRawPaths` first.
+    // Two backends: the vendored Standalone File Browser (desktop, Editor) and `NativeStorageProvider` (SAF).
+    // `CanUseRawPaths` decides what a FEATURE does: false means stage a copy or refuse, never `System.IO`
+    // a picked location. Pickers are async because SAF answers frames later. Why: ANDROID_STORAGE.md
 
     /// <summary> OS-level file system access: native pickers, and revealing a folder in the OS file
     /// browser. </summary>
     public class FileSystemService
     {
-        // ANDROID HAS NO STORAGE PERMISSION TO REQUEST, so the closest honest thing to a permission
-        // rationale is this: explain what a folder grant is ONCE, before the first system picker of
-        // the install, and let the player back out of it. `StorageConsentView` is the window; what
-        // lives here is only whether it has been shown.
-        //
-        // `PlayerPrefs` RATHER THAN `UserSettings`, deliberately. Nothing about Android's grants is
-        // stored in the settings file - the system is the only source of truth for them - so putting
-        // one flag about them there would be the first thing in it the SDK has no business carrying,
-        // and would move a model generation for a bool the game could recompute by asking.
-        //
-        // It gates the PICKERS ONLY. `CanPickFile` and friends stay true either way: what the player
-        // declines is this attempt, not the feature, and a greyed button afterwards would be a
-        // permanent answer to a one-off question.
+        // Consent is shown ONCE per install, before the first system picker, and gates the PICKERS ONLY (the
+        // `Can*` flags stay true). In `PlayerPrefs`, not `UserSettings`: no model bump for a bool the system
+        // can answer. Why: Docs/Architecture/ANDROID_STORAGE.md
         private const string ConsentShownKey = "bh.storage.consent-shown";
 
         private readonly StorageConsentView _consent;
@@ -134,11 +101,8 @@ namespace BH.Services.Shared.Storage
             return paths.Length > 0 ? paths[0] : null;
         }
 
-        // The only picker here that names a file that does not exist yet, which is why it takes a
-        // default name: an export offers one rather than making the author invent it, and the OS
-        // dialog is where they overrule it. The extension is handed over WITHOUT its dot, like
-        // OpenFile's, since that is what the plugin's filter type takes - the Storage Access
-        // Framework wants it ON the name instead, which is the one place the two differ.
+        // The only picker naming a file that does not exist yet, hence a default name. The extension is
+        // passed WITHOUT its dot, like OpenFile's; SAF wants it ON the name.
 
         /// <param name="title">Dialog title. Ignored by the Storage Access Framework.</param>
         /// <param name="defaultName">File name offered in the dialog, without an extension</param>

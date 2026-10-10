@@ -9,23 +9,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
-    // SETTINGS -> OTHER, and it is the second half of "explicit permission" on Android. The first is
-    // `StorageConsentView`, which explains the ask; this is what makes the answer reversible - a
-    // grant the player gave months ago is otherwise invisible and permanent from inside the game.
-    //
-    // THE LIST IS ASKED OF THE SYSTEM EVERY TIME AND NEVER CACHED, which is why there is no model
-    // behind it. `getPersistedUriPermissions` is the ONLY source of truth: nothing about a grant is
-    // stored in `UserSettings`, and a folder can stop being reachable without the game being told
-    // (it was deleted, an SD card was removed, the player revoked it in Android's own settings). A
-    // remembered list would confidently offer rows that do nothing.
-    //
-    // THE WHOLE PANEL IS ABSENT WHERE THERE IS NO NATIVE STORAGE - every desktop build - rather than
-    // shown empty. An empty section headed "Folder access" on Windows reads as a feature that is
-    // broken, not as one that does not apply.
-    //
-    // REVOKING GOES THROUGH `DangerousActionView`, unlike the consent that granted it. Giving access
-    // is not destructive and asking twice for it would be nagging; taking it back loses something
-    // the player cannot get again without the system picker, which is exactly what that modal is for.
+    // Settings -> Other; the second half of explicit permission (StorageConsentView explains the ask). Asked
+    // of the system EVERY time, never cached (getPersistedUriPermissions is the only truth). The whole panel
+    // is ABSENT without native storage. REVOKING goes through DangerousActionView; granting does not.
 
     /// <summary> The folder-access rows on the Settings screen's Other tab. </summary>
     public class StorageAccessView : View

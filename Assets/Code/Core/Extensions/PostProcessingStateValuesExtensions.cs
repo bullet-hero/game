@@ -6,17 +6,9 @@ using Unity.Mathematics;
 
 namespace BH.Core.Extensions
 {
-    /// <summary> Concrete per-frame resolve of every PostProcessing *State/*KeyState (both implement
-    /// the matching I*State), dispatched generically through the interface - mirrors StateValuesExtensions'
-    /// GetColor3/GetColor4/GetFloat2 dispatch, one method per PostProcessing effect. Tagged sub-fields
-    /// (Color3State/Color4State/Vector2State) are resolved via the already-existing resolvers; plain fields
-    /// are copied as-is.
-    ///
-    /// Bloom's tint is the one four-channel colour left here. The grading colours carry three channels
-    /// because URP reads their fourth as a signed OFFSET rather than as opacity - see
-    /// LiftGammaGainKey's header - and the vignette's because URP declares its colour with no alpha
-    /// at all. The float4 those three resolve into therefore has a w nothing authored, which is why
-    /// PostProcessingProvider writes the weight itself rather than passing it through. </summary>
+    /// <summary> Per-frame resolve of every PostProcessing *State/*KeyState, one method per effect.
+    /// Bloom's tint is the one four-channel colour: grading colours carry three (URP reads the fourth as a
+    /// signed OFFSET), so PostProcessingProvider writes the weight itself. </summary>
     public static class PostProcessingStateValuesExtensions
     {
         public static void GetBloom<T>(this T state, in RandomSource src, int frame, ref ThemeMatrix themeMatrix,

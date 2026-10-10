@@ -6,15 +6,8 @@ using UnityEngine.Localization.Tables;
 
 namespace BH.Services.Editor.Localization
 {
-    // Every localization tool here goes through this one accessor rather than reaching for
-    // LocalizationEditorSettings itself, for the same reason LocalizationTextService is the only
-    // runtime path: the collection is addressed ONCE, so a tool cannot quietly operate on a
-    // different one, and the "no collection" case is reported in words instead of throwing a null
-    // reference somewhere deeper.
-    //
-    // Entries are created here and NEVER deleted. Deleting is one explicit menu item with its own
-    // dialog (`StringsSync.RemoveMissing`) - a tool that also deleted as a side effect would make a
-    // half-finished YAML file and a half-finished scan indistinguishable, and both destructive.
+    // The one accessor to the string table collection, so a tool cannot operate on a different one. Entries
+    // are created here and NEVER deleted: deleting is one explicit menu item (StringsSync.RemoveMissing).
 
     /// <summary> The project's one string table collection, and the writes tools make to it. </summary>
     public static class LocalizationTable
@@ -79,10 +72,8 @@ namespace BH.Services.Editor.Localization
             }
         }
 
-        // The authored counterpart of SetValueIfEmpty, and the reason both exist: a DERIVED English
-        // value is a placeholder and must lose to a written one, while a TRANSLATION must never be
-        // overwritten by either. So this writes one locale unconditionally and is called only for a
-        // key whose text a human actually wrote.
+        // The authored counterpart of SetValueIfEmpty: a DERIVED English value is a placeholder and loses
+        // to a written one, a TRANSLATION loses to neither. Called only for a key a human wrote text for.
 
         /// <summary> Writes <paramref name="value"/> into one locale, replacing what is there. </summary>
         public static void SetValue(StringTableCollection collection, long entryId,

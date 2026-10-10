@@ -18,19 +18,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
-    // The host half of the level archive: everything the SDK's pipeline deliberately refuses to
-    // decide. Which folder or file the author picked, which thread the compression runs on, and what
-    // to do when it fails - the SDK owns the FORMAT and nothing else, which is what lets the same
-    // three classes serve this editor and a server that has neither a dialog nor a main thread.
-    //
-    // THE PICKER RUNS ON THE MAIN THREAD AND THE WORK DOES NOT. A native dialog cannot be opened off
-    // it, and packing a level with a 40 MB song through gzip is exactly the kind of pure managed
-    // work that freezes a frame - the same split FileLoaderService already makes for serialization.
-    // UniTask.RunOnThreadPool returns to the main thread on the way out, so the caller carries on
-    // where it was.
-    //
-    // A cancelled dialog is not a failure and must not read as one: Cancelled is its own outcome,
-    // separate from a report with issues in it.
+    // The host half of the level archive: the picked folder or file, the thread, the failure policy (the SDK
+    // owns the FORMAT only, so a server can reuse it). The picker runs on the main thread, the pack on the
+    // pool; a cancelled dialog is Cancelled, not a failure.
 
     /// <summary> Exporting the open level as an archive - folder or archive, protected or not. </summary>
     public class LevelArchiveService
@@ -47,10 +37,8 @@ namespace BH.Services.GameEditor.Services
             _text = text;
         }
 
-        // WHAT GATES AN EXPORT IS THE PICKER, NOT A REAL PATH. Everything below writes through
-        // `IContentStore` and `Stream`, both of which `PickedLocationStores` supplies for a
-        // `content://` location as readily as for a path - so Android needs only somewhere to put
-        // the result, which is exactly what `CanSaveFile`/`CanPickFolder` answer.
+        // What gates an export is the picker, not a real path: everything writes through IContentStore/Stream
+        // (PickedLocationStores).
 
         /// <summary> False where no native picker exists at all - iOS, WebGL. </summary>
         public bool IsSupported => _fileSystem.CanSaveFile && _fileSystem.CanPickFolder;
@@ -129,10 +117,8 @@ namespace BH.Services.GameEditor.Services
             return LevelExportOutcome.Written(destination, plan.Report, plan.DroppedFileCount);
         }
 
-        // A ".tar.gz" is two extensions, and a save dialog filters on ONE - so the compound name is
-        // built by offering "<level>.tar" and letting the dialog append the ".gz" it is filtering
-        // for. Every protected form is that same trick one layer out. A ".zip" is the one spelling
-        // here that needs no trick at all, which is a small part of why it was worth adding.
+        // ".tar.gz" is two extensions and a save dialog filters on one: offer "<level>.tar" and let it append
+        // ".gz".
         private UniTask<string> PickAsync(LevelExportMode mode, LevelMetaInfo info)
         {
             var name = SuggestName(info);
@@ -167,13 +153,9 @@ namespace BH.Services.GameEditor.Services
 
         #region Import
 
-        // WHAT AN ARCHIVE IS IS SNIFFED, NOT FILTERED BY EXTENSION - the picker offers the spellings
-        // an export writes, but the reader decides from the bytes. A file somebody renamed still
-        // opens, and a .zip that is really something else still refuses.
-        //
-        // 7z IS IN THE LIST DELIBERATELY, although nothing here reads one. A player who cannot even
-        // SELECT their file learns nothing; one who selects it is told this build does not read 7z
-        // yet, which is a sentence they can act on. That is the entire purpose of detecting it.
+        // An archive is SNIFFED from its bytes, not filtered by extension (a renamed file still opens). 7z is
+        // listed on purpose though unread: the player is told this build does not read 7z yet, instead of
+        // being unable to select the file.
         private const string ArchiveExtensions = "zip,gz,gpg,tar,7z";
 
         /// <summary> Picks an archive and fills the generator's input from it. The whole archive is
@@ -264,10 +246,8 @@ namespace BH.Services.GameEditor.Services
             foreach (var path in listing)
             {
                 token.ThrowIfCancellationRequested();
-                // The two documents are written by the level's own save path, out of the model the
-                // generator just built - copying the archive's own copies over them would put the
-                // pre-import ids back, and in the protected case would leave an encrypted
-                // level.json.gpg beside a plain one.
+                // The two documents come from the level's own save path (the generator's model); the
+                // archive's would restore old ids.
                 if (PathUtils.IsLevelDocument(path)) continue;
 
                 using var source = await outcome.Payload.OpenReadAsync(path, token);

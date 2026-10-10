@@ -55,11 +55,8 @@ namespace BH.GameEditor.Operations.Resources
             if (_cachedResource == null) return;
 
             level.Resources.Textures.Add(_textureResourceId, _cachedResource);
-            // NOTE: does not reload into RegistryManager - reloading is async and Undo must stay
-            // synchronous. Use Reimport to actually get it back into memory after undoing this.
-            // Symmetric with Redo, and it is the state right after this Undo that has to be right:
-            // the texture's opacity entry is still gone, so the objects on it stay transparent
-            // until Reimport puts it back and resyncs them again (see LevelResourcesService).
+            // Does not reload into RegistryManager (async; Undo stays synchronous): Reimport recovers. Until
+            // then the opacity entry is gone and objects on it stay transparent.
             ShapeVerdictResync.ResyncAll(level.Game, ref levelState);
 
             ResourceMetaSync.Insert(meta, _recordIndex, _cachedRecord);

@@ -29,15 +29,8 @@ using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.Timelines
 {
-    /// <summary>
-    /// Timeline for LevelTrack (audio clips), one lane per AudioLayer - structurally the same
-    /// idea as LevelTimelineView (one clip per item, lane = layer, drag-to-move), just keyed by
-    /// AudioId/LevelTrack instead of ObjectId/RectObject, and driven by its own AudioSelectionService
-    /// instead of SelectionService. Reuses every EditorSettings drawer config LevelTimelineView
-    /// uses (FrameLinesDrawerConfig/LaneLinesDrawerConfig/TimelineItemsDrawerConfig/
-    /// FrameTextDrawerConfig/LaneTextDrawerConfig/TimeArrowDrawerConfig) for an identical look.
-    /// No Inspector reads AudioId selection yet - that's a follow-up.
-    /// </summary>
+    /// <summary> Timeline of LevelTrack clips, one lane per AudioLayer; same shape as LevelTimelineView,
+    /// keyed by AudioId and driven by AudioSelectionService. </summary>
     public class AudioTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource,
         ITimelineMarkerSource
     {
@@ -65,10 +58,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly TimelineBarIndex _barIndex;
         private readonly TimelineTimeFormatBinding _timeFormat;
 
-        // Waveform backgrounds - see DrawWaveform (wired as TimelineItemsDrawer's item-content
-        // refresh hook) and AudioWaveformElement (the actual Painter2D content). Cleared on every
-        // level load (LevelInitialized, in InitializeImpl below), not on every AnyApplied - a
-        // clip's samples don't change from ordinary edits, only from swapping/loading a level.
+        // Waveform backgrounds (DrawWaveform, AudioWaveformElement). Cleared on LevelInitialized only:
+        // samples change when a level is swapped, not on ordinary edits.
         private readonly AudioWaveformCache _waveformCache = new();
 
         // Same "id doubles as timelineId" simplification LevelTimelineView uses - see its own
@@ -132,11 +123,8 @@ namespace BH.Services.GameEditor.Timelines
                 .WithGrid(settings.Timeline.Items.pixelsPerFrame, settings.Timeline.AudioLaneHeight));
         }
 
-        // Audio lanes are taller than the shared Timeline section's default (EditorSettings.Timeline.AudioLaneHeight,
-        // to fit a waveform) - every laneHeight-bearing Config is a plain struct, so a full copy with just
-        // that one field overridden keeps the base view's own content sizing (ConfigData.laneHeight) and
-        // every drawer that positions things per-lane in agreement, instead of only some of them knowing
-        // about the taller lane (which would desync scroll content height from what's actually drawn).
+        // A full Config copy with one field overridden keeps scroll sizing and every per-lane drawer in
+        // agreement; a drawer that missed the taller lane would desync content height from what is drawn.
         private static Config BuildLaneHeightConfig(Config config, float laneHeight)
         {
             config.laneHeight = laneHeight;
@@ -198,11 +186,7 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void RebuildData() => RebuildFromLevelState();
 
-        /// <summary>
-        /// Full rebuild of the timeline's items/lanes from Level.Audio.Tracks. Same "full rebuild,
-        /// not a diff" policy as LevelTimelineView.RebuildFromLevelState, triggered on level load
-        /// and on every OperationBuffer change.
-        /// </summary>
+        /// <summary> Full rebuild from Level.Audio.Tracks on level load and every edit. </summary>
         private void RebuildFromLevelState()
         {
             if (_gameData.Level == null || !_gameData.LevelState.Initialized) return;
@@ -228,15 +212,9 @@ namespace BH.Services.GameEditor.Timelines
 
             RebuildTimeline(_items.Values);
 
-            // Unlike LevelTimelineView's Layer (ValueRules range roughly [-1000, 1000], sparse -
-            // only expand to fit real content), AudioLayer is a small FIXED range (AudioRules:
-            // MaxFrameCount = 16 concurrent tracks, [MinAudioLayer, MaxAudioLayer] = [0, 15]) - so
-            // all 16 lanes are always shown regardless of how many tracks currently use them,
-            // rather than starting from ConfigData.defaultMinLane/defaultMaxLane (-10/10, tuned
-            // for the much wider Layer range) and clamping down, which used to cut it to 11 lanes.
-            // StartPadFrames=1 mirrors the pre-existing end-of-timeline "grid but no addable
-            // content" slack (see BaseTimelineView.StartPadFrames) so the time-arrow handle isn't
-            // half-clipped when parked exactly on frame 0.
+            // AudioLayer is a small FIXED range, so all lanes always show; the sparse Layer defaults
+            // (ConfigData.defaultMinLane/MaxLane) would clamp it down. StartPadFrames=1 keeps the time-arrow
+            // handle from being half-clipped when parked on the first frame.
             SetSizeHorizontal(_gameData.Level.Settings.FrameDuration, startPadFrames: 1, endPadFrames: 1);
             SetLaneRange(AudioRules.MinAudioLayer, AudioRules.MaxFrameCount);
             _timeArrowDrawer.MaxFrame = FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration);
@@ -318,10 +296,8 @@ namespace BH.Services.GameEditor.Timelines
             _selection.Select(audioId);
         }
 
-        // Drag-to-move: one OpLevelAudioTrackMove per dragged track, all of them one undo step.
-        // Delta is clamped independently per track against level bounds (frame [0, FrameDuration],
-        // layer [MinAudioLayer, MaxAudioLayer]) so a track already near an edge just stops there,
-        // and a track left with nothing to do contributes no child at all.
+        // One OpLevelAudioTrackMove per dragged track, one undo step. The delta is clamped per track against
+        // level bounds, and a track with nothing to do contributes no child.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
         {
             if (_gameData.Level == null) return;
@@ -364,15 +340,8 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Add ("+") ====================
 
-        // THE ONLY TIMELINE WITH NOTHING ELSE TO CREATE FROM. Level and Prefab both offer their five
-        // Add rows on a right-click, and this tab offers no menu at all - until now a track could be
-        // added only from the toolbar's "+" three panels up, whose menu puts Audio behind a separator
-        // precisely because it lands somewhere else. One row, so it runs straight away instead of
-        // opening a menu of one.
-        //
-        // The registered command rather than an OpLevelCreateAudioTrack of its own: the toolbar, the
-        // palette and this button must not be able to add a track three different ways (see
-        // EditorView.OnAddObject), and CanExecute is honoured for free.
+        // Runs the registered AddAudio command, not an op of its own: toolbar, palette and this button must
+        // not add a track three different ways (EditorView.OnAddObject); CanExecute comes free.
         protected override void OnAddClicked() => _commands.Execute(EditorCommandIds.AddAudio);
 
         // ==================== Edges / Scissors / snapping ====================
@@ -458,11 +427,8 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor.Execute(operation, _gameData);
         }
 
-        // The audio half of a slip is one field: the clip's own playhead. At frame f a track has
-        // travelled OffsetTime + f/framerate*|Speed| seconds into the clip (BuildAudioJob's mapping,
-        // see DrawWaveform below), so dragging the content N frames later means starting that many
-        // seconds EARLIER inside the clip. A frozen track (Speed 0) plays one instant forever and
-        // has nothing to slip.
+        // A slip moves the clip's own playhead: content N frames later means starting N frames' worth
+        // of seconds EARLIER in the clip (BuildAudioJob's mapping). A frozen track (Speed 0) cannot slip.
         private void OnItemsSlipped((int[] ids, int deltaFrame) slip)
         {
             if (_gameData.Level == null) return;

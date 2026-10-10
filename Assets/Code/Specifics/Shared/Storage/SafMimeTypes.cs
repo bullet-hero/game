@@ -2,19 +2,9 @@ using System.Collections.Generic;
 
 namespace BH.Specifics.Shared.Storage
 {
-    // A DOCUMENT PROVIDER WANTS A MIME TYPE TO CREATE A FILE, and Android's own `MimeTypeMap` is the
-    // obvious place to get one - which is exactly why it is not used here. That map is the DEVICE's,
-    // it differs between OEM builds, and it answers null for plenty of ordinary extensions, at which
-    // point the provider picks a type of its own and appends a second extension to the name the
-    // author chose (`level.json.txt` is the classic). A level folder's file names are content this
-    // project promises to keep readable by other tools, so the names have to survive the round trip.
-    //
-    // So the table is OURS and it is short: every extension a level folder can actually contain,
-    // plus the packaging ones, plus a fallback. `application/octet-stream` is what an unknown
-    // extension gets, and providers leave a name alone under it.
-    //
-    // Nothing here is a decision about how a file is READ - that is `TextureLoadPlanner`'s and the
-    // audio loader's business. This only answers what to tell a content provider at creation.
+    // The table is OURS, not Android's `MimeTypeMap` (device-specific, null for ordinary extensions, and the
+    // provider then appends a second extension: `level.json.txt`). `application/octet-stream` is the fallback
+    // and providers leave a name alone under it. Creation only, not reading.
 
     /// <summary> MIME types for the file kinds a level folder and an archive can hold. </summary>
     public static class SafMimeTypes

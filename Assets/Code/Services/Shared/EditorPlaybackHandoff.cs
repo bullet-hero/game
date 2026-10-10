@@ -1,15 +1,8 @@
 namespace BH.Services.Shared
 {
-    // PLAYBACK STATE IS ROOT STATE AND SURVIVES A SCOPE SWAP, which is exactly why the Editor ->
-    // Game -> Editor round trip needs this. PlayData is built by PlayerService.InitLevel, and the
-    // round trip skips that call on both crossings (see GameData.IsEditorRoundTrip) - so the two
-    // fields an EDITOR SESSION owns rather than the run, the playhead and the speed the author's
-    // own control writes, are left carrying whatever the run ended on. This names them once, and
-    // is the only thing allowed to answer "what did the editor have before Play".
-    //
-    // VALUES RATHER THAN A PlayData, and the type lives here rather than beside it: PlayData is
-    // Services.Root's and Services.Shared does not reference that assembly (the arrow runs the
-    // other way). PlayerService sees both and does the two assignments.
+    // Playback state is ROOT state and survives a scope swap, but the Editor -> Game -> Editor round trip
+    // skips InitLevel, leaving the playhead and speed (an EDITOR SESSION's) at what the run ended on. This
+    // names them once. Values, not a PlayData (Services.Root's). Docs/Architecture/GAME_STATE.md
 
     /// <summary> The editor's own playback state, captured when it leaves for a test run. </summary>
     public readonly struct EditorPlaybackHandoff
@@ -33,10 +26,8 @@ namespace BH.Services.Shared
         public static EditorPlaybackHandoff Capture(float timeLevel, float speedModifier)
             => new(timeLevel, speedModifier);
 
-        // THE UNCAPTURED ANSWER IS A LEVEL AT ITS START AT NORMAL SPEED, not whatever the caller
-        // already held. A session arriving without a snapshot is one nothing captured for - and
-        // handing it back the run's own numbers is the defect this type exists to close, most
-        // visibly a CheckpointService slowdown ramp left mid-fall, whose speedModifier is zero.
+        // THE UNCAPTURED ANSWER IS A LEVEL AT ITS START AT NORMAL SPEED, not the caller's held values (a
+        // CheckpointService slowdown ramp left mid-fall has speedModifier zero).
 
         /// <summary> What the editor should come back to - the captured pair, or the defaults. </summary>
         public void Resolve(out float timeLevel, out float speedModifier)

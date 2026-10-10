@@ -13,16 +13,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Services.Share
 {
-    // THE STEAM WORKSHOP, present only where the Steam seam is installed (a Steam build with the client
-    // running). ALWAYS GRADED AGAINST THE WORKSHOP PROFILE (PublishProfile.CreateWorkshop) - looser than
-    // the public server's Standard: every CC BY variant passes and missing paperwork only warns. The
-    // author used to pick a profile from a dropdown, and grading a Workshop upload against anything
-    // else answered a question the Workshop does not ask.
-    //
-    // A collection is offered only while it is the player's own: an upload of somebody else's Workshop
-    // item is refused by the Steam side anyway, and an archive is how one is passed on. One holding media
-    // alone (textures, fonts, audio) is offered but refused with a line saying why: media goes up only as
-    // what a prefab, theme, shape or effect of the same collection uses.
+    // The Steam Workshop, present only where the Steam seam is installed; always graded against
+    // PublishProfile.CreateWorkshop. A collection is offered only while it is the player's own; one holding
+    // media alone is offered but refused with a reason.
 
     /// <summary> Publishes the open level or one of the player's collections to the Workshop. </summary>
     public sealed class SteamWorkshopShareDestination : IShareDestination

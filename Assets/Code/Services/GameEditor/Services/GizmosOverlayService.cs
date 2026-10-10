@@ -10,6 +10,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
+using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BH.SDK.Transforms;
@@ -48,11 +49,9 @@ namespace BH.Services.GameEditor.Services
     /// selection border - only the ABILITY TO DRAG is gated on pause, by GizmosInputService.
     ///
     /// Handles are parented to the selected object itself (LevelStateBuilder.AddInframeShape's
-    /// parentId), exactly like MarchingLinesPool's dashes - the engine's own
-    /// BuildInstancesJob/BuildInstancesParentingJob compose their world transforms automatically,
-    /// so this class only ever needs to think in the object's own LOCAL space, and
-    /// GizmosInputService can hit-test using each handle's own already-composed GlobalTransforms
-    /// entry without any manual matrix math.
+    /// parentId), exactly like MarchingLinesPool's dashes - the engine composes their world
+    /// transforms, and GizmosInputService hit-tests each handle's own GlobalTransforms entry. The
+    /// object's scale is cancelled per piece (GizmosShapeFactory's `unscale`), never inherited.
     ///
     /// No separate "live drag override" mechanism is needed: GizmosInputService writes a drag's
     /// live value directly into the same native keyframe slot the final operation will commit (see
@@ -210,15 +209,24 @@ namespace BH.Services.GameEditor.Services
 
                 var frameIndex = levelFrameState.FrameIds.Id2Index[objectId];
                 var transform = levelFrameState.FrameInstances.GlobalTransforms[frameIndex];
+                var parent = ResolveParentTransform(objectId, ref levelFrameState, out var hasParent);
+
+                // A root object's anchors change nothing (the parenting job never applies them), so
+                // it gets no anchor handles rather than ones that move while the object stands still.
+                if (mode == GizmosMode.Anchors && !hasParent)
+                {
+                    if (_handles.Remove(objectId, out var stale)) DestroyHandles(stale, ref levelState);
+                    continue;
+                }
 
                 if (!_handles.TryGetValue(objectId, out var handles))
                 {
-                    handles = BuildHandles(mode, objectId, transform, sizeMultiplier, ref levelState);
+                    handles = BuildHandles(mode, objectId, transform, parent, sizeMultiplier, ref levelState);
                     _handles.Add(objectId, handles);
                 }
                 else
                 {
-                    UpdateHandles(mode, handles, transform, sizeMultiplier, ref levelState);
+                    UpdateHandles(mode, handles, transform, parent, sizeMultiplier, ref levelState);
                 }
             }
         }
@@ -226,45 +234,65 @@ namespace BH.Services.GameEditor.Services
         private static float2 OriginOffset(RectTransform2D transform)
             => transform.size * (transform.pivot - 0.5f);
 
-        private List<GizmoHandleInstance> BuildHandles(GizmosMode mode, ObjectId parentId,
-            RectTransform2D transform, float sizeMultiplier, ref LevelState levelState)
+        /// <summary> The composed transform of <paramref name="objectId"/>'s parent this frame, or
+        /// <see cref="RectTransform2D.Default"/> with <paramref name="hasParent"/> false for a root
+        /// (or a parent absent from the frame). Shared with GizmosInputService's drag math. </summary>
+        internal static RectTransform2D ResolveParentTransform(ObjectId objectId, ref LevelFrameState levelFrameState,
+            out bool hasParent)
         {
+            hasParent = false;
+            var frameIds = levelFrameState.FrameIds;
+            if (!frameIds.Id2Index.TryGetValue(objectId, out var index)) return RectTransform2D.Default;
+
+            var parentFrameIndex = frameIds.ParentFrameIndexes[index];
+            if (parentFrameIndex < 0) return RectTransform2D.Default;
+
+            hasParent = true;
+            return levelFrameState.FrameInstances.GlobalTransforms[parentFrameIndex];
+        }
+
+        private List<GizmoHandleInstance> BuildHandles(GizmosMode mode, ObjectId parentId,
+            RectTransform2D transform, RectTransform2D parent, float sizeMultiplier, ref LevelState levelState)
+        {
+            var unscale = GizmosMath.InverseScale(transform.scale);
             switch (mode)
             {
                 case GizmosMode.Position:
                 case GizmosMode.Pivot:
-                    return BuildPointHandle(parentId, OriginOffset(transform), AnchorPoint.None, sizeMultiplier,
-                        ref levelState);
+                    return BuildPointHandle(parentId, OriginOffset(transform), unscale, AnchorPoint.None,
+                        sizeMultiplier, 0f, ref levelState);
                 case GizmosMode.Rotation:
-                    return BuildRingHandle(parentId, OriginOffset(transform), sizeMultiplier, ref levelState);
+                    return BuildRingHandle(parentId, OriginOffset(transform), unscale, sizeMultiplier, ref levelState);
                 case GizmosMode.Scale:
                 case GizmosMode.Size:
-                    return BuildScaleHandle(parentId, OriginOffset(transform), sizeMultiplier, ref levelState);
+                    return BuildScaleHandle(parentId, OriginOffset(transform), unscale, sizeMultiplier,
+                        ref levelState);
                 case GizmosMode.Anchors:
-                    return BuildAnchorsHandles(parentId, transform, sizeMultiplier, ref levelState);
+                    return BuildAnchorsHandles(parentId, transform, parent, unscale, sizeMultiplier, ref levelState);
                 default:
                     return new List<GizmoHandleInstance>();
             }
         }
 
         private void UpdateHandles(GizmosMode mode, List<GizmoHandleInstance> handles,
-            RectTransform2D transform, float sizeMultiplier, ref LevelState levelState)
+            RectTransform2D transform, RectTransform2D parent, float sizeMultiplier, ref LevelState levelState)
         {
+            var unscale = GizmosMath.InverseScale(transform.scale);
             switch (mode)
             {
                 case GizmosMode.Position:
                 case GizmosMode.Pivot:
-                    UpdatePointHandle(handles, OriginOffset(transform), sizeMultiplier, ref levelState);
+                    UpdatePointHandle(handles, OriginOffset(transform), unscale, sizeMultiplier, 0f, ref levelState);
                     break;
                 case GizmosMode.Rotation:
-                    UpdateRingHandle(handles, OriginOffset(transform), sizeMultiplier, ref levelState);
+                    UpdateRingHandle(handles, OriginOffset(transform), unscale, sizeMultiplier, ref levelState);
                     break;
                 case GizmosMode.Scale:
                 case GizmosMode.Size:
-                    UpdateScaleHandle(handles, OriginOffset(transform), sizeMultiplier, ref levelState);
+                    UpdateScaleHandle(handles, OriginOffset(transform), unscale, sizeMultiplier, ref levelState);
                     break;
                 case GizmosMode.Anchors:
-                    UpdateAnchorsHandles(handles, transform, sizeMultiplier, ref levelState);
+                    UpdateAnchorsHandles(handles, transform, parent, unscale, sizeMultiplier, ref levelState);
                     break;
             }
         }
@@ -285,190 +313,204 @@ namespace BH.Services.GameEditor.Services
             return _settings.Gizmos.CenterColor.ToFloat4();
         }
 
-        private List<GizmoHandleInstance> BuildPointHandle(ObjectId parentId, float2 origin,
-            AnchorPoint anchorPoint, float sizeMultiplier, ref LevelState levelState)
+        private List<GizmoHandleInstance> BuildPointHandle(ObjectId parentId, float2 origin, float2 unscale,
+            AnchorPoint anchorPoint, float sizeMultiplier, float frameRotation, ref LevelState levelState)
         {
             var list = new List<GizmoHandleInstance>(5);
 
             var shaftXLayer = _layers.Get();
             var shaftX = _idPool.Get();
             _builder.AddInframeShape(shaftX, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
-                GizmosShapeFactory.BuildAxisShaft(origin, new float2(1f, 0f), shaftXLayer, sizeMultiplier),
+                GizmosShapeFactory.BuildAxisShaft(origin, new float2(1f, 0f), unscale, shaftXLayer, sizeMultiplier, frameRotation),
                 AxisColor(true, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(shaftX, GizmoHandlePart.ShaftX, anchorPoint, shaftXLayer));
 
             var headXLayer = _layers.Get();
             var headX = _idPool.Get();
             _builder.AddInframeShape(headX, parentId, true, ShapeId.Triangle.Fill, ShapeId.Null,
-                GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(1f, 0f), headXLayer, sizeMultiplier),
+                GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(1f, 0f), unscale, headXLayer, sizeMultiplier, frameRotation),
                 AxisColor(true, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(headX, GizmoHandlePart.AxisX, anchorPoint, headXLayer));
 
             var shaftYLayer = _layers.Get();
             var shaftY = _idPool.Get();
             _builder.AddInframeShape(shaftY, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
-                GizmosShapeFactory.BuildAxisShaft(origin, new float2(0f, 1f), shaftYLayer, sizeMultiplier),
+                GizmosShapeFactory.BuildAxisShaft(origin, new float2(0f, 1f), unscale, shaftYLayer, sizeMultiplier, frameRotation),
                 AxisColor(false, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(shaftY, GizmoHandlePart.ShaftY, anchorPoint, shaftYLayer));
 
             var headYLayer = _layers.Get();
             var headY = _idPool.Get();
             _builder.AddInframeShape(headY, parentId, true, ShapeId.Triangle.Fill, ShapeId.Null,
-                GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(0f, 1f), headYLayer, sizeMultiplier),
+                GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(0f, 1f), unscale, headYLayer, sizeMultiplier, frameRotation),
                 AxisColor(false, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(headY, GizmoHandlePart.AxisY, anchorPoint, headYLayer));
 
             var centerLayer = _layers.Get();
             var center = _idPool.Get();
             _builder.AddInframeShape(center, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
-                GizmosShapeFactory.BuildCenterHandle(origin, centerLayer, sizeMultiplier),
+                GizmosShapeFactory.BuildCenterHandle(origin, unscale, centerLayer, sizeMultiplier, frameRotation),
                 CenterColor(anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(center, GizmoHandlePart.Center, anchorPoint, centerLayer));
 
             return list;
         }
 
-        private void UpdatePointHandle(List<GizmoHandleInstance> handles, float2 origin, float sizeMultiplier,
-            ref LevelState levelState)
+        private void UpdatePointHandle(List<GizmoHandleInstance> handles, float2 origin, float2 unscale,
+            float sizeMultiplier, float frameRotation, ref LevelState levelState)
         {
             if (handles.Count < 5) return;
 
             // Fixed creation order from BuildPointHandle: shaftX, headX, shaftY, headY, center.
             levelState.Instances.SetInframe(handles[0].InframeId,
-                GizmosShapeFactory.BuildAxisShaft(origin, new float2(1f, 0f), handles[0].Layer, sizeMultiplier));
+                GizmosShapeFactory.BuildAxisShaft(origin, new float2(1f, 0f), unscale, handles[0].Layer, sizeMultiplier, frameRotation));
             levelState.Instances.SetInframe(handles[1].InframeId,
-                GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(1f, 0f), handles[1].Layer, sizeMultiplier));
+                GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(1f, 0f), unscale, handles[1].Layer, sizeMultiplier, frameRotation));
             levelState.Instances.SetInframe(handles[2].InframeId,
-                GizmosShapeFactory.BuildAxisShaft(origin, new float2(0f, 1f), handles[2].Layer, sizeMultiplier));
+                GizmosShapeFactory.BuildAxisShaft(origin, new float2(0f, 1f), unscale, handles[2].Layer, sizeMultiplier, frameRotation));
             levelState.Instances.SetInframe(handles[3].InframeId,
-                GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(0f, 1f), handles[3].Layer, sizeMultiplier));
+                GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(0f, 1f), unscale, handles[3].Layer, sizeMultiplier, frameRotation));
             levelState.Instances.SetInframe(handles[4].InframeId,
-                GizmosShapeFactory.BuildCenterHandle(origin, handles[4].Layer, sizeMultiplier));
+                GizmosShapeFactory.BuildCenterHandle(origin, unscale, handles[4].Layer, sizeMultiplier, frameRotation));
         }
 
         // ==================== Rotation ====================
 
-        private List<GizmoHandleInstance> BuildRingHandle(ObjectId parentId, float2 origin, float sizeMultiplier,
-            ref LevelState levelState)
+        private List<GizmoHandleInstance> BuildRingHandle(ObjectId parentId, float2 origin, float2 unscale,
+            float sizeMultiplier, ref LevelState levelState)
         {
             var list = new List<GizmoHandleInstance>(1);
 
             var layer = _layers.Get();
             var ring = _idPool.Get();
             _builder.AddInframeShape(ring, parentId, true, ShapeId.Circle.T16, ShapeId.Null,
-                GizmosShapeFactory.BuildRotationRing(origin, layer, sizeMultiplier),
+                GizmosShapeFactory.BuildRotationRing(origin, unscale, layer, sizeMultiplier),
                 _settings.Gizmos.RotationColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(ring, GizmoHandlePart.Ring, AnchorPoint.None, layer));
 
             return list;
         }
 
-        private void UpdateRingHandle(List<GizmoHandleInstance> handles, float2 origin, float sizeMultiplier,
-            ref LevelState levelState)
+        private void UpdateRingHandle(List<GizmoHandleInstance> handles, float2 origin, float2 unscale,
+            float sizeMultiplier, ref LevelState levelState)
         {
             if (handles.Count == 0) return;
             levelState.Instances.SetInframe(handles[0].InframeId,
-                GizmosShapeFactory.BuildRotationRing(origin, handles[0].Layer, sizeMultiplier));
+                GizmosShapeFactory.BuildRotationRing(origin, unscale, handles[0].Layer, sizeMultiplier));
         }
 
         // ==================== Scale / Size (shared shape - cube tips instead of triangle heads) ====================
 
-        private List<GizmoHandleInstance> BuildScaleHandle(ObjectId parentId, float2 origin, float sizeMultiplier,
-            ref LevelState levelState)
+        private List<GizmoHandleInstance> BuildScaleHandle(ObjectId parentId, float2 origin, float2 unscale,
+            float sizeMultiplier, ref LevelState levelState)
         {
             var list = new List<GizmoHandleInstance>(5);
 
             var shaftXLayer = _layers.Get();
             var shaftX = _idPool.Get();
             _builder.AddInframeShape(shaftX, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
-                GizmosShapeFactory.BuildScaleShaft(origin, new float2(1f, 0f), shaftXLayer, sizeMultiplier),
+                GizmosShapeFactory.BuildScaleShaft(origin, new float2(1f, 0f), unscale, shaftXLayer, sizeMultiplier),
                 _settings.Gizmos.AxisXColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(shaftX, GizmoHandlePart.ShaftX, AnchorPoint.None, shaftXLayer));
 
             var boxXLayer = _layers.Get();
             var boxX = _idPool.Get();
             _builder.AddInframeShape(boxX, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
-                GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(1f, 0f), boxXLayer, sizeMultiplier),
+                GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(1f, 0f), unscale, boxXLayer, sizeMultiplier),
                 _settings.Gizmos.AxisXColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(boxX, GizmoHandlePart.AxisX, AnchorPoint.None, boxXLayer));
 
             var shaftYLayer = _layers.Get();
             var shaftY = _idPool.Get();
             _builder.AddInframeShape(shaftY, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
-                GizmosShapeFactory.BuildScaleShaft(origin, new float2(0f, 1f), shaftYLayer, sizeMultiplier),
+                GizmosShapeFactory.BuildScaleShaft(origin, new float2(0f, 1f), unscale, shaftYLayer, sizeMultiplier),
                 _settings.Gizmos.AxisYColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(shaftY, GizmoHandlePart.ShaftY, AnchorPoint.None, shaftYLayer));
 
             var boxYLayer = _layers.Get();
             var boxY = _idPool.Get();
             _builder.AddInframeShape(boxY, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
-                GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(0f, 1f), boxYLayer, sizeMultiplier),
+                GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(0f, 1f), unscale, boxYLayer, sizeMultiplier),
                 _settings.Gizmos.AxisYColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(boxY, GizmoHandlePart.AxisY, AnchorPoint.None, boxYLayer));
 
             var centerLayer = _layers.Get();
             var center = _idPool.Get();
             _builder.AddInframeShape(center, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
-                GizmosShapeFactory.BuildScaleCenterHandle(origin, centerLayer, sizeMultiplier),
+                GizmosShapeFactory.BuildScaleCenterHandle(origin, unscale, centerLayer, sizeMultiplier),
                 _settings.Gizmos.CenterColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(center, GizmoHandlePart.Center, AnchorPoint.None, centerLayer));
 
             return list;
         }
 
-        private void UpdateScaleHandle(List<GizmoHandleInstance> handles, float2 origin, float sizeMultiplier,
-            ref LevelState levelState)
+        private void UpdateScaleHandle(List<GizmoHandleInstance> handles, float2 origin, float2 unscale,
+            float sizeMultiplier, ref LevelState levelState)
         {
             if (handles.Count < 5) return;
 
             levelState.Instances.SetInframe(handles[0].InframeId,
-                GizmosShapeFactory.BuildScaleShaft(origin, new float2(1f, 0f), handles[0].Layer, sizeMultiplier));
+                GizmosShapeFactory.BuildScaleShaft(origin, new float2(1f, 0f), unscale, handles[0].Layer, sizeMultiplier));
             levelState.Instances.SetInframe(handles[1].InframeId,
-                GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(1f, 0f), handles[1].Layer, sizeMultiplier));
+                GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(1f, 0f), unscale, handles[1].Layer, sizeMultiplier));
             levelState.Instances.SetInframe(handles[2].InframeId,
-                GizmosShapeFactory.BuildScaleShaft(origin, new float2(0f, 1f), handles[2].Layer, sizeMultiplier));
+                GizmosShapeFactory.BuildScaleShaft(origin, new float2(0f, 1f), unscale, handles[2].Layer, sizeMultiplier));
             levelState.Instances.SetInframe(handles[3].InframeId,
-                GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(0f, 1f), handles[3].Layer, sizeMultiplier));
+                GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(0f, 1f), unscale, handles[3].Layer, sizeMultiplier));
             levelState.Instances.SetInframe(handles[4].InframeId,
-                GizmosShapeFactory.BuildScaleCenterHandle(origin, handles[4].Layer, sizeMultiplier));
+                GizmosShapeFactory.BuildScaleCenterHandle(origin, unscale, handles[4].Layer, sizeMultiplier));
         }
 
         // ==================== Anchors (two independent Position-shaped points) ====================
 
-        private static float2 AnchorMinOffset(RectTransform2D transform) =>
-            transform.size * (transform.anchorMin - transform.pivot);
+        // An anchor is a point on the PARENT's rect, the space GizmosInputService's drag normalizes
+        // against; a handle on the object's own rect leaves the cursor once the object is mirrored.
+
+        private static float2 AnchorMinOffset(RectTransform2D transform, RectTransform2D parent) =>
+            GizmosMath.AnchorHandleLocal(transform, parent, transform.anchorMin);
 
         private const float AnchorOverlapNudge = 0.2f;
 
-        private static float2 AnchorMaxOffset(RectTransform2D transform, float sizeMultiplier)
+        /// <summary> Turns the anchor arrows from the object's axes onto the parent's, the axes
+        /// GizmosInputService constrains an anchor drag along. </summary>
+        private static float AnchorFrameRotation(RectTransform2D transform, RectTransform2D parent)
+            => parent.rotation - transform.rotation;
+
+        /// <summary> The max handle, nudged along the parent's X while it would cover the min one. </summary>
+        private static float2 AnchorMaxOffset(RectTransform2D transform, RectTransform2D parent, float sizeMultiplier)
         {
-            var minOffset = AnchorMinOffset(transform);
-            var maxOffset = transform.size * (transform.anchorMax - transform.pivot);
-            return math.distance(minOffset, maxOffset) < 1e-4f
-                ? maxOffset + new float2(AnchorOverlapNudge * sizeMultiplier, 0f)
-                : maxOffset;
+            var overlap = math.distance(parent.GetAlignmentPoint(transform.anchorMin),
+                parent.GetAlignmentPoint(transform.anchorMax)) < 1e-4f;
+            var nudge = overlap
+                ? new float2(AnchorOverlapNudge * sizeMultiplier, 0f).RotateVector(parent.rotation)
+                : float2.zero;
+            return GizmosMath.AnchorHandleLocal(transform, parent, transform.anchorMax, nudge);
         }
 
         private List<GizmoHandleInstance> BuildAnchorsHandles(ObjectId parentId, RectTransform2D transform,
-            float sizeMultiplier, ref LevelState levelState)
+            RectTransform2D parent, float2 unscale, float sizeMultiplier, ref LevelState levelState)
         {
             var list = new List<GizmoHandleInstance>(10);
-            list.AddRange(BuildPointHandle(parentId, AnchorMinOffset(transform), AnchorPoint.Min, sizeMultiplier,
-                ref levelState));
-            list.AddRange(BuildPointHandle(parentId, AnchorMaxOffset(transform, sizeMultiplier), AnchorPoint.Max,
-                sizeMultiplier, ref levelState));
+            var frame = AnchorFrameRotation(transform, parent);
+            list.AddRange(BuildPointHandle(parentId, AnchorMinOffset(transform, parent), unscale, AnchorPoint.Min,
+                sizeMultiplier, frame, ref levelState));
+            list.AddRange(BuildPointHandle(parentId, AnchorMaxOffset(transform, parent, sizeMultiplier), unscale,
+                AnchorPoint.Max, sizeMultiplier, frame, ref levelState));
             return list;
         }
 
         private void UpdateAnchorsHandles(List<GizmoHandleInstance> handles, RectTransform2D transform,
-            float sizeMultiplier, ref LevelState levelState)
+            RectTransform2D parent, float2 unscale, float sizeMultiplier, ref LevelState levelState)
         {
             if (handles.Count < 10) return;
 
             var minHandles = handles.GetRange(0, 5);
             var maxHandles = handles.GetRange(5, 5);
-            UpdatePointHandle(minHandles, AnchorMinOffset(transform), sizeMultiplier, ref levelState);
-            UpdatePointHandle(maxHandles, AnchorMaxOffset(transform, sizeMultiplier), sizeMultiplier, ref levelState);
+            var frame = AnchorFrameRotation(transform, parent);
+            UpdatePointHandle(minHandles, AnchorMinOffset(transform, parent), unscale, sizeMultiplier, frame,
+                ref levelState);
+            UpdatePointHandle(maxHandles, AnchorMaxOffset(transform, parent, sizeMultiplier), unscale,
+                sizeMultiplier, frame, ref levelState);
         }
 
         // ==================== Cleanup ====================

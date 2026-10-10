@@ -6,11 +6,9 @@ using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // Which frame an edit lands on is one question with two answers, and the split is the Prefab
-    // tab's alone: a prefab template stores its objects in frames LOCAL to the placement (see
-    // PrefabMaterializer.ApplyPlacementFrameOffset), while every other timeline works in the level's
-    // own global frames. Both "create an object here" and "paste here" need the same answer, so it
-    // lives in one place rather than being re-derived per caller.
+    // Which frame an edit lands on has two answers, split by the Prefab tab alone: a template stores frames
+    // LOCAL to the placement (PrefabMaterializer.ApplyPlacementFrameOffset), every other timeline is global.
+    // "Create here" and "paste here" share the answer, so it lives in one place.
     public static class EditorFrameUtils
     {
         /// <summary>
@@ -25,19 +23,13 @@ namespace BH.Services.GameEditor.Utils
             return GetPrefabLocalFrame(prefabMode, playData);
         }
 
-        // A session opened from the resource list has no placement at all (see PrefabModeService
-        // .EnterPrefabMode(PrefabId)), and then NOTHING maps the level's clock onto the template's
-        // own time - the level's playhead is a number from an unrelated timeline, so handing it over
-        // would drop the object at whatever frame the level happened to be paused on, routinely past
-        // the template's own FrameDuration. The template's own start is the one answer that is
-        // always inside it.
+        // A session opened from the resource list has no placement, so nothing maps the level clock onto the
+        // template's: its playhead would land past the template's FrameDuration. The template's own start is
+        // the one answer always inside it.
 
-        /// <summary>
-        /// The playhead converted into the active placement's own local frames, regardless of which
-        /// tab is up - for callers writing into a template while looking elsewhere. Falls back to
-        /// the global frame when Prefab Mode is not active, and to the template's first frame when
-        /// it is active without a placement.
-        /// </summary>
+        /// <summary> The playhead as the active placement's local frame, whatever tab is up (for writing into
+        /// a template while looking elsewhere). Global when Prefab Mode is off, the template's first frame
+        /// when it is on without a placement. </summary>
         public static int GetPrefabLocalFrame(PrefabModeService prefabMode, PlayData playData)
         {
             if (!prefabMode.IsActive) return playData.frameLevel;
@@ -46,12 +38,9 @@ namespace BH.Services.GameEditor.Utils
             return ToLocalFrame(placement.Span, playData.frameLevel);
         }
 
-        // THE ARITHMETIC IS ITS OWN METHOD BECAUSE THE TWO ABOVE ARE OUT OF REACH: both read
-        // EditorPanelsService and PrefabModeService, which need the whole editor service graph and a
-        // live panel, so nothing about them can be exercised in EditMode. What CAN be got wrong here
-        // is the conversion itself, and getting it wrong is silent - an object dropped past the
-        // template's own FrameDuration, or onto a negative frame, is legal-looking data that simply
-        // never plays.
+        // The arithmetic is its own method because the two above need the whole editor graph and a live
+        // panel; a wrong conversion is silent (an object past FrameDuration or on a negative frame never
+        // plays).
 
         /// <summary> A level-global frame converted into a placement's own local frames, clamped
         /// into the span at both ends. </summary>

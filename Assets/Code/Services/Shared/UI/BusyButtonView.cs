@@ -5,32 +5,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    // The VISIBLE half of the single busy slot; `BusyGateService` is the half that actually refuses a
-    // second write. A wrapper here can only ever be an affordance - `ShortcutId.EditorSave` (Ctrl+S)
-    // and the editor's command palette both reach `EditorService` without going near a button - so
-    // nothing may rely on this to keep two saves from overlapping.
-    //
-    // The spinner is CREATED HERE rather than authored into each button's `.uxml`. Nine buttons across
-    // four screens carry one, several of them out of shared templates, and every one of those files
-    // would have had to grow the same element with the same name. The look lives in `Style.uss` as
-    // `.busy-spinner`; this only adds the element, and `BusyGateService`'s tick turns it, so every
-    // spinner on screen sits at the same angle instead of drifting apart.
-    //
-    // A BUTTON MEASURES ITS OWN TEXT ONLY WHILE IT IS A LEAF, and that is why the spinner is parented
-    // for the length of the write and not for the length of the screen. A `Button` is a `TextElement`:
-    // its intrinsic size comes from a measure function the layout engine consults on childless nodes
-    // alone, so the moment ANYTHING is parented into it the button is sized from its children instead
-    // - and `position: absolute` does not exempt an overlay from being one. The spinner was added in
-    // `Register` and merely hidden with `display`, which meant every wrapped button on every screen
-    // spent its whole life collapsed to its own padding and border, its label overflowing a box half
-    // the height of the identical unwrapped button beside it. It looked like a stylesheet problem and
-    // was reported as one; it was this line.
-    //
-    // The box is PINNED while the spinner is up, for the same reason: the button really does lose its
-    // intrinsic size for that moment, and a Save that shrank its own button - and shifted every row
-    // under it - for the length of the write would be the same defect made periodic. The numbers come
-    // from the layout the button was already at, so nothing moves. A button not yet laid out has no
-    // rect to pin and is left alone; it is about to be measured for the first time anyway.
+    // Only an affordance: BusyGateService refuses the second write (Ctrl+S reaches EditorService buttonless).
+    // TRAP: a Button measures its text only while a LEAF, so the spinner is parented for the write alone and
+    // the box is pinned meanwhile. Why, and the rest: Docs/Architecture/SHARED_UI.md
 
     /// <summary> Disables a button and lays a turning spinner over it while a write is running. </summary>
     public class BusyButtonView
@@ -43,17 +20,9 @@ namespace BH.Services.Shared.UI
         private bool _covered;
         private bool _pinned;
 
-        // TWO THINGS DECIDE WHETHER THE BUTTON IS ENABLED, and before `available` existed only one of
-        // them could be written down. A screen whose button is conditionally usable at all - a share
-        // destination's run button follows its own check, Create Level is disabled with no
-        // preset - used to call `SetEnabled` itself, and the two writers overwrote each other in both
-        // directions: a refresh during a write re-enabled a greyed button, and the release at the end
-        // of the write enabled one that was never usable here. Handing the availability question over
-        // makes this the only writer, and `Refresh` is how the owner says its answer changed.
-        //
-        // `available` is asked on every apply rather than stored as a bool, so the owner keeps its
-        // own condition where it already lives; null means "always usable", which is what every
-        // existing caller wants and gets without saying so.
+        // `available` is asked on every apply, never stored; null = always usable. This is the ONLY writer of
+        // enabled: a screen calling SetEnabled itself overwrote it in both directions. Refresh = answer
+        // changed.
 
         public BusyButtonView(BusyGateService busy, Button button, Func<bool> available = null)
         {

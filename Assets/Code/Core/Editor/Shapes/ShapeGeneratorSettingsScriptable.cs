@@ -4,15 +4,8 @@ using UnityEngine;
 
 namespace BH.Core.Editor.Shapes
 {
-    // EDITOR-ONLY ON PURPOSE, and it lives in Core.Editor rather than beside the library it writes.
-    // Nothing at runtime may reach a generator's settings: the built-in shapes are output, and a
-    // runtime reference to the thing that produces them is a runtime reference to a code emitter.
-    //
-    // The output path is a SETTING rather than a constant because the file it writes lands inside a
-    // git submodule (Assets/Plugins/BH.SDK, its own repository - see the project's Rule 4).
-    // Writing into somebody else's repo from a hardcoded string is exactly the kind of thing that
-    // should be visible in an asset an author can look at, change, or point somewhere else while
-    // they review the diff.
+    // Editor-only on purpose, and the output path is a setting because it lands in the SDK submodule.
+    // Why: Docs/Architecture/SHAPE_GENERATION.md
 
     /// <summary> What the built-in shape generator writes, and where. </summary>
     [CreateAssetMenu(menuName = "Game/Presets/" + nameof(ShapeGeneratorSettingsScriptable),

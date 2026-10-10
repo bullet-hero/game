@@ -9,19 +9,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Inspector.Resolved
 {
-    // One row of the Resolved foldout: a caption, the value the frame resolved to, and - for a row
-    // with a track behind it - the keyframe indicator plus its two neighbour arrows.
-    //
-    // HAND-BUILT RATHER THAN CLONED FROM A .uxml, the call LevelRulesView's journal rows and
-    // RawFieldFactory both make: which rows exist depends on the selected ObjectType, so there is
-    // nothing to lay out in UI Builder, and a template would need a serialized slot on
-    // EditorSettings that must be assigned by hand before the panel works at all.
-    //
-    // THE DIRTY CHECK LIVES HERE, AND IT COMPARES TEXT RATHER THAN FLOATS. Writing a Label is UI
-    // Toolkit layout plus text shaping, paid per row per frame; at three decimals a slowly moving
-    // value keeps the same string for dozens of frames, so comparing the formatted result is what
-    // makes a running level cost nothing. ToString is only ever called on a real difference - which
-    // is also why the StringBuilder is owned per row rather than shared and cleared by the caller.
+    // One Resolved row: caption, value, keyframe indicator with neighbour arrows. Hand-built, not a .uxml
+    // clone (rows depend on ObjectType). The Label is written only when the formatted TEXT changed (layout
+    // and text shaping per row per frame); the StringBuilder is per row.
 
     /// <summary> One row of the inspector's Resolved readout. </summary>
     public sealed class ResolvedRowElement : IDisposable

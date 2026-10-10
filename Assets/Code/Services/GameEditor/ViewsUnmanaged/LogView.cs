@@ -13,16 +13,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // A MODAL, not the left panel's third tab any more. The console competed with the hierarchy for
-    // a docked panel it only ever needed in bursts - a load report, a generator's result, an import
-    // warning - and lost, so the panel it shared stayed on Hierarchy and the log was read by opening
-    // a tab and closing it again. A modal is the shape that matches: it is asked for, it covers the
-    // screen while it is up, and the rows can be twice the size a 25%-wide docked panel allowed.
-    //
-    // The ENTRIES are collected whether or not it is open - the subscription lives in
-    // InitializeImpl, which runs once at scope construction - but the ListView is only refreshed
-    // while it is visible. A hidden ListView rebuilding a row per logged line is work nobody can
-    // see, and Open() rebuilds from the list anyway.
+    // A MODAL, opened on demand (the console matters in bursts). Entries are collected always (subscription
+    // in InitializeImpl, once per scope) but the ListView refreshes only while visible; Open() rebuilds from
+    // the list.
 
     /// <summary> The editor console: everything <see cref="UserLogger"/> recorded this session. </summary>
     public class LogView : View

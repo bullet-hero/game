@@ -4,11 +4,8 @@ using BH.GameEditor.Base;
 
 namespace BH.GameEditor.Services
 {
-    // A NODE OUTLIVES ITS OPERATION'S NAME, which is why NameKey is copied here rather than read off
-    // Operation on demand. Eviction releases an operation into the pool, and the pool's release hook
-    // runs Reset() - a row still on screen would then be labelled by an instance that has been rented
-    // out to something else entirely. The key is a constant per operation TYPE, so copying it costs
-    // one reference and makes the row independent of what happens to the instance.
+    // A node outlives its operation's name: NameKey is copied here, as Reset() on release would relabel a row
+    // on screen with whatever the pooled instance is rented to next.
 
     /// <summary> One applied operation in <see cref="OperationGraph"/>, plus where it sits. </summary>
     public sealed class OperationNode

@@ -4,18 +4,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Avatars
 {
-    // THE RING IS THE HITBOX AND THE HEALTH AT ONCE, and the order of those two words is the design:
-    // it is drawn at exactly AvatarRules.CollisionScale whatever the health is, because the drawn
-    // body is 1x1 against a collision radius of 0.4 and nothing on screen says so today. Health is
-    // then WHICH segments are lit rather than HOW MANY exist.
-    //
-    // A ring whose segments are REMOVED as lives are spent was the obvious shape and is the wrong
-    // one: it leaves a single dot at 1 HP, i.e. it destroys the hitbox reading exactly at the moment
-    // a player needs it most. Dimming keeps the circle a circle for the whole run.
-    //
-    // EVERYTHING HERE IS IN THE AVATAR'S OWN LOCAL SPACE, where the body is 1x1 and the collision
-    // radius is CollisionScale flat - AvatarData.SetRun scales the ROOT by avatarScale, so a child
-    // that multiplied by it again would grow quadratically with the level's player-size track.
+    // The ring is the hitbox AND the health: always at CollisionScale, health is WHICH segments are lit.
+    // Everything is in the avatar's LOCAL space (the root is scaled by avatarScale; scaling again is
+    // quadratic).
 
     /// <summary>
     /// The dashed hitbox ring: how many segments it has, which of them are lit, and where each sits.
@@ -25,10 +16,7 @@ namespace BH.Services.Shared.Avatars
         /// <summary> Hard ceiling on the segment pool, which <see cref="AvatarData"/> allocates once. </summary>
         public const int MaxSegments = 40;
 
-        // A DASHED CIRCLE, NOT A BEAD NECKLACE, and the count is what decides which of the two it
-        // reads as: at ten dots the gaps are longer than the dots and the eye joins nothing up. The
-        // dot size falls out of the count (DutyCycle x rim / N), so doubling the count halves the
-        // dot for free - that is one number, not two.
+        // A dashed circle, not a bead necklace: the count decides which; the dot size falls out of it.
 
         /// <summary> Fewest segments that still read as a dashed circle. </summary>
         public const int MinSegments = 20;
@@ -46,11 +34,8 @@ namespace BH.Services.Shared.Avatars
         /// <summary> Radius of the ring, in the avatar's local space - the collision radius itself. </summary>
         public const float Radius = AvatarRules.CollisionScale;
 
-        // ONE LIFE IS ALWAYS A WHOLE NUMBER OF SEGMENTS, which is the entire reason for the multiple:
-        // a ring of a fixed size would have to light 4.8 segments for one life out of five, and there
-        // is no half-lit dot. So the count is a MULTIPLE of lifeCount, raised until it reads as a
-        // ring. At 16 lives that is 32 segments, at 5 it is 20, at 3 it is 21 - every result lands
-        // in [MinSegments, MaxSegments] for every lifeCount the launch screen can produce (1..16).
+        // The count is a MULTIPLE of lifeCount so one life is a whole number of dots; in [Min, Max] for 1..16
+        // lives.
 
         /// <summary> How many segments a run with <paramref name="lifeCount"/> lives draws. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

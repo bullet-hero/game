@@ -45,16 +45,9 @@ namespace BH.Core.Utils
         /// <summary> How the finished texture is sampled when it is drawn. </summary>
         public readonly FilterMode Filter;
 
-        // SAMPLING AND RESAMPLING ARE TWO QUESTIONS, and they were one member only while the sole
-        // producer of Point was TextureKind.PixelArt. Reducing an image by averaging is what keeps a
-        // photograph from aliasing - a single tap from 4096 to 1024 keeps one pixel in sixteen and
-        // throws the rest away, which the mip chain then cannot repair because the detail is gone.
-        // Sampling the finished texture with hard edges afterwards is a look. A player asking for
-        // Point everywhere is asking for the second, and answering the first with it would quietly
-        // ruin every large image on the one device where the size cap always bites.
-        //
-        // So this member is the AUTHOR's alone. Only PixelArt resamples with Point, because refusing
-        // to be averaged is what that kind MEANS; nothing a player sets reaches it.
+        // Sampling and resampling are two questions: averaging is what keeps a large image from aliasing (a
+        // single tap from 4096 to 1024 keeps one pixel in sixteen). So this member is the AUTHOR's alone, and
+        // only PixelArt resamples with Point; a player's global Point must never reach it.
 
         /// <summary> How the image is filtered while it is being resized. </summary>
         public readonly FilterMode Resample;
@@ -100,41 +93,9 @@ namespace BH.Core.Utils
                $"wrap={WrapU}{(WrapU == WrapV ? string.Empty : "/" + WrapV)}, dropAlpha={DropAlpha}";
     }
 
-    // THE ONE PLACE the author's half and the player's half of a texture decision meet, and the only
-    // place either half is interpreted. The author says what is true of the PICTURE (TextureResource's
-    // Kind/Alpha/Sampling/Compression/WrapU/WrapV, carried here as a TextureAuthoring), the player
-    // says what this device does with pictures (UserSettings.Graphics.Textures), and neither can
-    // express the other's half - which is what keeps a level playing the same on every device while a
-    // device still gets to protect itself.
-    //
-    // RESOLUTION ORDER IS LOAD BEARING: player first, author second, header veto third, cross-field
-    // consistency last. What the author's half may do to the player's differs per axis, and the three
-    // cases are the whole design rather than three special cases:
-    //
-    // - A MEMORY axis (compression) the author may only REFUSE, never demand, and may never touch at
-    //   all in the case of the size cap - that one is what bounds the worst case a hostile or careless
-    //   level can inflict, and a scaled-down image is still the image.
-    // - A LOOK axis (sampling) the author WINS outright, because it costs the device nothing either
-    //   way: point and bilinear sampling are the same silicon, so there is no budget for a player to
-    //   protect and the level's own appearance is the only thing at stake. The player's Filtering
-    //   still decides how a SMOOTHED image blends between mip levels, which genuinely is a device
-    //   question.
-    // - A COMPOSITION axis (wrap, per axis) has no player half at all: what lies outside an image is
-    //   the level's own business, and no device has an opinion about it. Mirrored across the split,
-    //   the compression encoder's EFFORT is the player's alone - the result is the same size in the
-    //   same format either way, so all it costs is the player's own loading time.
-    //
-    // A KIND NO LONGER VETOES ANYTHING BY ITSELF EXCEPT MIP-MAPS. It SEEDS the two axes that used to
-    // be folded into it - PixelArt seeds Sharp and a compression refusal, Gradient seeds a compression
-    // refusal - so every level authored before they existed resolves exactly as it did, while an
-    // author who wants one of those answers without the other can now say so. The mip veto stays with
-    // the kind because a lower mip level IS a blurred copy, which is the one thing PixelArt exists to
-    // forbid; refusing mips is not "preserve this image" in general, it trades aliasing for memory.
-    //
-    // ACCEPTED COST OF A COMPRESSION REFUSAL: an author who refuses it everywhere quadruples a phone's
-    // texture memory, which is exactly what "an author may not author a device's memory budget" exists
-    // to prevent. That was already reachable through Gradient and is now reachable honestly; the size
-    // cap is the only remaining backstop, and it does hold. This is a price, not an oversight.
+    // The one place the author's and the player's half meet; the resolution ORDER is load-bearing (player,
+    // author, header veto, consistency) and what the author may do differs per axis. A kind seeds, never
+    // vetoes, except mips. Docs/Architecture/TEXTURE_LOADING.md
 
     /// <summary>
     /// Turns an author's <see cref="TextureAuthoring"/> and a player's
@@ -171,10 +132,8 @@ namespace BH.Core.Utils
             // image too large for the device is not playable at all, which no artistic intent improves.
             if (kind == TextureKind.PixelArt) mipmaps = false;
 
-            // The author may only ever REFUSE this one, and Auto is where the kind's old veto lives on
-            // as a seed. Refusing costs memory and is the author's to spend; demanding it back where
-            // the player turned it off is not, which is why Allow reads the player's answer rather
-            // than replacing it.
+            // The author may only ever REFUSE this one; Auto is where the kind's old veto lives on as a seed.
+            // Allow reads the player's answer rather than replacing it.
             var compress = ResolveCompression(settings?.Compression ?? TextureCompressionMode.Auto,
                 device, authoring.Compression, kind);
 
@@ -184,10 +143,8 @@ namespace BH.Core.Utils
             var highQuality = ResolveCompressionQuality(
                 settings?.CompressionQuality ?? TextureCompressionQuality.Auto, kind);
 
-            // Sharp or soft is a LOOK and costs the same either way, so the author wins outright here
-            // - the opposite direction from compression above, and the reason the two are separate
-            // axes. What the player keeps is the flavour of soft: whether a smoothed image blends
-            // between mip levels, which is a real device cost.
+            // Sharp or soft is a LOOK and costs the same either way, so the author wins outright (the
+            // opposite of compression); the player keeps whether a smoothed image blends between mips.
             var filter = ResolveFilter(settings?.Filtering ?? TextureFilterMode.Auto, mipmaps);
             filter = ApplySampling(filter, authoring.Sampling, kind);
 
@@ -196,27 +153,22 @@ namespace BH.Core.Utils
             // the plan - from stating something the hardware never did.
             if (!mipmaps && filter == FilterMode.Trilinear) filter = FilterMode.Bilinear;
 
-            // NOT keyed to Sampling, and that is the point of the two being separate members: refusing
-            // to be AVERAGED while being scaled down is a property of pixel art alone, and a sharp
-            // graphic reduced from 4096 to 1024 must still average or fifteen pixels in sixteen are
-            // gone with no mip chain able to repair it. Sharp says how the result is DRAWN.
+            // NOT keyed to Sampling: refusing to be AVERAGED while scaled down is a property of pixel art
+            // alone, and a sharp graphic reduced from 4096 to 1024 must still average. Sharp says how it is
+            // DRAWN.
             var resample = kind == TextureKind.PixelArt ? FilterMode.Point : FilterMode.Bilinear;
 
-            // The header proves a file CANNOT be transparent; the author is the only one who can say
-            // an alpha channel that exists goes unused, since proving it needs every pixel read. The
-            // claim therefore sits OUTSIDE the header's validity guard - inside it, Opaque would
-            // silently do nothing on exactly the containers this reader cannot answer for, which is
-            // where it is worth the most.
+            // The header proves a file CANNOT be transparent; only the author can say an existing alpha goes
+            // unused. The claim sits OUTSIDE the header's validity guard, or Opaque would do nothing exactly
+            // on the containers the reader cannot answer for.
             var dropAlpha = authoring.Alpha == TextureAlpha.Opaque;
 
             return new TextureLoadPlan(compress, highQuality, maxSide, mipmaps, filter, resample,
                 ResolveWrap(authoring.WrapU), ResolveWrap(authoring.WrapV), dropAlpha);
         }
 
-        // The author's claim is asked FIRST and only ever narrows: Refuse ends it, Allow and Auto both
-        // fall through to what the device wanted. The difference between those two is which answer the
-        // kind's own seed gets to give - Allow is an author saying "never mind what this looks like,
-        // pack it", which is the direction that gives memory BACK and is therefore always safe.
+        // The author's claim is asked FIRST and only narrows: Refuse ends it, Allow and Auto fall through to
+        // the device's wish. Allow gives memory BACK, so it is always safe.
         private static bool ResolveCompression(TextureCompressionMode mode, in TextureDevice device,
             TextureCompressionKind claim, TextureKind kind)
         {
@@ -231,10 +183,8 @@ namespace BH.Core.Utils
             };
         }
 
-        // Pixel art because a block format smears exactly the hard edges it is made of, a gradient
-        // because BC1 stores two 5:6:5 endpoints per 4x4 block and bands a ramp however carefully it
-        // is encoded. These two are the veto TextureCompressionKind was split out of, kept as a seed
-        // so no level authored before that axis existed changed by one texture.
+        // Pixel art, because a block format smears hard edges; a gradient, because BC1 bands a ramp (two
+        // 5:6:5 endpoints per 4x4 block). A seed, so no level authored before the axis existed changed.
         private static bool SeedsRefusal(TextureKind kind)
             => kind is TextureKind.PixelArt or TextureKind.Gradient;
 
@@ -250,10 +200,8 @@ namespace BH.Core.Utils
                 _ => kind == TextureKind.PixelArt ? FilterMode.Point : filter,
             };
 
-        // Auto is treated as Graphic rather than as Photo: nobody said what the picture is, so the
-        // careful encoder is the one to use. It costs load time, never quality. This is the one place
-        // a player setting's Auto reads the author's half, and it may only ever SEED it - Fast and
-        // High are explicit choices and win outright.
+        // Auto is treated as Graphic, not Photo: nobody said what the picture is, so the careful encoder
+        // (costs load time, never quality). A player's Auto may only SEED the author's half; Fast/High win.
         private static bool ResolveCompressionQuality(TextureCompressionQuality quality, TextureKind kind)
             => quality switch
             {

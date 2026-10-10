@@ -22,11 +22,9 @@ namespace BH.GamePlayer.Providers
 #endif
     public class PostProcessingProvider : IDisposable
     {
-        // URP'S OWN NEUTRAL for lift/gamma/gain and shadows/midtones/highlights: the colour is
-        // white and the fourth component is ZERO. That component is not an alpha - it is a signed
-        // offset URP adds to every channel (and weights x4 when positive, for the second effect) -
-        // which is why the model stopped carrying one at all and why the weight is written HERE, on
-        // both branches, rather than travelling through the level as a colour's alpha.
+        // URP's own NEUTRAL for lift/gamma/gain and shadows/midtones/highlights: white with a fourth
+        // component of ZERO, a signed offset URP adds to every channel (not an alpha). The weight is written
+        // HERE on both branches, not carried through the level as a colour's alpha.
         private static readonly Vector4 NeutralColorWeight = new(1f, 1f, 1f, 0f);
 
         /// <summary> TextureCurve bakes a curve into a 128x1 texture, so this is one key per baked
@@ -64,17 +62,9 @@ namespace BH.GamePlayer.Providers
 
         private bool _requireCameraPass;
 
-        // Weight alone only silences the EFFECTS, not the RENDERING: URP schedules its color-grading
-        // LUT pass and the UberPost full-screen pass purely off UniversalCameraData.postProcessEnabled,
-        // and every custom ScriptableRendererFeature gated on the same flag (the two URPGlitch ones)
-        // does the same. A weight-0 volume therefore still cost several full-screen passes per frame -
-        // measured on an Adreno 618 as visible AnalogGlitchRenderPass/DigitalGlitchRenderPass entries
-        // in the Frame Debugger while sitting in the main menu with no level loaded. Mirroring the
-        // switch onto the camera removes that work at the source instead of neutralising it per effect.
-        // The visual result is identical ONLY because a weight-0 stack resolves to URP's defaults;
-        // the flag also owns FXAA/SMAA, dithering and Stop NaN, so if any of those is ever turned on
-        // for the camera, this mirroring is what would silently disable them while the level's own
-        // post-processing is off.
+        // Weight alone silences the effects, not the RENDERING: URP schedules its LUT, UberPost and the
+        // URPGlitch passes off UniversalCameraData.postProcessEnabled, so mirroring it removes them at the
+        // source. The flag also owns FXAA/SMAA, dithering and Stop NaN.
 
         /// <summary> Global on/off switch for the whole post-processing stack (e.g. a graphics setting) -
         /// drives Volume.weight directly rather than disabling the GameObject, so it stays cheap to flip
@@ -90,12 +80,9 @@ namespace BH.GamePlayer.Providers
             }
         }
 
-        // The other half of the note above, now that the camera's own anti-aliasing is a real
-        // setting: FXAA is scheduled by renderPostProcessing exactly like UberPost is, so mirroring
-        // the stack's switch onto the camera would take the player's anti-aliasing away with it -
-        // on the levels that author post-processing off, and on the devices whose owners turned it
-        // off, which is precisely where FXAA is the method they picked. This keeps the pass alive
-        // without touching the volume's weight, so no EFFECT renders either way.
+        // The other half: FXAA is scheduled by the same flag, so mirroring would take the player's
+        // anti-aliasing away. This keeps the pass alive without touching the volume weight, so no EFFECT
+        // renders either way.
 
         /// <summary> Keeps URP's post-processing pass scheduled on the camera even while the stack
         /// itself is off, for whoever else needs that pass - today the FXAA path in
@@ -222,11 +209,9 @@ namespace BH.GamePlayer.Providers
             _colorCurves.active = data.Active;
             if (!data.Active) return;
 
-            // Quantizing t is what bounds the work a long transition costs: a rebuild is eight
-            // texture uploads, and between two keyframes there are now at most ColorCurveBlendSteps
-            // of them however many frames the transition spans. It costs nothing in the case that
-            // actually dominates - a stretch held by one keyframe never rebuilds at all, because
-            // the two frames and the step all stay put.
+            // Quantizing t bounds a long transition: a rebuild is eight texture uploads, at most
+            // ColorCurveBlendSteps between two keyframes. A stretch held by one keyframe never rebuilds
+            // (frames and step stay put).
             var step = data.EndFrame == data.StartFrame
                 ? 0
                 : Mathf.Clamp(Mathf.RoundToInt(data.T * ColorCurveBlendSteps), 0, ColorCurveBlendSteps);
@@ -370,20 +355,9 @@ namespace BH.GamePlayer.Providers
                 : (FilmGrainLookup)((byte)type - 1);
         }
 
-        // RESAMPLING IS EXACT HERE, NOT AN APPROXIMATION, and the alignment is why: TextureCurve
-        // bakes by evaluating at i/128 for i in 0..127, so a curve carrying keys at exactly those
-        // times plus the endpoint is only ever sampled AT its own keys, and AnimationCurve returns a
-        // key value unchanged. A single keyframe authored curve therefore reaches the LUT
-        // bit-for-bit, and the blended case gets the only blend two curves of different key counts
-        // can have - per sample. It is also what lets the eight TextureCurves be built once and
-        // mutated in place forever: MoveKey cannot change a key COUNT, and a fixed count is exactly
-        // what a resample gives.
-        //
-        // A TextureCurve bounds pair is NOT a value range - it stores bounds.magnitude and uses it
-        // only to wrap a looping curve on X. Y is whatever the curve says, clamped by the 128x1
-        // R16_SFloat (or R8_UNorm) texture it lands in, so the clamp is applied here instead. Loop
-        // is false on every channel including the two URP loops: a looping curve exists to answer
-        // for x outside the authored range, and these cover 0..1 whole.
+        // RESAMPLING IS EXACT: TextureCurve bakes at i/128, so keys at those times are only sampled AT a key
+        // and a single keyframe reaches the LUT bit-for-bit. Curves are built once and mutated in place
+        // (MoveKey cannot change a key count). Y is clamped here: the bounds pair is no range.
         private void WriteColorCurve(int channel, AnimationCurve from, AnimationCurve to, float t)
         {
             var blend = !ReferenceEquals(from, to) && t > 0f;

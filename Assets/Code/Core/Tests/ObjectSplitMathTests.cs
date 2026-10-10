@@ -6,12 +6,8 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
-    /// <summary>
-    /// ObjectSplitMath - the whole "cut this in two at frame N" decision, kept static so the rules
-    /// can be pinned without a Level. The one worth reading twice is where a keyframe sitting
-    /// exactly ON the cut goes: right, as the right half's own FIRST local frame, because a span is
-    /// half-open and the cut frame is the right half's first frame rather than the left half's last.
-    /// </summary>
+    /// <summary> The "cut at frame N" decision, static so it is pinned without a Level. A keyframe ON the
+    /// cut goes right, as its first local frame (spans are half-open). </summary>
     [TestFixture]
     public class ObjectSplitMathTests
     {

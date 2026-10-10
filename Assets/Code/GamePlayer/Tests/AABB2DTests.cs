@@ -4,11 +4,7 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // The broadphase's own value type. Every collision and picking job asks it the same two
-    // questions - does this box contain a point, does it overlap that box - and both answers are
-    // INCLUSIVE on the boundary here. That choice is what makes a bullet exactly touching the
-    // avatar's box a hit rather than a miss, and it is the kind of thing an "optimization" flips
-    // without anything visibly breaking.
+    // Overlap and contain are INCLUSIVE on the boundary: a bullet exactly touching the avatar's box is a hit.
 
     public class AABB2DTests
     {

@@ -31,11 +31,8 @@ namespace BH.GameEditor
         private IObjectScope _ownersScope;
         private int _ownersCount = -1;
 
-        // THREE SUBJECTS, THREE QUESTIONS. UndoApplied and RedoApplied are the author stepping
-        // through history (Ctrl+Z / Ctrl+Y, a history jump) and nothing else - a fresh Execute is
-        // neither, and used to fire RedoApplied, which is why every edit played the undo/redo tick.
-        // AnyApplied is "the level changed", whatever changed it; anything that must follow every
-        // edit (PlayerService.ForceUpdate through EditorService) listens there.
+        // UndoApplied/RedoApplied are history stepping only (Ctrl+Z/Ctrl+Y, a jump); a fresh Execute fires
+        // AnyApplied alone, which is what every follower of "the level changed" listens to.
         private readonly Subject<LevelEditorOperation> _undoApplied = new();
         private readonly Subject<LevelEditorOperation> _redoApplied = new();
         private readonly Subject<LevelEditorOperation> _anyApplied = new();
@@ -44,13 +41,9 @@ namespace BH.GameEditor
         public IObservable<LevelEditorOperation> RedoApplied => _redoApplied;
         public IObservable<LevelEditorOperation> AnyApplied => _anyApplied;
 
-        // THE READ-ONLY GATE SITS HERE AND NOT ON THE BUTTONS, for the reason BusyGateService's own
-        // header gives about the busy slot: a disabled button says nothing to a keybinding, to the
-        // command palette, or to a gizmo drag committing on release. Everything that writes to a
-        // level passes through the three methods below, so one flag covers all of it.
-        //
-        // Set by Services.GameEditor's EditorReadOnlyService, which is what a history jump holds
-        // while it replays. TryStepJump is deliberately NOT gated - it is the thing holding the lock.
+        // The read-only gate sits here, not on buttons (BusyGateService's reason): a disabled button says
+        // nothing to a keybinding, the palette or a gizmo drag. Set by EditorReadOnlyService during a history
+        // jump; TryStepJump is NOT gated, it holds the lock.
 
         /// <summary> While true every edit is refused. </summary>
         public bool IsLocked { get; set; }
@@ -84,10 +77,8 @@ namespace BH.GameEditor
             ResyncIfPrefabScoped(operation, level, ref levelState);
             _appliedCount++;
 
-            // AFTER Redo and ONLY HERE - see LevelEditorOperation.Describe. The node is the one the
-            // Add above just stepped onto, and an Undo/Redo of it later reuses what was written now
-            // rather than asking again: the numbers an operation describes are the ones it applied,
-            // and asking a second time after an Undo would read the state it just reverted.
+            // After Redo and only here (see Describe): Undo/Redo reuse the stored details, as asking again
+            // would read the state just reverted.
             var node = _operationBuffer.Graph.Current;
             if (node != null) node.Details = SafeDescribe(operation, level);
 
@@ -123,15 +114,9 @@ namespace BH.GameEditor
             return operation;
         }
 
-        // ONE STEP OF A HISTORY JUMP, and it exists as its own entry point for two reasons. It is the
-        // one path allowed to run while IsLocked, being what holds the lock; and it is driven from
-        // Services.GameEditor across frames, which Undo/Redo cannot be - a `ref LevelState` parameter
-        // cannot cross an `await`, so the loop has to live where GameData does and call back in here
-        // once per frame.
-        //
-        // `notify` suppresses the SUBJECTS alone, never ResyncIfPrefabScoped: a resync is part of
-        // applying an operation, not part of reporting it. The caller passes false for every
-        // operation but the last of a batch, so a batch costs one timeline rebuild instead of N.
+        // One step of a history jump: the one path allowed while IsLocked, driven across frames from
+        // Services.GameEditor (a `ref LevelState` cannot cross an await). `notify` suppresses the SUBJECTS
+        // only, never the prefab resync; false for all but the last of a batch.
 
         /// <summary> Applies one operation toward <paramref name="target"/>. False once there. </summary>
         public bool TryStepJump(OperationNode target, Level level, LevelMeta meta, ref LevelState levelState,
@@ -154,11 +139,8 @@ namespace BH.GameEditor
             return true;
         }
 
-        // A LABEL MAY NOT TAKE DOWN THE EDIT IT LABELS. Describe walks whatever the operation
-        // holds - a cached object, a scope, a value of the author's own - and one of those being
-        // null is a cosmetic defect in a history row, not a reason for the edit that already
-        // applied to throw on its way out. So it is caught here rather than guarded at 216 call
-        // sites, and the exception is reported where every other editor problem is.
+        // A label may not take down the edit it labels: Describe walks arbitrary cached data, so it is caught
+        // here rather than guarded at every call site.
         private static string SafeDescribe(LevelEditorOperation operation, Level level)
         {
             try
@@ -173,23 +155,9 @@ namespace BH.GameEditor
             }
         }
 
-        // Two distinct, non-exclusive cases - BEFORE UndoApplied/RedoApplied/AnyApplied fire, not
-        // via a separate reactive subscriber to those same events (UniRx Subject subscriber order
-        // across independent services - LevelTimelineView, PrefabTimelineView, LocalTimelineView,
-        // ... - is not guaranteed, so a reactive resync could run after another AnyApplied listener
-        // already rebuilt off stale/incomplete materialized data). Resync is a pure function of a
-        // template's current content, so both cases also correctly cover Undo.
-        //
-        // The two cases traverse an OpGroup DIFFERENTLY, and the asymmetry is deliberate. Case 1
-        // stays top-level only: EditorExtensions.Execute pins the identical TargetScope onto a
-        // group AND every one of its children, so recursing there would run the same whole-template
-        // Resync once per child. Case 2 must recurse, because a group's children are what carry the
-        // IObjectTargetedOperation identity - OpGroup implements only ICompositeOperation, since
-        // TargetObjectId is singular and a group has no single target.
-        //
-        // The PrefabId de-duplication is a requirement rather than an optimization: a 50-object
-        // multi-drag containing ten placements of one prefab would otherwise run ten full template
-        // resyncs per group, and again on every Undo and Redo of it.
+        // Runs BEFORE the subjects fire (subscriber order across services is not guaranteed); Resync is a
+        // pure function of the template, so Undo is covered. Case 1 stays top-level on an OpGroup (scope
+        // pinned on group AND children), case 2 recurses. PrefabId de-duplication is required.
         private void ResyncIfPrefabScoped(LevelEditorOperation operation, Level level, ref LevelState levelState)
         {
             _resyncedPrefabs.Clear();
@@ -200,29 +168,18 @@ namespace BH.GameEditor
             if (operation.TargetScope is Prefab editedTemplate)
                 ResyncOnce(operation.PrefabMaterializer, editedTemplate.PrefabId, level, ref levelState);
 
-            // 3. The edit changed a template as a RESOURCE, from outside Prefab Mode - today that is
-            //    OpLevelUpdatePrefabResource writing Prefab.Root.Name, which every placement of that
-            //    template carries a copy of (see Prefab.Root). It has no TargetScope to key off, so
-            //    it names its template through IPrefabTargetedOperation instead. Not recursed into a
-            //    group, for case 1's reason: the de-duplication below is what makes that safe either
-            //    way, but a resource edit is never one of a batch pinned to a scope.
+            // 3. The edit changed a template as a RESOURCE (OpLevelUpdatePrefabResource renames Prefab.Root,
+            // copied into    every placement); it names the template via IPrefabTargetedOperation. Not
+            // recursed into a group.
             if (operation is IPrefabTargetedOperation targetedPrefab)
                 ResyncOnce(operation.PrefabMaterializer, targetedPrefab.TargetPrefabId, level, ref levelState);
 
             ResyncTargetedPlacements(operation, level, ref levelState);
         }
 
-        // 2. The edit changed a PLACEMENT's OWN fields directly (dragging it in LevelTimelineView,
-        //    editing it via Inspector while its root row is selected in Prefab Mode - see
-        //    IObjectTargetedOperation/EditorExtensions.Execute's host-scope redirect) - its own
-        //    materialization anchor (PrefabMaterializer.ApplyPlacementFrameOffset reads
-        //    placement.Span.StartFrame) just moved, so its materialized children need refreshing
-        //    even though nothing inside the referenced template itself changed.
-        //
-        // 2b. THE SAME CASE ONE STEP DOWN THE HIERARCHY, and reading the target alone missed all of
-        //    it: a move CARRIES its descendants (OpLevelObjectMove.CollectCarried), so dragging an
-        //    ordinary group moves every placement under it without any operation naming one. See
-        //    ICarryingOperation for what that cost.
+        // 2. A PLACEMENT's OWN fields changed (a drag, an Inspector edit): its anchor
+        // (ApplyPlacementFrameOffset reads Span.StartFrame) moved, so its children refresh. 2b. One level
+        // down: a move CARRIES descendants (ICarryingOperation).
         private void ResyncTargetedPlacements(LevelEditorOperation operation, Level level, ref LevelState levelState)
         {
             if (operation is ICompositeOperation composite)
@@ -267,14 +224,9 @@ namespace BH.GameEditor
             _appliedCount++;
         }
 
-        // ONE INDEX FOR EVERY READ-ONLY UI PASS OF ONE EDIT. The inspectors and the Local timeline ask
-        // "which placement owns this copy" per selected object, per override field and per key lane,
-        // and each answer used to be a scan of the whole scope. The validity key is the epoch (moved
-        // by every applied operation and by Clear), the scope instance and its object count: every
-        // writer of Objects/ObjectIds during a session runs inside an operation - the operations
-        // themselves, PrefabMaterializer, generators through OpRunGenerator - and a level load brings
-        // a new scope instance. The count only catches a writer that breaks that rule. Operations
-        // never use this index: they mutate the very scope it describes while they run.
+        // One copy -> placement index per edit for every read-only UI pass (a scan per object, field and lane
+        // otherwise). Key = epoch (each applied op and Clear), scope instance, object count. Operations never
+        // use it: they mutate the very scope it describes.
 
         /// <summary> The copy -> placement index for <paramref name="scope"/>, rebuilt at most once per
         /// applied operation. Read-only UI use only; null for a null scope. </summary>

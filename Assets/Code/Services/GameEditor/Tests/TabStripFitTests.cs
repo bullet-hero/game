@@ -3,10 +3,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // The half of TabHeaderScroll an EditMode test can reach at all - TabHeaderScrollTests' own
-    // header records why the rest of it cannot. What is worth pinning is not the comparison but the
-    // MEMORY around it: compacting changes the width being compared, so a rule that re-measured
-    // after every switch would flip back and forth once per frame forever.
+    // The reachable half of TabHeaderScroll: the MEMORY around the comparison, or compacting would flip back
+    // every frame.
 
     public class TabStripFitTests
     {

@@ -9,14 +9,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // THE TREE IS HAND-BUILT AND THERE IS NO PANEL, which is what makes this reachable in EditMode at
-    // all: UI Toolkit dispatches a ClickEvent only for a control attached to a live panel, so the
-    // three buttons can never be pressed from here. What CAN be driven is everything the kind
-    // decides - which answers are offered and what they are called - plus the token, which is the one
-    // path into `Answer` that does not go through a pointer.
-    //
-    // Cancelling the token is therefore also how a started question is closed: leaving one open would
-    // park its awaiter for the rest of the run.
+    // Hand-built tree, no panel: ClickEvent never dispatches, so the offered answers and the token path are
+    // driven. Cancelling the token also closes a started question; an open one would park its awaiter for the
+    // run.
 
     public class UnsavedChangesViewTests
     {

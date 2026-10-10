@@ -22,14 +22,8 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Core.Services
 {
-    // VALIDATION IS FOR AUTHORS, and it is the one stage of a load that has a caller who does not
-    // want it. It is a second full reflective pass over the whole level graph - 2.2 s of volcano's
-    // 19 s load, measured - and on the playback path its only consumer is twenty capped lines of
-    // console output that no player reads and nothing acts on. Nothing refuses to start on it.
-    //
-    // So the CALLER says, rather than the loader guessing from what it was handed: the editor is
-    // where a level is repaired, and an imported level reaches an author through the editor, so
-    // every finding still reaches the person who can act on it.
+    // Validation is for authors: the CALLER says whether to run it (2.2 s of volcano's 19 s load).
+    // Why: Docs/Architecture/FILE_IO.md
 
     /// <summary> Whether a load also checks the level against the save-format rules. </summary>
     public enum LevelValidation
@@ -56,32 +50,18 @@ namespace BH.Core.Services
         private readonly ResourceManager _resourceManager;
         private readonly ILoadingProgress _progress;
 
-        // A level's logo is one of its own images and is loaded under the same plan as the rest of
-        // them - the levels list is where a device meets the most of them at once, one per level on
-        // screen. Injected as the live settings object, so a player who turns compression on is
-        // followed by the next logo that loads.
+        // A level's logo loads under the same plan as its other images, from the live settings object.
         private readonly TexturesGraphicsSettings _textureSettings;
 
         // Owned rather than injected: validation is a pure function of the data, has no
         // configuration a scope would supply, and every caller of this service wants the same one.
         private readonly ValidationFacade _validation = new();
 
-        // DEGRADATION IS REPORTED, WHICH IS THE WHOLE OF WHAT THE FORMAT PROMISES BESIDE OPENING.
-        // A file from a newer build opens with pieces missing - a domain at its defaults, an object
-        // stood in for by an inert rectangle, a value fallen back to a literal - and every one of
-        // those is invisible in the result: a position track that fell to its default looks exactly
-        // like a level authored that way. See Docs/Issues/FORWARD_COMPATIBILITY_HISTORY.md.
-        //
-        // ONE COLLECTOR, REUSED AND CLEARED PER LOAD, for the same reason the busy gate exists: a
-        // write and a read of the same level are never concurrent, so the last load's findings are
-        // the ones a caller means when it asks.
+        // Degradation is reported: a newer file opens with pieces missing that look authored. One collector,
+        // cleared per load. See Docs/Issues/FORWARD_COMPATIBILITY_HISTORY.md
         private readonly SerializationReport _report = new();
 
-        // THE LEVEL CACHE IS GONE, and what replaced it is a format rather than another layer
-        // here. It used to hook this class rather than its call sites - every read, write and
-        // delete of a level goes through these methods, which is the right shape for a gate - and
-        // the whole reason it is gone is that a fast FORMAT cannot disagree with the file, because
-        // it IS the file. `.blob` is that format. Do not reintroduce a side-car of any kind.
+        // No level cache or side-car: a fast FORMAT (.blob) cannot disagree with the file. Do not add one.
         public LevelLoaderService(FileLoaderService fileLoader, ResourceManager resourceManager,
             ILoadingProgress progress, TexturesGraphicsSettings textureSettings = null)
         {
@@ -91,14 +71,8 @@ namespace BH.Core.Services
             _textureSettings = textureSettings;
         }
 
-        // A LOCATION RATHER THAN A DIRECTORY, because a level the game ships has no folder to pass.
-        // The two halves that differ are the read (probe the folder, or ask for a stated format over
-        // a URI) and the protection probe; everything after them - the logo, the struct - is shared,
-        // and resolves against the location's base either way.
-        // THE LOGO IS OPTIONAL, and that is what lets a browser draw its text before its art: a scan
-        // is one metadata read per level plus one IMAGE DECODE per level, and the second is by far
-        // the larger half. `LoadLogo` is the other side of it - the caller reads every level's
-        // metadata first, then fills the covers in.
+        // A LOCATION, not a directory: a shipped level has no folder. The logo is optional so a browser
+        // draws text before art; LoadLogo fills the covers in afterwards.
         public async UniTask<LevelMetaInfo> LoadMetaInfo(LevelLocation location,
             CancellationToken token = new(), bool loadLogo = true)
         {
@@ -137,10 +111,7 @@ namespace BH.Core.Services
                     ResourceType.Texture,
                     ResourceUtils.CreateContext(location.BaseLocation, _textureSettings), token);
 
-            // One file probe, during the scan that is already walking this folder: it is what lets a
-            // level card show a lock without decrypting - or even reading - the level itself. It is
-            // already null-safe, so a level with no folder simply comes back unprotected - which is
-            // also what the baker enforces, since nothing here could ask for a passphrase.
+            // One file probe during the scan: a level card shows a lock without reading the level.
             var levelProtected = PathUtils.IsLevelProtected(location.Directory);
 
             // Same probe, same walk, same reason: a browser orders a folder of levels by this and
@@ -180,15 +151,8 @@ namespace BH.Core.Services
             _resourceManager.Unload(metaInfo.LogoResourceId);
         }
 
-        // Report, don't refuse and don't repair. A level that violates the standard is nearly always
-        // one authored before the rule existed, or by another tool - refusing it would break player
-        // libraries over a format tightening, and repairing it silently would rewrite content the
-        // author never asked us to touch. The editor is where a level gets fixed, deliberately and
-        // visibly; the player just needs to know what it is about to run.
-        // TAKES THE META INFO, NOT A DIRECTORY, and that replacement rather than an overload beside
-        // it is the point: the one caller on the play path (GameEntryPoint) handed over
-        // MetaInfo.LevelDirectory, which is null for a level the game ships. Changing the signature
-        // is what turned that into a compile error instead of a launch that reads nothing.
+        // Report, don't refuse and don't repair. Takes the META INFO, not a directory: a shipped level has
+        // none, and the signature change turned that into a compile error.
         public async UniTask<(Level Level, SerializationType Format)> LoadLevel(LevelMetaInfo metaInfo,
             CancellationToken token, LevelValidation validation = LevelValidation.Skip)
         {
@@ -218,24 +182,15 @@ namespace BH.Core.Services
             return (level, metaInfo.LevelFormat);
         }
 
-        // THE PASSPHRASE IS A PARAMETER, NOT A DEPENDENCY, and that is what keeps the session cache
-        // out of Core: which passphrases this run has been told is `Services.Root`'s
-        // LevelProtectionService, one layer up, and it hands one down per load. Core stays a thing
-        // that reads a folder it is pointed at.
-        //
-        // Every refusal comes back as a RESULT. A wrong passphrase is a sentence shown to a player,
-        // and an exception thrown across a loading screen is not one.
+        // The passphrase is a parameter (the session cache lives in Services.Root); every refusal is a
+        // result, not an exception.
 
         /// <summary> Reads a level that may be protected, saying why rather than throwing. </summary>
         public async UniTask<ProtectedEnvelope<Level>> LoadLevelProtected(DirectoryInfo levelDirectory,
             char[] passphrase, CancellationToken token,
             LevelValidation validation = LevelValidation.Report)
         {
-            // THIS PATH IS FOR A LEVEL ON DISK, and a level the game ships has no folder to read.
-            // Reaching here with one is a routing mistake upstream (the editor is supposed to offer
-            // a copy instead), so it reports rather than throwing - the stance every other refusal
-            // in this file takes, and the difference between a message and a stack trace across a
-            // loading screen.
+            // A level the game ships has no folder: a routing mistake upstream, reported rather than thrown.
             if (levelDirectory == null)
             {
                 BHLogger.LogError<LevelLoaderService>(
@@ -258,11 +213,7 @@ namespace BH.Core.Services
             return loaded;
         }
 
-        // Validation is a whole-level sweep and, like the deserialization above it, pure managed work
-        // over POCO models - so it runs on the thread pool for the same reason: on a large imported
-        // level it is a second full second of frozen frame otherwise. Only the sweep crosses over;
-        // every log line below is written after `RunOnThreadPool` has returned to the main thread,
-        // where the Editor's stack capture and `BHLogger`'s own formatting belong.
+        // Validation runs on the pool; log lines are written after the hop back to the main thread.
         private async UniTask LogValidation(Level level, DirectoryInfo levelDirectory, CancellationToken token)
         {
             _progress.Report(LoadingStage.Validating);
@@ -281,20 +232,9 @@ namespace BH.Core.Services
             LogIssues(report.GraphIssues, "graph");
         }
 
-        // WHERE A PLACEMENT'S CHILDREN COME BACK. A prefab placement's materialized copies are not
-        // in the file any more - they are rebuilt from pfid + ids + mod on the way in - and this is
-        // the step that does it, between the read and the validation on purpose: the validator has
-        // to sweep the level the game will actually PLAY, and everything downstream of here
-        // (LevelStateBuilder, the editor, every operation, every job) is unchanged precisely because
-        // by the time it sees the level the scope is flat again. See
-        // Docs/Issues/PREFAB_VIRTUALIZATION_HISTORY.md.
-        //
-        // On the thread pool for the same reason the stages either side of it are: pure managed work
-        // over POCO models, and a level with thousands of copies is otherwise a frozen frame.
-        //
-        // A FINDING HERE MEANS PART OF THE LEVEL IS MISSING, which is why it logs as a warning
-        // rather than into the substitution list: a dangling pfid, a placement with no id table of
-        // its own, or one refused on depth all used to open a level that was silently short.
+        // Rebuilds a placement's children (not in the file) BETWEEN read and validation, so the validator
+        // sweeps what PLAYS. A finding means part of the level is missing, hence a warning.
+        // Docs/Issues/PREFAB_VIRTUALIZATION_HISTORY.md
         private async UniTask ExpandPlacements(Level level, string what, CancellationToken token)
         {
             if (level == null) return;
@@ -314,10 +254,7 @@ namespace BH.Core.Services
                 BHLogger.Log($"... and {LastExpansion.Count - logged} more placement issue(s), not logged");
         }
 
-        // Capped for the same reason LogIssues is, and it is the same cost: the Editor captures a
-        // stack trace per call, and one unknown polymorphic tag in a level is one finding per VALUE
-        // that carried it - tens of thousands on a large level. The cap is on the CONSOLE alone;
-        // LastSubstitutions still holds every one of them.
+        // Console capped (the Editor captures a stack trace per call); LastSubstitutions holds every one.
         private void LogSubstitutions(string what)
         {
             if (_report.IsEmpty) return;
@@ -332,11 +269,7 @@ namespace BH.Core.Services
                 BHLogger.Log($"... and {_report.Count - logged} more substitution(s), not logged");
         }
 
-        // A log line is not free here: the Editor captures a stack trace per call, and an imported
-        // level can break the same rule on every one of thousands of objects - which cost several
-        // hundred milliseconds of the level's load time and buried everything else in the console.
-        // The cap is on the CONSOLE, not on the report: every issue is still in what Validate
-        // returned, which is where anything showing them all reads from.
+        // Console capped (the Editor captures a stack trace per call); Validate's result holds every issue.
         private static void LogIssues<T>(List<T> issues, string kind)
         {
             if (issues == null) return;
@@ -354,10 +287,8 @@ namespace BH.Core.Services
             levelDirectory.Create();
         }
 
-        // STAMPED HERE RATHER THAN BY THE CALLER, because a caller that forgets writes a file
-        // claiming nothing - and a file claiming nothing is exactly what an older build reads as "no
-        // objection". This is the one method that writes metadata.json, so it is the one place the
-        // claim cannot be forgotten. See LevelMeta.MinGeneration's own header.
+        // Stamped HERE: the one method that writes metadata.json, so the claim cannot be forgotten
+        // (LevelMeta.MinGeneration).
         public async UniTask SaveMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta,
             SerializationType format = SerializationType.Json, CancellationToken token = new())
         {
@@ -380,10 +311,7 @@ namespace BH.Core.Services
                 format, passphrase, token);
         }
 
-        // THE SAME LEVEL REACHES TWO FILES ON THE AUTOSAVE PATH - the level's own folder and
-        // `backups/` - and serializing it once for both is what these two exist for. See
-        // FileLoaderService's own header on the split; here they are only named for a level, since a
-        // level is the one document big enough for the second walk to be felt.
+        // Serialize and write are split so autosave serializes once for two files (FileLoaderService).
 
         /// <summary> The level's envelope bytes, off the main thread, for a caller writing them itself. </summary>
         public async UniTask<byte[]> SerializeLevel(Level level, SerializationType format,

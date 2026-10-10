@@ -10,22 +10,10 @@ using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    /// <summary>
-    /// Draws frame number labels on the horizontal ruler (containerHorizontal).
-    ///
-    /// Virtualization: only Labels within the viewport (+ overscan) are alive, the rest
-    /// are hidden in the pool. Label step is adaptive - 1/2/5 × 10^k - so at any zoom,
-    /// labels don't overlap, and the number of visible Labels is always
-    /// ~ViewportWidth / MinLabelSpacingPx (a couple of dozen), regardless of the timeline length.
-    ///
-    /// Step and range are calculated using the shared TimelineRulerMath - the same values
-    /// are used by FrameLinesDrawer, so grid lines match labels by construction.
-    ///
-    /// Labels live in their own layer (CreateHorizontalLayer) rather than being added
-    /// directly to the container - this guarantees any later drawer registered above
-    /// this one (e.g. TimeArrowDrawer's handle) stays on top even as this pool lazily
-    /// grows during scroll (see BaseTimelineView.CreateContentLayer for the full reasoning).
-    /// </summary>
+    /// <summary> Frame number labels on the horizontal ruler, virtualized (only labels in the viewport plus
+    /// overscan are alive). Step and range come from the TimelineRulerMath FrameLinesDrawer shares. Labels
+    /// live in their own layer (CreateHorizontalLayer) so later drawers, such as the arrow handle, stay on
+    /// top as the pool grows. </summary>
     public sealed class FrameTextDrawer : ITimelineDrawer
     {
         private Config _config;
@@ -68,10 +56,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _bars = bars;
         }
 
-        // Never drawn and never rented: MeasureTextSize needs a live TextElement carrying the
-        // template's own font, and the pooled labels are all busy being labels. How wide the first
-        // and last numbers actually are is what decides the reserve, and half a SLOT - which is what
-        // stood here - over-reserves by however much the slot exceeds the text.
+        // Never drawn or rented: MeasureTextSize needs a live TextElement with the template's font. The
+        // reserve is the first and last numbers' real width, not half a slot.
         private Label _measure;
 
         public void Initialize(BaseTimelineView view)
@@ -100,22 +86,17 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var first = ruler.FirstFrame(step);
             var last = ruler.LastFrame;
 
-            // Bars are resolved against the tempo map and are not evenly spaced, so they answer with a
-            // LIST rather than with a step. A stretch the map does not cover collects nothing and falls
-            // through to the plain time ruler below - which is what makes an unmapped intro readable
-            // instead of empty.
+            // Bars are unevenly spaced (tempo map), so they answer with a LIST; a stretch the map does not
+            // cover falls through to the plain time ruler below.
             var withBeat = false;
             var useBars = format == TimelineTimeFormat.BarsBeats && _bars != null
                                                                  && _bars.TryCollect(first, last,
                                                                      _config.minLabelSpacingPx / frameWidth,
                                                                      _barLabels, out withBeat);
 
-            // The label is sized to the slot it owns - the whole gap to its neighbour, minus a
-            // gutter - and centred on its own tick. That width is what makes the template's
-            // `-unity-text-auto-size: best-fit` do anything at all: with an auto width the Label
-            // just grows to fit the text and the font never shrinks, which is why five-digit frame
-            // numbers overlapped at 30px (Style.uss `.text1`) on a 10k-frame level. Sized here
-            // rather than in USS because only the drawer knows the current step and frameWidth.
+            // Sized to its slot (gap to the neighbour minus a gutter) so the template's best-fit has a width
+            // to work against: an auto width never shrinks the font, and five-digit numbers overlapped on a
+            // 10k-frame level. Sized here because only the drawer knows the step and frameWidth.
             var slotWidth = math.max(step * frameWidth - _config.labelGapPx, 1f);
             if (useBars) slotWidth = math.max(MeasureBarSlot(frameWidth) - _config.labelGapPx, 1f);
 
@@ -146,10 +127,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 _active.Remove(frame);
             }
 
-            // 2) rent missing ones, position all needed
-            // "frame" here is REAL (TryGetVisibleRange already snaps in real-frame space) - the
-            // label text needs no adjustment, only the rendered position shifts by +startPad into
-            // content-local pixel space.
+            // "frame" is REAL (TryGetVisibleRange snaps in real-frame space); only the position shifts by
+            // +startPad.
             foreach (var frame in _needed)
             {
                 if (!_active.TryGetValue(frame, out var label))
@@ -161,10 +140,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _active.Add(frame, label);
                 }
 
-                // OVER THE CELL, NOT OVER THE TICK. The tick is the boundary where the frame
-                // BEGINS, and the number names the frame - the cell to the right of that boundary -
-                // so it is centred on the cell's own middle, half a frame further along. Invisible
-                // at a zoom where a frame is a pixel wide, and exactly right where it is not.
+                // Over the CELL, not the tick: the tick is where the frame begins and the number names the
+                // cell to its right, so it is centred on the cell's middle, half a frame along.
                 label.style.width = slotWidth;
                 label.style.translate = new Translate(
                     (frame + startPad) * frameWidth + frameWidth * 0.5f - slotWidth * 0.5f, 0f);
@@ -229,10 +206,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             if (!_textCache.TryGetValue(frame, out var text))
             {
-                // A guard rather than an ordinary path: TimelineRulerMath.MarkFrame already lifts
-                // every grid mark onto a real frame, and only the bar collector can hand over
-                // something else. The formatter asserts below the origin, so such a frame is
-                // spelled as a plain number instead.
+                // A guard: TimelineRulerMath.MarkFrame lifts every grid mark onto a real frame, and only the
+                // bar collector can hand over one below the origin, which the formatter asserts on; it is
+                // spelled plain.
                 text = frame < FrameRules.MinFrame
                     ? frame.ToString()
                     : TimeTextFormatter.Format(frame, framerate, format, step);

@@ -4,33 +4,16 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // A generator names itself and its fields with stable snake_case keys and never spells out a
-    // display string - which is what let the table arrive later and change only this file. It now
-    // RESOLVES those keys, and humanizing them is the fallback rather than the answer: a generator
-    // added today shows "Bullet Wave" from its key alone until someone writes an entry, instead of
-    // showing nothing or a raw key.
-    //
-    // ILocalizedText is passed IN rather than held, so these stay pure functions of (key, table) -
-    // there is no state here worth a service, and the callers are DI-constructed views that already
-    // have the dependency.
-    //
-    // FIELD labels are deliberately NOT localized. Every generator's parameters would be hundreds of
-    // keys for text that camelCase already spells ("RadiusStart" -> "Radius Start"), and that is a
-    // decision recorded in docs/issues/LOCALIZATION_HISTORY.md, not an oversight.
-    //
-    // A class name is deliberately never shown. RadialGenerator and gen_geometry_radial are two
-    // different names for one thing, and only the key survives a rename.
+    // Generators name themselves and their fields with stable snake_case keys; this RESOLVES them, humanizing
+    // is the fallback. ILocalizedText is passed IN so these stay pure. FIELD labels are NOT localized
+    // (LOCALIZATION_HISTORY.md) and a class name is never shown: only the key survives a rename.
 
     /// <summary> Turns a generator's NameKey / field key into the text a form shows. </summary>
     public static class GeneratorTextService
     {
-        // A hint key is the generator's OWN key with one prefix in front of it, and that is the whole
-        // mechanism: the key lives in code, the text lives in the string table, and a generator added
-        // later gets a hint by existing rather than by anyone remembering to register it. The same
-        // rule covers a form section, since a section key is already snake_case too.
-        //
-        // "gen_bullet_wave" -> "hint_gen_bullet_wave", which satisfies the project's key grammar
-        // (>= 3 segments, single underscores, lower case) without any rewriting.
+        // A hint key is the generator's own key with one prefix ("gen_bullet_wave" -> "hint_gen_bullet_wave",
+        // which satisfies the key grammar), so a new generator gets a hint by existing. Sections follow the
+        // rule.
 
         /// <summary> The localization key of a generator's own hint. </summary>
         public static string HintKey(IGenerator generator) => HintPrefix + generator.NameKey;

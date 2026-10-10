@@ -18,11 +18,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Lists the current level's Effects (Level.Resources.Effects). Same shape as
-    /// LevelThemesView - no file/URI/browse/reimport concept, effects are pure in-editor-authored
-    /// data - so this is a standalone View; Add creates a fresh default resource then opens
-    /// EffectEditorView bound to it, Edit (clicking a row) opens the same editor bound to that
-    /// row's existing id, Remove goes straight through LevelEffectsService.
+    /// Lists the level's Effects. Standalone like LevelThemesView (pure authored data): Add creates a default
+    /// and opens EffectEditorView on it, Edit reopens it, Remove goes through LevelEffectsService.
     /// </summary>
     public class LevelEffectsView : View
     {
@@ -146,10 +143,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = (ItemState)element.userData;
             state.OnEdit = () => _editor.Open(effectData.EffectId);
             state.OnExport = () => ExportEffect(effectData.EffectId);
-            // ASKED ONLY WHEN SOMETHING STILL POINTS AT IT - a resource nothing references is
-            // deleted straight through, since a confirmation that always appears is one an
-            // author learns to dismiss without reading. ResourceDeleteConfirmView's own header
-            // carries why this is not the app-wide DangerousActionView.
+            // Asked only when something still points at it: ResourceDeleteConfirmView.
             state.OnRemove = () =>
             {
                 var references = ResourceReferenceUtils.CountEffectReferences(_gameData.Level, effectData.EffectId);
@@ -176,11 +170,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
         private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
 
-        // ONE EXPORT AT A TIME. The library service refuses to overwrite by testing for the
-        // file BEFORE writing it, so two presses both pass that test while the first write is
-        // still in flight - two concurrent writes to one path, and the entry added to the
-        // library list twice. The row button is pooled and rebound, so the busy slot is the
-        // whole guard here; there is no fixed button to grey.
+        // One export at a time: the library service tests for the file BEFORE writing, so two presses both
+        // pass and write one path twice. Rows are pooled, so the busy slot is the whole guard.
         private async void ExportEffect(EffectId effectId)
         {
             if (!_busy.TryEnter(out var slot)) return;

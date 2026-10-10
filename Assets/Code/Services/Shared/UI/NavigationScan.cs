@@ -5,23 +5,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    // The pure half of focus navigation: which subtree owns it, and what inside that subtree should
-    // be focused first. Everything here is a function of the element TREE alone - no panel, no
-    // layout, no input - which is what makes it testable with a detached hierarchy and no editor
-    // running, the discipline `InputPlatformRules` and `OrientationMath` already keep for their own
-    // per-platform answers.
-    //
-    // `Services.Root`'s `UINavigationService` is the only thing that acts on these answers. It lives
-    // there because it owns the panel root; the answers live HERE because the level editor needs two
-    // of them as well - its escape hatch marks one screen a layer while the rest of that screen stays
-    // deliberately un-navigable.
-    //
-    // THE CLASSES ARE READ, NEVER MATCHED. Three of the four are `ClassListContains` tests and have
-    // no stylesheet entry at all, exactly like `safe-area-bleed`/`safe-area-ignore`: a screen opts in
-    // by wearing a class in its own `.uxml`, with no registration and no C# per screen. The fourth,
-    // `nav-visible`, IS matched by USS and is written by the service onto the ACTIVE LAYER - never
-    // onto the panel root, which cost a full restyle of the whole tree per toggle; see
-    // `UINavigationService.SetNavigationVisible` and the block beside `.portrait` in `Style.uss`.
+    // The pure half of focus navigation (which subtree owns it, what to focus first): a function of the TREE
+    // alone. UINavigationService (Services.Root) is the only actor. Classes are READ, not matched by USS,
+    // except `nav-visible`, written onto the ACTIVE LAYER, never the panel root.
 
     /// <summary>
     /// Which subtree owns focus navigation, and where focus should start inside it.
@@ -41,14 +27,9 @@ namespace BH.Services.Shared.UI
         /// should be drawn.</summary>
         public const string VisibleClass = "nav-visible";
 
-        // AN OPEN DROPDOWN IS NOT PART OF ANY SCREEN. UI Toolkit adds its list straight to the PANEL
-        // ROOT (measured: a child of the visual tree carrying this class, a sibling of both hosts),
-        // so it belongs to no navigation layer at all - and the boundary, which pushes focus back
-        // into the active layer, threw the player out of the list the instant they opened it.
-        //
-        // The list brings its own navigation, so the correct thing is to stand aside entirely while
-        // one is open. The class is Unity's own (`GenericDropdownMenu`), which is why it is a string
-        // here rather than something this project sets.
+        // A dropdown list is added to the PANEL ROOT, so it belongs to no layer and the boundary would throw
+        // the player out of it: stand aside while one is open. The class is Unity's own
+        // (GenericDropdownMenu).
         private const string DropdownClass = "unity-base-dropdown";
 
         /// <summary> Whether a dropdown list is open anywhere under <paramref name="panelRoot"/>. </summary>
@@ -65,15 +46,9 @@ namespace BH.Services.Shared.UI
             return false;
         }
 
-        // DEPTH-FIRST, AND THE LAST ONE WINS, because document order IS paint order. A view shown
-        // later is authored later in `Root.uxml`, and `ViewManager` brings a shown view to the front
-        // of its own parent when `AutoSorting` is on - so reading the live child order is reading
-        // what the renderer actually paints last, and no table of "which overlay outranks which" can
-        // exist to disagree with it.
-        //
-        // A layer does not stop the descent into ITSELF, which is what makes a modal authored inside
-        // a screen work: `game-pause-view` is a SIBLING of `game-screen` inside the same host, and
-        // `dangerous-action-container` sits in `overlay-host` - one rule finds both.
+        // DEPTH-FIRST, LAST ONE WINS: document order IS paint order (ViewManager fronts a shown view), so no
+        // priority table can disagree. A layer does not stop the descent into itself, so a modal authored
+        // inside a screen works (game-pause-view beside game-screen).
 
         /// <summary> The innermost, last-painted displayed layer under <paramref name="container"/>,
         /// or null when nothing under it claims one. </summary>
@@ -99,10 +74,8 @@ namespace BH.Services.Shared.UI
             return found;
         }
 
-        // Order of preference, and the middle rung is the one carrying the requirement that a screen
-        // starts on its first active BUTTON. A `Toggle` or a `TextField` earlier in the tree is a
-        // worse place to land: the level browser's search field is the first focusable element on
-        // that screen, and starting there would type every key press into it instead of moving.
+        // Preference: the middle rung wants the first active BUTTON; a TextField landing first would eat
+        // every key.
 
         /// <summary> What <paramref name="layer"/> should focus when it becomes active, or null when
         /// nothing in it can take focus. </summary>
@@ -115,10 +88,8 @@ namespace BH.Services.Shared.UI
                    ?? FindFirst(layer, AnyFilter);
         }
 
-        // The tree half of the search; `NavigationGeometry` is the arithmetic half, kept apart from
-        // it so the arithmetic is testable with plain rectangles and this part is testable with a
-        // detached hierarchy. Rectangles are taken in the LAYER's own coordinates, so a scrolled
-        // container's contents compare correctly against everything outside it.
+        // The tree half; NavigationGeometry is the arithmetic. Rects are in the LAYER's coordinates, so
+        // scrolled content compares correctly against everything outside it.
 
         /// <summary> The navigable element lying in <paramref name="direction"/> from
         /// <paramref name="from"/>, or null when nothing does. </summary>
@@ -164,16 +135,9 @@ namespace BH.Services.Shared.UI
         private static Rect RectIn(VisualElement space, VisualElement element)
             => element.ChangeCoordinatesTo(space, element.contentRect);
 
-        // A SCROLLED LIST IS SEARCHED BEFORE THE SCREEN AROUND IT, and geometry alone cannot say so.
-        // The level browser's results sit directly under the filter row, so the card scrolled just
-        // off the top of the viewport is FURTHER from the focused card than the Refresh button
-        // above the viewport is - by exactly the distance the list has scrolled. Pressing Up
-        // therefore left the list instead of scrolling it, and the player could not get back to the
-        // top at all: there was no longer anything below to walk down from.
-        //
-        // Searching the scrolling container first says the real rule - a directional move leaves a
-        // list only when the list has nothing that way - and it costs nothing anywhere else, since a
-        // layer with no ScrollView in it answers null and takes the same path as before.
+        // A SCROLLED LIST IS SEARCHED BEFORE THE SCREEN AROUND IT: the card scrolled off the top is FURTHER
+        // than the button above the viewport, so Up would leave the list. A move leaves a list only when it
+        // has nothing that way.
 
         /// <summary> Where a directional move from <paramref name="from"/> should look first: the
         /// content of the nearest scrolling ancestor inside <paramref name="layer"/>, or null when
@@ -189,22 +153,9 @@ namespace BH.Services.Shared.UI
             return null;
         }
 
-        // A CONTROL THAT READS ITS OWN AXIS KEEPS IT. A focused slider answers Left and Right by
-        // moving its value - that is what the control IS - so a directional move along that axis is
-        // not a navigation move at all and must reach the slider instead of being spent on the ring.
-        // Consuming every direction is otherwise correct and is what stops a ScrollView from paging
-        // (see `NavigationGeometry`'s header); this is the one exception, and it is a property of the
-        // control rather than of the screen.
-        //
-        // The cross axis still navigates, which is what lets a player leave a slider at all.
-        //
-        // A CARET OWNS BOTH AXES, and that is not a convenience - `UI/Navigate`'s Keyboard scheme is
-        // bound to WASD as well as the arrows, so every `w` typed into a field was ALSO an Up move
-        // and the ring took the focus out of the field mid-word. The arrows were the same defect
-        // worn differently: they moved the ring instead of the caret. Nothing can be trapped by
-        // swallowing all four, because `ExcludeTextEntry` takes every text field out of directional
-        // navigation - the only way focus reaches one is a click or a tap, which is a player who has
-        // a pointer to leave with.
+        // A control that reads its own axis KEEPS it (a slider takes Left/Right). A CARET OWNS BOTH AXES:
+        // Navigate's Keyboard scheme is WASD too, so a typed `w` was an Up move. Nothing is trapped: text
+        // fields are out of navigation and reached by pointer only.
 
         /// <summary> Whether the control <paramref name="from"/> sits in answers
         /// <paramref name="direction"/> itself. </summary>
@@ -305,24 +256,16 @@ namespace BH.Services.Shared.UI
             return null;
         }
 
-        // `NavigateFocusRing.IsNavigable` restated, because that type is `internal` and cannot be
-        // called. `delegatesFocus` is what excludes a COMPOSITE control - a Toggle, a DropdownField,
-        // a Slider, a TextField all delegate to an inner `__input` child, and the ring lands on that
-        // child rather than on the control. This walk reaches the same child by descending, so both
-        // agree without either knowing about the other.
-        //
-        // `excludeFromFocusRing` is the fourth term the engine tests and it is `internal` as well,
-        // which is the entire reason `nav-skip` exists rather than being a wrapper over it.
+        // NavigateFocusRing.IsNavigable restated (it is internal). delegatesFocus excludes COMPOSITE controls
+        // (their inner __input child is reached by descending); `nav-skip` exists as excludeFromFocusRing is
+        // internal.
 
         /// <summary> Whether the engine's own focus ring would consider this element a target. </summary>
         public static bool IsNavigable(VisualElement element)
             => element != null && element.canGrabFocus && element.tabIndex >= 0 && !element.delegatesFocus;
 
-        // `resolvedStyle` rather than `style`, and the pair rather than either alone: this is exactly
-        // what `NavigateFocusRing.IsActive` tests, so an element this returns false for is one the
-        // engine would refuse to focus anyway. It answers correctly on a DETACHED element too -
-        // an inline `style.display` resolves with no panel and no layout pass, which is what keeps
-        // every rule above unit-testable.
+        // resolvedStyle, the pair: what NavigateFocusRing.IsActive tests, and right on a DETACHED element
+        // too.
 
         /// <summary> Whether an element is drawn and enabled, the pair the engine's ring tests. </summary>
         public static bool IsDisplayed(VisualElement element)
@@ -330,37 +273,13 @@ namespace BH.Services.Shared.UI
                && element.resolvedStyle.display != DisplayStyle.None
                && element.enabledInHierarchy;
 
-        // A FIELD IS NOT A NAVIGATION TARGET WHILE THERE IS NO WAY TO TYPE INTO IT. A pad reaching a
-        // text field can focus it and edit it - the Input System delivers a submit and the field
-        // takes it - but there is no on-screen keyboard on a desktop or a console, so what the
-        // player gets is a caret they cannot fill and a control the ring then has to be steered back
-        // out of. Until a virtual keyboard exists, fields are reachable by pointer and by nothing
-        // else.
-        //
-        // `tabIndex = -1` is how that is said, and it is said to the ENGINE'S ring rather than to
-        // this file's: `NavigateFocusRing.IsNavigable` tests `tabIndex >= 0`, so a negative index
-        // removes an element from directional navigation while leaving a mouse click free to focus
-        // it - the focus controller does not consult the ring for a pointer press. Setting
-        // `focusable = false` instead would take the pointer away too.
-        //
-        // The type list mirrors `UIFocusUtils.IsEditingText`, which asks the same question from the
-        // other end (is the player typing right now, so a polled shortcut must hold its fire). Two
-        // lists is one more than ideal; one list cannot serve both, because that one walks UP from
-        // the focused element and this one walks DOWN from a layer.
+        // NO WAY TO TYPE, NO TARGET (no on-screen keyboard on desktop or console). tabIndex = -1 says it to
+        // the ENGINE's ring yet a click still focuses; focusable = false would take the pointer too. Mirrors
+        // UIFocusUtils.IsEditingText (walks UP from the focus; this walks DOWN from a layer).
 
-        // A TAB STRIP IS THE ONLY WAY INTO A TABBED SCREEN, AND UNITY SHIPS IT UNREACHABLE. `Tab`,
-        // `TabView` and `Tab.tabHeader` are all `focusable = false`, so on the settings screen the
-        // header row (Back, the per-tab reset and its `?`) and the CONTENT of the open tab are two
-        // islands with nothing focusable between them: a pad walks the header row forever and never
-        // reaches a single dropdown or slider. Making the header focusable is what joins them, and
-        // it lands the focus exactly where a mouse player would click.
-        //
-        // `Tab.tabHeader` is public, so no reflection is needed - `TabHeaderScroll` in this project
-        // already reaches for it, for the neighbouring reason that a `tooltip` authored in UXML
-        // lands on the tab's CONTENT rather than on the button in the strip.
-        //
-        // Switching the tab is not done here: the header is a focus target, and what a submit on it
-        // means belongs to the screen that owns the TabView.
+        // A TAB STRIP IS THE ONLY WAY INTO A TABBED SCREEN and Tab, TabView, Tab.tabHeader ship focusable =
+        // false: header row and content are two islands. Making the header focusable joins them (tabHeader is
+        // public). Switching the tab is the owning screen's business, not done here.
 
         /// <summary> Makes every tab header under <paramref name="container"/> a navigation target.
         /// Answers how many it moved. </summary>

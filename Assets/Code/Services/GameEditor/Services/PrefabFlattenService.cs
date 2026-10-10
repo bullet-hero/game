@@ -14,17 +14,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
-    // THREE SURFACES OFFER FLATTENING AND ONLY ONE OF THEM MAY DECIDE WHAT IT MEANS. The inspector
-    // button, the hierarchy's row menu and the command palette all reach the same question - is this
-    // object flattenable, how many objects does the author actually lose the link to, and did they
-    // confirm - and three copies of that answer is three chances for one of them to drift into
-    // offering a flatten the operation then refuses. The views own the gesture; this owns everything
-    // after it.
-    //
-    // The confirmation is not because flattening is destructive - it is one undo step and it deletes
-    // nothing - but because it is INVISIBLE: the level looks pixel-identical afterwards, so an
-    // accidental press is something an author discovers much later, when a template edit stops
-    // reaching a placement that no longer exists.
+    // Three surfaces offer flatten and only this decides what it means (flattenable? how many objects lose
+    // the link? confirmed?). The confirmation is because it is INVISIBLE (the level looks identical
+    // afterwards), not because it is destructive.
 
     /// <summary>
     /// The one place a prefab placement gets flattened from: what may be flattened, what that costs,
@@ -58,10 +50,8 @@ namespace BH.Services.GameEditor.Services
             _text = text;
         }
 
-        // A placement that is itself another placement's materialized copy is excluded rather than
-        // silently redirected to its owner: the author pointed at one object and would get a
-        // different, larger edit. OpLevelObjectPrefabFlatten refuses the same case, so a surface
-        // that skips this check produces a menu entry that does nothing but log.
+        // A placement that is another's materialized copy is excluded, not redirected to its owner (a larger
+        // edit than pointed at); OpLevelObjectPrefabFlatten refuses it too.
 
         /// <summary> Whether this object is a placement the author may flatten. </summary>
         public bool CanFlatten(ObjectId id)
@@ -117,10 +107,8 @@ namespace BH.Services.GameEditor.Services
 
             var targets = _buffer.ToArray();
 
-            // THE SWITCH OPENS OFF EVERY TIME, and that is the new default rather than a suggestion:
-            // ticking it is the OLD behaviour, where one press also unlinked every template nested
-            // inside the one pointed at. A flatten is already the invisible edit this confirmation
-            // exists for - an unasked-for recursive one is that twice over.
+            // The switch opens OFF every time: ticking it is the old behaviour (also unlinking every nested
+            // template), an unasked recursive edit on top of an invisible one.
             _dangerousAction.OpenWithOption(Message(targets), _text.Get(RecursiveKey),
                 recursive => Flatten(targets, recursive));
         }
@@ -129,14 +117,9 @@ namespace BH.Services.GameEditor.Services
             => _editor.ExecuteForEach<OpLevelObjectPrefabFlatten, ObjectId>(_operationPool, _gameData, ids,
                 (operation, id) => operation.Init(id, recursive));
 
-        // The number that matters to the author is how many OBJECTS stop following their template,
-        // not how many placements are selected - a placement standing for two hundred materialized
-        // copies and one standing for two read identically otherwise.
-        //
-        // IT COUNTS THE WHOLE CHAIN WHATEVER THE SWITCH SAYS, deliberately: the sentence is written
-        // before the author has answered, and a number that moved as they ticked a box would be
-        // read as the cost of ticking it rather than as the ceiling it is. The chain is what a
-        // flatten can reach; the switch decides how much of that reach is taken.
+        // The number is OBJECTS that stop following their template, not placements. It counts the WHOLE chain
+        // whatever the switch says: it is the ceiling, and a number moving as the box is ticked would read as
+        // its cost.
         private string Message(IReadOnlyList<ObjectId> ids)
         {
             var objects = 0;
@@ -154,11 +137,8 @@ namespace BH.Services.GameEditor.Services
                         objects += nested.ObjectIds.Count;
             }
 
-            // THREE KEYS RATHER THAN ONE FORMAT STRING, because the two halves answer different
-            // questions: how many placements the author pointed at, and how many objects that
-            // costs. Only the first has a singular form worth writing out, and a language whose
-            // plural agreement differs from English needs the count in a sentence of its own
-            // anyway.
+            // Three keys, not one format string: only the placement count has a singular, and a language with
+            // other plural agreement needs the count in a sentence of its own.
             var subject = ids.Count == 1
                 ? _text.Get(SubjectOneKey)
                 : _text.Get(SubjectManyKey, ids.Count);

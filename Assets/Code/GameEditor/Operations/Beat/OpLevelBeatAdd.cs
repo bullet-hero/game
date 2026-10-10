@@ -11,10 +11,8 @@ using BH.Shared.Logging;
 
 namespace BH.GameEditor.Operations.Beat
 {
-    // The segment is built ONCE, on the first Redo, and cached from then on - the same
-    // "mint once, replay forever" shape CreateObjectOperation and OpLevelPasteObjects use. Rebuilding
-    // it per Redo would be visible here even without ids involved: the tap-tempo commit hands over a
-    // measured Bpm/Offset, and a rebuild would quietly re-derive them from defaults instead.
+    // Built ONCE on the first Redo and cached ("mint once, replay forever"): a rebuild would re-derive a
+    // tapped Bpm/Offset from defaults.
 
     /// <summary> Adds one beat segment. Refuses a span that collides with an existing one - segments
     /// may not overlap (GraphRule.BeatSegmentsOverlap), and refusing is cheaper than authoring a

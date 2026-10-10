@@ -9,10 +9,8 @@ using BH.Services.Root.Services;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // A list domain with no preview: an EffectData is a parameter set, not a picture, and the old
-    // picker drew exactly a name and an id for the same reason. Nothing here calls SetEmpty
-    // explicitly - the base does, and a cell recycled from a domain that DOES draw pictures would
-    // otherwise keep showing the last one's.
+    // A list domain with no preview: an EffectData is a parameter set, not a picture. The base calls
+    // SetEmpty, or a recycled cell would keep the last picture.
 
     /// <summary> Built-in effect presets and the level's own effects. </summary>
     public class EffectSearchProvider : BaseSearchProvider

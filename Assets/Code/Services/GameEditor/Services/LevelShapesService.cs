@@ -17,11 +17,8 @@ using Cysharp.Threading.Tasks;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Add/remove/update a CompositeShape on the currently open level. Unlike textures/fonts/audios,
-    /// shapes are pure data authored in-editor (see ShapeEditorView) - no file/URI, no async
-    /// load/validation step - so this is just operation dispatch + id allocation.
-    /// Import goes through CollectionImportService; ExportToLibrary is the exception - it bridges to ShapeLibraryService's
-    /// device-wide file library (see that class).
+    /// Add/remove/update a CompositeShape on the open level: pure data, so dispatch plus id allocation only.
+    /// Import goes through CollectionImportService; ExportToLibrary bridges to ShapeLibraryService.
     /// </summary>
     public class LevelShapesService
     {

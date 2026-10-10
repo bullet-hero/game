@@ -7,11 +7,8 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// PrefabModeStack - the open Prefab Mode sessions. It is what makes a prefab inside a prefab
-    /// editable at all: without it Exit had nowhere to return to but the level, so opening a second
-    /// template was refused outright. The two refusals it still carries are the interesting part -
-    /// a template already open further out would make Pop a guess rather than a return, and the
-    /// depth bound is the format's own (PrefabRules.MaxInheritanceLevel), not a second one.
+    /// PrefabModeStack: refuses a template already open further out, and bounds depth by
+    /// PrefabRules.MaxInheritanceLevel.
     /// </summary>
     [TestFixture]
     public class PrefabModeStackTests

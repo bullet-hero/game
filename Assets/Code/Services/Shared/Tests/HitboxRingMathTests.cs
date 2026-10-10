@@ -4,11 +4,7 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE TWO PROPERTIES THE RING CANNOT LOSE, and both are invisible in a screenshot until the one
-    // run that breaks them: every count divides its life count exactly (or a single life would have
-    // to light a fraction of a dot), and every count still reads as a circle (or the hitbox stops
-    // being legible, which is the ring's first job). The launch screen can produce 0..16, so the
-    // sweep below is the whole domain rather than a sample of it.
+    // Every count divides its life count and still reads as a circle, over the whole 0..16 domain.
 
     /// <summary>
     /// <see cref="HitboxRingMath"/>: segment counts, the lit/dim split, and where a segment sits.

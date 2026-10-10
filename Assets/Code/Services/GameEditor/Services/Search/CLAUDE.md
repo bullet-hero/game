@@ -21,7 +21,8 @@ What is still here: the twelve providers under `Services/Search/Sources/` (each 
 being edited), `SearchNavigationService`, `EditorCommand`/`EditorCommandIds`/`EditorCommandRegistry`,
 `SearchPaletteMode`, `SearchPickerRequest`, `ThemeMatrixPreview`, and both surfaces
 (`SearchPaletteView`, `SearchPickerView`). One query pipeline serves **three** surfaces, and what
-separates them is not the search but what choosing a row DOES.
+separates them is not the search but what choosing a row DOES. The per-provider
+decisions and `SearchNavigationService`: `Docs/Editor/SEARCH_PROVIDERS.md`.
 
 - **Content search** (`SearchPaletteView` in `SearchPaletteMode.Content`, the `search-content`
   button and Ctrl+F) - every object of the active scope plus every audio track. Choosing selects the

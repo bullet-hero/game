@@ -1,15 +1,8 @@
 namespace BH.Services.GameEditor.Models
 {
-    // One row of the inspector's Resolved foldout: what the object IS on the current frame, as
-    // opposed to what was authored onto it. Plain data, like everything else in this folder - the
-    // catalog decides which of these exist per ObjectType, the view reads the value out of the
-    // simulation and the formatter turns it into text.
-    //
-    // The value itself always travels as a float4x4 rather than as a union of types. Every payload
-    // here fits in one (a float2 is c0.xy, a per-corner colour is all four columns), and one shape
-    // is what lets the view keep ONE scratch array and the formatter take ONE parameter instead of
-    // nine overloads that would each need their own dirty check. ResolvedValueKind says how to read
-    // the columns back; the packing per kind is written on ResolvedValuePack.
+    // One row of the inspector's Resolved foldout: what the object IS on this frame, not what was authored.
+    // The value always travels as a float4x4 (ResolvedValuePack has the packing per ResolvedValueKind),
+    // so the view keeps one scratch array and the formatter takes one parameter.
 
     /// <summary> How a row's packed value is read back and spelled. </summary>
     public enum ResolvedValueKind : byte
@@ -60,9 +53,8 @@ namespace BH.Services.GameEditor.Models
     }
 
     /// <summary>
-    /// What a row's value is doing on this frame. Four states rather than "has a key / has none",
-    /// because an empty track and a frame past the last key both read as "no key here" while
-    /// meaning opposite things - one is unanimated, the other is holding an authored value.
+    /// What a row's value is doing on this frame. Four states, since an empty track and a frame past the
+    /// last key both read "no key here" while meaning opposite things (unanimated vs holding a value).
     /// </summary>
     public enum ResolvedRowState : byte
     {
@@ -99,10 +91,8 @@ namespace BH.Services.GameEditor.Models
         public readonly string LabelKey;
         public readonly ResolvedValueKind Kind;
 
-        // A row carried its own default and spelled it beside the value while the field was on it.
-        // The caption is gone - it doubled the width of a row that has to fit a docked panel, and
-        // the state square already says "this field is unanimated" in one glyph. What the default IS
-        // stays where the engine keeps it (defaults / TransformDefaults / TextRules), unduplicated.
+        // The row shows no default caption: it doubled the row width, and the state square already says
+        // "unanimated". The default itself stays where the engine keeps it (defaults / TransformDefaults).
 
         public ResolvedField(KeyTrack track, bool keyable, ResolvedSpace space, ResolvedComposed composed,
             string labelKey, ResolvedValueKind kind)

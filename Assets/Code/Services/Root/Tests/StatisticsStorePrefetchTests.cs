@@ -12,29 +12,8 @@ using UnityEngine.TestTools;
 
 namespace BH.Services.Root.Tests
 {
-    // WHAT THESE PIN, AND WHAT THEY DO NOT. They pin the CONTRACT that PrefetchAsync reads the ids
-    // as they were when it was asked, and keeps reading them however soon the caller reuses its
-    // buffer. They do NOT reproduce the crash that prompted them, and saying so is the point of this
-    // comment: a green test that is believed to guard something it does not is worse than no test.
-    //
-    // The crash was `Collection was modified` thrown out of this method's own foreach, into a
-    // forgotten task, four times per level-browser open. The chain is not in doubt - the stack names
-    // the loop, LevelsView.PrefetchProgress is the only caller and hands it the same List field on
-    // every scan-progress tick (clear, refill, .Forget()), and the counts agree exactly: five levels
-    // scanned, four clobbered prefetches.
-    //
-    // It cannot be reproduced from here because the window only exists while the method is SUSPENDED,
-    // and nothing in an EditMode test suspends it: a level with no statistics file is answered by an
-    // existence probe and never awaits, and a level WITH one is read through UnityWebRequest, which
-    // completes inline for a local file under the editor's loop. So the loop runs to completion
-    // inside the call and no mutation can interleave. Reproducing it faithfully needs a seam over
-    // FileLoaderService that does not exist today; a timing-based approximation would be a flaky
-    // test pretending to be a regression test.
-    //
-    // Both cases are [UnityTest] rather than an async void or a blocking wait: EditMode tests run on
-    // the main thread, which is the only one Unity posts continuations to, so blocking on the task
-    // here deadlocks the editor outright - see BH.SDK.Tests' AsyncAssert header, and
-    // AsyncDisciplineTests, which reads these sources and bans the blocking forms outright.
+    // Pins the snapshot contract of PrefetchAsync, NOT the original crash:
+    // Docs/TESTING-LOCKS.md (Async EditMode tests).
 
     /// <summary> PrefetchAsync takes a snapshot of the ids it is handed, so a caller reusing its
     /// buffer on the next tick cannot clobber a prefetch already in flight. </summary>

@@ -5,14 +5,9 @@ using BH.SDK.Versions;
 
 namespace BH.GameEditor.Raw
 {
-    // [ModelGeneration] marks an aggregate ROOT - a boundary that gets its own {"g", "v"} envelope
-    // in the file and migrates as one unit. Twenty types carry it today, nested three deep
-    // (Level -> GameLevel -> GameEvents), and the tree is the one place that shape is visible at all:
-    // every other surface in the editor shows fields, not the envelopes around them.
-    //
-    // Resolved from the value's RUNTIME type, never from the declared one. A slot typed as an
-    // interface (IObjectScope) or a base class can hold a versioned type, and reading the declaration
-    // would report the boundary as absent exactly where it matters most.
+    // [ModelGeneration] marks an aggregate ROOT with its own {"g", "v"} envelope, nested up to three deep
+    // (Level -> GameLevel -> GameEvents). Resolved from the RUNTIME type: a slot typed as an interface or
+    // base class can hold a versioned type, and the declared type would report no boundary.
 
     /// <summary> The "v1" label a versioned aggregate root shows beside its name. </summary>
     public static class RawVersionUtils

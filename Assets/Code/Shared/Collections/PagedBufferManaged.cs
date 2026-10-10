@@ -5,27 +5,13 @@ using Unity.Collections;
 
 namespace BH.Shared.Collections
 {
-    // Deliberately a CLASS with Managed in its name, unlike every Native* sibling in this folder.
-    // It owns T[] pages and their GCHandles, so it is incompatible with DOTS in everything except
-    // the raw pointers PagedSlotView hands out; the name and the reference semantics say so instead
-    // of letting it pass for one of the unmanaged neighbours.
-    //
-    // Managed pages are the point, not a concession. UniText's zero-copy entry point is
-    // SetText(char[], start, length), which RETAINS the array ("must remain valid until the next
-    // text assignment"), while its span overload copies into a per-component scratch buffer first.
-    // So a consumer needs a real T[] to hand over, and needs it to outlive the call.
-    //
-    // Growth adds a page and never touches the existing ones. That is the invariant the whole type
-    // exists for: a flat array that reallocates leaves every retained pointer and every retained
-    // ReadOnlyMemory pointing at a dropped allocation, which is exactly the class of bug that makes
-    // the per-frame buffers elsewhere in the player need an explicit rebind after every resize.
-    // Pinning is a formality here rather than a cost - Unity's Boehm collector does not move
-    // objects in Mono or IL2CPP - but it states the contract the pointers depend on.
+    // A CLASS on purpose, unlike the Native* siblings: it owns T[] pages and their GCHandles, and
+    // UniText's SetText(char[], start, length) retains the array, so consumers need a real, stable T[].
+    // Growth only adds a page, so retained pointers and ReadOnlyMemory never dangle.
 
     /// <summary>
-    /// A grow-only buffer of fixed-size slots laid out across pinned managed pages that never move,
-    /// readable from a job through <see cref="View"/> and from managed code through
-    /// <see cref="GetPage"/>.
+    /// A grow-only buffer of fixed-size slots across pinned managed pages that never move, readable
+    /// from a job through <see cref="View"/> and from managed code through <see cref="GetPage"/>.
     /// </summary>
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]

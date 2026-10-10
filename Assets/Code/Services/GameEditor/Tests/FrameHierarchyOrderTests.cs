@@ -8,11 +8,8 @@ using Unity.Collections;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// FrameHierarchyOrder - the frame hierarchy's row order. The property that matters is not which
-    /// row wins a comparison but that the ANSWER DOES NOT DEPEND ON THE INPUT ORDER: the ids arrive
-    /// in whatever order the interval tree's membership query emitted, and that order flips whole
-    /// blocks of rows as the playhead crosses a tree node's center. So the sweeps below sort the same
-    /// set several times from different starting permutations and demand one result.
+    /// FrameHierarchyOrder: the answer must not depend on the input order, so each set is sorted several
+    /// ways.
     /// </summary>
     [TestFixture]
     public class FrameHierarchyOrderTests

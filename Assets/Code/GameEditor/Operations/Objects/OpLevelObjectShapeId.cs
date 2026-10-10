@@ -6,13 +6,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // Custom LevelEditorOperation (not EditObjectOperation<ShapeId, ShapeObject>) for the same reason
-    // its ColliderId sibling is: applying the new ShapeId also needs levelState.ShapeInstances.Shapes
-    // updated in lockstep with the model's own field - see ApplyState below.
-    //
-    // Deliberately does NOT resync the opaque verdict. ShapeShaderResolver proves things about ALPHA
-    // - colour tracks, UV tracks, texture opacity - and geometry contributes none of them, so a
-    // shape swap cannot flip the verdict.
+    // Custom (not EditObjectOperation): the new ShapeId also updates ShapeInstances.Shapes in lockstep
+    // (ApplyState). Does NOT resync the opaque verdict: ShapeShaderResolver proves things about alpha, which
+    // geometry never has.
     public class OpLevelObjectShapeId : LevelEditorOperation, IObjectTargetedOperation
     {
         public override string OperationNameKey => "op_level_object_shape_id";

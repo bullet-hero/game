@@ -8,7 +8,7 @@ layer-wide conventions. This file is folder-local.
   `SecondaryPressGesture` (right click), moved down from `Services.GameEditor` when the level
   browser needed the same pair its hierarchy already had. Neither decides who OWNS a press: that is
   still the editor's `EditorInputRoles` table, and what crosses down here is only "one happened".
-  `LongPressGesture`'s header carries the rule that makes a hold work on touch at all - `PointerLeave`
+  `LongPressGesture` works on touch only because `PointerLeave`
   is never a cancel, since an ancestor taking pointer capture makes a perfectly still finger produce
   one. It also does NOT consume the press, so a surface that must not act twice swallows the click
   itself (see `LevelBrowserView`).
@@ -49,3 +49,5 @@ layer-wide conventions. This file is folder-local.
   stick does. The picker draws the layout AFTER handedness and mirrors a tap back, so what is stored
   stays the right-handed anchor (`OnScreenLayout.Mirror` is its own inverse). Colours come from the
   resolved style (`color`, `border-color`), set in `SettingsStyle.uss` / `ControlsStyle.uss`.
+
+Why these elements and gestures are shaped as they are (hint event, gesture rules, registry): `Docs/Architecture/SHARED_UI.md`.

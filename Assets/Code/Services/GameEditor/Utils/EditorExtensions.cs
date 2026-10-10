@@ -14,31 +14,18 @@ namespace BH.Services.GameEditor.Utils
 {
     public static class EditorExtensions
     {
-        // Pins TargetScope/TargetCounter to whichever scope is currently active (level.Game by
-        // default, or a Prefab's own template while Prefab Mode is open - see GameData.
-        // ActiveObjectScope/PrefabModeService) for the WHOLE lifetime of this operation, including
-        // every later Undo/Redo replay from the undo stack - see LevelEditorOperation.TargetScope's
-        // own doc comment for why this must only ever happen here, on the FIRST Execute, not on
-        // every Redo/Undo. LevelEditor itself resyncs every other placement of the same prefab
-        // synchronously off the resulting TargetScope, before AnyApplied fires - see
-        // LevelEditor.ResyncIfPrefabScoped. Prefab Mode never edits the specific placement it was
-        // entered through any more (it doesn't even track which one - see PrefabModeService's own
-        // doc comment), so every operation always follows ActiveObjectScope, full stop.
+        // Pins TargetScope/TargetCounter to the active scope (level.Game, or the template in Prefab Mode) for
+        // the operation's WHOLE life, replays included: set on the FIRST Execute only (see
+        // LevelEditorOperation.TargetScope). Other placements resync in LevelEditor.ResyncIfPrefabScoped.
         public static void Execute(this LevelEditor editor, LevelEditorOperation operation, GameData gameData)
         {
             PinScope(operation, gameData);
             editor.Execute(operation, gameData.Level, gameData.MetaInfo.Meta, ref gameData.LevelState);
         }
 
-        // Recursive, because an OpGroup's children each read `TargetScope ?? level.Game` on
-        // THEMSELVES - a child left unpinned silently falls back to level.Game, and since ObjectId
-        // numbering is scope-relative that is not a harmless miss inside Prefab Mode: it edits an
-        // unrelated object that happens to share the number. The group's own scope is pinned too,
-        // and that is what lets LevelEditor.ResyncIfPrefabScoped resync a template ONCE for a whole
-        // group instead of once per child.
-        //
-        // Doing it here rather than in OpGroup.Redo is the same rule the single-operation case has
-        // always followed: pinned once, before the first Redo, never re-derived on a replay.
+        // Recursive: an OpGroup's children read `TargetScope ?? level.Game` themselves, and an unpinned child
+        // in Prefab Mode edits an unrelated object sharing the scope-relative ObjectId. The group's scope is
+        // pinned too, so a template resyncs ONCE per group. Pinned before the first Redo, never on replay.
         private static void PinScope(LevelEditorOperation operation, GameData gameData)
         {
             var scope = gameData.ActiveObjectScope;
@@ -53,14 +40,9 @@ namespace BH.Services.GameEditor.Utils
         {
             operation.TargetScope = scope;
             operation.TargetCounter = counter;
-            // Pooled operation TYPES are shared across call sites that DO opt into a selection
-            // snapshot (ExecuteAndSelect/ExecuteAndSelectKey/ExecuteAndReselectKeyUnlessSkipped
-            // below) and ones that never touch selection at all (e.g. InspectorKeyValueTrackView's
-            // plain value-edit Execute, using the SAME OpKeyXxxValue pool as LocalTimelineView's
-            // move/add) - unlike TargetScope/TargetCounter (always set here, every call), these
-            // fields are only sometimes populated, so a stale value from an EARLIER rental of this
-            // same pooled instance could otherwise leak into an unrelated later Undo/Redo. Always
-            // clear here first; the "AndSelect" overloads below set them again AFTER this returns.
+            // Pooled operation types serve call sites with and without a selection snapshot, so these fields
+            // are only sometimes set: clear first, or a stale value from an earlier rental leaks into a later
+            // Undo/Redo. The "AndSelect" overloads set them again after this returns.
             operation.SelectionSnapshotBefore = null;
             operation.SelectionSnapshotAfter = null;
 
@@ -80,11 +62,9 @@ namespace BH.Services.GameEditor.Utils
             return new GroupBuilder(editor, pool, gameData, nameKey);
         }
 
-        // init returns false to SKIP that target - the rented operation is handed back unused and
-        // nothing about it reaches the undo buffer. That is not a convenience: every single-target
-        // call site guards itself with `if (value == Object.Xxx) return;`, and at N targets that
-        // guard has to move inside the loop or a legitimate "make them all 8" is suppressed just
-        // because the first target already was 8. Zero survivors means nothing executes at all.
+        // init returns false to SKIP a target (the operation goes back unused). At N targets the single-
+        // target "if (value == X) return;" guard must live inside the loop, or "make them all 8" is
+        // suppressed when the first already was 8. Zero survivors executes nothing.
         public static bool ExecuteForEach<TOperation, TTarget>(this LevelEditor editor, OperationPool pool,
             GameData gameData, IReadOnlyList<TTarget> targets, Func<TOperation, TTarget, bool> init,
             string nameKey = null) where TOperation : LevelEditorOperation
@@ -131,11 +111,8 @@ namespace BH.Services.GameEditor.Utils
                 ref gameData.LevelState, notify);
         }
 
-        // Selection as a side effect of THIS operation (e.g. auto-selecting a newly created object)
-        // folded into its own undo step - see LevelEditorOperation.SelectionSnapshotBefore/After's
-        // own doc comment. Only for selection that's a genuine consequence of the operation itself;
-        // a plain manual click elsewhere (3D scene/timeline/hierarchy/Modifications list) must keep
-        // using SelectionService.Select directly, never this.
+        // Selection as a side effect of THIS operation, folded into its undo step (SelectionSnapshotBefore/
+        // After). Only for a genuine consequence; a manual click elsewhere uses SelectionService.Select.
         public static void ExecuteAndSelect(this LevelEditor editor, LevelEditorOperation operation, GameData gameData,
             SelectionService selection, ObjectId newSelection)
         {
@@ -147,13 +124,8 @@ namespace BH.Services.GameEditor.Utils
             operation.SelectionSnapshotAfter = new[] { newSelection };
         }
 
-        // The N-object form, for an operation that inserts a whole set at once (a paste). Selecting
-        // what was just pasted is exactly the "genuine consequence of the operation itself" case the
-        // single-object overload above documents, so it folds into the same undo step.
-        //
-        // What to select is a CALLBACK, not a list: a paste mints its ids inside its own first Redo,
-        // so nothing can name them until Execute has returned. Taking a list would mean either
-        // reading it before it is filled or running the operation before the helper it is passed to.
+        // The N-object form (a paste). What to select is a CALLBACK, not a list: a paste mints its ids inside
+        // its first Redo, so nothing can name them until Execute has returned.
         public static void ExecuteAndSelect(this LevelEditor editor, LevelEditorOperation operation, GameData gameData,
             SelectionService selection, Func<IReadOnlyList<ObjectId>> resolveNewSelection)
         {
@@ -188,14 +160,9 @@ namespace BH.Services.GameEditor.Utils
             operation.SelectionSnapshotAfter = new[] { newSelection };
         }
 
-        // Same idea as ExecuteAndSelectKey, but for a MOVE that can be a no-op (KeyframeOperation's
-        // "target frame already occupied" skip - see its own MoveSkipped doc comment) - wasSkipped
-        // is only meaningful to check AFTER Execute runs, so it's a callback capturing whichever
-        // concrete IKeyframeOperation/IAudioKeyframeOperation the caller already cast `operation`
-        // to, evaluated here right after Execute. Selection is left untouched entirely when skipped
-        // (matches the pre-existing "if (MoveSkipped) continue" behavior, just also skipping the
-        // snapshot-after write so this operation's undo step doesn't fold in a selection change that
-        // never actually happened).
+        // For a MOVE that can be a no-op (KeyframeOperation.MoveSkipped): wasSkipped is a callback, knowable
+        // only after Execute. A skip leaves selection untouched and writes no snapshot-after, so the undo
+        // step folds in no selection change that never happened.
         public static void ExecuteAndReselectKeyUnlessSkipped(this LevelEditor editor, LevelEditorOperation operation,
             GameData gameData,
             KeySelectionService keySelection, KeyId oldSelection, KeyId newSelection, Func<bool> wasSkipped)
@@ -210,12 +177,9 @@ namespace BH.Services.GameEditor.Utils
             operation.SelectionSnapshotAfter = new[] { newSelection };
         }
 
-        // The batch form of ExecuteAndReselectKeyUnlessSkipped. Only the ONE operation the builder
-        // actually executed carries the snapshots - writing them onto the children of a group would
-        // be pointless, since UndoWithSelection/RedoWithSelection only ever read the top-level
-        // operation's. applySelectionChange runs after Commit because a move's own "target frame
-        // already occupied" skip (KeyframeOperation.MoveSkipped) is only knowable by then; a batch
-        // where every move skipped leaves the selection - and therefore both snapshots - untouched.
+        // The batch form. Only the ONE executed operation carries the snapshots (UndoWithSelection reads only
+        // the top-level one). applySelectionChange runs after Commit, when MoveSkipped is knowable; an all-
+        // skipped batch leaves selection and both snapshots untouched.
         public static bool CommitAndReselectKeys(this GroupBuilder builder, KeySelectionService keySelection,
             Action applySelectionChange)
         {
@@ -224,10 +188,8 @@ namespace BH.Services.GameEditor.Utils
 
             applySelectionChange();
 
-            // Written unconditionally rather than only when something moved: a batch where every
-            // move skipped ends up with two identical snapshots, and applying either of those is a
-            // no-op. Comparing them to decide would mean comparing two HashSet enumerations, whose
-            // order is not guaranteed - a false "changed" reading is the best case there.
+            // Written unconditionally: an all-skipped batch has two identical snapshots, applying either is a
+            // no-op, and comparing them would compare HashSet enumerations of undefined order.
             builder.Committed.SelectionSnapshotBefore = before;
             builder.Committed.SelectionSnapshotAfter = SnapshotKeySelection(keySelection);
             return true;

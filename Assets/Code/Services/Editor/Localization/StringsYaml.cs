@@ -5,22 +5,9 @@ using BH.Shared.Utils;
 
 namespace BH.Services.Editor.Localization
 {
-    // The public string files (`DocsPublic/game/<code>.yaml`) are YAML so a translator can open
-    // them anywhere and a pull request shows a hint body as prose - but this is NOT a YAML parser,
-    // and must not grow into one. It reads exactly the three line shapes the writer produces, so the
-    // writer and the reader are inverses and an export followed by an import changes nothing:
-    //
-    //   # comment                     (top level only)
-    //   key: "single line, \" \\ \n \t \r escaped, nothing else"
-    //   key: |-                       (then every line indented two spaces, blank lines empty)
-    //
-    // Anything else is a FormatException naming the file and line. A general parser would accept a
-    // plain scalar, a folded block or a flow map that the writer then rewrites differently, and a
-    // translator's edit would silently change shape on the next export. Refusing is the better
-    // answer: the file is small enough to fix by hand, and the error says where.
-    //
-    // Two tolerances, both for editors a translator may use and neither ambiguous, since the writer
-    // never emits a raw '\r' or a BOM: a leading BOM is skipped, and a line's trailing '\r' is dropped.
+    // NOT a YAML parser and must not grow into one: it reads exactly the three line shapes the writer
+    // produces (`# comment`, `key: "escaped"`, `key: |-` block), so export then import changes nothing.
+    // Anything else is a FormatException naming file and line. A leading BOM and trailing '\r' are skipped.
 
     /// <summary> Reader and writer for the flat key/value subset of YAML the string files use. </summary>
     public static class StringsYaml
@@ -94,10 +81,8 @@ namespace BH.Services.Editor.Localization
             return result;
         }
 
-        // The block form is used only where YAML itself would read it back identically: a '|-'
-        // block strips the final newline (so a value ending in '\n' cannot be one), takes its
-        // indentation from the first line (so that line may not start with a space), and a
-        // whitespace-only or trailing-space line is exactly what editors strip on save.
+        // The block form is used only where YAML reads it back identically: '|-' strips the final newline,
+        // takes its indentation from the first line, and editors strip whitespace-only/trailing-space lines.
         private static bool FitsBlock(string value)
         {
             if (value.IndexOf('\n') < 0) return false;

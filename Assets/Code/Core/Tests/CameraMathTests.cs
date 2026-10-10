@@ -5,11 +5,8 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // The viewport-aware overloads exist because the gameplay camera does not own the whole screen:
-    // GameCameraService locks camera.rect to the level's authored aspect every frame, so a pointer
-    // mapped against the full screen lands off by exactly the letterbox bars. These tests pin both
-    // halves of that - the new math agrees with the old one when the camera IS full-screen, and it does
-    // not when the camera is letterboxed.
+    // The camera does not own the whole screen (camera.rect is locked to the authored aspect): the new
+    // math agrees with the old one full-screen and differs when letterboxed.
 
     /// <summary>
     /// CameraMath's viewport-aware screen mapping, and its agreement with the full-screen math.
@@ -213,10 +210,7 @@ namespace BH.Core.Tests
             Assert.IsFalse(math.any(math.isnan(zeroViewport)));
         }
 
-        // The viewport-aware framing pair below is what Ping and Ping Camera actually call: the
-        // editor's camera is full-screen, but the part of it the author can see is only the hole the
-        // docked panels leave. So "contained" is asserted against that SUB-RECT, and the position is
-        // asserted to put the target at the sub-rect's centre rather than the screen's.
+        // Ping frames against the SUB-RECT the docked panels leave visible, not the whole screen.
 
         /// <summary> The editor's left panel taking half the width. </summary>
         private static readonly Rect RightHalf = new(0.5f, 0f, 0.5f, 1f);
@@ -344,10 +338,7 @@ namespace BH.Core.Tests
             {
                 var camera = CameraMath.CalculateViewportCenterPosition(target, HalfSize, viewport);
 
-                // Mapped back through the pointer math: the centre of the panel must resolve to the
-                // very point that was framed. The camera itself spans the WHOLE screen here - the
-                // panel is a window onto part of it, not a letterbox - so the mapping is the
-                // full-screen one, which is exactly the distinction this pair encodes.
+                // The camera spans the whole screen (a panel is a window, not a letterbox).
                 var centerScreen = new float2(viewport.center.x * Resolution.x,
                     (1f - viewport.center.y) * Resolution.y);
                 var local = CameraMath.ScreenToLocalViewport2D(centerScreen, Resolution, HalfSize, FullScreen);

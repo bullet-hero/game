@@ -266,10 +266,7 @@ namespace BH.Core.Tests
 
         // ==================== FindFirstFreeLayer and the template root ====================
 
-        // A TEMPLATE'S ROOT OCCUPIES A LANE AND IS NOT IN Objects. It is a field (see Prefab.Root),
-        // so a search that swept the dictionary alone reported its lane free - and the Prefab
-        // timeline draws the root on exactly that lane, so every object created inside a template
-        // was stacked on top of the root's own row.
+        // A template's root occupies a lane but is a field, not in Objects (Prefab.Root).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -316,10 +313,7 @@ namespace BH.Core.Tests
             Assert.AreEqual(ValueRules.DefaultLayer, layer);
         }
 
-        // WHAT IS FOLDED AWAY DOES NOT PUSH A NEW OBJECT DOWN. The timeline hands its own hidden
-        // set over on a create, and those lanes count as free: the rows are not drawn, so a
-        // search that counted them climbed over lanes that look empty and dropped the object
-        // below a folded prefab in blank space.
+        // Lanes folded away on the timeline count as free, or a create lands below a folded prefab.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

@@ -31,29 +31,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Sandbox.Views
 {
-    // ONE VIEW FOR THE WHOLE PANEL, five pages inside it. The pages are sections of one surface rather
-    // than screens of their own - none of them is ever shown without the others one tap away - so
-    // they are plain elements this view toggles, not Views in the ViewManager's stack.
-    //
-    // THE PANEL IS A WIDTH, exactly like the editor's side panels, and it uses the same pieces
-    // (Services.Shared's PanelSwipeHandle and PanelSwipeState, Docs/Editor/PANELS.md): a click on the
-    // handle toggles it animated, a swipe drags it. It opens on the Tutorial page while the tutorial
-    // runs and on the home page otherwise, at its narrowest open width.
-    //
-    // WHILE THE TUTORIAL RUNS THE PANEL FOLDS AWAY and the step shows as a small card at the top of
-    // the screen instead. Even at its narrowest the panel takes 38% of a phone held sideways - exactly
-    // where a second finger lands to dash - and a tutorial cannot ask for a dash while covering the
-    // place to do it. The card passes every touch through (see the UXML). The panel opens again by
-    // itself for the steps that are answered ON it (StepNeedsPanel), and the handle still opens it
-    // at any time; a second finger dashes over it all the same (ControlService's second-finger
-    // guard).
-    //
-    // THE PAUSE IS THE RUN'S PAUSE (SandboxArenaService.SetPaused) with the game's window over it, and
-    // Back opens it rather than leaving - leaving is the window's own button, or the panel's Exit.
-    //
-    // A CONTROL MODE IS WRITTEN FOR THE DEVICE STEERING RIGHT NOW (ControlService.ActiveDevice) - the
-    // one whose mode the player is feeling. Nothing else changes, and every write is saved the way the
-    // settings screen saves one.
+    // One view for the whole panel, five pages as plain elements toggled here. The panel is a width like
+    // the editor's side panels (PanelSwipeHandle/PanelSwipeState, Docs/Editor/PANELS.md) and folds away
+    // while the tutorial runs, so a step card never covers the second finger's dash (Sandbox/CLAUDE.md).
 
     /// <summary> The sandbox's screen: the arena behind, the folding side panel in front. </summary>
     public class SandboxView : ViewParent, ITickable

@@ -12,16 +12,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Models
 {
-    // Small reusable "override status" checkbox attached next to one or more related Inspector
-    // fields (usually one, e.g. Layer - occasionally several that are edited together as one
-    // logical field, e.g. Text Alignment's Horizontal+Vertical) - checked when the bound object (a
-    // materialized Prefab child) currently has a per-instance Modification override for ANY of the
-    // given fields; unchecking it reverts (removes) ALL of them in one undo step via
-    // OpLevelObjectRemoveModifications. There's no "create an override" action from this control -
-    // an override only ever comes from an actual field edit, so checking an unchecked box is
-    // immediately reverted back to unchecked. Disabled (not hidden) whenever the bound object isn't
-    // currently a materialized child of some placement (plain objects, objects edited while inside
-    // Prefab Mode) - see ModificationRecorder.TryFind.
+    // "Override status" checkbox beside one or more related fields: checked when the bound prefab child
+    // has a Modification for ANY of them; unchecking removes ALL in one undo step. It never creates an
+    // override, and is disabled outside a materialized child (ModificationRecorder.TryFind).
     public class OverrideToggle
     {
         private readonly LevelEditor _editor;
@@ -61,11 +54,8 @@ namespace BH.Services.GameEditor.Models
             Refresh(_singleId);
         }
 
-        /// <summary>
-        /// Checked when EVERY bound object carries an override, mixed when only some do, unchecked
-        /// when none does - the same three-way reading every other multi-editable field gets, since
-        /// "some of them are overridden" is neither of the two boolean answers.
-        /// </summary>
+        /// <summary> Checked when EVERY bound object carries an override, mixed when only some do,
+        /// unchecked when none. </summary>
         public void Refresh(IReadOnlyList<ObjectId> objectIds)
         {
             _found.Clear();

@@ -42,17 +42,12 @@ namespace Test
                 Debug.Log($"hashCode: {texture.GetHashCode()}, batchMaterialId: {batchMaterialId.value}");
             }
             
-            // Shadows - only GameObjects, not supported in ECS, can be synchronized through Jobs
-            // However, I won't use it because
-            // 1. Too many passes (pass count = each light source * each caster)
-            // 2. Mobile performance, too heavy for weak GPU chips
-            // 3. GameObject usage, perfect conditions for complicated code
-            // More features is good, but this feature is not ready for this game, I won't use it
+            // Shadows are not used: too many passes (lights x casters), too heavy for weak mobile GPUs,
+            // and GameObject-only, so not ECS-native.
             
             // Effects (has potential, but only predefined effects, can't create your effects for game)
             // _requestBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1000, sizeof(float) * 8);
-            // _visualEffect.SetGraphicsBuffer("Requests", _requestBuffer);
-            // _visualEffect.Play();
+            // _visualEffect.SetGraphicsBuffer("Requests", _requestBuffer); _visualEffect.Play();
             
             // Core logic
             var parentEntity = entityManager.CreateEntity();

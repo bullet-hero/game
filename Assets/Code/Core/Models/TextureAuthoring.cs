@@ -3,14 +3,9 @@ using BH.SDK.Models.Resources;
 
 namespace BH.Core.Models
 {
-    // The author's answers about one image, travelling together because they are consumed together
-    // and are meaningless apart: TextureLoadPlanner needs all of them at once, and a loader carries
-    // them without reading any. Grouping them is what kept ResourceContext from growing a field per
-    // axis - which has now happened three times over, at no cost here.
-    //
-    // It is a Core type rather than an SDK one deliberately. The SDK owns each ANSWER; what it does
-    // not own is the idea of bundling them for a load, which is this consumer's problem and would be
-    // a second shape of TextureResource in the format if it lived there.
+    // The author's answers about one image, travelling together (TextureLoadPlanner needs all at once). A
+    // Core type, not an SDK one: the SDK owns each ANSWER, bundling them for a load is this consumer's
+    // problem.
 
     /// <summary> What a level's author stated about one image, as the loader carries it. </summary>
     public readonly struct TextureAuthoring

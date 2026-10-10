@@ -6,10 +6,8 @@ using BH.Services.Shared.Search.Utils;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// SearchQueryParser's whole grammar, which is now two things: the frame jump and the inline tag
-    /// tokens. The domain prefixes are gone with the mixed palette that needed them - which half of
-    /// the editor is searched is which button was pressed - so the cases that used to pin ">" and "@"
-    /// now pin the opposite: those characters are ordinary text and change no domain.
+    /// SearchQueryParser: the frame jump and the tag tokens only; domain prefixes (">" and "@") are plain
+    /// text.
     /// </summary>
     public class SearchQueryParserTests
     {

@@ -9,13 +9,8 @@ using BH.SDK.Models.Data;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // A shape resource now feeds BOTH runtime paths, so this operation has three things to keep in
-    // lockstep rather than one: the persisted list, the collision triangles in LevelState, and the
-    // render mesh registered with Entities Graphics. It used to touch only the middle one, back when
-    // a user shape could be collided with but never drawn.
-    //
-    // Unlike the texture family, nothing here is async - a shape has no file behind it - so this
-    // operation does the registration itself instead of inheriting work already done by a service.
+    // Three things in lockstep: the persisted list, the collision triangles in LevelState and the render mesh
+    // registered with Entities Graphics. Nothing is async (no file), so this registers itself.
 
     public class OpLevelAddShapeResource : LevelEditorOperation
     {

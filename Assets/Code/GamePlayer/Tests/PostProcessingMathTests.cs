@@ -12,21 +12,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // FrameMath's counterpart for the twelve post-processing effects: same two-bound-keys-and-lerp
-    // shape, specialized for PostProcessingGroup's sorted timelines. What makes it worth its own
-    // tests rather than reading as more of the same is the two things every effect here carries
-    // that an ordinary track does not.
-    //
-    // ACTIVE IS NOT BLENDED. Each key can switch its effect off mid-track, and a bool has no
-    // midpoint - so a pair holds the LOWER key's flag, the same floor convention FrameMath.GetBool
-    // uses. Blending it would make an effect flicker across every segment that turns it off.
-    //
-    // NEITHER IS AN ENUM. FilmGrain's texture type comes off the lower key too; interpolating an
-    // enum would walk through grain textures nobody selected.
-    //
-    // The empty case is the important one for the whole family: no keys means the effect was never
-    // authored, and the fallback is what leaves it alone - resolving it to a zeroed struct instead
-    // would push "intensity 0, inactive" into the volume every frame.
+    // FrameMath's counterpart for post-processing. ACTIVE IS NOT BLENDED (a pair holds the LOWER key's flag,
+    // like GetBool) and neither is an ENUM (FilmGrain's texture type). Empty means never authored: the
+    // fallback leaves the effect alone.
 
     public class PostProcessingMathTests
     {

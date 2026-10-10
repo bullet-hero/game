@@ -64,17 +64,9 @@ namespace BH.GamePlayer
         public FrameCapacities Resolve(FrameCapacities requested) =>
             FrameCapacities.Clamp(requested, Recommended, Maximum);
 
-        // Render scale lives here rather than on the UniversalRenderPipelineAsset because the asset
-        // is one shared file across every platform, while this is the only per-device tuning asset
-        // the project has - the same Desktop/Mobile split the capacity profiles above already use.
-        // The contract is: UniversalRP.asset keeps m_RenderScale at 1, and SettingsApplier writes
-        // the resolved value into the live pipeline asset exactly once at boot (restoring it on
-        // dispose so an Editor session never leaves the shared asset mutated). Editing the asset's
-        // own render scale instead would silently win over this and desync the two.
-        //
-        // Fragment cost scales with the square of this, so it is the one lever that cuts
-        // rasterization, texture sampling and blending together - see the note above
-        // UnlitPassFragment in Unlit2D.shader for why those three dominate on phones.
+        // Render scale lives here, not on the shared URP asset: this is the only per-device tuning asset.
+        // UniversalRP.asset keeps m_RenderScale at 1; the value is written once at boot, see
+        // Docs/Architecture/WINDOW_AND_DISPLAY.md. Fragment cost scales with its square (Unlit2D.shader).
 
         /// <summary> Resolved render scale for the platform this build runs on. </summary>
         public float RenderScale => GetRenderScale(Application.isMobilePlatform);

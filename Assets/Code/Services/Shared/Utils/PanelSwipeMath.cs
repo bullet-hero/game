@@ -33,27 +33,13 @@ namespace BH.Services.Shared.Utils
         }
     }
 
-    // Two things this math deliberately keeps apart, because conflating them is what makes a
-    // swipeable panel feel wrong:
-    //
-    // WHAT THE PANEL IS WORTH is a percentage of the SCREEN - the unit PanelLayoutMath already
-    // takes and the unit the settings are authored in. WHAT THE FINGER DID is pixels. The frame's
-    // own pixel size is therefore an argument on every conversion here rather than a field
-    // somewhere: it changes with the window, and a drag that started before a resize must still
-    // resolve against the frame it started in.
-    //
-    // WHERE THE PANEL IS and HOW OPEN IT LOOKS are also two questions, and the answer to the second
-    // is normalized against MIN - neither against Max nor against the authored width. A panel has
-    // two stable states, closed and open, so the arrow has two stable angles, 0 and 180, and every
-    // angle between them belongs to the band between those states: the one stretch a drag may cross
-    // and may not be left in. Normalizing against anything wider left the arrow parked half-turned
-    // at every resting width below it - a panel sitting at Min looked like a panel mid-gesture, and
-    // the readout said the panel was partly open when "partly open" is not a state it has.
+    // Keeps apart WHAT THE PANEL IS WORTH (percent of the SCREEN; the frame's pixel size is an argument, so a
+    // resize mid-drag cannot skew it) and WHAT THE FINGER DID (pixels). The arrow is normalized against MIN,
+    // not Max or the authored width. Docs/Editor/PANELS.md
 
     /// <summary>
-    /// The decidable half of the panel swipe: a drag in pixels into a panel width in percent of the
-    /// screen, the release decision, and the handle's rotation. Pure - it neither reads nor writes
-    /// any element, which is what lets every rule here be a test.
+    /// The decidable half of the panel swipe: drag pixels to panel percent, the release decision, the handle
+    /// rotation. Pure, so every rule here is a test.
     /// </summary>
     public static class PanelSwipeMath
     {
@@ -76,19 +62,15 @@ namespace BH.Services.Shared.Utils
         }
 
         /// <summary>
-        /// Clamps a dragged width into the panel's range. The whole of [0, Max] stays reachable
-        /// WHILE the finger is down, Min included: the band under Min is invalid to rest in, not
-        /// invalid to cross, and a drag that stuck at Min could never pull a panel shut. Which of
-        /// the two edges it lands on is decided once, on release.
+        /// Clamps a dragged width into [0, Max]: Min stays crossable WHILE the finger is down (invalid to
+        /// rest in, not to cross); the release picks the edge.
         /// </summary>
         public static float Clamp(float percent, PanelRange range)
             => math.clamp(percent, 0f, math.max(range.Max, 0f));
 
         /// <summary>
-        /// What a released drag settles on. A panel has exactly two kinds of valid resting width -
-        /// closed, or somewhere in [Min, Max] - and what lies between them is a band a drag may
-        /// pass THROUGH but may not be left IN, so a release there goes to whichever edge is
-        /// nearer. Ties open: half of a threshold is already a deliberate reach for it.
+        /// What a released drag settles on: closed, or [Min, Max]. The band between is passed THROUGH, never
+        /// left IN, so a release there goes to the nearer edge. Ties open.
         /// </summary>
         public static float Release(float percent, PanelRange range)
         {
@@ -104,9 +86,8 @@ namespace BH.Services.Shared.Utils
         }
 
         /// <summary>
-        /// What a click on the handle opens to: the width the last swipe left, or the authored
-        /// default while no swipe has happened yet. Never below Min - a remembered width that no
-        /// longer fits the range would open the panel into a state its own release forbids.
+        /// What a click opens to: the last swiped width, else the authored default; never below Min (the
+        /// range's own release forbids that state).
         /// </summary>
         public static float ResolveOpen(float rememberedPercent, PanelRange range)
         {
@@ -116,10 +97,8 @@ namespace BH.Services.Shared.Utils
         }
 
         /// <summary>
-        /// The handle's angle: 0 closed, 180 at <see cref="PanelRange.Min"/> and at every width
-        /// past it, sweeping between the two across the band where the panel is neither. So every
-        /// width the panel can be LEFT at reads as fully turned, and a partial angle means a
-        /// gesture is in progress - which is the whole of what the arrow reports.
+        /// The handle's angle: 0 closed, 180 at <see cref="PanelRange.Min"/> and past it, sweeping across the
+        /// band between; a partial angle means a gesture is in progress.
         /// </summary>
         public static float Rotation(float percent, float minPercent)
         {

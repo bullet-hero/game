@@ -18,19 +18,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.Inspector.Contextual
 {
     /// <summary>
-    /// Modal picker for a Color4ThemeRef/Color3ThemeRef's ThemeColorIndex (0..ValueRules.ThemeCount-1) -
-    /// implements IThemeRefPicker (GameEditor asmdef) so Color3ValueView/Color4ValueView can hold a
-    /// plain constructor-injected reference to this instance instead of reaching it through a
-    /// static bridge. Read-only 8x8 grid of the BLENDED color at the GLOBAL frame the caller passes
-    /// in (Open/ResolveColor - always the bound keyframe's own frame, never the level editor's
-    /// scrub/playhead position, see IThemeRefAware) - reuses the exact runtime resolver
-    /// (FrameMath.GetTheme against GameData.LevelState.Themes) rather than re-deriving the blend
-    /// from the SDK model, so this always matches what the game actually renders at that frame.
-    /// Prev/Next split shows the two ThemeKeyframes surrounding that same frame ("None prev"/
-    /// "None next" when a side has no keyframe; the raw per-theme color at the selected index comes
-    /// from LevelState.Themes.Matrices, same as the blend). Clicking a cell only selects/previews
-    /// (mirrors ThemeEditorView's own click-to-select-then-Save flow) - Save is what actually
-    /// confirms the pick via onPicked, Cancel/Close abandon it.
+    /// Modal picker for a ThemeColorIndex, implements IThemeRefPicker. Shows the BLENDED color at the
+    /// caller's GLOBAL frame via FrameMath.GetTheme; a cell click previews, Save confirms through onPicked.
     /// </summary>
     public class ThemeRefSelectorView : View, IThemeRefPicker
     {
@@ -148,13 +137,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _selectedIndex = Mathf.Clamp(currentIndex, ValueRules.MinThemeIndex, ValueRules.MaxThemeIndex);
             _onPicked = onPicked;
 
-            // Shown BEFORE it is filled, and that order is the fix for a first open that came up
-            // stale. This view detaches itself while hidden (DetachWhenHidden), so Show() is an
-            // ATTACH, and UI Toolkit resolves the two side labels' localized text bindings against
-            // the panel at attach time - filling them first meant the binding's own "None prev"
-            // landed on top of the theme just written there. The bindings stay (every authored
-            // `text` in a uxml is bound, LocalizationCoverageTests enforces it); what changes is
-            // that this view now writes after the attach rather than before it.
+            // Show() BEFORE filling: this view detaches while hidden (DetachWhenHidden), so Show() is an
+            // ATTACH and the labels' localized text bindings resolve then, overwriting anything written
+            // earlier.
             Show();
             RebuildGrid();
             RefreshSelection();
@@ -255,17 +240,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             if (index < keyframes.Length) nextId = keyframes.GetValueAtIndex(index).themeId;
         }
 
-        // Existence is decided by LevelState.Themes.Matrices (the same runtime map ResolveColor
-        // reads), not Level.Resources.Themes - a game-defined ThemeId is registered there too but
-        // never appears in Level.Resources.Themes (that dict is user-defined-only), so gating on it
-        // alone made every game-defined prev/next side read as "not found" even when it resolves
-        // and renders fine. The display NAME still needs ThemeDisplayUtils, since Matrices itself
-        // carries no names (unmanaged).
-        // Three lines per side, and the third one is per THEME rather than per index: two themes
-        // can name the same slot differently, so "what is colour 12 called" has two answers here and
-        // showing one of them beside the index would have been the wrong one half the time. The id
-        // gets a line of its own because a ThemeId is a guid - appended to the name in brackets it
-        // wrapped across four lines and pushed everything else off the panel.
+        // Existence is LevelState.Themes.Matrices (what ResolveColor reads), not Level.Resources.Themes,
+        // which lacks game-defined themes. The third line is per THEME (a slot can be named differently by
+        // two themes). The id has its own line: a guid in brackets wrapped across four.
         private void RefreshSide(ThemeId? themeId, Label themeLabel, Label idLabel, Label nameLabel,
             VisualElement swatch, string noneKey)
         {

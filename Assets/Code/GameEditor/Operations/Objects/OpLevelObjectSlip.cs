@@ -10,17 +10,9 @@ using BH.Shared.Logging;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // The Edges tool's "slip": the span stays exactly where it is and the CONTENT moves inside it.
-    // Deliberately one operation rather than a group of KeyframeOperation Moves, and that is
-    // correctness rather than economy - InitMove refuses a move onto an occupied frame
-    // (MoveSkipped, because RuleCollectionUnique(Frame) forbids two keys on one frame), and
-    // shifting a whole track by +3 means every key lands on one its neighbour has not vacated yet.
-    // Writing the frames directly is collision-free by construction: one shared delta is injective
-    // and order-preserving, so a track that was unique stays unique.
-    //
-    // The delta is clamped HERE rather than by the caller (unlike OpLevelObjectMove's convention):
-    // what limits a slip is the object's own keyframes, which the caller would have to walk exactly
-    // the same way to find out. Undo replays the clamped value, never the requested one.
+    // The Edges tool's slip: the span stays, the CONTENT moves inside it. One operation, not a group of
+    // Moves: InitMove refuses a move onto an occupied frame, which a +3 shift hits at once. One shared delta
+    // is injective, so frames are written directly. Clamped HERE; Undo replays the clamped value.
 
     /// <summary> Shifts every keyframe of an object inside its own unchanged span. </summary>
     public class OpLevelObjectSlip : LevelEditorOperation, IObjectTargetedOperation
@@ -51,14 +43,9 @@ namespace BH.GameEditor.Operations.Objects
             var scope = TargetScope ?? level.Game;
             if (!scope.Objects.TryGetValue(ObjectId, out var obj)) return;
 
-            // A materialized prefab child is rebuilt from its template on the next Resync, and an
-            // override is recorded per FIELD - a slip touches up to eleven tracks at once, so
-            // recording it would mean eleven overrides for one gesture, each of which the template
-            // could then contradict independently. Refused outright instead: editing the template
-            // (Prefab Mode) is where a slip of prefab content belongs.
-            // Spelled out in full: LevelEditorOperation carries a PrefabMaterializer PROPERTY of the
-            // same name, so the short form binds to it and calling a static through an instance is
-            // CS0176 (the same shadowing ModificationRecorder exists to avoid).
+            // A materialized prefab child is rebuilt on Resync and overrides are recorded per FIELD (a slip
+            // touches up to eleven tracks): refused, slip prefab content in Prefab Mode. Fully qualified: the
+            // PrefabMaterializer property shadows the type (CS0176).
             if (BH.Core.Services.PrefabMaterializer.TryFindOwningPlacement(scope, ObjectId, out _))
             {
                 BHLogger.LogWarning("Cannot slip a materialized prefab child - edit its template instead.");
@@ -66,10 +53,8 @@ namespace BH.GameEditor.Operations.Objects
                 return;
             }
 
-            // A PLACEMENT HAS ITS OWN SLIP AND IT IS NOT THIS ONE. Its seven tracks are copies of
-            // the template root's, so shifting them here is overwritten by the next ApplyRoot - the
-            // gesture used to run, look applied for a frame and leave an empty undo step behind.
-            // What moves a placement's content is its in-point: OpLevelObjectPlacementOffset.
+            // A placement has its own slip, OpLevelObjectPlacementOffset: its tracks are template copies that
+            // ApplyRoot overwrites.
             if (obj is PrefabObject)
             {
                 BHLogger.LogWarning("Cannot slip a prefab placement here - its in-point is what moves "

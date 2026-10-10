@@ -83,3 +83,59 @@ walks the level to that node. Four decisions carry it:
   from writing mid-walk and makes a concurrent Ctrl+S refuse silently. **Cancel is safe by
   construction**: every step lands on a real node, so a stopped walk is an ordinary position rather
   than a half-state - nothing is unwound.
+
+## The node budget is a cliff on mobile, and absent on desktop
+
+`HistoryBudgetPlanner.Resolve` turns the author's `HistoryObjects` and the platform into one ceiling
+on the cached level objects the history may hold. It sits in `Core` rather than `GameEditor` because
+deciding and enforcing are different questions (`OperationGraph` only obeys a ceiling) and a pure
+static needs no editor, settings file or engine to test. It has the shape of `AudioLoadPlanner`, and
+the split is the same: the game pays where memory is scarce.
+
+- **A desktop gets no ceiling.** The history is bounded by `HistoryLength` anyway, and a desktop that
+  runs out of memory swaps; a phone is killed, with no second warning on iOS.
+- **The mobile number is a cliff, not a budget.** It is roughly four whole copies of the heaviest
+  level the project has, so an ordinary session of 512 operations or a few mass edits cannot reach it;
+  it catches the run that would take the process out. It is sized from a measurement: the 55k-object
+  level is ~17.6 MB native plus ~1.5 MB managed model, so the ceiling is worth a couple of hundred MB
+  in the worst case, against a phone budget of roughly 1.5 GB.
+
+## Rules of the tree code that a refactor breaks silently
+
+- **A fork needs no state.** A new branch is a node added onto a node that already has children; adding
+  onto a leaf continues that leaf's lane, adding onto a fork takes the next lane number, which is never
+  handed out twice.
+- **An evicted checkpoint is dirty forever.** The state the save point named can no longer be reached,
+  so claiming the file matches it would be a lie.
+- **Two budgets, one eviction order.** `Capacity` counts nodes; `ObjectCapacity` counts the level objects
+  the operations cache (`LevelEditorOperation.RetainedObjects`), which is what actually bounds memory:
+  "select all and delete" on a 50k-object level is ONE node holding 50k clones. The object ceiling bounds
+  accumulation, not one edit: the live path is protected, so a single operation heavier than the whole
+  budget is kept (Trim finds nothing to drop and stops); what it prevents is the tenth such edit being held
+  beside the first nine. Which budget is over does not change WHAT goes, so `DroppedBranches` stays one
+  number. A zero `ObjectCapacity` short-circuits the check, so a desktop never pays the per-node virtual
+  call on every Add.
+- **The retained total is recomputed, never accumulated.** `LevelEditor.Execute` calls Add BEFORE Redo, so
+  a total sampled at Add reads zero for exactly the deletes the budget exists to catch; it is therefore
+  enforced on the NEXT edit (the node just added is Current and protected either way).
+- **A branch root is a node OFF the live path whose PARENT is ON it.** Testing that, rather than counting
+  siblings, stays correct after the first eviction (a fork left with one abandoned child still has a branch
+  root). The node list is in creation order, so the first match is the branch that forked earliest. Eviction
+  order: oldest abandoned branch first; only when none is left does the root move forward, taking every
+  other subtree off the old root with it - counted, as the one eviction the author did not cause by branching.
+- **An evicted node is Reset LAST and never skipped.** `Contains` walks `Parent` to the root, so a node cut
+  out of the node list while still pointing at its parent keeps reading as part of the graph, including to
+  a jump holding it across frames.
+- **A jump re-derives its direction on every step.** A jump spans frames and Trim may evict in between, so
+  a list of nodes planned up front could name one that is gone; the re-derivation is a walk of the tree's
+  depth, bounded by the capacity, and makes a cancelled jump an ordinary position.
+- **Memory pressure drops `DropAbandonedBranches`, never `Clear()`.** Clear takes Ctrl+Z with it; an
+  abandoned branch is the one part no undo or redo can walk to (only a History jump can), and it is what
+  Trim reaches for first anyway.
+- **`OperationBuffer.BufferUpdated` fires after the operation has run.** The pointer moves first (Undo
+  cannot know what to revert otherwise), and firing there handed listeners the level as it was BEFORE the
+  edit (`LevelDurationSyncService` mirrored the previous length); `LevelEditor` calls `NotifyApplied` after.
+- **Capacities are read once.** Both are the author's (`UserSettings.GameEditor.Savings`); resizing a live
+  tree would have to choose which branch to drop, a content decision nothing here may make, so a change
+  applies the next time the editor opens, when the tree is empty. The platform is a parameter, not an engine
+  read, so `OperationBuffer` is constructible in a test.

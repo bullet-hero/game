@@ -2,27 +2,12 @@ using System;
 
 namespace BH.Services.Shared.Launch
 {
-    // THE PLAYER AND THE EDITOR ANSWER FROM DIFFERENT PLACES, and that is the whole of this type.
-    //
-    // In a PLAYER the answer is the process's own command line, which is what a shortcut, a Steam
-    // launch option or a terminal handed the executable. There is nothing else it could be.
-    //
-    // In the EDITOR `Environment.GetCommandLineArgs()` describes UNITY - `-projectPath`, whatever
-    // the IDE appended, whatever the hub passed - and none of it was typed with this game in mind.
-    // Parsing it would also mean an author has to RESTART the Editor to try a launch. So the Editor
-    // reads an override asset instead (`Services.Editor`'s `LaunchArgsScriptable`), installed here
-    // by a delegate, and reads the process's line NEVER: an Editor session with no override has no
-    // launch arguments at all, which is exactly what Play mode should behave like by default.
-    //
-    // A STATIC DELEGATE rather than a service, for the reason `BuildSpecResolver` already carries:
-    // the resolution lives in an Editor-only assembly, and the direction of that reference is
-    // fixed - it may see this one, this one may never see it.
+    // The Editor's process line describes UNITY, so it reads `Services.Editor`'s LaunchArgsScriptable through
+    // a STATIC DELEGATE (an Editor assembly may see this one, never the reverse). Why:
+    // Docs/LAUNCH-ARGUMENTS.md
 
-    // A PHONE HAS NO COMMAND LINE, and that is what the second seam is for. An Android app is
-    // started by an intent, so `Environment.GetCommandLineArgs()` holds nothing typed by anyone;
-    // `Specifics.Android` installs a reader of the intent's own string extra here instead, and its
-    // tokens are appended to whatever the process line held. `Specifics` sits above this layer, so
-    // a delegate is the only way down - same shape as `NativeStorageProvider`.
+    // An Android app starts by an intent, so `Specifics.Android` installs a reader of its string extra here
+    // (same shape as NativeStorageProvider); its tokens are appended to the process line.
 
     /// <summary> The command line this run was launched with. </summary>
     public static class LaunchArgsResolver

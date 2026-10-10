@@ -215,13 +215,8 @@ namespace BH.Shared.Tests
 
         // ==================== StopLabelValueEchoes ====================
 
-        // The dispatch itself cannot be exercised here - a ChangeEvent is only sent by an element
-        // attached to a live panel, which EditMode has none of. What IS testable is the rule the
-        // guard turns on, and it is the whole of it: a field's CAPTION is a Label, and the element
-        // reporting its VALUE never is. Both halves are read off real controls rather than asserted
-        // about types, because the day a DropdownField's caption stops being a Label is the day this
-        // guard silently stops working - and the day its input becomes one is the day it silences
-        // typing.
+        // The dispatch needs a live panel, which EditMode lacks, so this reads the rule off real controls:
+        // a field's caption is a Label and the element reporting its VALUE never is.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

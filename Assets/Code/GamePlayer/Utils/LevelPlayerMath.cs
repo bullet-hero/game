@@ -14,20 +14,9 @@ namespace BH.GamePlayer.Utils
 #endif
     public static class LevelPlayerMath
     {
-        // A KEYFRAME'S OWN CELL IS NOT A STOP, and getting that wrong cost the whole of it. This
-        // used to answer an exact frame match with that keyframe on BOTH bounds, which the callers
-        // read as "one element" and returned its value unchanged - so for the entire cell the
-        // keyframe sits on, the object did not move, and at the next cell the value snapped to
-        // wherever the interpolation had got to meanwhile. On a two-keyframe track four cells apart
-        // that is a quarter of the motion skipped and then jumped, once per keyframe.
-        //
-        // The bracket is [last keyframe at or before `frame`, first keyframe after it], and an exact
-        // match is simply the LOWER one: at the cell's own start the time-based t is zero, which is
-        // that keyframe's value exactly, and it grows across the cell. The value AT a keyframe is
-        // therefore unchanged - only the cell after it is no longer frozen.
-        //
-        // `frame` picks WHICH pair to interpolate, `time` decides HOW FAR - the two are not
-        // redundant, and this is the method where that separation is made.
+        // A keyframe's own cell is NOT a stop: an exact match is the LOWER bound of the bracket [last key at
+        // or before `frame`, first key after it], so t grows across the cell from zero. Answering with that
+        // key on BOTH bounds froze the object for the cell. `frame` picks the pair, `time` how far.
 
         /// <summary> The two keyframes bracketing <paramref name="frame"/>, equal to each other only
         /// when the frame falls outside the stored range at one end. </summary>
@@ -79,13 +68,10 @@ namespace BH.GamePlayer.Utils
             Assert.IsTrue(lowestIndex != -1 && highestIndex != -1, "Both bounds indexes must be initialized");
         }
 
-        /// <summary> Binary-search counterpart of FindBoundIndexes above, specialized for a
-        /// NativeSortedList (guaranteed sorted by construction, unlike the general NativeSlice case
-        /// above) - O(log n) via UpperBound instead of a linear scan. Same output contract: the two
-        /// bracketing indexes to interpolate around `key`, equal to each other only when `key` falls
-        /// outside the stored range at one end. Requires list.Length &gt; 0 - per root
-        /// CLAUDE.md's "empty keyframe collections are valid data" convention, the caller must check
-        /// Length == 0 and use a fallback value BEFORE calling this. </summary>
+        /// <summary>
+        /// Binary-search counterpart of FindBoundIndexes for a NativeSortedList, same output contract.
+        /// Requires list.Length &gt; 0: the caller checks the empty case and uses the fallback.
+        /// </summary>
         public static void FindBoundIndexesSorted<TKey, TValue>(ref NativeSortedList<TKey, TValue> list, TKey key,
             out int lowestIndex, out int highestIndex)
             where TKey : unmanaged, IComparable<TKey> where TValue : unmanaged

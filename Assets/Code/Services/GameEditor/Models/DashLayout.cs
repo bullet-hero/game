@@ -2,22 +2,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Models
 {
-    // Splits a line into dashes of `stepLength`, shifted by a continuous [0, stepLength) offset so
-    // the pattern can slide smoothly. Only the first and last dash are ever a different (narrower)
-    // length than stepLength - clipped by the offset and/or the line's own endpoints; everything in
-    // between stays a full stepLength dash.
-    //
-    // Count deliberately depends on the line's own length ONLY, never on the offset, even though the
-    // exact number of dashes an offset needs is one lower half the time. An offset-derived count
-    // crosses an integer boundary once per crawled cell - i.e. every 1/MarchingLineSpeed seconds,
-    // simultaneously for every line on screen, since they all share one offset - and each crossing
-    // sent MarchingLinesPool.Resize through AddInframeShape/RemoveInframeShape for every line at
-    // once. With a large selection that is thousands of LevelState add/removes landing in a single
-    // frame, on a strict beat. Holding the count at the offset-independent maximum costs one
-    // degenerate (zero-length, invisible) dash per line and removes the churn entirely.
-    //
-    // Lives in Models/ rather than nested inside MarchingLinesPool because MarchingDashesJob
-    // rebuilds the same layout per line on a worker thread.
+    // Splits a line into dashes of `stepLength` shifted by a [0, stepLength) offset; only the first and
+    // last can be narrower. The count depends on the line's length ONLY, never on the offset: an
+    // offset-derived count resizes every line at once on a beat. Rationale: Docs/Editor/EDITOR_VIEWS.md.
     public readonly struct DashLayout
     {
         private readonly float2 _pointA;

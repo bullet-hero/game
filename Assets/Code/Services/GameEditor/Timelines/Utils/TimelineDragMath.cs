@@ -5,12 +5,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    /// <summary>
-    /// Pure math behind the Edges gesture: which part of a clip the pointer grabbed, and what a
-    /// resize by N frames does to a span. Kept out of TimelineItemsDrawer for the usual reason -
-    /// a PointerDownEvent cannot be constructed in EditMode, so anything inside the drawer is
-    /// untestable by construction (same split as ViewportPointerRoles).
-    /// </summary>
+    /// <summary> Pure math behind the Edges gesture: which part of a clip the pointer grabbed, and what a
+    /// resize by N frames does to a span. Outside the drawer because a PointerDownEvent cannot be
+    /// constructed in EditMode. </summary>
     public static class TimelineDragMath
     {
         /// <summary> Share of a clip's width the two edge zones may never eat between them, so a
@@ -41,11 +38,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
             return (int)math.round(deltaPx / frameWidth);
         }
 
-        /// <summary>
-        /// Applies an edge drag to a span. The span is returned as AUTHORED - never fitted into a
-        /// parent (see Core's FrameSpanFitMath header); only the format's own floors are enforced,
-        /// so a start can't go below frame 0 and a duration can't drop under one frame.
-        /// </summary>
+        /// <summary> Applies an edge drag to a span, returned as AUTHORED (never fitted into a parent, see
+        /// FrameSpanFitMath); only the format's floors are enforced. </summary>
         public static FrameSpan ResizeSpan(FrameSpan span, TimelineItemEdge edge, int deltaFrame)
         {
             switch (edge)
@@ -69,12 +63,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
             }
         }
 
-        /// <summary>
-        /// How far a span's content may slip before a keyframe would leave it. Keyframe frames are
-        /// local to the span, so the room left is decided by the earliest and the latest one - a
-        /// track with no keyframes at all constrains nothing (an empty collection is valid data,
-        /// not missing data).
-        /// </summary>
+        /// <summary> How far a span's content may slip before a keyframe would leave it: decided by the
+        /// earliest and latest local keyframe; a track with none constrains nothing (an empty collection is
+        /// valid data). </summary>
         public static int ClampSlip(int deltaFrame, int minLocalFrame, int maxLocalFrame, int frameDuration)
         {
             if (minLocalFrame > maxLocalFrame) return deltaFrame; // nothing keyframed, nothing to hold back

@@ -15,21 +15,9 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Services
 {
-    // The border is the one overlay whose SHAPE is the selected object's and whose WEIGHT is not:
-    // both of the object's own scalings are divided back out, so a dash is the same number of
-    // pixels around a 0.1-unit bullet and around a full-screen background.
-    //
-    // - the CAMERA's zoom is multiplied in, exactly as GizmosOverlayService/GridOverlayService do
-    //   it (EditorSettings' numbers are therefore read as "at CameraDragViewportSettings
-    //   .DefaultSize"). Without it the border is a hairline the moment the author pulls back to
-    //   look at a whole level - the case it is most needed in.
-    // - the OBJECT's own scale is divided out, per axis. The dashes are children of the object
-    //   (that is what makes them follow it for free), so RectTransform2D.Apply multiplies
-    //   everything they carry by the parent's scale - a thickness authored in world units reached
-    //   the screen already multiplied by it.
-    //
-    // What is NOT divided out is the object's size: the border has to describe the rect, so the
-    // endpoints stay exactly its bounds.
+    // The shape of the selected object at the weight of the screen: the camera zoom is multiplied in (as the
+    // gizmos and grid do) and the object's own scale divided out per axis (the dashes are its CHILDREN). Its
+    // size is NOT divided out.
 
     /// <summary> Renders a marching-ants rect border around each selected object's own bounds, at a
     /// constant on-screen weight. </summary>
@@ -42,11 +30,8 @@ namespace BH.Services.GameEditor.Services
         private readonly List<ObjectId> _toRemoveBuffer;
         private readonly List<SelectionBorderMath.Strip> _endpointBuffer;
 
-        // The last box each selected effect was seen at. A scrub REINITIALIZES a graph, so for the
-        // frame after one there are no live particles to measure and no bounds to read - and without
-        // this the border collapsed to nothing for that frame and snapped back on the next, which
-        // reads as the overlay glitching rather than as the effect restarting. Held only while the
-        // object is selected; dropped with its lines.
+        // The last box each selected effect was seen at: a scrub reinitializes the graph, so the next frame
+        // has no particles.
         private readonly Dictionary<ObjectId, SelectionBox> _effectBoxes;
 
         private readonly CompositeDisposable _disposables;
@@ -78,32 +63,17 @@ namespace BH.Services.GameEditor.Services
             _disposables = new CompositeDisposable();
         }
 
-        // Every editor overlay answers the preview key the same way - see
-        // EditorPreviewModeService for why it is a teardown rather than a draw flag.
-        //
-        // AND THE BORDER ALONE ANSWERS THE GIZMO MODE, which no other overlay does: GizmosMode.Hidden
-        // is the rung below None, and the border is the only thing None still drew. Folded into the
-        // same Hidden the preview key uses rather than added as a second flag - both mean the same
-        // thing to this service (tear the lines down, put them back when it goes away), and a mode
-        // changed while the preview key is held has to come back to the right answer either way.
+        // Every overlay answers the preview key alike (EditorPreviewModeService). The border ALONE also
+        // answers the gizmo mode: GizmosMode.Hidden is the rung below None, and the border is all None still
+        // drew; both fold into this Hidden.
         protected override bool Hidden
             => _preview.OverlaysHidden || !_gizmosMode.ActiveMode.HasSelectionBorder();
 
         protected override void Create(ref LevelState levelState)
         {
-            // OnAdd stays a no-op here (see Reconcile): building a border needs the newly
-            // selected object's current frame data (LevelFrameState), which isn't necessarily
-            // valid/consistent to read from an arbitrary OnAdd callsite, so creation is deferred
-            // to the next Tick()'s Reconcile pass.
-            //
-            // OnRemove is handled immediately instead, because destroying an EXISTING border never
-            // needs frame data, and waiting for our own next Tick() here specifically breaks
-            // Delete: DeleteSelectionService deselects and deletes the object synchronously from
-            // an input callback that runs before PlayerService.Tick() simulates this frame. If we
-            // only noticed the deselection on our own next Tick(), this frame's LevelFrameState
-            // would already have been built from a LevelState that still had the border's line
-            // objects in it (destroyed too late to be excluded), leaving the border rendered for
-            // one extra frame after the object itself is already gone.
+            // OnAdd stays a no-op (see Reconcile): a border needs frame data that is not valid at an
+            // arbitrary call site. OnRemove is immediate: Delete deselects and deletes before
+            // PlayerService.Tick, so a later teardown draws a stale frame.
             _selection.OnAdd.Subscribe(_ => { }).AddTo(_disposables);
             _selection.OnRemove.Subscribe(OnDeselected).AddTo(_disposables);
         }
@@ -143,22 +113,17 @@ namespace BH.Services.GameEditor.Services
                 UpdateLines(pair.Key, pair.Value, thickness, step, ref levelState, ref levelFrameState);
         }
 
-        // Presence is asked per candidate id (Id2Index is exactly "which ids are in this frame", the
-        // same map CollectEndpoints resolves through) instead of first copying every frame id into a
-        // managed HashSet. That scan was O(objects in frame) with a GC-allocating set every tick,
-        // and the overlay's own dashes are themselves objects in the frame - so a large selection
-        // made the set it had to rebuild grow with the very thing it was there to manage.
+        // Presence is asked per candidate id (Id2Index) instead of copying every frame id into a managed
+        // HashSet each tick: the overlay's own dashes are objects in the frame, so the set grew with what it
+        // managed.
         private void Reconcile(float thickness, float step, ref LevelState levelState,
             ref LevelFrameState levelFrameState)
         {
             var frameIds = levelFrameState.FrameIds;
 
-            // INSIDE PREFAB MODE THE SELECTION IS READ AS EMPTY rather than skipped over, and the
-            // difference matters: SelectedIds then holds ids of the open TEMPLATE, which are unique
-            // only within that scope (see ObjectId's own doc comment) and can numerically equal an
-            // unrelated level object's id - an overlay drawn off one would outline the wrong object.
-            // Reading it as empty lets the teardown loop below run normally, so nothing survives the
-            // transition; an early return would have frozen whatever was on screen.
+            // In Prefab Mode the selection is read as EMPTY, not skipped: template ids are unique only within
+            // their scope and would outline the wrong level object. Empty lets the teardown run; an early
+            // return freezes the screen.
             var selectionApplies = GameData.ActivePrefabId == null;
 
             // drop overlays for objects that got deselected OR fell out of the current frame -
@@ -204,10 +169,8 @@ namespace BH.Services.GameEditor.Services
             var colorA = _settings.World.MarchingLineColorA;
             var colorB = _settings.World.MarchingLineColorB;
 
-            // SWAPPING THE TWO COLOURS IS THE WHOLE OF Strip.Inverted, and it is expressed here
-            // rather than as a phase field on the line because the pool already alternates from
-            // ColorA - handing it the pair the other way round inverts the pattern exactly, with no
-            // extra state to keep in step through MarchingLine and its job.
+            // Swapping the two colours is the whole of Strip.Inverted: the pool alternates from ColorA, so
+            // the swapped pair inverts it.
             foreach (var strip in _endpointBuffer)
             {
                 var handle = _pool.Create(frameId, strip.PointA, strip.PointB,
@@ -218,11 +181,8 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        // Recomputes the current shape every tick (object size may animate while selected).
-        // CollectEndpoints always returns exactly 4 endpoints, so this diff only ever triggers
-        // right after a fresh Create (lines.Count == 0) - otherwise just push new endpoints into
-        // the existing lines. objectId is always a real LEVEL-scope id now (see Reconcile's own
-        // comment) - no translation needed any more.
+        // Recomputed every tick (size may animate). CollectEndpoints always returns 4, so the diff triggers
+        // only after Create.
         private void UpdateLines(ObjectId objectId, List<MarchingLineChildrenHandle> lines,
             float thickness, float step, ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
@@ -271,15 +231,9 @@ namespace BH.Services.GameEditor.Services
             lines.Clear();
         }
 
-        // Reads the object's already frame-resolved Size/Scale straight out of LevelFrameState
-        // instead of the raw keyframe lists - a `slice[0]` read would only ever reflect the FIRST
-        // keyframe's value (as BuildInstancesJob's FrameMath.GetGlobalFloat2 evaluate does
-        // per-frame/time), so the border would stay frozen whenever an object has more than one
-        // Size keyframe or the edited keyframe isn't index 0. GlobalTransforms (not Local) is used
-        // so the border also tracks correctly for an object whose OWN Size is anchor-stretched by
-        // ITS parent, and so the scale divided back out is the WHOLE accumulated parent chain -
-        // Apply() will use these exact same GlobalTransforms values as `parent.size`/`parent.scale`
-        // when composing our line children onto this object later this same tick.
+        // Reads the frame-resolved Size/Scale from LevelFrameState, not the first keyframe (slice[0]).
+        // GlobalTransforms, so an anchor-stretched size and the WHOLE parent-chain scale are right: Apply
+        // composes our line children with these values.
         private void CollectEndpoints(ObjectId objectId, float worldThickness, float worldStep,
             ref LevelFrameState levelFrameState, List<SelectionBorderMath.Strip> buffer)
         {
@@ -306,26 +260,9 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        // AN EFFECT IS OUTLINED BY ITS PARTICLES, NOT BY ITS RECT - the same answer the picker gives
-        // (PickObjectsJob.EffectBounds), so what an author clicks and what they then see selected are
-        // one box. An effect's rect is zero unless somebody authored a size onto it, and a zero rect
-        // draws a border two line-widths across: technically visible, useless as an outline.
-        //
-        // BOTH HALVES OF THAT BOX HAVE TO BE TAKEN, not just its size. Particles are in WORLD space
-        // and go wherever they were emitted, so the box is not centred on the object that emitted
-        // them - taking the size alone drew a correctly-sized rectangle around the emitter while the
-        // particles sat somewhere else entirely.
-        //
-        // Both are converted into the strips' own frame, which is the object's: they are its
-        // CHILDREN, so RectTransform2D.Apply rotates whatever they carry by the parent's rotation and
-        // multiplies it by the parent's scale on the way to the screen, and a child's local origin
-        // lands on the parent's own centre. Hence: unrotate, then divide. The one thing this cannot
-        // express is a rotated effect - a world AABB drawn inside a rotated parent is drawn rotated -
-        // and that is accepted rather than fixed, since detaching the strips from the object is what
-        // makes them follow it for free.
-        //
-        // A bare rect and a prefab placement keep their zero, deliberately: they are group nodes and
-        // are selected from the hierarchy or a timeline, where the selection is already visible.
+        // An effect is outlined by its PARTICLES (PickObjectsJob.EffectBounds, the picker's box): its rect is
+        // zero. Size AND offset are taken (world space), unrotated and divided into the strips' frame. A
+        // rotated effect is not expressible.
         private SelectionBox BoxOf(ObjectId objectId, RectTransform2D transform,
             ref LevelFrameState levelFrameState)
         {

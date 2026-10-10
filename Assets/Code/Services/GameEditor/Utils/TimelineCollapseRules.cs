@@ -8,27 +8,13 @@ using BH.Shared.Logging;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // THE TIMELINE IS A FLAT PROJECTION OF A TREE, and this is the one place that decides which
-    // rows of that tree it draws. A timeline row is not nested in anything - its vertical position
-    // is the object's effective Layer and nothing else - so "folded" cannot be a property of the
-    // drawing here the way it is in a TreeView. It has to be a question asked BEFORE a row exists:
-    // does any ancestor of this object have its subtree closed. That is the whole rule.
-    //
-    // FOLDING NEVER MOVES A CLIP. It only removes rows, so the lane a surviving clip lands on is
-    // exactly the lane it would have had - two objects sharing an effective layer still share a row
-    // and still overlap there, which is legal authored data and not this file's business.
-    //
-    // A PLACEMENT NEEDS NO SPECIAL CASE. A materialized child is an ordinary entry in the host
-    // scope whose ParentObjectId points at the placement (PrefabMaterializer.RemapParents), so
-    // folding the placement folds its contents through the same ancestor walk every other object
-    // takes - including a nested placement's own children, which hang off the nested placement.
-    // Reading placement.ObjectIds instead would answer only one level.
+    // The timeline is a flat projection of a tree (a row's position is its effective Layer), so "folded" is a
+    // question asked BEFORE a row exists: does any ancestor have its subtree closed. Folding never moves a
+    // clip. A placement needs no special case (PrefabMaterializer.RemapParents).
     public static class TimelineCollapseRules
     {
-        // No memoization, and that is a decision rather than an omission: LevelRules.MaxObjectDepth
-        // caps a chain at 15, so the walk below is O(objects * 15) with no second dictionary to
-        // fill and no dependency on the order Objects happens to enumerate in. Memoizing would need
-        // parents visited before children, which a Dictionary does not promise.
+        // No memoization: MaxObjectDepth caps a chain at 15, so the walk is O(objects * 15) with no second
+        // dictionary and no dependence on Objects' enumeration order (memoizing needs parents visited first).
 
         /// <summary> Every object in this scope that some collapsed ancestor hides. </summary>
         public static void CollectHidden(IObjectScope scope, HierarchyExpansion expansion,
@@ -37,11 +23,9 @@ namespace BH.Services.GameEditor.Utils
             into.Clear();
             if (scope?.Objects == null || expansion == null) return;
 
-            // Nothing is folded at all - the fresh-level case, and the one worth not walking for.
-            // It is the MASK that has to be whole now rather than a bool: a mode missing one bit
-            // folds every object of that kind, and there is deliberately no matching early-out for
-            // an EMPTY mask, since a root has no parent and so is hidden by nothing - telling the
-            // roots from the rest still takes the walk.
+            // Nothing is folded: the fresh-level case. The MASK has to be whole, not a bool; there is no
+            // early-out for an EMPTY mask, since roots have no parent and telling roots from the rest still
+            // takes the walk.
             if (expansion.EffectiveMask == ObjectTypeMask.All && expansion.ExceptionCount == 0) return;
 
             foreach (var obj in scope.Objects.Values)
@@ -50,10 +34,8 @@ namespace BH.Services.GameEditor.Utils
             }
         }
 
-        // ONE PLACE RESOLVES A ROW'S KIND, and three surfaces ask through it - the fold glyph, the
-        // fold tint and the double-click that folds. Each of them holds an id and nothing else,
-        // and the base answer is per kind now, so each resolving the object for itself would be
-        // the same lookup written three times and wrong in one of them.
+        // One place resolves a row's kind for three surfaces (fold glyph, fold tint, double-click), each of
+        // which holds an id only while the base answer is per kind.
 
         /// <summary> Whether this row's own subtree is drawn, resolving its kind off the scope.
         /// A row the scope does not know falls back to the kindless answer. </summary>
@@ -107,10 +89,9 @@ namespace BH.Services.GameEditor.Utils
             foreach (var obj in scope.Objects.Values)
             {
                 var parentId = obj.ParentObjectId;
-                // Resolved rather than taken at face value: an unset parent, the camera, the local
-                // player and a dangling id are all legal values of that field and none of them is a
-                // row this timeline draws. A template's ROOT is, which is the reason this goes
-                // through TryGetObject - it is a field, invisible to a plain Objects probe.
+                // Resolved, not taken at face value: an unset parent, camera, local player and a dangling id
+                // are legal values and no row here. A template's ROOT is one, hence TryGetObject (a field,
+                // invisible to Objects).
                 if (scope.TryGetObject(parentId, out _)) into.Add(parentId);
             }
         }

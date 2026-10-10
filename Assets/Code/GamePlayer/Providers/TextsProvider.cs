@@ -30,24 +30,16 @@ namespace BH.GamePlayer.Providers
     {
         private readonly FontRegistry _fontRegistry;
 
-        // Refreshed from the level state at the top of every Apply rather than injected once:
-        // TextsGroup is a struct living inside LevelState, which is rebuilt on every level load, so a
-        // reference captured at construction would outlive the dictionary it points at. Copying it
-        // per frame is free - all of its state is behind references.
+        // Refreshed at the top of every Apply, not injected once: TextsGroup is a struct inside LevelState,
+        // which is rebuilt on every level load, so a captured reference would outlive its dictionary.
         private TextsGroup _levelTexts;
         private readonly UniTextWorld _prefab;
         private UniTextWorld[] _texts;
         private NativeArray<FontResourceId> _resourceIds;
 
-        // Two buffers, one layout. Source holds what the author typed, refreshed from TextsGroup
-        // only when a slot changes hands or its text is retyped; Output holds what is drawn, rebuilt
-        // by TextComposeJob every frame. They cannot be one buffer - the per-frame string operations
-        // are lossy, so composing in place would consume the source the next frame still needs.
-        //
-        // Paged, and that is load bearing rather than tidy: UniTextBase.SetText(char[], start, length)
-        // RETAINS the array it is handed ("must remain valid until the next text assignment"). A flat
-        // buffer reallocated on growth would leave every live UniTextWorld reading a dropped array;
-        // pages are only ever appended, so an address handed out once stays good for the level.
+        // Source holds what the author typed, Output what is drawn (rebuilt per frame by TextComposeJob): one
+        // buffer would let the lossy operations consume the source. Paged is load bearing: SetText(char[],
+        // ...) RETAINS the array, so pages are only appended (Providers/CLAUDE.md).
         private readonly PagedBufferManaged<char> _source;
         private readonly PagedBufferManaged<char> _output;
 
@@ -138,37 +130,17 @@ namespace BH.GamePlayer.Providers
             if (maxCount > previousCount) CreateTexts(previousCount, maxCount);
         }
 
-        // TEXT ORDERS AGAINST LEVEL CONTENT BY DISTANCE, and there is nothing here arranging that
-        // any more. UniText world text does not render itself: every UniTextWorld is fed into a
-        // shared WorldBatcher (media.lightside.core) which bakes grouped components into shard
-        // meshes. That batching used to collapse every text sharing a batch key onto ONE sort
-        // position - world position is not part of the key - so a frame's texts stopped ordering
-        // against each other and sat against level content as one blob at their averaged depth.
-        //
-        // THIS PROVIDER CARRIED THE WORKAROUND AND NO LONGER DOES: a SortingGroup per pooled text
-        // made each one its own shard, which cost a draw call per text and leaned on the batcher
-        // parenting that shard under the very component it was resolving from. It was reported, and
-        // the defect turned out to be on the 2D renderer's side rather than in the batch key; with
-        // it fixed upstream the group buys nothing, so neither text prefab carries one.
-        //
-        // WHAT MUST NOT BE REACHED FOR IF THIS EVER MISBEHAVES AGAIN is a per-text SortingOrder, and
-        // that is an engine fact rather than a preference: sorting order outranks distance in
-        // Unity's transparent sort key, while the ECS quads carry no sorting order at all (Entities
-        // Graphics does not expose one, so they are all effectively 0). Any text on a non-zero order
-        // sorts against every quad at once instead of interleaving by depth - the frame's whole text
-        // set ends up above or below all level content by the sign of its layer. Distance is the
-        // only ordering currency the two families share.
+        // TEXT ORDERS AGAINST LEVEL CONTENT BY DISTANCE (WorldBatcher), so no SortingGroup. Do NOT reach for
+        // a per-text SortingOrder: it outranks distance in Unity's transparent sort key while the ECS quads
+        // have none, so all texts sort above or below ALL content.
 
         /// <summary> Instantiates pool slots. </summary>
         private void CreateTexts(int fromIndex, int toIndex)
         {
             for (var textIndex = fromIndex; textIndex < toIndex; textIndex++)
             {
-                // Instantiated parentless and reparented rather than instantiated under _root, and
-                // the reason it HAD to be is gone with the SortingGroup above - the batcher resolved
-                // a text's owning group once and only re-resolved on a parent change, so the
-                // component had to exist before this reparent. Left as it is because the two steps
-                // are equivalent now, not because anything still depends on the order.
+                // Instantiated parentless and reparented; the order once mattered to the batcher and now is
+                // merely equivalent to instantiating under _root.
                 var text = Object.Instantiate(_prefab, Vector3.zero, Quaternion.identity);
                 text.transform.SetParent(_root, false);
 
@@ -209,14 +181,9 @@ namespace BH.GamePlayer.Providers
             Update(ref state);
         }
 
-        // Force every currently-active text instance disabled/reset immediately - see
-        // LevelPlayer.ClearFrame. The next Apply() re-enables whatever the current frame needs.
-        //
-        // Resetting the fonts and slot owners is what makes a level SWAP safe, not just a frame
-        // clear: FontResourceId values repeat across levels (every level's own first font is -1),
-        // so a slot that kept the previous level's id would compare equal to the next level's and
-        // never be reassigned onto the newly registered UniTextFont. The same holds for ObjectId,
-        // which every scope mints from 1.
+        // Force every active text disabled/reset immediately (LevelPlayer.ClearFrame). Resetting fonts and
+        // slot owners makes a level SWAP safe: FontResourceId and ObjectId repeat across levels, so a kept id
+        // would compare equal and never be reassigned.
         public void Clear()
         {
             if (!_root) return; // the pool is _root's children - see AudioProvider.Apply
@@ -229,11 +196,9 @@ namespace BH.GamePlayer.Providers
             }
         }
 
-        // The per-text "prev == next resourceId" check in Update only detects a text switching to
-        // a DIFFERENT font - it can't detect the same FontResourceId now pointing at a different
-        // UniTextFont instance (e.g. after LevelResourcesService.ReimportFont destroys the old font
-        // asset and registers a fresh one under the same id). Called right after a successful
-        // reimport to reassign any text instance currently showing that font onto the new asset.
+        // Update's "prev == next resourceId" check cannot see the same FontResourceId now pointing at a
+        // different UniTextFont (ReimportFont registers a fresh one). Called after a reimport to reassign
+        // those texts.
         public void RefreshFont(FontResourceId fontResourceId)
         {
             for (var textIndex = 0; textIndex < _resourceIds.Length; textIndex++)
@@ -289,10 +254,9 @@ namespace BH.GamePlayer.Providers
             }
         }
 
-        // The clamp goes through SurrogateUtils rather than Math.Min: a slot boundary landing between
-        // the halves of an astral character would copy one of them, and half a character is not one -
-        // UniText answers it with U+FFFD. A string within its slot is unaffected, which is every
-        // string the format admits, since the slot IS the format's own ceiling.
+        // The clamp goes through SurrogateUtils, not Math.Min: a slot boundary between the halves of an
+        // astral character would copy one half, which UniText answers with U+FFFD. A string within its slot
+        // is unaffected.
 
         /// <summary> Copies a managed string into one slot, clamped to what the slot holds, and
         /// reports how much landed there. </summary>
@@ -351,10 +315,9 @@ namespace BH.GamePlayer.Providers
 
                 text.SetText(_output.GetPage(textIndex), _output.GetOffsetInPage(textIndex), _outputLengths[textIndex]);
 
-                // All four unconditionally, and FontSize taking the CEILING, because the two modes
-                // read disjoint fields: UniText ignores FontSize outright while AutoSize is on
-                // (UniTextBase_Layout, ShapingFontSize) and ignores the band while it is off, and a
-                // plain key resolves to a band whose edges are equal - so the ceiling IS its size.
+                // All four unconditionally, FontSize taking the CEILING: UniText ignores FontSize while
+                // AutoSize is on and ignores the band while it is off, and a plain key resolves to a band
+                // with equal edges.
                 text.AutoSize = frameData.AutoSize;
                 text.MinFontSize = frameData.FontSizeMin;
                 text.MaxFontSize = frameData.FontSizeMax;

@@ -11,14 +11,8 @@ using Unity.Collections;
 
 namespace BH.GamePlayer.Tests
 {
-    // PlayerEvents.Speeds is a MULTIPLIER of every speed the avatar has - walking, dashing and the
-    // knockback a hit gives it - so the empty track has to resolve to 1 for the same reason Sizes
-    // does: a level written before the track existed must play at the speed it always did.
-    //
-    // Run through the job rather than against the math helper, because what has to hold is that
-    // BuildPlayerJob puts the resolved number where AvatarController reads it. What the avatar then
-    // DOES with it (the size/speed product) is AvatarController.GetSpeedScale's own test, in
-    // Services.Shared - the two halves are deliberately separable.
+    // Speeds multiplies every avatar speed (walk, dash, knockback), so an empty track must resolve to 1. What
+    // the avatar then does with it is AvatarController.GetSpeedScale's test (Services.Shared).
     public class PlayerSpeedTests
     {
         private const int Framerate = 60;

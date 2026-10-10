@@ -10,10 +10,8 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // The ordering inside OperationPool.Release is the entire subject here: the pool's own
-    // OnRelease hook runs operation.Reset(), and OpGroup.Reset() empties its child list, so reading
-    // Children after that point yields nothing and every child would leak out of the pool for good.
-    // Renting the same instances back afterwards is what proves they were returned.
+    // Release order: OnRelease runs Reset(), which empties OpGroup's children; read after it, every child
+    // leaks. Renting back proves they were returned.
     public class OperationPoolCompositeTests
     {
         // Parameterless by necessity - OperationPool's static constructor Activator.CreateInstances

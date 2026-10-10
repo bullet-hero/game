@@ -100,10 +100,8 @@ namespace BH.Core.Tests
                 new ObjectId(LevelRules.MaxObjectDepth)));
         }
 
-        // The measured-height overload is what a parent picker filters its rows with - it asks about
-        // one moved subtree against every candidate parent, so it may not re-measure per candidate.
-        // It has to answer exactly what the pair overload answers, or the rows offered and the
-        // operation's own refusal would disagree.
+        // The measured-height overload (a parent picker filters rows with it) must answer exactly what the
+        // pair overload answers, or the rows offered and the operation's own refusal would disagree.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

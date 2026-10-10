@@ -1,13 +1,7 @@
 namespace BH.Services.GameEditor.Models.Search
 {
-    // The ids, in one place, so a registration and a call site cannot drift apart on a typo. Shaped
-    // like LevelEditorOperation.OperationNameKey ("op_level_object_name") for the same reason that one
-    // is: a localization-key-looking string rather than a display string, so the day these get
-    // translated nothing has to be renamed.
-    //
-    // Only ARGUMENT-FREE actions are here - see EditorCommand. "Create Rect Here" is not a command and
-    // has no id; "Add Rect", which the toolbar already offers and which places the object by the
-    // editor's own rules, is one.
+    // Command ids in one place, shaped like localization keys (cf. LevelEditorOperation.OperationNameKey)
+    // so translating later renames nothing. Only ARGUMENT-FREE actions are here - see EditorCommand.
 
     /// <summary> Ids of the editor's registered commands. </summary>
     public static class EditorCommandIds
@@ -72,10 +66,8 @@ namespace BH.Services.GameEditor.Models.Search
         public const string GizmoHidden = "cmd_editor_gizmo-hidden";
         public const string GizmoMagnet = "cmd_editor_gizmo-magnet";
 
-        // LOCALIZATION KEYS, not captions - the palette prints a category under every result, so it
-        // was the one line of a translated row still reading English. A command's own LABEL resolves
-        // through EditorCommandRegistry.GetLabel against its id; a category has no id, so the key is
-        // the constant.
+        // Localization KEYS, not captions: a category has no id, so the key is the constant (a command's own
+        // label resolves through EditorCommandRegistry.GetLabel).
 
         /// <summary>Categories, which the palette groups and matches nothing against.</summary>
         public static class Category

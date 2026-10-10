@@ -140,11 +140,7 @@ namespace BH.Shared.Tests
             Assert.IsTrue(result);
             Assert.AreEqual(2, buffer.Count);
             Assert.AreEqual(2, buffer.Dequeue()); // 1 overwritten, so 2 is oldest remaining?
-            // Actually after overwrite: tail advanced to 2, count=2, contents: [3,2] with tail at index of 2? Let's trace:
-            // buffer: [1,2], head=0? Wait initial: head=0, tail=0, count=0. After Enqueue 1: buffer[0]=1, head=1, count=1.
-            // Enqueue 2: buffer[1]=2, head=0 (wrap), count=2. Now full.
-            // TryEnqueue(3, true): calls Enqueue(3) which does buffer[head]=buffer[0]=3, head=1, then sees count==capacity so tail=(tail+1)%2 = 1, count stays 2.
-            // So buffer: [3,2] with tail=1. Dequeue: returns buffer[1]=2, tail=0, count=1. So indeed oldest is 2. So test correct.
+            // Overwrite on a full buffer advances the tail, so the oldest survivor is 2.
             Assert.AreEqual(3, buffer.Dequeue());
         }
 

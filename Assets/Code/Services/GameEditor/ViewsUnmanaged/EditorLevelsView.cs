@@ -26,11 +26,8 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // THE SAME BROWSER THE MENU SHOWS. This used to be a near-identical copy of LevelsView -
-    // same element names, same LevelPreview template, same `search` field whose handler was a
-    // Debug.Log in both - and now both instance one LevelBrowser.uxml and drive one
-    // LevelBrowserView. What is left here is what genuinely differed: the busy gate, the
-    // unsaved-changes guard, and what choosing a row MEANS (open it for editing).
+    // The same LevelBrowser.uxml and LevelBrowserView as the menu; what differs is the busy gate, the
+    // unsaved-changes guard and what choosing a row means (open for editing).
 
     public class EditorLevelsView : View, ITickable
     {
@@ -120,12 +117,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
 
 
-        // ASKED BEFORE THE LOAD, NEVER DURING IT: the passphrase is cached first, so everything
-        // downstream opens the level without knowing it was protected. A declined prompt leaves the
-        // browser exactly as it was.
-        //
-        // A cached passphrase that turns out WRONG is forgotten rather than kept, so the next click
-        // asks again instead of failing forever against an answer the author has already corrected.
+        // Passphrase asked BEFORE the load and cached, so downstream opens the level unaware; a declined
+        // prompt leaves the browser as it was; a WRONG cached one is forgotten so the next click asks again.
         private async UniTask LoadLevel(LevelMetaInfo info, CancellationToken token)
         {
             // Both asked BEFORE the passphrase prompt, and in this order: a load that is going to be
@@ -133,22 +126,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // call off because the level they have open is not saved.
             if (_busy.IsBusy) return;
 
-            // FIRST OF ALL, AHEAD EVEN OF THE COPY OFFER: a newer level is refused, not opened with a
-            // warning - there is no copy of it this build could write that would not lose what it
-            // cannot read. Answered off the metadata alone, so it costs nothing and arrives before
-            // any wait.
+            // First, ahead even of the copy offer: a newer level is refused, not opened with a warning - no
+            // copy this build writes would keep what it cannot read. Answered off metadata alone.
             if (info.NewerThanThisBuild)
             {
                 _updateRequired.Open(UpdateRequiredReason.Level);
                 return;
             }
 
-            // A LEVEL THE GAME SHIPS IS OFFERED AS A COPY INSTEAD, and the branch sits HERE - before
-            // the unsaved-changes guard - for two reasons. It must run before EnsurePassphrase,
-            // since a level that is only going to be copied must not be asked for a password; and
-            // asking about unsaved work first would put two modals back to back in front of somebody
-            // who may well answer Cancel to the first one. The copy path asks the guard itself, once
-            // it knows the answer was Copy-and-open.
+            // A shipped level is offered as a copy BEFORE the unsaved guard: it must precede EnsurePassphrase
+            // (a copy asks for no password) and avoid two back-to-back modals; the copy path asks the guard
+            // itself.
             if (!_levelsExplorer.IsWritable(info))
             {
                 // The metadata did not say so, and the document still is: the copy's own read is
@@ -190,14 +178,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _manager.Hide<EditorSettingsView>();
         }
 
-        // NOTHING IS WRITTEN UNTIL THE ANSWER IS IN, and for Copy-and-open not until the unsaved
-        // guard has agreed too: EditorService.CreateLevelAsync returns SILENTLY on a taken busy slot,
-        // so writing the media first would leave a folder of resources with no level.* beside it -
-        // the half-committed shape CreateLevelAsync's own header warns about.
-        //
-        // The busy slot itself is deliberately NOT taken around Copy-and-open: TryEnter is not
-        // reentrant and CreateLevelAsync takes it first thing. Copy-only writes its documents
-        // directly, so it holds the slot across the whole write.
+        // Nothing is written until the answer is in (and, for Copy-and-open, the guard agreed):
+        // CreateLevelAsync returns silently on a taken busy slot, leaving media with no level.*. The slot is
+        // NOT taken around Copy-and-open (TryEnter is not reentrant); Copy-only holds it.
         private async UniTask OfferCopy(LevelMetaInfo info, CancellationToken token)
         {
             var name = _localizationForPrompt.Resolve(info.Meta.LevelName);
@@ -232,17 +215,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             await _levelsExplorerFetchRunner.CallTaskAsync();
         }
 
-        // THE OPEN LEVEL IS EXCLUDED, and that is a different code path rather than caution:
-        // deleting the level this editor is holding means disposing it and pointing every panel at
-        // nothing, which is what Level Settings > Dangerous Zone > Delete Level does through
-        // EditorService. Doing it from the browser instead would leave the editor holding a level
-        // whose folder is gone. The row stays visible and greyed - which actions exist on a surface
-        // is part of learning it.
-        // WHICH LEVEL IS OPEN IS THE SESSION'S ANSWER, NOT GAMEDATA'S, and it is asked again every
-        // time a card's menu opens rather than decided once with the card. GameData's MetaInfo
-        // outlives the editor scope - see EditorService.HasOpenLevel - so a session that opened
-        // nothing still found the previous session's level described there, and greyed Delete for a
-        // level that was not open at all.
+        // The open level is excluded: deleting it means disposing it, which Level Settings > Dangerous Zone
+        // does via EditorService. Asked per menu opening, as GameData's MetaInfo outlives the editor scope
+        // (EditorService.HasOpenLevel).
         private bool CanDelete(LevelMetaInfo info)
         {
             if (!_levelsExplorer.IsRemovable(info)) return false;
@@ -252,12 +227,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return !_gameData.MetaInfo.Meta.LevelId.Equals(info.Meta.LevelId);
         }
 
-        // THE UNSAVED-CHANGES GUARD IS DELIBERATELY NOT ASKED: it protects the level currently open,
-        // and CanDelete has already refused that one, so nothing here can lose an edit in progress.
-        //
-        // No passphrase is asked for either. Deleting a level removes its folder, and being able to
-        // read what is inside it is not what decides whether its owner may throw it away - asking
-        // would mean a protected level whose password is lost could never be removed at all.
+        // No unsaved guard (CanDelete refused the open level) and no passphrase: a protected level whose
+        // password is lost must still be removable.
         private async UniTask DeleteLevel(LevelMetaInfo info, CancellationToken token)
         {
             if (!info.IsValid()) return;
@@ -294,10 +265,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             TryOpenLaunchTarget();
         }
 
-        // `--editor --level x` lands here rather than in the menu's browser, and this is the one
-        // place it can: the editor opens on this very tab, and opening a level for EDITING is a
-        // different operation from playing it - it goes through EditorService, which owns the busy
-        // slot and the unsaved-changes guard the load runner below already respects.
+        // `--editor --level x` lands here: opening for EDITING goes through EditorService, which owns the
+        // busy slot and the unsaved guard.
         private void TryOpenLaunchTarget()
         {
             if (!IsVisible) return;
@@ -309,13 +278,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void RefreshBrowser()
             => _browser.Refresh(_levelsCache.List, _levelsCache.SourceOf, _levelsCache.ConfidenceOf);
 
-        // THE CACHE IS DROPPED FIRST, and that is the whole difference between this and the fetch
-        // ShowImpl runs. LevelsExplorer.Fetch only ADDS - a level whose folder is gone stays listed
-        // forever otherwise - so a scan meant to answer "what is actually there now" starts from
-        // nothing. It is `Clear(MetaInfo)` rather than `Clear()` for the reason HideImpl already
-        // uses that overload: the level the game currently holds keeps its loaded meta, so nothing
-        // on screen is left pointing at a texture this call disposed. With no valid meta the
-        // overload IS Clear().
+        // The cache is dropped first: Fetch only ADDS, so a deleted folder stays listed. Clear(MetaInfo)
+        // keeps the held level's meta, so nothing points at a disposed texture.
         private void Rescan()
         {
             _levelsCache.Clear(_gameData.MetaInfo);
@@ -339,10 +303,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _browser.DeleteRequested.Subscribe(info => _deleteLevelRunner.CallAsync(info))
                 .AddTo(_disposables);
 
-            // The browser has no button to grey out - a level is opened by choosing a ROW - so the
-            // whole browser is what follows the busy slot. `EditorService.LoadLevelAsync` already
-            // refuses while something else is writing, but a refusal the author cannot see reads as
-            // a browser that stopped working.
+            // The whole browser follows the busy slot (a level opens by choosing a ROW, so no button to
+            // grey): LoadLevelAsync refuses silently, which reads as a stopped browser.
             _busy.Changed.Subscribe(busy => Root.SetEnabled(!busy)).AddTo(_disposables);
             Root.SetEnabled(!_busy.IsBusy);
 
@@ -376,12 +338,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _browser.ApplyDefaultLayout(_gameData.Settings.GameEditor.Interface.LevelsLayout);
 
-            // A RESCAN RATHER THAN A FETCH, and this is the one host that needs it: the levels in
-            // this list are the ones being EDITED, so between two openings of this panel a level
-            // has been saved under a new name, copied, imported from an archive or deleted from
-            // Level Settings > Dangerous Zone - none of which a fetch that only adds would show.
-            // Doing it here rather than subscribing to each of those is what keeps one answer:
-            // whatever happened while the panel was closed, what it opens with is what is on disk.
+            // A RESCAN, not a fetch: these levels are being edited (saved under a new name, copied, imported,
+            // deleted elsewhere). Whatever happened while the panel was closed, it opens with what is on
+            // disk.
             Rescan();
         }
 

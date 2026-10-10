@@ -6,16 +6,9 @@ using BH.SDK.Models.Primitives.Resources;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // Writes the ONE authored field on an image: what kind of picture it is. Nothing in LevelState
-    // mirrors it - a kind is an input to LOADING, so what it changes is the texture the registry
-    // holds, not anything the level model or a frame reads. Re-loading the image is therefore the
-    // caller's job (LevelResourcesService.SetTextureKind reimports it) and deliberately not this
-    // operation's: loading is async and an operation is synchronous, exactly as
-    // OpLevelAddTextureResource's own header describes for the same reason.
-    //
-    // So an undo restores the field and leaves the texture in memory as the redone kind loaded it,
-    // until the next reimport or level load. That is the same bargain every resource operation here
-    // already makes, and the reimport button is what recovers from it.
+    // The one authored field on an image: its kind, an input to LOADING with no LevelState mirror. The
+    // reimport is the caller's (LevelResourcesService.SetTextureKind): an operation is synchronous, so an
+    // undo leaves the loaded texture as the redone kind made it (Docs/Architecture/LEVEL_OPERATIONS.md).
 
     /// <summary> Sets a texture resource's <see cref="TextureKind"/> - the author's statement of
     /// what the image is. </summary>

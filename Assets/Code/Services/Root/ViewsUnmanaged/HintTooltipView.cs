@@ -4,13 +4,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
-    // The short half of the hint system: one paragraph, placed beside the `?` that asked for it.
-    // Everything about WHERE it lands is AnchoredTextPopupView's, shared with the control tooltip;
-    // what stays here is the one thing that is this surface's own - a hint is addressed by KEY, and
-    // the key is resolved at open time rather than cached (see HintService).
-    //
-    // Dismissal is not this view's job - HintRouter owns it, because the tooltip's own backdrop
-    // deliberately does not pick. See the comment in HintTooltip.uxml.
+    // The short half of the hint system: addressed by KEY, resolved at open time and not cached
+    // (HintService). Placement is AnchoredTextPopupView's. Dismissal is HintRouter's: this backdrop
+    // deliberately does not pick.
 
     /// <summary> Floating, text-only hint placed beside the button that asked for it. </summary>
     public class HintTooltipView : AnchoredTextPopupView

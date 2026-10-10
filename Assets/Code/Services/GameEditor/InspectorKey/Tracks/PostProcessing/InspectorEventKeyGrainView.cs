@@ -18,9 +18,7 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
 {
     /// <summary>
-    /// Hand-rolled leaf for PostProcessingEvents.Grains - FilmGrainKey.Type is a plain enum
-    /// (FilmGrainType), edited via a genuinely new DropdownField (not a polymorphic SDK "Value"
-    /// type, so this isn't reusing an existing IValueView&lt;T&gt; dropdown).
+    /// Leaf for PostProcessingEvents.Grains: FilmGrainKey.Type is a plain enum, so a new DropdownField.
     /// </summary>
     public class InspectorEventKeyGrainView : IInspectorEventKeyTrackView
     {

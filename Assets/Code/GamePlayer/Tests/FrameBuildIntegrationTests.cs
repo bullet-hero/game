@@ -20,25 +20,9 @@ using UnityEngine;
 
 namespace BH.GamePlayer.Tests
 {
-    // THE WHOLE PER-FRAME BUILD, END TO END - the first test in the project that actually plays a
-    // level. Every other fixture here drives one job over hand-filled arrays, which pins arithmetic
-    // and says nothing about the pipeline: whether the interval tree answers the frame the playhead
-    // is on, whether an id reaches an index, whether the parenting pass composes what the instance
-    // pass wrote. Those are the failures that read as "the object is not on screen", and no unit
-    // test of a single job can see one.
-    //
-    // It builds a real LevelState out of the real groups and drives the real LevelStateBuilder and
-    // LevelFrameStateBuilder. Everything it does NOT do is deliberate: no providers (they own
-    // AudioSources, VFX graphs and ECS entities and need PlayMode), no registries, no resources -
-    // Build itself needs none of them, which is exactly why this is testable at all.
-    //
-    // Two conventions of the pipeline are what most of these assert:
-    //   - FRAME INDEX 0 IS THE CAMERA, always, whether or not anything else is alive. Content
-    //     starts at FrameIndex.Reserved, and anything walking [0, InstanceCount) that forgets it
-    //     reads the camera as an object.
-    //   - A PARENT COMPOSES ITS CHILD, both ways: the transform is applied down the chain, and
-    //     Active is ANDed down it. An inactive parent takes its whole subtree off the screen AND
-    //     out of collision, which is the difference between the flag it replaced and this one.
+    // The whole per-frame build end to end on a real LevelState (no providers or registries). FRAME INDEX 0
+    // IS THE CAMERA (content starts at FrameIndex.Reserved). A PARENT COMPOSES ITS CHILD: transform down the
+    // chain, Active ANDed, so an inactive parent removes its subtree from the screen AND from collision.
 
     public class FrameBuildIntegrationTests
     {
@@ -302,11 +286,8 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(defaults.scale, transform.scale);
             Assert.AreEqual(defaults.rotation, transform.rotation, Tolerance);
 
-            // Spelled out rather than compared against the constant it comes from, which is what the
-            // line above it used to do for every field: that assert passes whatever the constant
-            // says, so it pins the plumbing and not the rule. The rule is the one thing here worth
-            // pinning - an object with no size keyframes has no extent, and only the types that want
-            // one are given it at creation (GameEditor's SizeSeed).
+            // Spelled out, not compared to the constant: an object with no size keyframes has no extent
+            // (GameEditor's SizeSeed gives one).
             Assert.AreEqual(float2.zero, transform.size, "an empty size track is no extent at all");
         }
 
@@ -402,12 +383,9 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(11f, global.position.y, Tolerance);
         }
 
-        // A CHILD IS CLIPPED INTO ITS PARENT, and the clip is resolved on READ rather than
-        // written back: the child keeps its authored span - which is what makes shrinking a parent
-        // reversible - while the frame it plays on is the intersection. The two halves of
-        // LevelState take opposite sides of that split, and swapping them is silent: Frame2Id takes
-        // the resolved span, RectInstance.startFrame stays authored, because keyframes are stored
-        // local to it and a clipped base would slide the whole animation instead of hiding its tail.
+        // A child is clipped into its parent on READ: its authored span stays (shrinking a parent is
+        // reversible), Frame2Id takes the resolved one, and RectInstance.startFrame stays authored because
+        // keyframes are local to it.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -508,17 +486,9 @@ namespace BH.GamePlayer.Tests
                 "the composed answer is what the screen and collision read");
         }
 
-        // AN ORPHAN IS NOT A ROOT, and telling the two apart is the whole fix: a child whose parent
-        // is absent from this frame carries FrameIndex.Invalid for its parent, exactly as a real
-        // root does, so the parenting pass used to compose it against the scope root - which drew it
-        // at its own LOCAL transform, i.e. wherever it sits relative to a parent that is not there.
-        //
-        // IT IS SHOWN WITH AN INFRAME OBJECT BECAUSE CONTENT CANNOT REACH IT: AddObject resolves a
-        // child's span against its parent's (FrameSpanFitMath), so an authored child never outlives
-        // the object it hangs from. An overlay does - a gizmo handle and a selection border are
-        // inframe objects parented to the selected object, and an inframe object has no span at all.
-        // That is exactly what the editor showed: one frame of handles at the origin after the
-        // object left its span, before the service that owns them noticed and destroyed them.
+        // AN ORPHAN IS NOT A ROOT: a child whose parent is absent from this frame is not drawn. Shown with an
+        // INFRAME object (gizmo handles, selection border), which content cannot reach: AddObject fits a
+        // child's span into its parent's.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

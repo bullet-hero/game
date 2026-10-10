@@ -10,23 +10,9 @@ using UnityEngine;
 
 namespace BH.Services.Editor.Localization
 {
-    // ~900 authored `text=` / `label=` / `title=` / `tooltip=` attributes across 67 files, of which
-    // 78 were bound. Doing that by hand is the whole reason this exists, and the reason it is TWO
-    // steps rather than one:
-    //
-    //   Report  - reads every file, proposes a key per attribute, writes a TSV and touches nothing.
-    //   Apply   - reads THAT TSV back, creates the entries and rewrites the markup.
-    //
-    // The file between them is not ceremony. A proposed key is a guess from an element's name and
-    // its text, and a bad key is permanent in a way a bad translation is not: it reaches the YAML,
-    // the translators and every future grep. Editing a column in a TSV is how a human fixes 40 of
-    // them in a minute; deleting a row is how a human says "not this one".
-    //
-    // The markup is rewritten with a REGEX rather than an XML DOM, and that is deliberate too. UI
-    // Builder owns these files and rewrites them wholesale whenever the author opens one; a DOM
-    // round trip would reformat every line it did not touch, and the diff of a harvest would become
-    // unreadable exactly when it most needs reading. The rewrite therefore inserts the smallest
-    // possible fragment and leaves every other byte alone.
+    // Finds unbound text in UXML in TWO steps: Report (proposes a key per attribute, a TSV, touches
+    // nothing) and Apply (reads THAT TSV back). A bad key is permanent, so a human edits the file between.
+    // Markup is rewritten by REGEX, not an XML DOM, so UI Builder's formatting survives.
 
     /// <summary> Finds unbound text in UXML, proposes keys, and binds them. </summary>
     public static class UxmlHarvester
@@ -35,23 +21,16 @@ namespace BH.Services.Editor.Localization
         private const string ReportName = "harvest-uxml.tsv";
         private const string TableGuid = "e8e08775e57045841a1ff26de2b75100";
 
-        // Attributes whose value is text a player reads, mapped to the C# property a binding names.
-        // `placeholder-text` is the one whose UXML name and property name differ, and getting it
-        // wrong is not theoretical: AttributeValue used to match `text` with `\b`, which fires
-        // between the hyphen and the word, so every TextField's PLACEHOLDER was harvested as its
-        // `text` - and a binding on `text` writes the field's VALUE. Twenty-seven fields had the
-        // level's own name, description and urls overwritten with "Enter name..." on every language
-        // change until it was found.
+        // Text attributes mapped to the C# property a binding names. `placeholder-text` differs from its
+        // property, and matching `text` with `\b` once harvested it as the field's VALUE (see 5a).
         private static readonly (string Attribute, string Property)[] Attributes =
         {
             ("text", "text"), ("label", "label"), ("title", "title"), ("tooltip", "tooltip"),
             ("placeholder-text", "placeholderText"),
         };
 
-        // A row template keeps design-time dummy text ("Label", "id=12", "Track_10") that the view
-        // fills at runtime. Binding it would repaint the placeholder over the data, so the element
-        // says so with a class and both this and the coverage test skip it. Read with a plain
-        // substring check, never matched by USS - the same shape `safe-area-bleed` has.
+        // A row template keeps design-time dummy text the view fills at runtime; this class makes the
+        // harvest and the coverage test skip it. A plain substring check, never matched by USS.
         private const string RuntimeTextClass = "runtime-text";
 
         // Reference.uxml is a UI Builder scratch file that ships to nobody. The Controls panels were
@@ -83,10 +62,8 @@ namespace BH.Services.Editor.Localization
                 $"{duplicates} proposed keys collide - fix those before applying.", body, duplicates > 0);
         }
 
-        // Apply reads the report rather than re-scanning, so what a human approved is exactly what
-        // is written. A row whose file has changed since the report is skipped by anchor mismatch
-        // rather than by line number, which is what makes the report survive an edit elsewhere in
-        // the same file.
+        // Apply reads the report, not a re-scan, so what a human approved is what is written; a changed
+        // file is skipped by anchor mismatch rather than line number.
         [MenuItem("Tools/Localization/Harvest UXML - Apply Report")]
         public static void Apply()
         {
@@ -116,18 +93,12 @@ namespace BH.Services.Editor.Localization
                 var elements = new List<Match>();
                 foreach (Match match in ElementPattern.Matches(text)) elements.Add(match);
 
-                // Rows are grouped BY ELEMENT before anything is written, and that grouping is the
-                // whole correctness of this pass: a Button with both `text` and `tooltip` is two
-                // rows landing on ONE element, and writing them independently inserts two <Bindings>
-                // blocks at the same offset - which is exactly how the first run produced eight
-                // files with duplicated closing tags. One element gets one block, however many
-                // properties it carries.
+                // Rows are grouped BY ELEMENT before anything is written: two rows on one element would
+                // insert two <Bindings> blocks at the same offset (section 5a of LOCALIZATION_HISTORY.md).
                 var byElement = new Dictionary<int, List<(Row Row, long Id)>>();
 
-                // What a row has already claimed, so several identical elements in one file take one
-                // row each instead of the first one taking all of them. Keyed by element AND
-                // property: one Button legitimately carries both a `text` row and a `tooltip` row,
-                // and refusing the second would send it looking for another element or drop it.
+                // What a row has already claimed, so identical elements take one row each. Keyed by element
+                // AND property: one Button legitimately carries a `text` row and a `tooltip` row.
                 var claimed = new HashSet<(int Element, string Property)>();
 
                 foreach (var row in group.Value)
@@ -234,12 +205,8 @@ namespace BH.Services.Editor.Localization
             return rows;
         }
 
-        // `<scope>_<domain>_<leaf>`, except where the file's own name IS the scope - EditorScreen in
-        // the editor scope, GameScreen in the game one - and repeating it would spend a segment
-        // saying nothing ("editor_editor_console-tab"). There the leaf is split instead: its last
-        // hyphenated word becomes the leaf and the rest becomes the domain, which is what turns
-        // "console-tab" into `editor_console_tab` and matches how the table already reads
-        // (menu_quit-window_title, settings_graphics_render-scale).
+        // `<scope>_<domain>_<leaf>`, except where the file's own name IS the scope (EditorScreen): then the
+        // leaf is split, its last hyphenated word becoming the leaf ("console-tab" -> `editor_console_tab`).
 
         /// <summary> The proposed key for one attribute. </summary>
         private static string Compose(string scope, string domain, string leaf, string attribute)
@@ -252,10 +219,7 @@ namespace BH.Services.Editor.Localization
                 : $"{scope}_{leaf}_{attribute}";
         }
 
-        // A key is proposed from the element's NAME when it has one, since that is what the author
-        // already chose to call the thing, and from the text otherwise. Text is a worse source - it
-        // changes, and two buttons reading "Add" collide - which is exactly what the report's key
-        // column is for.
+        // Proposed from the element's NAME when it has one (text changes, and two "Add" buttons collide).
         private static string LeafOf(string name, string attribute, string value)
         {
             var leaf = !string.IsNullOrEmpty(name) ? name : Slug(value);
@@ -320,10 +284,8 @@ namespace BH.Services.Editor.Localization
             return false;
         }
 
-        // The binding sits inside the element, so "already bound" means a <Bindings> block naming
-        // this property appears before the element's own closing tag. Scanning forward a bounded
-        // distance is enough and cannot be confused by a sibling: a Bindings block is always the
-        // element's FIRST child.
+        // "Already bound" means a <Bindings> block naming this property before the element's own closing
+        // tag; a bounded forward scan is enough because a Bindings block is always a direct child.
         private static bool IsAlreadyBound(string text, Match element, string attribute)
         {
             if (!FindDirectBindings(text, element, out var open, out var close)) return false;
@@ -331,13 +293,8 @@ namespace BH.Services.Editor.Localization
             return text[open..close].Contains($"property=\"{attribute}\"", StringComparison.Ordinal);
         }
 
-        // A <Bindings> block is a DIRECT CHILD of the element it binds, and it is not necessarily the
-        // first one: UI Builder writes it wherever it likes, and SettingsScreen's own tabs carry
-        // theirs AFTER a ScrollView holding thirty elements. Two cheaper rules were tried and both
-        // were wrong - "within four characters of the tag" missed every one of them (these files
-        // indent sixteen deep), and "the first <Bindings> ahead" then matched a CHILD's block and
-        // called the parent bound. So the children are walked with a depth counter, and only depth
-        // zero counts. That is what a Tab needs: its own label block sits past all its content.
+        // A <Bindings> block is a DIRECT child, not necessarily the first: UI Builder writes it anywhere
+        // (SettingsScreen's tabs after a ScrollView). Children are walked with a depth counter.
 
         /// <summary> The element's own Bindings block, as offsets into <paramref name="text"/>:
         /// <paramref name="open"/> just after `&lt;Bindings&gt;`, <paramref name="close"/> at
@@ -403,14 +360,8 @@ namespace BH.Services.Editor.Localization
             return match.Success ? match.Groups["value"].Value : null;
         }
 
-        // Finding the element again in Apply, by its own opening tag rather than by line number, and
-        // returning WHICH element it is so several rows landing on one can be grouped.
-        // The LINE decides which of several identical elements a row means, and it has to: the
-        // editor screen carries FIVE identical `tooltip="Snapping"` buttons, one per timeline tab,
-        // and matching by tag-and-text alone gave every one of those rows the same first button -
-        // which took all five bindings while the other four stayed unbound. The line is only a
-        // preference, not a requirement: a file edited between the report and the apply still binds,
-        // it just falls back to the first unused candidate.
+        // Finds the element again by its opening tag, returning WHICH one. The line is only a preference:
+        // five identical `tooltip="Snapping"` buttons exist; a changed file falls back to the first unused.
         private static bool TryLocate(List<Match> elements, string text, Row row,
             HashSet<(int Element, string Property)> used, out int index)
         {
@@ -465,10 +416,8 @@ namespace BH.Services.Editor.Localization
             if (element.Groups["selfClose"].Value != "/")
                 return new Edit(element.Index + element.Length, 0, block);
 
-            // A self-closing element has to become a pair instead: its "/>" is REPLACED by ">", the
-            // block, and a real closing tag on its own line. The replaced span starts at the slash
-            // and walks back over any spaces before it, because UI Builder writes BOTH `.../>` and
-            // `... />` - and taking the last two characters on faith leaves `... >` behind.
+            // A self-closing element becomes a pair: its "/>" is replaced, walking back over spaces because
+            // UI Builder writes both `.../>` and `... />`.
             var slash = element.Groups["selfClose"].Index;
             var start = slash;
             while (start > element.Index && text[start - 1] == ' ') start--;
@@ -487,13 +436,8 @@ namespace BH.Services.Editor.Localization
         private static string NewLineOf(string text)
             => text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
 
-        // UI Toolkit writes these files with a BOM and Unity's own importer round-trips it, so
-        // dropping it rewrites the first line of every file for no reason. The original's own BOM
-        // decides, rather than a constant.
-        // The BOM has to be read from the BYTES. File.ReadAllText decodes it away by design, so
-        // asking the decoded string whether it starts with U+FEFF always answers no - which is how
-        // the first full run silently stripped the mark from eight files that had one, rewriting
-        // their first line for no reason.
+        // The original's own BOM decides, read from the BYTES (File.ReadAllText decodes it away, so the
+        // decoded string never starts with U+FEFF).
         private static void Write(string path, string content)
         {
             var head = new byte[3];
@@ -616,12 +560,8 @@ namespace BH.Services.Editor.Localization
             return builder.ToString().Trim('-');
         }
 
-        // Word boundaries plus the character filter a key segment needs. A UXML element name or a
-        // button's own text may carry spaces, dots, underscores, punctuation and non-Latin letters;
-        // a key segment may carry a-z, 0-9 and the hyphen, so everything else becomes a boundary.
-        // Duplicated rather than shared with EnumKeys because this assembly does not reference
-        // Services.Shared - and the two rules are not the same one anyway: that one splits a CLR
-        // identifier, this one flattens free text.
+        // Word boundaries plus the character filter a key segment needs (a-z, 0-9, hyphen). Duplicated rather
+        // than shared with EnumKeys, which splits a CLR identifier where this flattens free text.
         private static string Boundaries(string value)
         {
             var builder = new StringBuilder(value.Length + 4);

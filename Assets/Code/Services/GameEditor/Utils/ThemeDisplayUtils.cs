@@ -5,22 +5,10 @@ using BH.Services.Shared;
 
 namespace BH.Services.GameEditor.Utils
 {
-    /// <summary>
-    /// Shared "does this ThemeId exist / what's it called" lookups for anything displaying a theme
-    /// reference (InspectorEventKeyThemeView's button, ThemeRefSelectorView's Prev/Next panels).
-    /// Existence and name are deliberately separate concerns resolved from different sources:
-    /// Exists is decided purely by GameData.LevelState.Themes.Matrices (the same runtime
-    /// NativeHashMap&lt;ThemeId, ThemeMatrix&gt; ResolveColor/FrameMath.GetTheme reads - the single
-    /// source of truth for "does this id actually render to something"), while TryGetName is a
-    /// best-effort lookup into GameResources.ThemeMatrixPresets (game-defined, name = the
-    /// ScriptableObject's own asset name since presets carry no separate Name field) or
-    /// Level.Resources.Themes (user-defined, name = Theme.Name). A ThemeId is a guid, so which tier
-    /// an id belongs to is decided by which collection holds it, never by its value. A theme can Exist
-    /// without a name resolving (treat as "(unnamed)"), but never the other way - gating existence
-    /// on the name lookup instead (the original, wrong approach) made every game-defined theme read
-    /// as "not found" the moment Level.Resources.Themes - which never contains game-defined entries
-    /// at all - was checked alone.
-    /// </summary>
+    /// <summary> "Does this ThemeId exist / what is it called" for anything displaying a theme reference.
+    /// Exists comes from GameData.LevelState.Themes.Matrices (what rendering reads); TryGetName is best-
+    /// effort into the game presets or Level.Resources.Themes. A theme can Exist without a name, never the
+    /// reverse. </summary>
     public static class ThemeDisplayUtils
     {
         public static bool Exists(GameData gameData, ThemeId themeId) =>
@@ -46,10 +34,8 @@ namespace BH.Services.GameEditor.Utils
             return false;
         }
 
-        // A SLOT name answers only from the level's own themes, and that is not the gap it looks
-        // like: a game-defined preset is a SerializableGuid and a float4[], with no ThemeData
-        // anywhere, so there is nowhere for a slot name to live on one. Callers show nothing rather
-        // than a placeholder - "(unnamed)" in a label beside a swatch reads as data.
+        // A slot name answers only from the level's own themes: a game-defined preset has no ThemeData to
+        // hold one. Callers show nothing rather than "(unnamed)", which beside a swatch reads as data.
 
         /// <summary> The author's label for one slot of a level theme, if there is one. </summary>
         public static bool TryGetSlotName(GameData gameData, ThemeId themeId, int index, out string name)

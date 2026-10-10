@@ -6,16 +6,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // The Steam plugin gate has one property no test can observe: whether Unity's build pipeline
-    // actually honours `SetIncludeInBuildDelegate` for a native plugin. That answer lives in native
-    // code and only a real build produces it, which is precisely why `SteamPluginBuildVerifier`
-    // exists. What IS testable is everything the gate would silently get wrong on the way there, and
-    // every case here is one of those.
-    //
-    // THE PROJECT-STATE CASES ARE THE POINT. Both halves of the gate address the SDK through one
-    // folder constant, so a folder renamed or an SDK moved turns the whole thing into a no-op with no
-    // error - the failure mode this design already accepts for the sake of not keeping a hand-written
-    // list of ten binaries. Naming the constant in a test is what makes that rename loud.
+    // Everything the gate would silently get wrong; whether the pipeline honours the delegate only a build
+    // answers.
 
     /// <summary> The Steam plugin gate still points at the SDK and still answers per channel. </summary>
     public class SteamPluginPolicyTests

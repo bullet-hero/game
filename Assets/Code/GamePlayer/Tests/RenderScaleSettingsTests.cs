@@ -5,11 +5,8 @@ using UnityEngine;
 
 namespace BH.GamePlayer.Tests
 {
-    // Render scale is authored here but consumed by SettingsApplier, which writes it into the live
-    // UniversalRenderPipelineAsset - a shared project asset whose own m_RenderScale must stay at 1.
-    // Nothing enforces that pairing at compile time, so these tests pin the two properties the
-    // applier relies on: a freshly created asset is inert, and no authored value can ever reach URP
-    // outside the range URP accepts.
+    // SettingsApplier writes render scale into the shared UniversalRenderPipelineAsset, whose own
+    // m_RenderScale must stay 1: a fresh asset is inert and no authored value escapes the range URP accepts.
     public class RenderScaleSettingsTests
     {
         private static LevelPlayerSettings Create(float desktop, float mobile)
@@ -89,11 +86,8 @@ namespace BH.GamePlayer.Tests
 
         #region Composition
 
-        // THE DEVICE'S SCALE AND THE PLAYER'S COMPOSE BY MULTIPLICATION, which is the decision that
-        // let a player-facing render-scale control ship without re-tuning either platform: the
-        // player's default is 1.0, so the composed answer is the authored one to the bit. It lived
-        // inline in Services.Root's DisplayApplier, i.e. in an assembly whose only way to check it
-        // was to run the game.
+        // The device's scale and the player's compose by MULTIPLICATION (player default 1.0, so the authored
+        // value comes out to the bit).
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

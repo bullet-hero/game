@@ -7,8 +7,8 @@ Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composit
 
 The header line at the top of each of the six inspector tabs. It was four hand-formatted strings in
 four views (`id=12, pid=0`, `AudioId=3`, `N objects selected`) - a debug readout, in English
-literals, absent from two tabs; it is one formatter now, and the three rules it follows are written
-on `BriefInfoFormatter` itself.
+literals, absent from two tabs; it is one formatter now, and the rules it follows are the bullets
+below.
 
 - **Keys, never text.** `BriefInfoFormatter` is pure - models in, a `BriefLine` of localization keys
   and literals out, no `ILocalizedText`, no Unity, no registries. `BriefInfoView` is the only half

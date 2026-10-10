@@ -2,21 +2,8 @@ using System.Runtime.CompilerServices;
 
 namespace BH.Core.Models
 {
-    // What an author can actually point at. The whole reason randomness is addressed by (layer,
-    // start frame) rather than by ObjectId is that an id is invisible in the editor and unstable
-    // across a copy/paste - an author who wants a specific roll back has no way to ask for it. A
-    // layer and a start frame are two numbers they type themselves, so a run is reproducible by
-    // reproducing the layout, which is the point.
-    //
-    // The layer is the EFFECTIVE one (own plus every ancestor's), which is what an author actually
-    // sees an object drawn at and what makes two children of different parents differ even when
-    // both carry the same local number. It follows that reparenting a subtree rerolls it - a
-    // reparent moves the whole thing in draw order, so its randomness moving with it is consistent
-    // rather than surprising.
-    //
-    // The remaining consequence is deliberate and worth knowing: two objects sharing an effective
-    // layer AND a start frame draw the same numbers from the same track. Layer is already almost
-    // unique in practice (it IS the draw order), and separating them is one keystroke.
+    // Addressed by (effective layer, start frame), not ObjectId (invisible in the editor, unstable across
+    // paste): reparenting rerolls a subtree, and two objects sharing both draw the same numbers, by design.
 
     /// <summary>
     /// The per-object/per-track half of a random key: everything that stays constant for one

@@ -8,11 +8,8 @@ using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // Constructed with a null VisualTreeAsset on purpose: every field falls back to a hand-built one
-    // (the same trick Vector2Fields uses). UI Toolkit only dispatches a ChangeEvent for a control
-    // attached to a live panel, so the edits go through the view's own Write* methods - the same
-    // path the field callbacks take - and the fields are only ever READ here, for what the author
-    // would see.
+    // A null VisualTreeAsset (hand-built fields) and the view's Write* methods: no panel, so no ChangeEvent
+    // is dispatched.
 
     public class FrameSpanViewTests
     {
@@ -31,12 +28,8 @@ namespace BH.Services.GameEditor.Tests
         private static Toggle Anchor(FrameSpanView view, string name) => view.Q<Toggle>(name);
         private static Label Info(FrameSpanView view, string name) => view.Q<Label>(name);
 
-        // The fields are local to the parent and the labels beside them are absolute - the pair is
-        // the whole point, so a local Start reads as the frame of the level it really is.
-        // A LOCAL FRAME IS A FRAME: the parent's own first frame is local FrameRules.MinFrame, so a
-        // parent sitting on the timeline's first frame makes local and global the same number.
-        // Frames are given as OFFSETS from the timeline's first frame - F puts one on the
-        // timeline - so these read as the numbers the view is meant to print.
+        // Fields are local to the parent, labels absolute. F(offset) is a frame given as an offset from the
+        // first one.
         private static int F(int offset) => FrameRules.MinFrame + offset;
 
         [Test]

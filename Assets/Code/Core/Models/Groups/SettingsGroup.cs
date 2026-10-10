@@ -4,15 +4,9 @@ using UnityEngine;
 
 namespace BH.Core.Models.Groups
 {
-    // Three tiers, highest first: whoever launched this run (a menu/editor field, passed in as
-    // seedOverride), then whatever the level itself authored, then a fresh number. Zero means "not
-    // set" at every tier - LevelRules.IsValidSeed is the one place that spelling lives - so the
-    // ordinary case, a level with no seed launched without one, still rerolls on every load exactly
-    // as it always did.
-    //
-    // The generated fallback is the only UnityEngine.Random call left anywhere on the playback path,
-    // and it runs once per level load rather than once per value. Everything downstream reads Seed,
-    // never the generator, which is what makes a run replayable by writing that number down.
+    // Three tiers, highest first: the launch override (seedOverride), the level's own seed, a fresh number.
+    // Zero means "not set" at every tier (LevelRules.IsValidSeed), so an ordinary level still rerolls per
+    // load. The generated fallback is the only UnityEngine.Random call on the playback path, once per load.
 
     public struct SettingsGroup
     {
@@ -44,13 +38,9 @@ namespace BH.Core.Models.Groups
         /// reloading the level (the editor's own seed field). </summary>
         public static uint ResolveSeed(int seedOverride, int authored) => Resolve(seedOverride, authored);
 
-        // The single place a seed is ever DRAWN, so the [MinValidSeed, MaxValidSeed] guarantee holds
-        // for the generated tier and for every "Randomize" button alike - a second Random.Range
-        // spelled out at a call site is how one of them ends up able to produce NullSeed.
-        //
-        // Random.Range's upper bound is exclusive, so MaxValidSeed itself never comes up. Adding one
-        // to include it would overflow to int.MinValue, and losing a single value out of 2^31 is not
-        // worth a special case.
+        // The single place a seed is DRAWN, so the [MinValidSeed, MaxValidSeed] guarantee holds for every
+        // "Randomize" button too. Random.Range's upper bound is exclusive: MaxValidSeed never comes up, and
+        // adding one would overflow to int.MinValue.
 
         /// <summary> A fresh seed, always inside [LevelRules.MinValidSeed, LevelRules.MaxValidSeed]. </summary>
         public static int GenerateSeed()

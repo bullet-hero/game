@@ -11,21 +11,9 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // The Editor Settings "Community" tab: the project's own links, opened in the player's browser.
-    //
-    // WHICH links exist is not this view's decision and not a constant in it - BuildSpecService
-    // answers that from the spec asset the build carries, so a Google Play build and a GitHub build
-    // show different sets without this file knowing either store exists. A `#if` here would put that
-    // knowledge in the UI, where the next screen needing it would have to repeat it.
-    //
-    // A link whose url is empty is SKIPPED rather than drawn dead: the asset exists before someone
-    // types the address into it, and a row that does nothing when clicked reads as a bug in the
-    // game rather than as unfinished authoring.
-    //
-    // It does not own its visibility - EditorSettingsView's button group shows
-    // and hides `community-view` - and it rebuilds on a language change, since every caption in it
-    // is resolved text rather than a binding, and a link may open a different page per language
-    // (`CommunityLinkAsset.UrlFor` - the docs are `/en/docs` and `/ru/docs`).
+    // The Editor Settings "Community" tab. Links come from BuildSpecService (no `#if` here); an empty url is
+    // SKIPPED, not drawn dead. Visibility is EditorSettingsView's button group; rebuilds on a language change
+    // (CommunityLinkAsset.UrlFor).
 
     /// <summary> Lists the project's community links and opens them. </summary>
     public class CommunityView : View, IInitializable

@@ -7,14 +7,9 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // Two questions, tested apart because the whole design is that they are apart: ResolveLock is
-    // what a phone is TOLD and is never reached on a desktop, ResolvePortrait is what every platform
-    // MEASURES. A test that conflated them would be testing a system nobody built.
-    //
-    // The cases that matter are the three that cost something if they regress: the level outranking
-    // the player's setting, the editor outranking both, and the hysteresis band - which exists
-    // because a class flip is a full relayout of the panel, so an aspect sitting on the boundary
-    // must not toggle it every frame.
+    // ResolveLock is what a phone is TOLD, ResolvePortrait what every platform MEASURES: tested apart. The
+    // cases that cost if they regress: level over player setting, editor over both, and the hysteresis band
+    // (a class flip is a full relayout, so a boundary aspect must not toggle it per frame).
 
     public class OrientationMathTests
     {
@@ -106,12 +101,9 @@ namespace BH.Core.Tests
                     ScreenOrientationLock.Unlock, LevelOrientation.NotSpecified));
         }
 
-        // THE SHIPPED ANSWER, COMPOSED FROM TWO DEFAULTS IN TWO ASSEMBLIES, which is why it is a
-        // test rather than a comment: the rule players actually get is "free everywhere except the
-        // editor, and except a level that locked itself" - and no single file says that. It is
-        // InterfaceSettings' default (Unlock, moved there deliberately) meeting LevelSettings'
-        // default (Horizontal, deliberately left) inside ResolveLock. Move either and this fails,
-        // which is the point: the pair IS the feature.
+        // The shipped answer is two defaults in two assemblies: InterfaceSettings (Unlock) meets
+        // LevelSettings (Horizontal) inside ResolveLock. Move either and this fails - the pair IS the
+        // feature.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

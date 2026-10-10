@@ -8,21 +8,9 @@ using UnityEngine;
 
 namespace BH.Specifics.Android
 {
-    // WHAT `Services` ACTUALLY GETS, and it is deliberately thin: it translates the vocabulary
-    // `INativeStorage` is written in (a location string, a comma-separated extension list) into the
-    // one `ISafNative` is written in (a document uri, MIME types), and hands back the store and the
-    // streams `SafContentStore` already knows how to build.
-    //
-    // IT OWNS THE TEMP ROOT, because `Application.temporaryCachePath` is a Unity call and
-    // `SafContentStore` is deliberately free of one - that is what lets the store be tested against
-    // a fake with no engine around it. The folder is the OS's own cache directory, which Android is
-    // free to clear whenever it likes: everything staged there is in flight for the length of one
-    // stream and is deleted on `Dispose` either way.
-    //
-    // A DOCUMENT PICKED FOR READING GETS NO PERSISTED GRANT, and that is correct rather than an
-    // omission: `ACTION_OPEN_DOCUMENT`'s grant lasts until the device restarts, which outlives every
-    // use this project has for it - the bytes are copied into the level folder within the same
-    // gesture. Only a FOLDER is worth remembering, and that one the picker fragment persists.
+    // Thin: translates INativeStorage's vocabulary into ISafNative's. It owns the temp root because
+    // SafContentStore is free of Unity calls. A document picked for READING gets no persisted grant: the
+    // bytes are copied within the same gesture; only a folder is remembered.
 
     /// <summary> Android's half of <see cref="INativeStorage"/>. </summary>
     internal sealed class AndroidNativeStorage : INativeStorage
@@ -91,10 +79,8 @@ namespace BH.Specifics.Android
             return Path.Combine(TempRoot, "doc_" + System.Guid.NewGuid().ToString("N"));
         }
 
-        // The store has its own copies of these two, and the duplication is deliberate: those are
-        // private to a rooted store and these serve a single picked document that belongs to no
-        // store at all (the `.tar.gz` an export writes, the archive an import reads). Sharing them
-        // would mean exposing a store's internals to make one file work.
+        // Deliberately duplicated from the store: those are private to a rooted store, and these serve one
+        // picked document that belongs to no store.
 
         /// <summary> A staged copy of a document, deleted when the reader is done. </summary>
         private sealed class StagedReadStream : FileStream

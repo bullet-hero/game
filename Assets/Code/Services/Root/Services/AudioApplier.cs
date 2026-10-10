@@ -3,27 +3,9 @@ using UnityEngine;
 
 namespace BH.Services.Root.Services
 {
-    // WHAT THIS FIXES: nothing read UserSettings.Audio at all. The three sliders wrote to
-    // settings.json, the file kept the value across sessions, and not one of them reached a decibel -
-    // which is why the master one in particular read as broken rather than as absent.
-    //
-    // The two halves land on two different owners, and that is the whole reason this is a service
-    // rather than two lines inside SettingsApplier:
-    //
-    //   Master -> AudioListener.volume. The one global attenuation Unity has, and it is exactly what
-    //             "master" means: everything audible, whatever produced it, now and later.
-    //   Game   -> LevelPlayer.GameVolume, which multiplies into the per-track volume the audio jobs
-    //             already compute. It has to be a multiplier rather than a write, because the level's
-    //             own Volume keyframes are what those tracks are playing at.
-    //
-    // AudioListener.volume is a RUNTIME value that survives exiting Play mode in the Editor, exactly
-    // like the URP asset's render scale, so it is captured before the first write and put back on
-    // dispose - the same debt AntiAliasingApplier and DisplayApplier record for their own writes.
-    //
-    // UI IS NOT WIRED, and not by oversight: the game plays no interface sounds at all yet - the only
-    // AudioSources in the project are the level's own tracks (GamePlayer's AudioProvider). The
-    // setting is kept because the moment one is added it is the knob for it; there is simply nothing
-    // for it to attenuate today.
+    // Master -> AudioListener.volume, captured before the first write and restored on dispose (a runtime
+    // value that survives exiting Play mode). Game -> LevelPlayer.GameVolume, a multiplier because the
+    // level's own Volume keyframes drive each track.
 
     /// <summary> Applies the player's volume settings, and restores what the session started with.
     /// </summary>
@@ -62,17 +44,9 @@ namespace BH.Services.Root.Services
             _player.GameVolume = Mathf.Clamp01(_editorSession ? settings.EditorGame : settings.Game);
         }
 
-        // WHICH FADER THE LEVEL PLAYS UNDER, and it is told rather than asked. The level is
-        // played by one path in both places (LevelPlayer.GameVolume, multiplied into each
-        // track by the audio jobs), so "is the editor up" is the only thing that can pick
-        // between Game and EditorGame - and this service is an app-wide singleton that cannot
-        // see a screen. EditorEntryPoint claims it for its scope's lifetime and RELEASES it on
-        // Dispose, beside the two claims it already makes: the Game <-> Editor round trip swaps
-        // scopes without reloading anything, so a leaked claim would leave gameplay playing at
-        // the author's working volume.
-        //
-        // Both entry points re-apply immediately: the alternative is a fader that takes effect
-        // at the next unrelated settings write, which reads as the slider being broken.
+        // Told, not asked: this app-wide singleton cannot see a screen. EditorEntryPoint claims the
+        // editor fader and RELEASES it on Dispose (scopes swap without a reload); both entry points
+        // re-apply at once, or the fader waits for an unrelated settings write.
 
         /// <summary> Play the level under <see cref="BH.SDK.Models.SettingGroups.AudioSettings.EditorGame"/>
         /// instead of <see cref="BH.SDK.Models.SettingGroups.AudioSettings.Game"/>. </summary>

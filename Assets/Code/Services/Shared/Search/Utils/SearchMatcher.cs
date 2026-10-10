@@ -3,18 +3,9 @@ using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.Shared.Search.Utils
 {
-    // The one place that decides whether a query hits a title and how well. Pure, allocation-free and
-    // Unity-free, which is what makes the ranking testable at all - the palette re-runs this over
-    // every indexed entry on every keystroke, so anything allocating here allocates per entry per
-    // character.
-    //
-    // Case-insensitive throughout, via char.ToLowerInvariant rather than string.ToLower: the latter
-    // allocates a second string per comparison, and rather than CultureInfo-sensitive comparison
-    // because a level's object names are author data, not UI text - the same name must rank the same
-    // on every device, exactly like the seeded randomness elsewhere in this project.
-    //
-    // Only Title is ever matched. Subtitle is display-only on purpose: it holds ids and frame ranges,
-    // and letting a query hit "42" inside an id turns every numeric search into noise.
+    // Pure and allocation-free: it runs over every indexed entry on every keystroke. Case-insensitive via
+    // ToLowerInvariant (no second string, no culture: a name ranks the same on every device).
+    // Only Title is matched; Subtitle holds ids and frame ranges, so matching it makes numeric search noise.
 
     /// <summary> Fuzzy text matching and scoring for search results. </summary>
     public static class SearchMatcher
@@ -66,11 +57,8 @@ namespace BH.Services.Shared.Search.Utils
             return TryMatchFuzzy(title, query, lengthPenalty, out match);
         }
 
-        // Subsequence matching, greedy left to right. Greedy is not optimal - "abc" against "axbxabc"
-        // takes the scattered first run rather than the tight tail - but an optimal walk is quadratic
-        // and this runs per entry per keystroke. The gap penalty is what keeps the tier honest: a
-        // subsequence spread across the whole title scores near the bottom of its own tier and never
-        // reaches the substring tier above it.
+        // Greedy left to right, not optimal ("abc" in "axbxabc" takes the scattered run): optimal is O(n^2).
+        // The gap penalty keeps a spread subsequence below the substring tier.
         private static bool TryMatchFuzzy(string title, string query, int lengthPenalty, out SearchMatch match)
         {
             var mask = 0UL;

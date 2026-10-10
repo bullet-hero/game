@@ -12,12 +12,13 @@ The one URP-facing folder in this assembly (and the reason `Shared.asmdef` refer
   wired into `Assets/Settings/Graphics/Renderer.asset` that draws the UI Toolkit panel's render texture
   over the finished frame, at `RenderPassEvent.AfterRendering` (URP records that event's custom passes
   after the final blit, so `activeColorTexture` is the backbuffer and the UI is not itself bloomed or
-  tone-mapped). **This is what makes UI Toolkit clipping work in this project** - read the file's header
-  before touching any of it: UI Toolkit's rendering is broken in the presence of URP post-processing
-  (Bloom most sharply), *both* ways of drawing a screen-space overlay panel fail, and the header
-  enumerates all five state-restoring fixes that were measured and rejected before the UI was given its
-  own target. Two knobs exist because their correct value is not derivable: `Premultiplied Alpha` (a
-  dark halo around text means the other pass) and `Flip` (`Auto` follows
+  tone-mapped). **This is what makes UI Toolkit clipping work in this project** - read
+  `Docs/Issues/UI_OVERLAY_HISTORY.md` before touching any of it: UI Toolkit's rendering is broken in the
+  presence of URP post-processing (Bloom most sharply), *both* ways of drawing a screen-space overlay panel
+  fail, and that file enumerates all five state-restoring fixes that were measured and rejected before the
+  UI was given its own target. Two knobs exist because their correct value is not derivable:
+  `Premultiplied Alpha` (a dark
+  halo around text means the other pass) and `Flip` (`Auto` follows
   `SystemInfo.graphicsUVStartsAtTop` - a render texture and the screen disagree on which way up they
   are, and which of them is flipped depends on the graphics API, so a constant would mirror the UI on
   half the platforms).

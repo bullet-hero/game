@@ -9,28 +9,10 @@ using BH.Shared.Utils;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    /// <summary>
-    /// Курсор времени ("плейхед"): вертикальная линия на всю высоту в главном контейнере
-    /// (_view), рисуется ПОВЕРХ предметов, и перетаскиваемая ручка с текстурой в линейке
-    /// кадров (_viewHorizontal), рисуется поверх подписей кадров. Оба элемента не пулятся -
-    /// курсор один, поэтому это просто два постоянных VisualElement'а.
-    ///
-    /// Курсор двигается двумя независимыми путями, не мешающими друг другу:
-    ///  1) прямой драг за ручку (OnHandlePointer*, собственный picking + capture на handle);
-    ///  2) клик/скраб в любом месте линейки кадров - через BaseTimelineView.HorizontalAreaScrubbed
-    ///     (эта область больше не панится сама по себе, см. BaseTimelineView.OnMove).
-    /// Оба пути сходятся в SetFrame(), так что CurrentFrameChanged стреляет одинаково для обоих.
-    ///
-    /// The cursor starts on FrameRules.MinFrame - the timeline's first frame - and the constructor
-    /// floors whatever it is handed, because that assignment is the one path into CurrentFrame that
-    /// does NOT go through SetFrame and therefore misses its clamp. A frame below the origin
-    /// reaches TimeTextFormatter through BaseTimelineView's readout, which refuses it outright.
-    ///
-    /// Регистрируй ПОСЛЕДНИМ среди дроверов главного и горизонтального контейнеров -
-    /// порядок создания слоёв фиксирует z-order, а и линия, и ручка обязаны быть выше
-    /// всего остального в своих контейнерах (предметов/линий сетки и подписей кадров
-    /// соответственно).
-    /// </summary>
+    /// <summary> The playhead: a line over the items plus a draggable handle over the ruler's labels (two
+    /// persistent elements). Handle drag and ruler scrub converge in SetFrame. Register LAST. The
+    /// constructor floors the start at FrameRules.MinFrame: it is the one path into CurrentFrame that skips
+    /// SetFrame's clamp. </summary>
     public sealed class TimeArrowDrawer : ITimelineDrawer
     {
         private readonly Config _config;
@@ -45,21 +27,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         public int CurrentFrame { get; private set; }
 
-        /// <summary>
-        /// Upper bound for SetFrame (the lower bound is always FrameRules.MinFrame) - set by the owning view to its
-        /// current valid range (LevelTimelineView: Level.Settings.FrameDuration; LocalTimelineView:
-        /// the FrameDuration of the bound object) whenever that range changes. Every path that
-        /// moves the cursor (handle drag, ruler scrub, external sync) funnels through SetFrame, so
-        /// clamping there means dragging past the edge stops AT the edge instead of visually
-        /// overshooting and snapping back on the next external sync tick.
-        /// </summary>
+        /// <summary> Upper bound for SetFrame (the lower is FrameRules.MinFrame), set by the owning view to
+        /// its valid range. Every cursor move funnels through SetFrame, so a drag past the edge stops AT it
+        /// instead of overshooting and snapping back. </summary>
         public int MaxFrame { get; set; } = int.MaxValue;
 
-        // A SURFACE WITH NO CLOCK BEHIND IT MUST NOT SHOW ONE, and Prefab Mode is that surface: it
-        // has no live preview at all (PrefabTimelineView's header), so both frame<->clock
-        // conversions in LocalTimelineView already refuse to run there. Left drawn, the playhead was
-        // a handle that scrubbed nothing. Hidden rather than unregistered, because the drawer owns
-        // its layers and the mode is entered and left constantly.
+        // A surface with no clock behind it must not show one: Prefab Mode has no live preview
+        // (Docs/Editor/PREFAB_MODE.md). Hidden rather than unregistered: the drawer owns its layers.
 
         /// <summary> Whether the playhead is drawn at all - the line, the handle and the frame bar
         /// together. CurrentFrame keeps moving while it is off. </summary>
@@ -169,12 +143,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             if (CurrentFrame != previous) _currentFrameChanged.OnNext(CurrentFrame);
         }
 
-        // For the "the clock moved, follow it" direction only, and it is not a nicety: the listeners
-        // of CurrentFrameChanged write PlayData.timeLevel back as frame/framerate, so a cursor moved
-        // BY the clock would snap the clock onto the frame grid ~30 times a second, throwing away the
-        // sub-frame remainder every time. That made the level clock run ~15% slower than real time,
-        // which the audio then chased with a hard re-seek every ~17 frames (heard as a stutter) -
-        // same shape as UI Toolkit's own SetValueWithoutNotify, and for the same reason.
+        // For the "clock moved, follow it" direction only: CurrentFrameChanged listeners write
+        // PlayData.timeLevel back, which would snap the clock onto the frame grid (Timelines/CLAUDE.md,
+        // "Everything showing the playhead").
 
         /// <summary> Moves the cursor without reporting it as a user edit. </summary>
         public void SetFrameWithoutNotify(int frame)
@@ -188,10 +159,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _view.MarkArrowDirty();
         }
 
-        // Scrubbing the ruler: content-space X -> frame. The same SetFrame the handle takes, so
-        // there is one source of truth and one CurrentFrameChanged for both paths. The cell rule is
-        // TimelineItemGeometry.ToFrameCell's - the playhead has to land in the cell the pointer is
-        // over, since that is the cell it then draws its own bar across.
+        // Scrubbing the ruler: the same SetFrame as the handle, one CurrentFrameChanged. The cell rule is
+        // TimelineItemGeometry.ToFrameCell's: the playhead lands in the cell under the pointer.
         private void OnHorizontalAreaScrubbed(float contentX)
         {
             var frame = TimelineItemGeometry.ToFrameCell(contentX, _cachedFrameWidth, _view.ContentOffsetFrames);
@@ -200,11 +169,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         #region Handle drag
 
-        // Один драг принадлежит одному указателю, и на телефоне это не формальность: второй палец,
-        // задевший ручку (она узкая, а пинч таймлайна начинается где угодно), переписывал стартовую
-        // точку первому - плейхед прыгал на дельту, которой автор не делал. Захват же ручка может
-        // потерять целиком: таймлайн забирает оба пальца себе, когда начинается пинч
-        // (BaseTimelineView.CapturePinchPointers), и тогда PointerUp сюда уже не придёт вовсе.
+        // One drag belongs to ONE pointer: a second finger grazing the handle used to rewrite the start
+        // point. The handle can also lose capture whole when a pinch takes both fingers
+        // (BaseTimelineView.CapturePinchPointers), so PointerUp may never arrive.
         private bool _dragging;
         private int _dragPointerId = -1;
         private float _dragStartPanelX;
@@ -225,10 +192,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _dragging = true;
             _dragPointerId = e.pointerId;
             
-            // handleLayer (_handle.parent) - стабильный полностью растянутый слой: не двигается
-            // вместе с ручкой (в отличие от e.localPosition на самой _handle) И WorldToLocal
-            // пересчитывает ПОЛНУЮ цепочку трансформаций заново при каждом вызове, поэтому не
-            // может протухнуть при реflow предков между PointerDown и PointerMove.
+            // handleLayer (_handle.parent) is a stable stretched layer that does not move with the handle,
+            // and WorldToLocal recomputes the whole transform chain per call, so it cannot go stale on an
+            // ancestor reflow.
             _dragStartPanelX = _handle.parent.WorldToLocal(e.position).x;
             _dragStartFrame = CurrentFrame;   // вместе с translate ручки во время драга, что дало бы неверную дельту
             _handle.CapturePointer(e.pointerId);
@@ -299,10 +265,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             bar.style.position = new StyleEnum<Position>(Position.Absolute);
             bar.style.bottom = 0f;
 
-            // Every serialized Config predates these two fields and deserializes them as 0/transparent,
-            // which would leave the bar invisible on every existing settings asset. Falling back on
-            // the handle's own look instead of on nothing means the feature works before anyone opens
-            // the asset, and an explicit value there still wins.
+            // Serialized Configs predate these two fields and read them as 0/transparent; falling back on
+            // the handle's own look keeps the bar visible, and an explicit asset value still wins.
             bar.style.height = _config.frameBarHeightPx > 0f
                 ? _config.frameBarHeightPx
                 : Config.Default.frameBarHeightPx;

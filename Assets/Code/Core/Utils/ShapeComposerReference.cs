@@ -4,40 +4,15 @@ using UnityEngine;
 
 namespace BH.Core.Utils
 {
-    // A SECOND OPINION, and nothing else. The built-in shapes used to be assembled by hand through
-    // Unity.U2D.Physics.PhysicsComposer in a scene and pasted into assets; they are generated from
-    // parameters now (BH.SDK.Services.Shapes.ShapeCatalogService), which is engine-agnostic,
-    // testable outside Unity and the only thing the bake reads. This file rebuilds a handful of the
-    // same shapes the OLD way so a test can compare the two.
-    //
-    // It is deliberately NOT part of the bake. The generator is expected to be right on its own -
-    // wiring a boolean solver into the write path would make every regeneration depend on a physics
-    // package, and would turn a disagreement into a silent correction instead of a failing test.
-    //
-    // It also exists so the test assembly does not have to name Unity.U2D.Physics types itself: the
-    // reference is already Core's, and keeping it here means adding this check costs no assembly
-    // reference anywhere.
-    //
-    // Built at TWICE the authored size and scaled down on the way out, which is what the hand
-    // authoring did.
-    //
-    // IT IS A COARSE ORACLE, and the tests that read it are written around measured numbers rather
-    // than around hope. Its circle is an inscribed polygon covering 96.0% of the true disc; that
-    // figure is constant across radii only at the stride below, and the whole reason the stride is
-    // what it is. See ShapeCatalogPhysicsParityTests for what that costs in tolerance.
+    // A second opinion, not part of the bake: a boolean solver in the write path would turn a disagreement
+    // into a silent correction. Built at TWICE the size, scaled down. A COARSE oracle: Core/CLAUDE.md,
+    // "GENERATED".
 
     /// <summary> Rebuilds circle-family shapes through the physics composer, for comparison. </summary>
     public static class ShapeComposerReference
     {
-        // HALF, AND IT IS THE ONLY VALUE THAT BEHAVES. This reads like a coarse setting and is the
-        // opposite: measured across radii 0.5 / 0.375 / 0.25 / 0.2, a stride of 0.5 approximates
-        // every one of them at the SAME 96.0% of the true disc, while the 0.06 the shapes were once
-        // hand-authored at wanders between 99.0% and 63.5% depending on radius alone. Below about
-        // 0.02 the composer returns nothing at all - zero polygons - so the parameter is plainly not
-        // the chord length its name suggests, and smaller is not finer.
-        //
-        // A constant ratio is the whole requirement here: a reference whose error depends on the
-        // shape being measured cannot say whether two implementations agree.
+        // HALF is the only stride that behaves: every radius lands on the same 96.0% of the true disc, and
+        // below about 0.02 the composer returns no polygons. A constant ratio is the whole requirement.
 
         /// <summary> How finely the composer approximates a curve. </summary>
         public const float CurveStride = 0.5f;

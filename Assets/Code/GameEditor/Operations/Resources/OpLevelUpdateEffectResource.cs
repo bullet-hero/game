@@ -6,10 +6,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // Whole-EffectData atomic replace - one undo step, mirrors OpLevelUpdateThemeResource. Used by
-    // EffectEditorView's Save (a local draft, edited field-by-field with zero live operations via
-    // InspectorEffect/Groups/*'s deferred mode, committed here in one shot) instead of the
-    // per-field OpLevelObjectEffectXxx operations InspectorEffectView (docked tab) still uses live.
+    // Whole-EffectData atomic replace, one undo step (like OpLevelUpdateThemeResource): EffectEditorView's
+    // Save commits a local draft; the docked InspectorEffectView uses the per-field OpLevelObjectEffectXxx
+    // live.
     public class OpLevelUpdateEffectResource : LevelEditorOperation
     {
         public override string OperationNameKey => "op_level_update_effect_resource";

@@ -11,11 +11,8 @@ using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
 {
-    // THE ONE POST-PROCESSING TRACK THAT RESOLVES TO AN ADDRESS RATHER THAN TO VALUES. Everything
-    // else in PostProcessingMath lerps numbers; ColorCurves cannot, because its payload is eight
-    // AnimationCurves that no job may touch - so the job answers WHICH keyframes bracket the
-    // playhead and PostProcessingProvider blends them on the main thread. These pin the half a job
-    // still owns: the two frames, the eased t between them, and where Active comes from.
+    // ColorCurves resolves to an ADDRESS: the job owns the two bracketing frames, the eased t and Active; the
+    // provider blends.
 
     /// <summary> PostProcessingMath.GetColorCurves: which keyframes a frame sits between. </summary>
     public class ColorCurvesFrameDataTests

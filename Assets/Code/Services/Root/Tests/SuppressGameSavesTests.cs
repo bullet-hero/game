@@ -16,13 +16,7 @@ using UnityEngine.TestTools;
 
 namespace BH.Services.Root.Tests
 {
-    // THESE WRITE THE REAL FILES, because the three funnels they pin write fixed paths - settings.json
-    // and stats/statistics.json under persistentDataPath - and a seam that redirected them would be a
-    // seam nothing else uses. So every file a case touches is read into memory first and put back
-    // byte for byte afterwards, whatever the case did; a missing file is restored as missing.
-    //
-    // [UnityTest] for StatisticsStorePrefetchTests' reason: a blocking wait on the main thread
-    // deadlocks the editor, and AsyncDisciplineTests bans it outright.
+    // Writes the real settings.json and stats files: each is read into memory and restored byte for byte.
 
     /// <summary> SuppressGameSaves: newer saves survive every save path byte for byte, Overwrite
     /// replaces exactly the two files it names, and turning the mode off discards what was played. </summary>

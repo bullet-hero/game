@@ -5,14 +5,8 @@ using BH.SDK.Models.Enums.Resources;
 
 namespace BH.Core.Services
 {
-    // The read side of GameResources' three licensing lists. Lookup is a linear scan over the
-    // family's own list rather than a prebuilt id -> asset dictionary: the assets are counted in
-    // tens (one per license), while the ids they cover run into the hundreds, so a dictionary would
-    // be the larger structure and would have to be rebuilt whenever a range is edited.
-    //
-    // A missing record is not an error. Colliders, themes and effects have no list at all, and even
-    // within a covered family an id may simply be the game's own work - TryGet returning false means
-    // "nothing to credit", and every caller treats it as such rather than logging.
+    // Read side of GameResources' licensing lists. Linear scan on purpose; TryGet false = nothing to credit.
+    // Why: Docs/Architecture/RESOURCES.md
 
     /// <summary> Resolves a game-defined resource id to whatever licensing asset covers it. </summary>
     public class GameResourceMetaRegistry

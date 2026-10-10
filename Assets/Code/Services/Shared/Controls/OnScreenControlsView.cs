@@ -11,19 +11,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Shared.Controls
 {
-    // Replaces TouchControlsView/TouchJoystickView, and the difference is the whole point: those two OWNED
-    // the input (they wrote into KeybindingsService's temporary "virtual input" layer, so touch existed as
-    // a special case inside a service every screen shares). This one owns nothing. It draws where
-    // OnScreenLayout says the controls are and what ControlService says the touch driver is currently
-    // reading - so what a player sees and what the game reads cannot disagree, because they are one
-    // computation used twice.
-    //
-    // Every element stays picking-mode="Ignore". The drivers read raw touches from the Input System, and a
-    // UI element that accepted a pointer would swallow the very touch it is drawing.
-    //
-    // Shown only when the leading device actually needs it: an on-screen stick under Touchscreen.Direction,
-    // a dash button under a gyro that binds dash to one. Any other combination has the whole screen free
-    // for gestures, and a permanent overlay there would cover play area for nothing.
+    // Draws what OnScreenLayout and the touch driver report - one computation used twice - and owns no input.
+    // Every element stays picking-mode="Ignore" (a pointer-accepting element swallows the touch it draws).
+    // Shown only when the leader needs it. CONTROLS_HISTORY.md section 15
 
     /// <summary>
     /// Draws the on-screen touch controls: the movement stick and the dash button.
@@ -83,11 +73,7 @@ namespace BH.Services.Shared.Controls
             var touch = settings.Touchscreen;
             var rect = OnScreenLayout.GetRect(touch.JoystickAnchor, touch.JoystickSize, touch.Handedness, aspect);
 
-            // The base is drawn where the driver is MEASURING from, not where the anchor puts it: under
-            // "Joystick Follows Finger" the origin is the finger's own down point anywhere on that half
-            // of the screen, so a base left in the corner is a widget the player is not touching next to
-            // a stick they are. The anchored rect is what is drawn between gestures - the resting place
-            // the thumb is invited to, and what a static-origin stick reports anyway.
+            // Drawn at the driver's measured origin ("Joystick Follows Finger"), not at the anchor.
             if (_controls.TryGetTouchStickOrigin(out var origin))
                 rect = OnScreenLayout.CenterOn(rect, origin);
 

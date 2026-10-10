@@ -43,22 +43,9 @@ namespace BH.Core.Utils
             : "invalid";
     }
 
-    // Reading 33 bytes answers two questions a decode cannot answer cheaply, and both decide how the
-    // image is loaded rather than what it looks like afterwards:
-    //
-    // - HOW BIG IS IT. The size cap has to be applied while decoding, not after: a 8192 image that
-    //   is decoded first and scaled down second still costs its full 256 MB for the moment in
-    //   between, which is precisely the moment a phone dies.
-    // - CAN IT BE TRANSPARENT AT ALL. ImageConversion.LoadImage picks the texture format from the
-    //   CONTAINER, not from the content - every PNG becomes ARGB32 whether or not it has an alpha
-    //   channel - and an alpha channel is what puts a shape on the transparent render path
-    //   (ShapeInstancesGroup.IsFormatOpaque reads the format alone). So an ordinary opaque PNG paid
-    //   for blending, and for the early-Z it could not do, forever. Content is deliberately NOT
-    //   scanned: reading every pixel of every user image at load is exactly the cost Core's CLAUDE.md
-    //   rejected, while the header is free and already correct for the case that matters.
-    //
-    // Anything unrecognised reads back as an invalid header, which every caller treats as "no
-    // information" and loads exactly the way it did before.
+    // 33 bytes answer HOW BIG (the size cap must apply WHILE decoding) and CAN IT BE TRANSPARENT (LoadImage
+    // makes every PNG ARGB32). Content is never scanned. Unrecognised reads back invalid = "no information".
+    // Reasoning: Docs/Architecture/TEXTURE_LOADING.md
 
     /// <summary>
     /// Reads what a PNG's or JPEG's header states - size, and whether alpha is possible at all -
@@ -85,10 +72,8 @@ namespace BH.Core.Utils
             return default;
         }
 
-        // ANSWERS FROM THE SIGNATURE ALONE, which is a weaker question than Read's and deliberately
-        // so: a JPEG whose frame header sits past the bytes on hand - or is missing outright -
-        // reads back as an invalid ImageHeader, and a caller naming a FILE after its container must
-        // not call that file "not a JPEG". 33 bytes are enough to answer it.
+        // Signature alone, weaker than Read on purpose: a JPEG whose frame header never arrives is still
+        // a JPEG as far as its NAME goes.
 
         /// <summary> Which container these bytes are in, without the size walk <see cref="Read"/>
         /// performs. </summary>
@@ -151,10 +136,8 @@ namespace BH.Core.Utils
             return false;
         }
 
-        // JPEG carries its size in whichever Start Of Frame marker the encoder chose (C0 baseline,
-        // C1 extended, C2 progressive, ...), so the walk is over segments rather than a fixed
-        // offset. C4/C8/CC share the Cx range and are NOT frame headers - reading a size out of a
-        // Huffman table is how this goes wrong.
+        // The size sits in whichever Start Of Frame the encoder chose (C0/C1/C2...), so walk segments.
+        // C4/C8/CC share the Cx range and are NOT frame headers: a size read from a Huffman table is wrong.
         private static ImageHeader ReadJpeg(byte[] bytes)
         {
             var position = 2;

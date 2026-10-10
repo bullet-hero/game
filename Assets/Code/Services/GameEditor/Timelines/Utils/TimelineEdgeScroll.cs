@@ -2,24 +2,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // DRAGGING SOMETHING PAST THE EDGE OF THE VIEW HAS TO MOVE THE VIEW, which is the affordance
-    // every timeline in every editor has and this one did not: a clip could only be dragged as far
-    // as the viewport showed, so moving one across a long level meant dropping it, panning, picking
-    // it up again, and doing that as many times as the level was wide.
-    //
-    // A BAND, NOT AN EDGE. The pointer does not have to leave the viewport for this to engage - it
-    // starts as soon as it enters a strip along the inside of each edge, and ramps from nothing at
-    // the strip's inner boundary to full speed at the viewport's own edge. A hard edge would give
-    // the author one pixel to aim at and no control at all over the speed, and a pointer dragged
-    // OUTSIDE the viewport (which is legal while it is captured) simply stays at full speed rather
-    // than accelerating without bound.
-    //
-    // PIXELS PER SECOND, resolved per tick against a real delta time, so the scroll travels the same
-    // distance on a phone at 30 fps and a desktop at 240. The caller owns the clock; this is pure.
-    //
-    // Pure and therefore testable, which is the same split TimelineMarqueeMath and TimelineDragMath
-    // make: what a gesture COMPUTES is separable from the pointer events that drive it, and UI
-    // Toolkit dispatches no event a test can construct.
+    // A BAND, not an edge: engages inside a strip along each edge, ramping from nothing at its inner
+    // boundary to full speed at the viewport edge (and beyond). Pixels per second against a real delta time;
+    // pure, the caller owns the clock (Timelines/CLAUDE.md, "DRAGGING PAST THE EDGE").
 
     /// <summary> How fast a viewport scrolls while something is dragged near its edge. </summary>
     public static class TimelineEdgeScroll
@@ -37,10 +22,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
                 ResolveAxis(pointer.y, viewportSize.y, bandPx, speedPxPerSecond));
         }
 
-        // A BAND WIDER THAN HALF THE VIEWPORT WOULD OVERLAP ITSELF and the two ends would fight, so
-        // it is capped at half - on a viewport narrower than two bands the whole of it is live and
-        // the speed still ramps from the middle outwards, which is the only reading that stays
-        // continuous as the panel is resized.
+        // A band wider than half the viewport would overlap itself, so it is capped at half; on a narrow
+        // viewport the speed ramps from the middle outwards, continuous as the panel resizes.
         private static float ResolveAxis(float position, float size, float bandPx, float speed)
         {
             var band = math.min(bandPx, size * 0.5f);

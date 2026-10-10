@@ -62,3 +62,5 @@ layer-wide conventions. This file is folder-local.
   or a byte-backed enum with five members prints three zeroes nothing can ever set. The split exists
   because a `Toggle` sitting on no panel dispatches no `ChangeEvent`, so nothing that drives real
   controls is reachable from EditMode at all; `Tests/MaskBitsTests` is what it leaves behind.
+
+Settings plumbing, popup placement and mask traps: `Docs/Architecture/SHARED_UI.md`; panel swipe: `Docs/Editor/PANELS.md`.

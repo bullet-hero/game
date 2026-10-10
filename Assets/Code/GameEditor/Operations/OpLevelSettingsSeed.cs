@@ -6,14 +6,9 @@ using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations
 {
-    // Unlike Framerate, the two targets do NOT hold the same number. Level.Settings.Seed is what the
-    // author typed, LevelRules.NullSeed included; LevelState.Settings.Seed is what playback
-    // actually runs on, which is never invalid - clearing the field means "reroll", so the state
-    // side resolves through SettingsGroup and lands on a generated seed instead of zero.
-    //
-    // A launch-time override (LevelPlayerInfo.Seed) outranks both, but only exists once a level is
-    // launched - inside the editor's own preview there is none, which is why this writes the
-    // authored seed straight through.
+    // The two targets hold DIFFERENT numbers: Level.Settings.Seed is what the author typed (NullSeed
+    // included), LevelState.Settings.Seed is what playback runs on (never zero, via SettingsGroup). A launch
+    // override (LevelPlayerInfo.Seed) outranks both and does not exist in the editor preview.
 
     public class OpLevelSettingsSeed : UpdateValueOperation<int>
     {

@@ -7,15 +7,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // One level-global track is spread over four tables that know nothing about each other -
-    // EventTracks.AllTracks (what a copy walks), EventTracks.Get (how it is reached),
-    // LevelKeyOperationTypes (add/remove/move) and LevelKeyValueOperationTypes (edit) - plus the
-    // lanes in EventsTimelineView. A track added to some of them and not the rest compiles, shows a
-    // lane, and then throws ArgumentOutOfRangeException the first time the author touches a key on
-    // it, which is why these tables are pinned together rather than one at a time.
-    //
-    // The timeline's own lane list is deliberately NOT asserted here: it is private to a view that
-    // cannot be built in EditMode, and its lane order is a layout decision, not a correctness one.
+    // The four event-track tables are pinned together (Docs/Editor/INSPECTOR.md); the view's lane list is
+    // not.
     public class EventTrackTablesTests
     {
         [Test]

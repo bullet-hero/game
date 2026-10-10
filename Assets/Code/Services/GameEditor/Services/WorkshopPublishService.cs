@@ -22,17 +22,9 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Services
 {
-    // THE HOST HALF OF A WORKSHOP UPLOAD: everything that is not Steam. It grades the content against a
-    // profile, STAGES a clean copy of it into a folder of its own - never the live one, which can hold
-    // backups, files nothing references and absolute-path media from somewhere else on the disk - and
-    // hands Specifics.Steam a request through SteamWorkshopPublisher. Finding the item to update, tags,
-    // the upload itself and the legal agreement are that side's business.
-    //
-    // THE STAGING FOLDER IS CLEARED BEFORE AND AFTER, and lives under temporaryCachePath: Steam copies the
-    // content during SubmitAsync, so nothing needs it afterwards, and a folder left from a failed run must
-    // not be uploaded by the next one.
-    //
-    // THE CALLER HOLDS THE BUSY SLOT for the whole call, as every write in this assembly does.
+    // The host half of a Workshop upload: grades against a profile and STAGES a clean copy (never the live
+    // folder: backups, unreferenced files, absolute-path media) for Specifics.Steam. The folder is cleared
+    // before and after (Steam copies during SubmitAsync). The caller holds the busy slot.
 
     /// <summary> Prepares and publishes levels and collections to the Steam Workshop. </summary>
     public sealed class WorkshopPublishService

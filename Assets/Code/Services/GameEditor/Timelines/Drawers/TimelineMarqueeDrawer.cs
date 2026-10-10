@@ -5,20 +5,11 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    // THE ONE DRAWER THAT DRAWS NOTHING MOST OF THE TIME. Every other one here renders whatever the
-    // viewport query returned; this one renders a GESTURE, so it is empty until a drag starts and
-    // empty again the moment it ends - which is also why it is the only one with a ticker.
-    //
-    // The box is held in FRAMES AND LANES, never in pixels, and Draw recomputes its rectangle from
-    // the context's own Scale. That is what makes a zoom mid-drag (shift+wheel with the button
-    // still down) leave the box on the same cells instead of on the same pixels, and it costs
-    // nothing: the conversion is the same one TimelineMarqueeMath already owns.
+    // Renders a GESTURE: empty until a drag starts, hence the only drawer with a ticker. The box is held in
+    // FRAMES and LANES and Draw recomputes it from Scale, so a zoom mid-drag keeps it on the same cells.
 
-    /// <summary>
-    /// The Marquee tool's box: a marching dashed rectangle over the frame/lane grid, shown while a
-    /// drag is in flight. Registered LAST so it draws over the clips and the playhead - see
-    /// BaseTimelineView.CreateContentLayer on why registration order is z-order.
-    /// </summary>
+    /// <summary> The Marquee tool's box: a marching dashed rectangle over the frame/lane grid while a drag
+    /// is in flight. Registered LAST, since registration order is z-order. </summary>
     public sealed class TimelineMarqueeDrawer : ITimelineDrawer
     {
         // 30 Hz rather than every frame: the crawl is a hint that a gesture is live, and the
@@ -98,17 +89,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             _phasePx += _config.speedPxPerSecond * (MarchIntervalMs / 1000f);
 
-            // The MESH repaints, never the view: BaseTimelineView.MarkDirty queries the segment tree
-            // and walks every drawer's pool, flipping display on elements as it goes, and doing that
-            // thirty times a second on a level with thousands of clips is a stutter with no visible
-            // cause. Nothing else on the timeline moves while the box crawls.
+            // The MESH repaints, never the view: MarkDirty would walk every drawer's pool thirty times a
+            // second (Drawers/CLAUDE.md, "The crawl ticks at 30 Hz").
             _mesh.SetPhase(_phasePx);
         }
 
-        // pixelsPerFrame/laneHeight are NOT this group's own numbers - the view passes the ones its
-        // items drawer already uses (Audio's 64, Local's and Events' 26, everyone else's shared
-        // config), since a box drawn on a different grid from the clips it catches is worse than no
-        // box. Everything else here is cosmetic and shared.
+        // pixelsPerFrame/laneHeight are the ones the view's items drawer uses (Config.WithGrid): a box on a
+        // different grid from the clips it catches is worse than none.
 
         /// <summary> Grid step of the timeline this box is drawn on, plus the pattern's own look. </summary>
         [Serializable]
@@ -126,10 +113,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             /// <summary> How fast the pattern crawls, in pixels per second. </summary>
             public float speedPxPerSecond;
 
-            // DELIBERATELY NOT DERIVED FROM EditorSettings.World's MarchingLineColorA/B. That pair is
-            // opaque black and white, which is right for a border around one object in the level and
-            // wrong for an overlay that can cover half a timeline; deriving these would also mean a
-            // tweak to the world border silently repainting this box.
+            // Not derived from EditorSettings.World's MarchingLineColorA/B (opaque black and white, wrong
+            // for a big overlay, and a tweak to the world border would silently repaint this box).
 
             /// <summary> First dash colour. </summary>
             public Color colorA;

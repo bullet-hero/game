@@ -24,9 +24,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// UV track - UVKey.Tilling/Offset are concrete Vector2Value fields (no polymorphic type,
-    /// unlike every other track), so this uses 2 plain Vector2Fields directly instead of the
-    /// generic Vector2ValueView + its type dropdown.
+    /// UV track: Tilling and Offset are concrete Vector2Value fields, so two plain Vector2Fields, no type
+    /// dropdown.
     /// </summary>
     public class InspectorKeyUVView : IInspectorKeyTrackView
     {

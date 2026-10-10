@@ -8,17 +8,9 @@ using Steamworks.Data;
 
 namespace BH.Specifics.Steam
 {
-    // CONTENT DESCRIPTORS GO UP IN A SECOND UPDATE, THROUGH REFLECTION, and both halves of that are
-    // forced by Facepunch.Steamworks. Its Ugc.Editor has no descriptor API at all: the update handle is
-    // opened and submitted inside Editor.SubmitAsync, so nothing can be added between the two. The
-    // native calls exist, but only on the internal ISteamUGC (SteamUGC.Internal) - StartItemUpdate,
-    // AddContentDescriptor/RemoveContentDescriptor, SubmitItemUpdate - so this opens a handle of its own
-    // on the item the main submit just wrote and sends the full set. Steam records it as one more
-    // update in the item's history.
-    //
-    // EVERY STEP FAILS SOFT. A Facepunch upgrade that renames a member, or IL2CPP stripping one (the
-    // link.xml beside this file preserves them), turns into a warning on a publish that otherwise
-    // succeeded, never into a failed publish. Replace this with a public API if Facepunch grows one.
+    // A SECOND update, through REFLECTION: Facepunch's Ugc.Editor has no descriptor API, only the internal
+    // ISteamUGC does. Every step fails SOFT into a warning; link.xml beside this file keeps the members from
+    // IL2CPP stripping.
 
     /// <summary> Sets a Workshop item's Steam content descriptors. </summary>
     public static class SteamContentDescriptors

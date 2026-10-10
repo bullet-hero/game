@@ -24,33 +24,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Sandbox.Services
 {
-    // THE MENU'S ARENA WITH THE PLAYER IN CHARGE. The level is built exactly as BackgroundBotService
-    // builds it - empty, no loop range, a synthetic meta claimed only when none is valid - and the
-    // hazards are the same ArenaHazardField; what differs is who decides what fires. Here the side
-    // panel fires a preset by hand, the tutorial fires the ones its steps need, and the director only
-    // runs while the player has switched Auto on.
-    //
-    // TIME SCALE SLOWS THE HAZARDS, NOT THE AVATAR. PlayerTime is the inframe clock the avatar moves
-    // on, and it is unscaled on purpose; the arena multiplies what it hands the field and the director
-    // instead, so a slowed arena is one the player can walk through at full speed - which is what
-    // practising a pattern needs.
-    //
-    // LIVES ARE A LAUNCH SETTING, so changing them re-issues the PlayerInfo and restarts the life
-    // count. Zero is Immortality, and an immortal run raises no GameDamage at all (GameCycleService
-    // returns before counting), which the tutorial reads its hits from - the panel says so.
-    //
-    // A DEATH PLAYS AS IT DOES IN A RUN without checkpoints (Services.Game's CheckpointService): the
-    // same CheckpointRamp eases the arena to a stop over RampSeconds while the avatar leaves, the
-    // attacks are cleared at the bottom of it, the avatar comes back at the level-start spot with its
-    // lives refilled and a grace window as long as the ramp back up. Only what the arena fired is
-    // cleared; anything a future sandbox keeps permanently on screen would need its own rule.
-    //
-    // A PAUSE IS THE RUN'S PAUSE: PlayerService.Pause clears the inframe clock, so the avatar, the
-    // hazards, the director and the tutorial all read a zero delta; the respawn ramp, which is
-    // measured in real time, is held here. The way back is PlayerService.Exit, not Resume - this
-    // level is never STARTED (no LevelStarted, nothing spawns per run), and Resume would start it.
-    // Exit is also what leaving while paused owes the next screen: playInframe must be true in every
-    // scope that is not mid-teardown (PlayerService, ResumeEditingExistingLevel).
+    // The menu's arena with the player in charge (built as BackgroundBotService builds it); the panel,
+    // the tutorial or the Auto director decide what fires. Time scale slows hazards, never the avatar.
+    // Death, pause (Exit, not Resume) and lives (zero is Immortality): Services/Sandbox/CLAUDE.md
 
     /// <summary> The sandbox's arena: its level, its hazards, and the knobs the side panel turns. </summary>
     public class SandboxArenaService : IStartable, ITickable, IDisposable
@@ -312,10 +288,8 @@ namespace BH.Services.Sandbox.Services
             return seed == 0u ? 1u : seed;
         }
 
-        // A WAVE AT ANOTHER PACE, without an attack knowing: every hazard's motion is its entry (see
-        // ArenaHazard), so scaling the velocities and stretching the life by the same factor gives the
-        // same path, drawn slower. Only the tutorial asks for it - its first volleys are the first thing
-        // a player ever dodges.
+        // A wave at another pace without an attack knowing: scale the velocities and stretch the life by
+        // the same factor and the path is the same, drawn slower. Only the tutorial asks for it.
         private sealed class PacedSpawner : IHazardSpawner
         {
             private readonly IHazardSpawner _inner;

@@ -176,7 +176,7 @@ decides how fast a hazard may be is the DIRECTION of the escape:
   thing itself, so it stays well under walking pace or the dodge does not exist.
 
 The arena is 17.8 × 10 world units (`ValueRules.DefaultZoom` is 10, the width follows the aspect) and
-the avatar walks at 10 a second (`AvatarController.Settings.moveSpeed`). Every number is read against
+the avatar walks at `AvatarRules.MoveSpeed` (15 a second; the speeds below were tuned at 10, so they only got fairer). Every number is read against
 those two.
 
 | Preset | What it emits | Speed | Why |
@@ -211,6 +211,31 @@ see it coming, so the rim travels at about a third of walking pace and the dash 
 exit. Whether the bot takes it is `PickReflexTargetJob`'s call rather than the preset's - being
 pinned with the neighbourhood lethal and a wide clear region one dash away is the case
 `DashGainThreshold`/`DashUrgency` exist for. If it misjudges, the hit costs nothing.
+
+Preset placement rules that read as arbitrary in code:
+
+- `Aimed` is the slowest aimed thing for a reason: the arena's bot is reactive, so it only starts
+  leaving once the shot is near, and the travel time is what turns that into a dodge. It aims at where
+  the avatar IS, never where it will be - leading a target that cannot see it coming is a scripted hit.
+- `Rain` staggers in SPEED, not start time: a hazard's motion is written from outside every frame, so
+  there is no delayed start to author, and every hazard is visible from the wave's first frame.
+- `Bloom` is the ideal hazard for a reactive dodger: the correct move is always "further from the
+  centre", which is what a clearance field says. Its hollow branch (`RasterizeClearanceGridJob`)
+  measures the ring's own triangles, so a filled circle would be a different attack.
+- `Sweep` pivots on its END (`pivot.x = 0`); a centre pivot is a two-armed propeller, twice the hazard
+  and half the escape. Rotation costs nothing extra: angular velocity is a field of `ArenaHazard`.
+- `Volley` thins its count to fit instead of packing, so it never closes; `FitAcross` promises AT LEAST
+  one, so the free-capacity guard cannot be left to it.
+- `HazardLayer` is `ValueRules.FirstLayerAbovePlayer`, the upper edge of the avatar's reserved band,
+  so a hazard never draws BEHIND the avatar it is aimed at (a bullet the avatar hides is a hit nobody
+  saw coming).
+- Waves overlap by life/gap: at a 1.3 s gap against lives of two to five seconds, three or four
+  patterns are in the air; `maxHazards` is only the ceiling that stops wide waves filling the arena.
+- An attack's `position` and velocity are in the CAMERA's frame (hazards are parented to
+  `ObjectId.Camera`, anchor centred), the frame the clearance field is built in. The spawner is an
+  argument, not part of the context, so a test hands an attack a context and a recording spawner.
+- The pool, job and spawner live in `ArenaHazardField`, shared by the menu and the sandbox; the entry
+  stores the FULL-STRENGTH colour and the fade is applied at spawn and by the job.
 
 `ColliderId` is stated per hazard and is not required to match what is drawn: `Bloom`'s ring is
 hollow as a hitbox because the ring shape's own triangles are, so the centre is genuinely safe.

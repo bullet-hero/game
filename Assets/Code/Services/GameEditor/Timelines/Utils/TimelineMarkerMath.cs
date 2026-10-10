@@ -5,11 +5,8 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    /// <summary>
-    /// Turns the level's global markers into what one timeline can draw. Lives outside the views
-    /// for the reason ShapeMeshGraph/KeySelectionGrouping do: logic inside a VisualElement or a
-    /// panel-bound view is untestable in EditMode by construction (Tests/TimelineMarkerMathTests).
-    /// </summary>
+    /// <summary> Turns the level's global markers into what one timeline can draw; outside the views because
+    /// a panel-bound view is untestable in EditMode (Tests/TimelineMarkerMathTests). </summary>
     public static class TimelineMarkerMath
     {
         /// <summary> Global markers, unchanged - for every timeline whose frame space IS the level's

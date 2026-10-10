@@ -7,26 +7,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.Shared.Search.Views
 {
-    // The shape picker's own filter row: one button per axis of a built-in ShapeId, cycling through
-    // that axis' values. Four buttons for five fields - Slice and Variant are ONE control, because a
-    // variant is only meaningful for a quarter, so a button reading "Second" beside a sector reading
-    // "Full" would name a shape that does not exist.
-    //
-    // A CYCLING BUTTON RATHER THAN A ROW OF CHIPS PER AXIS, and that is a space decision made against
-    // a real count: the four axes hold 16 forms, 6 sectors, 6 thicknesses and 2 inverts, which as
-    // chips is thirty buttons above a grid that has to stay the thing being looked at. The cost is
-    // that a value is reached by stepping, which is why SHIFT STEPS BACK - sixteen forms with no
-    // reverse is not a control anyone works in.
-    //
-    // EVERY OPTION LIST COMES OUT OF THE CATALOGUE (ShapeCatalogService), never out of a literal here.
-    // A ShapeId is its parameters packed one axis per nibble precisely so a new form, a new thickness
-    // rung or a whole new axis costs nothing downstream - a UI that wrote the values out would be the
-    // one place that promise broke.
-    //
-    // The sector list is the UNION over every form rather than the current form's own: the two are
-    // different for forms with no sectors at all, and a list that changed length under the cursor as
-    // the form stepped would make the button unpredictable. A combination that exists for no shape
-    // simply finds nothing, which the empty list already says.
+    // One CYCLING button per axis (Slice and Variant are one control): chips would be thirty buttons above
+    // the grid, so a value is reached by stepping and SHIFT STEPS BACK. Options: ShapeCatalogService.
+    // The sector list is the UNION over forms, so the button does not change length as the form steps.
 
     /// <summary> Built-in shape parameters as a row of cycling buttons. </summary>
     public class ShapeFacetBar : VisualElement
@@ -36,10 +19,7 @@ namespace BH.Services.Shared.Search.Views
         public const string ActiveUssClassName = "search-filter--require";
         public const string GroupUssClassName = "search-filter-group";
 
-        // THE SHAPE VOCABULARY IS HALF TRANSLATED, and the split is the same one the shape titles
-        // make: an AXIS is prose ("Form", "Thickness") and takes a key, while a VALUE is the word a
-        // generated shape is already named with ("Hexagon", "Quarter 2") and stays as the catalogue
-        // spells it - the button has to say the same word the rows under it do.
+        // An AXIS name is prose and takes a key; a VALUE is the catalogue's word ("Hexagon"), as on the rows.
         private const string AnyFallback = "Any";
 
         private ILocalizedText _text;

@@ -17,14 +17,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.Inspector.Contextual
 {
     /// <summary>
-    /// Modal editor for a GradientValue - hosts a draggable GradientEditCanvas (a bar with
-    /// independent color/alpha stops, the actual Painter2D graph/interaction) plus a numeric
-    /// detail panel that switches between a Time+RGB row (color stop selected - RGB only, not
-    /// RGBA, since Gradient evaluation never reads a color key's own alpha) and a Time+Alpha row
-    /// (alpha stop selected), and the Mode/Color Space dropdowns. Same shape as
-    /// CurveEditorView: Open(...) returns an IObservable that live-emits a brand-new GradientValue
-    /// on every drag/add/remove/field edit - Cancel/Close both just hide (OnCompleted), there's
-    /// nothing to revert since every edit already committed.
+    /// Modal editor for a GradientValue (color and alpha stops). Same live-emitting Open(...) shape as
+    /// CurveEditorView; a color stop edits RGB only, since Gradient evaluation never reads its alpha.
     /// </summary>
     public class GradientEditorView : View
     {
@@ -212,10 +206,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         }
 
         /// <summary>
-        /// Opens the editor for a GradientValue, returning an IObservable that emits a brand-new
-        /// GradientValue after every drag/add/remove/field edit until Cancel/Close (OnCompleted)
-        /// or until a subsequent Open call supersedes this one. Subscribe fresh on every call to
-        /// Open, same as CurveEditorView.
+        /// Opens the editor; the stream emits a new GradientValue per edit until Cancel/Close or a later Open
+        /// supersedes it. Subscribe fresh on every call, as with CurveEditorView.
         /// </summary>
         public IObservable<GradientValue> Open(string titleKey, GradientValue current)
         {

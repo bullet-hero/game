@@ -2,17 +2,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // A reflection-built form OWNS its container: GeneratorFormBuilder.Build clears it and refills
-    // it with one row per parameter field. Everything a form cannot produce on its own - the native
-    // file/folder pickers filling a generator's ExternalAnalysis inputs - is therefore placed by the
-    // host afterwards, and "afterwards" used to mean appending, which put the folder picker BELOW
-    // every value whose meaning it decides. An author filled in a name and a framerate, then found
-    // the chooser at the bottom of the screen.
-    //
-    // Order is the whole content of this type: external inputs LEAD the form, in the order the host
-    // adds them, generated rows follow. It is an insertion index rather than a second container
-    // because the ordering has to hold inside ONE flex column - a wrapper would give those rows a
-    // different parent and lose the spacing every "inspector-fields" row is laid out by.
+    // GeneratorFormBuilder.Build owns its container, so the host's external inputs (native pickers) must LEAD
+    // the form as an insertion index in ONE flex column: appending put the folder picker below the values it
+    // decides, and a wrapper would lose the "inspector-fields" row spacing.
 
     /// <summary> The head of a generator form, where the host's own external-input rows go. </summary>
     public class ExternalInputSlot

@@ -108,3 +108,84 @@ the design record.
   `OpenMenuOnLose` ON, the menu arena's exit and the editor's show no departure.
 - **Screen clamping is NOT in it.** `BaseAvatarService.ClampToCameraView` still does that, because it
   reads the level's own camera rect for the frame.
+
+## What `AvatarController` adds around the movement value
+
+- **Taking damage is three stages.** The hit (`Damage()`: records when and which way, once), the
+  uncontrolled fly (`InDamage`, where `AvatarMovement` drives the knockback and ignores every input,
+  dash included), and control returning - an EDGE (`InDamage` falls), so nothing runs for it.
+  `TimeSinceDamage` exists because a consumer cannot act on "I was just hit" through `InDamage` (false by
+  the time it can act); `TimePoint.Never` reads as an enormous number, so no "never" case. The control
+  layer is the one consumer of all three (`CursorDamageGate`). The knockback direction is captured
+  ONCE: re-aimed per frame it becomes a chase, and its source is level content that may be gone.
+- **A zero knockback direction is passed through**, never replaced by a random one (that broke
+  determinism on a path the bot corpus replays). It is rare because the collision point is the closest
+  point on the collider only while the avatar is OUTSIDE it; inside, `CollisionCircleShapeJob` uses the
+  object's centre.
+- **The i-frames are a rule, not a detail**: levels are authored around crossing a solid obstacle by
+  dashing through it. The window is its own setting (`DashInvulnerabilityTime`), not `dashTime` - how
+  far a dash travels and how long you are safe are two feel decisions. Nothing here ENFORCES it: the
+  avatar services size the collider as `InInvulnerability ? 0f : radius` (`CircleCollisionData.IsValid`
+  requires a radius above zero), which skips the whole `CollisionCircleShapeJob` dispatch and keeps
+  `GameCycleService.DamageTimeout` a debounce on the RESPONSE. `InInvulnerability` also covers the
+  presence ramp: a quarter-size avatar must not be killed by content it stands in, which is exactly the
+  moment a checkpoint puts it back. `GameCycleService.BlockDamage` covers the seconds AFTER arrival.
+  `WarmBake` keeps its own dash window and deliberately does NOT gain the arrival term (a bake replays
+  movement; its avatar never arrives or leaves).
+- **`CanDash` asks exactly what `Dash` asks, ramp included** (`MOVEMENT_HISTORY.md` section 17).
+- **The `Observe` call is after the step and after `Dash`**: `DriveAvatar` launches the dash before
+  `UpdateAvatar` runs, so the launch frame is invulnerable when observed, as the avatar service finds
+  it a moment later when sizing the collider. It lives here because every screen that drives an avatar
+  (game, editor preview, menu arena) reaches this method.
+- **`RunData` IS the position.** `_movement.Advance(RunData.avatarPosition)` re-seeds the value each
+  frame, because the avatar service clamps into the camera bounds afterwards and a checkpoint respawn
+  writes it outright; both write `RunData` and neither knows `AvatarMovement`. Without it an avatar
+  held against the screen edge keeps walking inside the value and drifts further each frame.
+- **The step's speeds scale with size** (`AvatarRules.SizeSpeedInfluence`): a bigger avatar covers more
+  of the screen per step and would feel slower while the dodge it must make grows.
+- **Presence is the second value this type steps**, apart from `AvatarMovement` (where the avatar IS
+  against whether it is here at all): a bot replays the movement and must never replay an arrival.
+  `DeltaTime` is REAL seconds (`PlayData`'s inframe clock is unbent by `speedModifier`), so an arrival
+  takes `SpawnTime` at any run speed and freezes with a pause. It is published to
+  `GameData.AvatarPresence` because `InframeCursorService` lives in `Services.Root`, belongs to no
+  screen and cannot see the driving controller - and a full-size pointer beside an avatar that is not
+  there yet reads as wrong. The animate flag is decided once at arrival and covers both ends; every
+  caller passes true today.
+- **`Reset` is every way back into a run** (level start, pause-menu Restart, checkpoint respawn), so the
+  spawn on `Reset` makes the animation universal. `Spawn` alone arrives WITHOUT rebuilding (the editor
+  preview toggle must not teleport the avatar to the origin); it zeroes the scale because `RunData`
+  carries the settings' default scale until the first `UpdateAvatar`, and the caller must push `RunData`
+  into the avatar at creation or the first frame comes from the init data. `Depart` is the one thing
+  `Reset` cannot say (a death is not a fresh start); it removes nothing, the scale and radius just reach
+  zero.
+- **The heading is a question about the drive direction only** (`ResolveHeading`): the step's speed is
+  the ROUTE's speed for a bot following a baked route, and `MoveAngle` is `atan2(0, 0) = 0` with
+  nothing driving, so holding the current angle is what "no answer" means. The idle snap (nearest
+  quarter turn from `targetIdleAngle`) belongs to a stopped avatar; a dash has no idle-angle input
+  since it is steered frame by frame. The heading is turned once, outside the travelling-look branch.
+- **Travelling is a speed, not a non-zero distance** (`TravelSpeedThreshold` plus a `TravelHoldTime`
+  tail): the distance hovers around `ArrivedDistance`, so the flag flipped at frame rate, restarting
+  the stop-squish spring and blinking the trail. A threshold alone only moves the flicker to another
+  speed; the hold is what makes it stable while a genuine stop still lands inside a tenth of a second.
+- **Steering is gated by `controlsEnabled && !_presenceRamp.IsRunning`**: what is blocked is the
+  COMMAND, not the physics (a knockback and a dash supply directions of their own and cannot start
+  during the ramp since it is invulnerable). An in-flight knockback is left alone.
+- **A cursor dash is the same dash scaled** (`DashFraction`: travel, i-frames and cooldown together).
+  A refusal (no direction, or a target under `MinDashFraction`) costs nothing - no cooldown, window or
+  statistic. The reach is THIS frame's (`GetSpeedScale`, as the step reads a moment later), so the
+  fraction and the travel cannot disagree. A cursor dash keeps the direction it was LAUNCHED with:
+  re-aimed it reverses on overshoot and oscillates around the cursor for the rest of `dashTime`. The
+  step clamp (never move past the remaining distance) is skipped during a dash, or a dash near the
+  cursor would do nothing. A dash with no direction was once taken along a seeded, addressed angle and
+  is no longer taken at all: a dash flying somewhere the player did not choose cannot be built on,
+  however reproducible the angle.
+- **The cursor modes are a chase, not a snap**: a cursor becomes a direction plus a distance once at
+  the top of the step.
+- **Dash and step counters are plain counters, not events**: the controller already decided the dash
+  and measured the step, and a subscriber would need tearing down on a screen the player can leave
+  mid-dash. `Reset` zeroes them; the run accumulator rebases when it sees them go backwards.
+- **Health is pushed in** (`SetLives`), because the class does not know what a run is: the game owns
+  the life count, the editor preview refills it every frame, the menu arena has none. `Ping()` is
+  unused until multiplayer (`AVATAR_HUD_HISTORY.md`): the ring it drives is the shield ring run backwards.
+- **`AvatarController.Settings` holds only the cosmetic** (what a designer may retune without changing
+  what a level plays like); the balance is `AvatarRules` constants (`MOVEMENT_HISTORY.md` section 2).

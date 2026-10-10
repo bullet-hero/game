@@ -12,35 +12,9 @@ using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // The exact inverse of OpLevelObjectPrefabFlatten: a selection of ordinary objects leaves the
-    // scope, becomes a template in Level.Resources.Prefabs, and a placement materializes it back in
-    // their stead. The level looks and plays identically afterwards - that is the whole contract,
-    // and PrefabPackUtils' own header lists the rules that keep it true.
-    //
-    // THE PLACEMENT CARRIES NO NAME AND NO TRANSFORM OF ITS OWN. A template owns its root now
-    // (Prefab.Root), the placement IS that root's materialization, and PrefabRootUtils.ApplyRoot
-    // writes the template-owned half onto it the moment MaterializePlacement runs - so writing
-    // either here would be writing a value the next line overwrites. What this DOES set is the half
-    // the placement owns: its parent, its span, and the layer the pack reports back.
-    //
-    // Packing a single plain Rect is the one shaped case: that node BECOMES the template's root,
-    // under its own name and with its own keys, rather than sitting one level inside an empty
-    // placement. The decision is PrefabPackUtils' (its header carries the two refusals); this only
-    // spends the layer and the span it hands back. The same behaviour was tried once against a
-    // model with no root and pulled back out - everything the Rect carried had to move onto an
-    // anonymous placement and the node stopped existing in the hierarchy.
-    // Docs/Issues/PREFAB_ROOT_HISTORY.md is the record.
-    //
-    // ONE OPERATION RATHER THAN A GROUP OF THREE, and not for convenience. The obvious composition -
-    // OpLevelAddPrefabResource, N x OpLevelDeleteObject, OpLevelCreatePrefabObject - fails on the
-    // last of the three: a created object hunts a free layer (FindFirstFreeLayer) and lives for
-    // CreateObjectOperation.SecondsExists, whereas a packed placement must land on layer zero and
-    // span exactly what it swallowed, or the content it now owns shifts in draw order and in time.
-    // Deleting the originals cannot be composed either: a placement among them destroys its own
-    // materialized copies, so a second delete addressed at one of those copies finds nothing left.
-    //
-    // Deliberately NOT IObjectTargetedOperation: like OpGroup and OpLevelPasteObjects it has no one
-    // target, so LevelEditor.ResyncIfPrefabScoped's per-object case does not apply to it.
+    // Exact inverse of OpLevelObjectPrefabFlatten (PrefabPackUtils holds the rules). The placement carries NO
+    // name or transform (the template owns its root); this sets parent, span and layer. One operation, not a
+    // group of three, and not IObjectTargetedOperation: Docs/Architecture/LEVEL_OPERATIONS.md
     public class OpLevelObjectPrefabPack : LevelEditorOperation
     {
         public override string OperationNameKey => "op_level_object_prefab_pack";
@@ -48,10 +22,7 @@ namespace BH.GameEditor.Operations.Objects
         private readonly List<ObjectId> _roots = new();
         private string _name;
 
-        // Same "mint once, replay forever" contract CreateObjectOperation documents: the template,
-        // the placement and the objects taken out of the scope are all decided on the first Redo and
-        // replayed from here on, so a redo-after-undo restores identities rather than minting a
-        // second template beside the first.
+        // "Mint once, replay forever": template, placement and removed objects are decided on the first Redo.
         private OperationValueCached<Prefab> _prefabCache;
         private OperationValueCached<PrefabObject> _placementCache;
         private readonly List<RectObject> _packed = new();
@@ -143,10 +114,9 @@ namespace BH.GameEditor.Operations.Objects
             DropForeignMaterializedCopies(scope, source);
             if (source.Count == 0) return false;
 
-            // The placement plus every copy it is about to materialize, reserved together: packing
-            // something that cannot then be materialized would leave a placement referencing a
-            // template it shows nothing of. The template's OWN objects cost nothing here - a fresh
-            // Prefab is its own id counter, starting at one (see PrefabPackUtils.Pack).
+            // The placement plus every copy it will materialize are reserved together, so a pack never leaves
+            // a placement showing nothing. The template's own ids cost nothing (a fresh Prefab is its own
+            // counter).
             var counter = TargetCounter ?? (IObjectIdCounter)level.Settings;
             if (!ObjectIdBudget.TryReserve(counter, source.Count + 1, "Packing objects into a prefab"))
                 return false;
@@ -163,20 +133,9 @@ namespace BH.GameEditor.Operations.Objects
             {
                 ObjectId = counter.GetNextObjectId(),
                 ParentObjectId = ResolveCommonParent(scope, source),
-                // NO NAME AND NO TRANSFORM WRITTEN HERE. Both are the template's now - the placement
-                // gets them from Prefab.Root the moment MaterializePlacement below runs, which is
-                // also what makes a promoted group node keep its own name (PrefabPackUtils).
-                //
-                // The layer and the span are the placement's own, and both come from the pack rather
-                // than from a constant: an effective layer is the sum of the whole chain and a
-                // template's frames are local to its placement, so any other value here moves what
-                // the placement now owns. A promotion hands back the node's layer, an ordinary pack
-                // ValueRules.DefaultLayer.
-                //
-                // The in-point is ZERO and is written rather than left to the constructor, because
-                // it is the one field here whose default is a decision: PrefabPackUtils.Pack rebases
-                // every packed span onto the template's own first frame, so a fresh template is
-                // played from its beginning by definition.
+                // No name or transform: both are the template's (MaterializePlacement applies the root).
+                // Layer and span come from the pack: an effective layer sums the chain, template frames are
+                // local to the placement. The in-point is ZERO (the pack rebases onto the first frame).
                 Layer = layer,
                 Span = new FrameSpan(startFrame, prefab.Root.Span.FrameDuration),
                 PrefabId = prefab.PrefabId,
@@ -185,11 +144,9 @@ namespace BH.GameEditor.Operations.Objects
             return true;
         }
 
-        // A copy whose owning placement is NOT coming along stays where it is: the owner's next
-        // resync writes it straight back from the template, so packing it would leave the level with
-        // both the copy and whatever the pack made of it. The selection surfaces refuse such an
-        // object outright (PrefabPackService.CanPack); this catches the same object reached as a
-        // CHILD of a packable root, which no surface can see.
+        // A copy whose owning placement is NOT coming along stays: the owner's resync would write it back.
+        // Surfaces refuse such objects (PrefabPackService.CanPack); this catches one reached as a CHILD of a
+        // packable root.
         private static void DropForeignMaterializedCopies(IObjectScope scope,
             Dictionary<ObjectId, RectObject> source)
         {
@@ -206,13 +163,8 @@ namespace BH.GameEditor.Operations.Objects
                 source.Remove(id);
         }
 
-        // The placement inherits a parent only when every root already agreed on one - two roots
-        // under different parents have no common transform to keep, and picking either would move
-        // half the selection into one it never had.
-        //
-        // READ OFF THE SCOPE, NOT OFF THE COLLECTED COPIES: Collect already cleared the parent of
-        // every object whose own parent stayed behind (that is what makes the copy standalone), so
-        // the copies say Null exactly where the answer is.
+        // The placement inherits a parent only when every root agrees on one. READ OFF THE SCOPE, NOT THE
+        // COPIES: Collect already cleared the parent of every object whose parent stayed behind.
         private static ObjectId ResolveCommonParent(IObjectScope scope,
             IReadOnlyDictionary<ObjectId, RectObject> source)
         {

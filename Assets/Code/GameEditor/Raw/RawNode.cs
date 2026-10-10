@@ -5,17 +5,9 @@ using System.Reflection;
 
 namespace BH.GameEditor.Raw
 {
-    // One row of the Raw tree, and the only thing that knows how to reach its own value. A node is
-    // built lazily by RawTreeBuilder when its parent is expanded, so the tree that exists at any
-    // moment is exactly the part the author has opened - the whole level would be millions of these.
-    //
-    // Owner means different things per slot on purpose: for a Property it is the object carrying the
-    // property, for a ListItem/DictItem it is the COLLECTION itself. That is what lets Read/Write
-    // stay three lines instead of walking the path string from the root on every access.
-    //
-    // A node holds a live reference into the model it was built from. Whoever rebuilds that model -
-    // a level load, entering or leaving Edit Mode, an operation applied from elsewhere - invalidates
-    // every node, and the owner of the tree is expected to drop it whole rather than patch it.
+    // Built lazily by RawTreeBuilder when its parent expands. Owner differs per slot: the object for a
+    // Property, the COLLECTION for a ListItem/DictItem. A node holds a live reference into the model: whoever
+    // rebuilds that model invalidates every node, and the tree is dropped whole.
 
     /// <summary> One addressable slot of the level model: a field, a collection, or one item of one. </summary>
     public sealed class RawNode

@@ -8,23 +8,9 @@ using UnityEngine.Rendering.Universal;
 
 namespace BH.Services.Root.Services
 {
-    // Why this is one service rather than three writes inside SettingsApplier: the anti-aliasing
-    // decision lands on THREE different owners - the sample count and the HDR switch on the shared
-    // UniversalRenderPipelineAsset, the method on the camera - and two of those are a project asset
-    // whose mutation survives exiting Play mode in the Editor. Whoever writes them owes a restore,
-    // and that bookkeeping is the whole reason the type exists (RenderScaleUtils' header states the
-    // same contract for the render scale).
-    //
-    // Why MSAA is the DESKTOP default rather than FXAA: every shape in this game is real geometry, so
-    // the edges that alias are the ones multisampling resolves, at full sharpness. A PHONE defaults
-    // to none at all instead, because the level renders offscreen and MSAA there multisamples the
-    // whole frame, while FXAA keeps the post-processing pass alive on every level - see
-    // `GameSavesFlow.ApplyPlatformGraphics` for the measurement. FXAA stays offered because its cost is one full-screen pass regardless of how
-    // much the level overdraws, while MSAA's grows with transparent overdraw - which is the trade a
-    // weak phone running a 1000-shape menu actually faces.
-    //
-    // Depth priming is NOT a consideration here even though URP disables it under MSAA: this
-    // project measured priming as a LOSS on its own content and keeps it off unconditionally.
+    // Three owners: sample count and HDR sit on the shared URP asset (survives exiting Play mode, so a
+    // restore is owed), the method on the camera. Why MSAA/FXAA/none per platform and why priming
+    // stays off: Services/CLAUDE.md "Anti-aliasing is authored as a setting".
 
     /// <summary> Applies the player's anti-aliasing/HDR choice to URP and to the game camera, and
     /// restores whatever the project's own assets said when the session ends. </summary>
@@ -55,10 +41,8 @@ namespace BH.Services.Root.Services
             if (settings == null) return;
             Capture();
 
-            // A Msaa type with a None count is legal data (the UI cannot produce it, a hand-edited
-            // file can) and means one sample per pixel, i.e. exactly what None means. Nothing here
-            // rewrites the model to say so - a setting the player never touched must read back the
-            // way they left it.
+            // A Msaa type with a None count is legal (hand-edited file): one sample, and the model is
+            // never rewritten to say so.
             var sampleCount = settings.Type == AntiAliasingType.Msaa
                 ? (int)settings.MSAA
                 : 1;
@@ -113,10 +97,8 @@ namespace BH.Services.Root.Services
             BHLogger.Log<AntiAliasingApplier>($"Set HDR: {hdr}");
         }
 
-        // FXAA is scheduled by the camera's own post-processing flag, which PostProcessingProvider
-        // mirrors off the level's data every frame - so asking for the method is not enough, the
-        // pass it rides in has to be kept alive too. Costs one UberPost pass on a level that
-        // authored post-processing off, which is what FXAA is.
+        // FXAA rides the camera's post-processing flag, which PostProcessingProvider mirrors off the
+        // level every frame - the pass has to be kept alive too (one UberPost pass).
         private void ApplyCameraMode(bool fxaa)
         {
             _player.PostProcessingCameraPassRequired = fxaa;

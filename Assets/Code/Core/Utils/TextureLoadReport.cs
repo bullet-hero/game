@@ -85,24 +85,9 @@ namespace BH.Core.Utils
             };
     }
 
-    // WHAT AN IMAGE BECAME IS DERIVED, NEVER STORED. Every failure mode this exists to surface is
-    // silent on screen: a level that quietly loaded at half its authored resolution, one whose images
-    // quietly stayed uncompressed because the format was unsupported, and - since an author can now
-    // declare an image opaque - one whose transparency was thrown away on a claim that was wrong.
-    // All three look exactly like a level that loaded normally.
-    //
-    // A REPORT COULD HAVE BEEN RECORDED AT DECODE TIME AND THREADED BACK through the loaders,
-    // ResourceManager and the registries, and was not: every reimport, settings change and level
-    // reload would then be a chance for the stored copy to disagree with the texture it describes,
-    // which is the one thing a diagnostic must never do. Both halves are already in hand wherever the
-    // question is asked - the file is on disk and the texture is in TextureRegistry - so this reads
-    // them and formats. Nothing is cached.
-    //
-    // It takes no Texture2D and no Profiler, which is what makes it testable at all: the caller
-    // extracts the handful of numbers, and the memory figure is a formula rather than a platform's
-    // own answer. That figure is therefore an ESTIMATE of the ideal layout and says so - a driver is
-    // free to pad a row - but it is comparable between two images, which is what an author is
-    // actually asking.
+    // Derived, never stored: a report recorded at decode time could disagree with the texture it describes.
+    // Takes no Texture2D and no Profiler (testable); the memory figure is an ESTIMATE of the ideal layout,
+    // comparable between two images. Why: Docs/Architecture/TEXTURE_LOADING.md
 
     /// <summary> Turns what an image became into one line an author can read. </summary>
     public static class TextureLoadReport

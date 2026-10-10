@@ -8,19 +8,8 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.Root.Services
 {
-    // ONE SOURCE USED TO BE HARD-CODED HERE - a single-element List<DirectoryInfo> built in the
-    // constructor - and the walk over it had a bug that only a second source could expose: a missing
-    // directory did `Create()` and then `return`, where it meant `continue`. With one source that is
-    // the same thing. With two it silently ends the whole scan at the first absent one, so a Steam
-    // build whose workshop folder happens to sort first would have listed no levels at all.
-    //
-    // Sources are injected now (Core's ILevelSource), which is what lets a build spec add its store's
-    // own folder without this file knowing which store, and what makes a source that is not a folder
-    // at all possible - the game's own StreamingAssets catalogue is one.
-    //
-    // THE SEAM THIS FILE USED TO NAME IS CLOSED. An entry that had no DirectoryInfo was skipped here,
-    // because everything below took a directory; it now carries a LevelLocation, which a folder and a
-    // URI both answer, and the skip is gone. Nothing here knows which kind it just registered.
+    // Sources are injected (ILevelSource) so a build spec adds its store's folder and a source need not be
+    // a folder. The walk must continue past a missing directory: a return there ends the whole scan.
 
     /// <summary>
     /// Walks every registered <see cref="ILevelSource"/> and registers what it finds with the cache.
@@ -38,12 +27,8 @@ namespace BH.Services.Root.Services
             _sources = sources;
         }
 
-        // THE SOURCES THIS ACTUALLY SCANS, published because asking the container for them a second
-        // time does not give the same answer. VContainer resolves IReadOnlyList<T> both as a
-        // registered instance AND as "every T registered in this scope"; a CHILD scope taking the
-        // second reading finds no ILevelSource of its own and gets an empty list. This service is
-        // built in the root scope, so its own list is the real one - and a browser filtering by
-        // source has to filter by what was walked, not by what a second resolve happened to return.
+        // The sources actually scanned, published because a second container resolve of the list gives a
+        // child scope an empty one; a browser must filter by what was walked.
 
         /// <summary> The sources walked by <see cref="Fetch"/>, in composition order. </summary>
         public IReadOnlyList<ILevelSource> Sources => _sources;
@@ -63,10 +48,8 @@ namespace BH.Services.Root.Services
             }
         }
 
-        // Answered HERE because this is the one type that holds both halves of it - the source list
-        // and, through the cache, which source each level was attributed to. The rule itself is
-        // Services.Shared's LevelWritability, so the browser's two hosts and this service cannot
-        // disagree about which levels may be edited and which may be deleted.
+        // Answered here because only this type holds the source list and the cache's attribution; the rule
+        // is Services.Shared's LevelWritability, so both browser hosts agree.
 
         /// <summary> Whether this level may be written to - edited in place, or deleted. </summary>
         public bool IsWritable(LevelMetaInfo info)

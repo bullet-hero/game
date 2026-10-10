@@ -16,15 +16,8 @@ namespace BH.Core.Services.Loaders
 {
     public class WebResourceLoader : IResourceLoader, IDisposable
     {
-        // The timeout is the PLAYER's (UserSettings.General.ResourceWebTimeout), held as the live
-        // group rather than as a captured number so a change reaches the next request with nothing
-        // to push - the same arrangement TexturesGraphicsSettings already has. It used to come off
-        // ResourceSettings, a project asset, while the settings screen wrote the player's copy and
-        // nothing ever read it (docs/issues/EDITOR_SETTINGS_HISTORY.md).
-        //
-        // Seconds, and UnityWebRequest.timeout is an int, so the float is rounded at this one
-        // boundary; a value below one second would mean "no timeout" to UnityWebRequest, which is
-        // the opposite of what asking for a short one means, hence the floor of 1.
+        // Player's timeout (UserSettings.General.ResourceWebTimeout), live; rounded to int seconds, floor 1
+        // (0 means "no timeout" to UnityWebRequest). Why: Docs/Architecture/RESOURCES.md
 
         private readonly GeneralSettings _settings;
 
@@ -54,11 +47,7 @@ namespace BH.Core.Services.Loaders
                 }
                 case ResourceType.Texture:
                 {
-                    // Fetched as bytes rather than through UnityWebRequestTexture, unlike every
-                    // other resource kind here: DownloadHandlerTexture decodes the image itself and
-                    // hands back a finished readable RGBA32 texture, which is exactly the decision
-                    // TextureLoadPlan exists to make. One decoder for both loaders is also what
-                    // stops a level from looking different depending on where its image came from.
+                    // Bytes, not UnityWebRequestTexture: one decoder (TextureLoadPlan) for both loaders.
                     var textureBytes = await WebRequestUtils.LoadBytes(uri, Timeout, token);
                     if (textureBytes == null) return null;
 
@@ -137,15 +126,7 @@ namespace BH.Core.Services.Loaders
         {
         }
 
-        // THE CHEAP ANSWER IS ASKED FIRST, and the order used to be the other way round: every web
-        // audio resource paid a HEAD round trip before the request that actually fetches it, on a
-        // path where the extension almost always answers - a level names its own song, and `.ogg`
-        // and `.mp3` are what it names it. On a phone on mobile data that was a whole latency per
-        // track, spent to learn something the URI already said.
-        //
-        // The HEAD is KEPT rather than removed, because the case it covers is real: a URI with no
-        // extension at all, which a content server handing out ids produces. It is now the fallback
-        // it always should have been.
+        // The extension answers first; HEAD is only the fallback for a uri with no extension.
 
         /// <summary> Resolves an audio URI's format, preferring its extension over a HEAD request.
         /// </summary>

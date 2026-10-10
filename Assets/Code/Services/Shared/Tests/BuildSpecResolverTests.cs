@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Tests
 {
-    // The resolver is a static hook, and the hazard a static carries into a test run is that a leak
-    // reaches every test after it - including BuildProfileAuditTests, which shares this assembly. So
-    // the real installed resolver is captured and put back in TearDown, and every case here sets its
-    // own.
+    // The static resolver is captured and restored in TearDown so no leak reaches later tests.
 
     /// <summary> Which spec a run ends up with. </summary>
     public class BuildSpecResolverTests

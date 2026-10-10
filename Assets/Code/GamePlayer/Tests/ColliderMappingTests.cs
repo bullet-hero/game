@@ -8,15 +8,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // The contract this file guards: a collider triangle and the rendered mesh of the same shape go
-    // through ONE mapping. They did not always - the narrowphase scaled by `scale` alone and used
-    // `position` (the pivot point) as the shape's centre, so every object with a non-default Size or
-    // Pivot had a hitbox somewhere other than its own art. Nothing reported it: the AABB broadphase
-    // agreed with the renderer, so the mismatch only ever showed as a bullet that missed.
-    //
-    // The comparison is against GetRootMatrix itself rather than against a hand-written expectation,
-    // because the renderer is the side that defines where a shape IS. If either mapping changes and
-    // the other does not, this fails - which is the whole point.
+    // A collider triangle and the rendered mesh of a shape go through ONE mapping, compared against
+    // GetRootMatrix itself (the renderer defines where a shape IS). The AABB broadphase agreed with the
+    // renderer, so a mismatch shows only as a missed bullet.
 
     public class ColliderMappingTests
     {
@@ -27,10 +21,8 @@ namespace BH.GamePlayer.Tests
             new(-0.5f, -0.5f),
             new(0.5f, -0.5f),
             new(0f, 0.5f),
-            // Outside [-0.5, 0.5] on purpose. No shape the game SHIPS reaches past its own rect any
-            // more - the built-in library is AABB-centred and audited for it - but the mapping this
-            // pins must not care where a vertex sits, and a hand-written level file is not obliged
-            // to be sane.
+            // Outside [-0.5, 0.5] on purpose: the mapping must not care where a vertex sits, and a
+            // hand-written level may be insane.
             new(-0.58f, 0.31f),
         };
 

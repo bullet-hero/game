@@ -2,11 +2,9 @@ using UnityEngine.UIElements;
 
 namespace BH.GameEditor.Composites.Fields
 {
-    // The `Composites/Values/*ValueView` family edits a polymorphic SDK value through a template's
-    // named FloatFields, so it cannot use BoundedFieldRow (which builds its own controls). This is
-    // the same clamp funnel for that shape: read the field, run it through ValueClampReporter, put
-    // the result back. Kept out of ValueClampReporter itself so that type stays free of
-    // UnityEngine.UIElements and therefore testable outside a live panel.
+    // For the `*ValueView` family, which edits a template's named FloatFields and cannot use BoundedFieldRow:
+    // the same clamp funnel. Kept out of ValueClampReporter so that type stays free of UIElements and
+    // testable.
 
     /// <summary> Clamp-on-commit helper for a template-owned `FloatField`. </summary>
     public static class ValueFieldClamp
@@ -30,10 +28,8 @@ namespace BH.GameEditor.Composites.Fields
             return clamped;
         }
 
-        // A step or a radius is a DISTANCE inside the range, not a point in it: it is never
-        // negative, and it can never usefully exceed the range's own width. Deriving it here keeps
-        // every view from restating the same two lines - and matches the SDK, where Step/Radius
-        // carry [FloatZero, MaxFloatValue] rather than the value range their siblings carry.
+        // A step or radius is a DISTANCE: never negative, never beyond the range's width (the SDK's
+        // Step/Radius carry [FloatZero, MaxFloatValue]).
         public static ValueRange MagnitudeOf(in ValueRange range) =>
             range.IsBounded ? ValueRange.Of(0f, range.Span) : ValueRange.Of(0f, float.PositiveInfinity);
 

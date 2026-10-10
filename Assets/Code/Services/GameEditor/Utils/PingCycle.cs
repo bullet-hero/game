@@ -4,16 +4,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // The walk order is SORTED, never the order the ids arrived in: the selection lives in a
-    // NativeHashSet, whose enumeration order is a bucket layout and changes when the set grows, so
-    // "the next one" would silently mean a different object after an unrelated insertion. Sorting by
-    // the raw id also gives the author the one order they can predict from the level itself -
-    // creation order - rather than one only the container knows.
-    //
-    // The cursor survives everything EXCEPT a rebuild, which is the whole contract: pressing Ping
-    // repeatedly walks the selection, and touching the selection starts the walk over. That is why
-    // the caller decides when to rebuild (on the selection's own change channel) instead of this
-    // type re-reading the set and guessing whether it moved.
+    // The walk order is SORTED by raw id (creation order), never the NativeHashSet's enumeration (it changes
+    // as the set grows). The cursor survives everything EXCEPT a rebuild: Ping walks, touching the selection
+    // restarts it, and the caller rebuilds on the selection's own change channel.
 
     /// <summary>
     /// The "which one next" half of <see cref="Services.PingSelectionService"/>: a stable order over
@@ -46,11 +39,9 @@ namespace BH.Services.GameEditor.Utils
             _cursor = 0;
         }
 
-        // Candidates are SKIPPED rather than removed: an object absent from the current frame is
-        // still selected and comes back the moment the playhead reaches its span, so dropping it
-        // from the order would renumber the walk on every frame change. Scanning the whole order
-        // once - not just the entry under the cursor - is what makes a selection whose visible half
-        // is a minority still ping every press instead of stalling on an invisible entry.
+        // Candidates are SKIPPED, not removed: an object absent from this frame is still selected, and
+        // dropping it would renumber the walk per frame change. One scan of the whole order keeps a mostly-
+        // invisible selection pinging.
 
         /// <summary> Advances to the next id <paramref name="isPingable"/> accepts, wrapping once.
         /// False when the order is empty or nothing in it qualifies; the cursor is then left alone. </summary>

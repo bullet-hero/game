@@ -3,28 +3,9 @@ using BH.Services.GameEditor.Services;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // WHICH TIMELINE A TOOL SHORTCUT IS ASKING ABOUT, and whether that timeline can answer. The
-    // tool is per-timeline (TimelineToolModeService), so this file answers BOTH halves of "which
-    // one": ScopeOf names the slot the press writes into, SupportedBy says whether it may.
-    // WHICH tools exist is per timeline for reasons that have not changed: the Local timeline
-    // draws keyframe POINTS, which have no span to trim and nothing to cut in half, and the Prefab
-    // timeline has one highlight rather than a selection, so a box over its clips has nothing to
-    // report.
-    //
-    // THE BEAT WINDOW'S STRIP IS NOT ADDRESSABLE FROM HERE, and that is the one thing the split
-    // cost: the shortcuts are polled off the keyboard against the bottom TAB, and that window is
-    // not in the TabView. Its tools are chosen with its own five buttons, which is where an author
-    // inside that window is already looking.
-    //
-    // THE UNSUPPORTED PRESS DOES NOTHING - it does not fall back to Selection, which is the whole
-    // point of asking here rather than letting TimelineToolModeService.SetMode take it. That
-    // fallback exists for DRAWING (Resolve, which leaves the stored mode alone and reports
-    // Selection to a timeline that cannot honour it); writing it back through a shortcut would
-    // leave the Local tab holding a tool it cannot perform.
-    //
-    // A closed bottom panel is the same answer for the same reason: there is no timeline on screen
-    // to take the press, and the shortcuts are polled without focus, so every one of them would
-    // otherwise be live while the author is looking at something else entirely.
+    // Which timeline a tool shortcut asks about, and whether it can answer: ScopeOf names the slot,
+    // SupportedBy says whether it may. An UNSUPPORTED press does NOTHING (no fallback to Selection, which is
+    // for drawing); a closed bottom panel answers alike. The Beat strip is not in the TabView.
 
     /// <summary> Whether a timeline tool shortcut may act on the tab currently up. </summary>
     public static class TimelineToolShortcuts
@@ -54,12 +35,8 @@ namespace BH.Services.GameEditor.Utils
         public static bool CanApply(BottomPanelTab tab, bool bottomPanelOpen, TimelineToolMode mode)
             => bottomPanelOpen && (SupportedBy(tab) & MaskOf(mode)) != 0;
 
-        // THE TWO TOGGLES ARE NOT TOOLS, so they get their own answers rather than a fifth and
-        // sixth flag in the mask. The magnet is GLOBAL state (TimelineToolModeService keeps one
-        // copy for the whole editor) and every tab carries its button, so the only question left
-        // is whether a timeline is on screen at all. Folding is the opposite: only the two tabs
-        // drawing an object TREE have anything to fold, and the Beat window's own strip is out of
-        // reach here for the same reason the tools are.
+        // The two toggles are not tools: the magnet is GLOBAL state with a button on every tab, so only "is a
+        // timeline on screen" matters; folding applies to the two object-TREE tabs only.
 
         /// <summary> Whether the magnet key should act right now. </summary>
         public static bool CanSnap(bool bottomPanelOpen) => bottomPanelOpen;

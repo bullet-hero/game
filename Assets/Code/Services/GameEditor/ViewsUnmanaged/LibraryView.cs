@@ -37,29 +37,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // THE LIBRARY TAB of the editor's home screen: everything this device can import into a level,
-    // without a level open. A second, narrow column of KINDS sits beside the screen's own navigation -
-    // Collections, then the four data kinds, then the three file kinds - and the list to the right shows
-    // that kind from every source at once, the personal library and every collection, filtered by the
-    // same kind of source chips the level browser has.
-    //
-    // BUILT IN CODE INSIDE AN EMPTY HOST (`library-view`), because every part of it is a list whose rows
-    // are known only at runtime; the uxml holds the tab and nothing else. Every number is a class in
-    // EditorSettingsStyle.uss, and a row is Style.uss' `.list-row1`, which the level's Collections tab
-    // shares.
-    //
-    // A ROW IS A BUTTON, and pressing it does the one thing that kind has to do: a collection opens, a
-    // theme, a shape or an effect opens in its editor, a texture shows, a track plays. The small buttons
-    // on its right are the secondary gestures, and they stop the press from reaching the row.
-    //
-    // EDITS ARE WRITTEN WHERE THE ENTRY LIVES. The three resource editors open DETACHED (they hand the
-    // result back instead of writing the level), and ResourceLibrary.Put writes it into the personal
-    // library or the player's own collection it came from. A Workshop entry opens read only - copying it
-    // into a collection of the player's own is how one is changed, and the copy is a separate entry.
-    // A new entry lands in the page's target collection, or in the personal library when none is chosen.
-    //
-    // EVERY WRITE TAKES THE BUSY SLOT, the rows' buttons being rebuilt on every change and having no
-    // fixed button a BusyButtonView could grey.
+    // The Library tab of the editor home: everything this device can import into a level, with no level open.
+    // Built in code in an empty host (rows are known only at runtime); a row is a button on Style.uss'
+    // .list-row1 and its secondary buttons stop the press. Edits and the busy slot: ViewsUnmanaged/CLAUDE.md.
 
     /// <summary> The editor home screen's Library tab. </summary>
     public sealed class LibraryView : View

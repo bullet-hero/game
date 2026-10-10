@@ -16,27 +16,9 @@ using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
 {
-    // THE INTERPOLATOR. Every position, rotation, scale, size, anchor, pivot, colour, UV, camera
-    // track, audio track and post-processing value in a running level comes out of this file, and
-    // until now nothing asserted a line of it. There is no failure mode here that reports itself:
-    // a wrong bracket, a wrong t or a fallback that never fires all produce a perfectly valid
-    // number, and the level simply plays differently.
-    //
-    // Four rules are worth naming, because each of them is a decision rather than an implementation
-    // detail, and each is asserted below:
-    //
-    // - AN EMPTY TRACK IS VALID DATA. It means "use BH.Shared.defaults for this field", not
-    //   "missing" - most objects in a real level carry two or three of the seven transform tracks.
-    // - BLENDING IS BY TIME, NEVER BY FRAME. Time is what matches the client's own fps; the frame
-    //   only picks which two keys bracket the playhead.
-    // - THE EASE COMES OFF THE LATER KEY. A curve describes the segment ARRIVING at its key, so a
-    //   track can start Linear and finish InOutCubic.
-    // - THE TWO LOOKUPS MUST AGREE. FindBoundIndexes scans a NativeSlice linearly, its Sorted twin
-    //   binary-searches a NativeSortedList; the same data through either has to answer the same,
-    //   which is what the parity tests below are for.
-    //
-    // The Global* family adds one more: its keys are LOCAL to the object's own span, so the same
-    // authored animation plays identically wherever the object is moved on the timeline.
+    // The interpolator; no failure reports itself. AN EMPTY TRACK IS VALID DATA (defaults); BLENDING IS BY
+    // TIME (the frame only picks the bracket); THE EASE COMES OFF THE LATER KEY; the slice and Sorted lookups
+    // agree; Global* keys are local to the span.
 
     public class FrameMathTests
     {
@@ -342,10 +324,8 @@ namespace BH.GamePlayer.Tests
         // The two lookups must agree
         // ------------------------------------------------------------------------------------
 
-        // FindBoundIndexes walks a slice; FindBoundIndexesSorted binary-searches. Both bracket the
-        // same playhead, and every camera/post-processing track goes through the second while every
-        // per-object track goes through the first - a divergence would show up as the camera and
-        // its content easing differently through the same pair of frames.
+        // The slice and Sorted lookups must agree: camera and post-processing use the second, per-object
+        // tracks the first.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -444,13 +424,9 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // A FRAME BEFORE THE OBJECT'S OWN START IS LEGAL ON THIS PATH, and the two cases below are
-        // the whole of what the render path owes it. An ANCHORED START sits on the parent's start
-        // while the instance keeps the AUTHORED one, so Frame2Id hands these methods frames the
-        // object has no local timeline for - which used to throw "Frame must be at least 1" out of
-        // a Burst job and take the whole batch with it. The answer is the first keyframe held: the
-        // clamped frame, and a local time clamped with it so the first segment is not extrapolated
-        // backwards. See FrameUtils.ToLocalFrameClamped.
+        // A frame before the object's own start is legal here (an ANCHORED START): the first keyframe is held
+        // and the local time clamped with it (FrameUtils.ToLocalFrameClamped). Unclamped it throws "Frame
+        // must be at least 1" out of a Burst job.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -522,15 +498,9 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // TWO KEYS ON ONE FRAME, which per-object tracks reject upstream (RuleCollectionUnique)
-        // but a generator or an inframe object can still produce. What matters is that the pair
-        // resolves to a value somebody authored rather than to a NaN - a NaN reaching a transform
-        // takes the object off screen entirely and reports nothing.
-        //
-        // Which of the two wins is the bracket search's doing, not a rule: FindBoundIndexes keeps
-        // the LAST key below the playhead, so both duplicates land on the same side and the later
-        // one is returned through the single-key branch. FrameMath's own equal-frame guard is
-        // therefore unreachable from here - it exists for a caller that brackets differently.
+        // TWO KEYS ON ONE FRAME (a generator or an inframe object can produce them) must resolve to an
+        // authored value, not NaN. FindBoundIndexes keeps the LAST key below the playhead, so FrameMath's
+        // equal-frame guard is unreachable from here.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

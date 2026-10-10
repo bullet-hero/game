@@ -7,18 +7,9 @@ using BH.Shared.Logging;
 
 namespace BH.Services.GameEditor.VideoExport.Ffmpeg
 {
-    // EVERYTHING HERE ENDS IN A RESULT, NEVER IN AN EXCEPTION (the plan's error-handling amendment).
-    // It runs on the thread pool; whatever goes wrong - a process that will not start, a file that
-    // cannot be read, an IL2CPP marshalling surprise - is caught at the top of Run, logged, and
-    // becomes Status = Failed with the message, which is what the window shows.
-    //
-    // A LISTED HARDWARE ENCODER IS NOT A WORKING ONE. `-encoders` lists what the build contains, so a
-    // build with NVENC, AMF and QSV lists all three on a machine with one GPU. Every hardware candidate
-    // a preset would reach is test-encoded (FfmpegArguments.BuildEncoderTest) before Resolve may pick
-    // it; software encoders are trusted from the listing.
-    //
-    // No Unity API here - the main-thread-only values arrive in Inputs - so the whole probe runs, and
-    // is checked, against a real ffmpeg outside the engine.
+    // Everything ends in a RESULT, never an exception (thread pool; Run catches and sets Failed). A LISTED
+    // hardware encoder is not a working one: each candidate is test-encoded (BuildEncoderTest) before Resolve
+    // picks it. No Unity API here, so it runs against a real ffmpeg outside the engine.
 
     /// <summary> The probe itself: locate, <c>-version</c>, <c>-encoders</c>, test-encode, resolve.
     /// Synchronous and blocking - call it off the main thread. </summary>

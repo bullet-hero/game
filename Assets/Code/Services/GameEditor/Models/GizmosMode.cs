@@ -1,9 +1,8 @@
 namespace BH.Services.GameEditor.Models
 {
     /// <summary>
-    /// Which viewport gizmo is currently active for the selected object(s). None = the "gizmos-selection"
-    /// toolbar button - only the plain selection border (InframeSelectionService) is shown, no
-    /// draggable handles (GizmosOverlayService/GizmosInputService are no-ops for every mode below).
+    /// Which viewport gizmo is active for the selection. None shows only the plain selection border
+    /// (InframeSelectionService); the handle services are no-ops for every mode below it.
     /// </summary>
     public enum GizmosMode : byte
     {
@@ -15,13 +14,8 @@ namespace BH.Services.GameEditor.Models
         Anchors = 5,
         Pivot = 6,
 
-        // ONE RUNG BELOW None, and the pair is the whole of it: None draws the selection border and
-        // no handles, this draws neither. It exists for the moment an author wants to LOOK at the
-        // level - a border around a bullet hides the bullet, and an overlay cannot be judged through
-        // its own marching ants. Distinct from holding the preview key, which takes every editor
-        // overlay away at once and comes back the moment the key is released: this one is a choice
-        // that stays made, and the object is still selected, still inspectable, still draggable in
-        // the timelines.
+        // One rung below None: None draws the selection border and no handles, this draws neither.
+        // A choice that stays made, unlike holding the preview key; the object stays selected and draggable.
 
         /// <summary>Selection with nothing drawn over it - no handles and no border.</summary>
         Hidden = 7,

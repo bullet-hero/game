@@ -10,10 +10,8 @@ using MouseButton = BH.SDK.Models.Enums.Controls.MouseButton;
 
 namespace BH.Services.Shared.Controls
 {
-    // Everything a driver may read, handed to it once per Sample call. Drivers deliberately reach for
-    // nothing else: no GameData, no LevelPlayer, no scope-local service. That is what makes the same six
-    // drivers usable from the game screen and from the in-game editor's preview avatar without either
-    // knowing about the other, and what makes a driver testable by handing it a struct.
+    // Everything a driver may read, once per Sample call: no GameData, no LevelPlayer, no scope service, so
+    // the game and the editor preview share the drivers and a driver is testable with a struct.
 
     /// <summary>
     /// The per-frame world an <see cref="IControlDriver"/> samples against.

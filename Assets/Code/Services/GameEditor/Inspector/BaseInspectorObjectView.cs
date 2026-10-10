@@ -15,19 +15,8 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Inspector
 {
-    // Binds a SET, not an object, and holds it by ObjectId rather than by reference. Both halves of
-    // that matter:
-    //
-    // A set, because the inspector is what makes a multi-selection editable at all - every field
-    // handler now fans out through ExecuteForAll, and every read compares the targets first so a
-    // disagreement can show as a dash instead of as whichever object happened to be selected last.
-    //
-    // By id, because OpLevelChangeObjectType REPLACES the RectObject instance rather than mutating
-    // it, so a cached reference goes stale on an ordinary edit and the inspector would keep writing
-    // into an object the level no longer contains. Objects re-resolves on every access, and an id
-    // that no longer resolves simply drops out - which is also what makes the AnyApplied -> refresh
-    // path survive an operation that deleted some of what was bound (the rebind that follows is
-    // scheduled, so a refresh runs first, against a level that has already changed).
+    // Binds a SET, held by ObjectId: OpLevelChangeObjectType REPLACES the RectObject instance, so Objects
+    // re-resolves on every access and an unresolved id drops out. Design: Docs/Editor/INSPECTOR.md.
 
     public abstract class BaseInspectorObjectView<TObject> : View where TObject : RectObject
     {
@@ -60,10 +49,8 @@ namespace BH.Services.GameEditor.Inspector
         }
 
         /// <summary>
-        /// The representative target: what a single-value read shows (previews, a ThemeRef's global
-        /// frame, a resource label) when the targets agree, and what it shows the first of when they
-        /// do not. The mixed marker is an additive signal beside it, never a replacement for it.
-        /// Null once nothing is bound - guard with <see cref="IsBind"/>.
+        /// The representative target: what a single-value read shows when the targets agree (the first of
+        /// them otherwise). Null once nothing is bound, guard with <see cref="IsBind"/>.
         /// </summary>
         public TObject Object
         {
@@ -197,12 +184,8 @@ namespace BH.Services.GameEditor.Inspector
         protected abstract void BindImpl();
         protected abstract void UnbindImpl();
 
-        // Root here IS the shared "inspector-tab" Tab element (InspectorView/BaseInspectorObjectView
-        // are all constructed with that same root, not a scoped sub-container) - the base View's
-        // default ShowImpl/HideImpl would set an inline style.display on it, which (being higher
-        // specificity than USS) permanently overrides whatever class-based show/hide TabView applies
-        // when switching tabs away from "Object". No-op here so the tab's own visibility is left
-        // entirely to TabView, exactly like InspectorShapeView already does for its own foldout.
+        // Root is the shared "inspector-tab" Tab: the base ShowImpl would set an inline display that beats
+        // TabView's class-based show/hide. Left to TabView, like InspectorShapeView.
         protected override void ShowImpl() { }
         protected override void HideImpl() { }
     }

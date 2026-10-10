@@ -3,15 +3,9 @@ using BH.Shared.Logging;
 
 namespace BH.GameEditor.Composites.Fields
 {
-    // Every bounded editor field commits through Apply, and this is the ONLY place a clamp is
-    // reported. One place because the report is a policy, not a per-field detail: an author fixing
-    // twenty numbers in a row wants one switch, not twenty. Sink is what decides where the message
-    // goes (BHLogger by default, the editor's own UserLogger once a scope repoints it), Enabled is
-    // the blunt off switch - clamping itself never stops, only the telling.
-    //
-    // Snapping is deliberately NOT reported. A step is the field's own resolution, so landing on a
-    // multiple of it is the control working; only leaving the interval is the author being told
-    // something they could not otherwise see.
+    // Every bounded field commits through Apply: the ONLY place a clamp is reported (one policy, one switch).
+    // Sink decides where (BHLogger by default); Enabled stops only the telling. Snapping is not reported: a
+    // step is the field's own resolution.
 
     /// <summary> The single clamp-and-report funnel for every bounded editor field. </summary>
     public static class ValueClampReporter

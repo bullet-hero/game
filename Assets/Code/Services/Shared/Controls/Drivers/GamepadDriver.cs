@@ -8,19 +8,8 @@ using UnityEngine.InputSystem.Controls;
 
 namespace BH.Services.Shared.Controls.Drivers
 {
-    // A pad's sticks, and the only device whose three modes are all reasonable defaults for someone:
-    // Direction is what a pad player expects, Absolute turns the stick into a small absolute pad (useful
-    // for players who think in screen positions), and Relative makes it a trackball.
-    //
-    // The stick is read UNPROCESSED and shaped here: dead zone, response curve, inversion. Reading the
-    // processed value would apply the layout's own stickDeadzone first, which stacks with the player's
-    // setting and rescales what it lets through - see Read below. Everything downstream still treats the
-    // result as [-1, 1] per axis, and Absolute clamps it to that.
-    //
-    // EVERY BUTTON BUT START AND SELECT DASHES, and none of that is a setting. Start pauses (GameView)
-    // and Select is left free; everything else - faces, shoulders, triggers, stick clicks - is a dash,
-    // so a pad handed to someone else dashes on whatever they reach for. East included: in play it is a
-    // dash and nothing else, which is why the game screen ignores a pad's Cancel (it resolves to East).
+    // All three modes are reasonable defaults. Sticks are read UNPROCESSED and shaped here. Every button but
+    // Start (pause) and Select dashes, East included, so the game screen ignores a pad's Cancel.
 
     /// <summary>
     /// A gamepad's sticks and buttons.
@@ -72,11 +61,8 @@ namespace BH.Services.Shared.Controls.Drivers
             return CursorResolver.ApplyInvert(value, settings.InvertX, settings.InvertY);
         }
 
-        // Unprocessed, so the player's DeadZone above is the ONLY dead zone in play. ReadValue() applies
-        // the layout's own stickDeadzone first, which both stacks with ours (a setting that reads as
-        // doing nothing until it is large) and rescales what it passes through - so the number this
-        // driver shapes is no longer the number the stick reported, and a pad resting at true zero is
-        // the only case where the two agree.
+        // Unprocessed: the layout's stickDeadzone would stack with the player's DeadZone and rescale the
+        // value.
         private static float2 Read(StickControl stick) => (float2)stick.ReadUnprocessedValue();
 
         /// <summary> Whichever stick is pushed further, so Both is "either one" rather than a sum - two

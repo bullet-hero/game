@@ -5,15 +5,9 @@ using BH.Services.Shared;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // Three timelines draw the same grid off the same level data, and a fourth (Local) draws it in
-    // its own frame space - which is the whole of what a per-view copy of this would differ in. It
-    // is a plain helper the view owns rather than a base-class member, for the reason every other
-    // *Math type here is one: BaseTimelineView knows nothing about GameData, and teaching it would
-    // put level access into the one class that has stayed free of it.
-    //
-    // What a drag snaps to and what is drawn come out of the SAME rebuild, not out of two collectors
-    // that happen to agree - the pairing TimelineMarkerMath's header warns about is here made
-    // structural instead.
+    // A plain helper each view owns (BaseTimelineView stays free of GameData). What a drag snaps to and what
+    // is drawn come out of the SAME rebuild, not two collectors that happen to agree (cf.
+    // TimelineMarkerMath).
 
     /// <summary> One timeline's view of the level's beat grid: what to draw, and what to snap to. </summary>
     public sealed class TimelineBeatBinding : ITimelineBeatSource
@@ -77,11 +71,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
             unchecked { _version++; }
         }
 
-        /// <summary>
-        /// Adds the grid to a drag's snap candidates - but only while beat snapping is on. This is
-        /// the one place that switch is honoured: the grid stays visible either way, since seeing
-        /// where the music is and being pulled onto it are two different requests.
-        /// </summary>
+        /// <summary> Adds the grid to a drag's snap candidates only while beat snapping is on: the one place
+        /// that switch is honoured (the grid stays visible either way). </summary>
         public void CollectSnapFrames(List<int> buffer)
         {
             if (!_toolMode.BeatSnapEnabled || buffer == null) return;

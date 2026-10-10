@@ -14,10 +14,7 @@ namespace BH.Services.Shared.Arena
         ClosingRing = 5,
     }
 
-    // The tuning is shared by every preset, so a preset is placement math and nothing else - see
-    // ArenaAttackTuning. Building the table in one place rather than registering six services keeps
-    // "which attacks exist" one readable list, and the enum above names its slots for a screen that
-    // fires them by hand.
+    // One table keeps "which attacks exist" a single list; the enum names its slots for hand-firing screens.
 
     /// <summary> The preset table every arena plays. </summary>
     public static class ArenaAttacks

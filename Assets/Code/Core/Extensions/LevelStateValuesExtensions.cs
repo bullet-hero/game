@@ -12,12 +12,8 @@ using UnityEngine;
 
 namespace BH.Core.Extensions
 {
-    // Converts between the SDK's authored values and the runtime's flat structs, and nothing else.
-    // A parallel family of resolvers used to live here (GetFloat/GetVector2/... off UnityEngine
-    // .Random, one roll at load time) - they were unreachable from anything but a scratch script,
-    // and keeping a second, unseeded way to turn a tagged value into a number around is how a
-    // playback path quietly stops being replayable. The one resolver is
-    // StateValuesExtensions.Get*(in RandomKey).
+    // Converts between the SDK's authored values and the runtime's flat structs, and nothing else: the one
+    // resolver is StateValuesExtensions.Get*(in RandomKey), so no second, unseeded roll can exist.
 
     public static class LevelStateValuesExtensions
     {
@@ -159,15 +155,8 @@ namespace BH.Core.Extensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float4 ToFloat4(this UVKey value) => new(value.Tiling.X, value.Tiling.Y, value.Offset.X, value.Offset.Y);
 
-        // Deliberately a pure function taking the language rather than reading a global: it is the
-        // whole of what "resolving a localized string" means in this project, and keeping it free of
-        // state is what lets every branch of the fallback chain be tested without a running game.
-        // Callers with DI use Core.Services.LocalizationService.Resolve, which is this plus the
-        // currently active language.
-        //
-        // The chain never gives up on showing SOMETHING. A level authored in one language and read
-        // in another is the normal case, not an error, and a blank line tells the player nothing
-        // about why.
+        // A pure function taking the language, not a global: every branch of the fallback chain is testable.
+        // Callers with DI use LocalizationService.Resolve. The chain never gives up on showing SOMETHING.
 
         /// <summary> Resolves a possibly-localized string for one language: exact code, then the
         /// language without its region, then the default language, then whatever was authored first,
@@ -219,15 +208,9 @@ namespace BH.Core.Extensions
             return false;
         }
         
-        // ==================== State -> Value (reverse of Vector2State/Vector3State/FloatState's
-        // own IVector2/IVector3/IFloat constructors) - needed wherever a non-keyframed *State
-        // field (EffectCoreState.lifetimeBounds, EffectForcesState.startGravityMin, ...) is
-        // round-tripped back into an editable SDK Value for the in-game level editor's inspector
-        // (Vector2ValueView/FloatValueView/Vector3ValueView bind to IVector2/IFloat/IVector3, not
-        // to the flat State structs directly). Unlike GetFloat/GetVector2/... above (which RESOLVE
-        // a tagged value into a single concrete number for gameplay), these PRESERVE the tag
-        // (Value/RandomRect[Step]/RandomCircle, Value/RandomMinMax[Step]) so editing doesn't
-        // collapse a RandomMinMax author intent down to a single baked number. ====================
+        // ==================== State -> Value: reverse of the State constructors, for the inspector, which
+        // binds to IVector2/IFloat/IVector3. Unlike GetFloat/... above these PRESERVE the tag, so editing
+        // does not collapse a RandomMinMax author intent into one baked number. ====================
 
         public static IFloat ToIFloat(this FloatState state)
         {

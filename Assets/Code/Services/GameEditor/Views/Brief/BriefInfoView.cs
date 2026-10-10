@@ -6,14 +6,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Views.Brief
 {
-    // The renderer half of the brief line, and the only thing here that touches the table. It holds
-    // the LINE rather than the resolved string, so a language change re-renders what is already on
-    // screen without the owning view rebinding anything - the same bargain LocalizedBinder makes,
-    // except that a brief line is several keys chosen per selection and LocalizedBinder binds one.
-    //
-    // The status is a SECOND LABEL, not rich text inside the first: its colour is a `--color-*`
-    // token, and a `<color=...>` tag cannot read one. A second label also lets the status wrap onto
-    // its own line, which is what makes room for a sentence rather than a word.
+    // Holds the LINE, not the resolved string, so a language change re-renders what is on screen. The
+    // status is a second label: a `<color>` tag cannot read a `--color-*` token, and it can wrap.
 
     /// <summary> Draws a <see cref="BriefLine"/> into an inspector tab's header row. </summary>
     public sealed class BriefInfoView : IDisposable

@@ -3,28 +3,16 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // The threshold is measured in PIXELS, never in frames. A frame-based radius pulls from half a
-    // screen away when zoomed out and is unreachable when zoomed in, so what the author feels as
-    // "the magnet" would change with every zoom step. Same principle as the gizmo overlay keeping
-    // constant on-screen handle size (GizmosOverlayService's sizeMultiplier).
+    // The threshold is in PIXELS, never frames (a frame radius pulls from half a screen away when zoomed
+    // out), as GizmosOverlayService's constant on-screen handle size.
 
-    // COLLECTING AND SEALING ARE TWO STEPS, and that is a performance requirement rather than a
-    // style: a level timeline contributes two candidates per clip, so a level near
-    // LevelRules.MaxObjects hands this hundreds of thousands of frames. Inserting each into its
-    // sorted position is a List<int>.Insert, i.e. a memmove of the whole tail - quadratic in the
-    // object count, paid at the START OF EVERY DRAG (BaseTimelineView.RebuildSnapCandidates, driven
-    // by TimelineItemsDrawer.GestureStarted), which is exactly where the author is least willing to
-    // wait. Appending and sorting once is O(N log N) for the same result.
-    //
-    // The cost of the split is that TrySnap's binary search now depends on a call the collector has
-    // to remember: an unsealed list is not sorted and the search silently answers the wrong
-    // neighbour. RebuildSnapCandidates is the ONE place that builds a candidate list, and it seals.
+    // Collect, then SEAL: append-and-sort-once is O(N log N), where a sorted Insert per candidate is
+    // quadratic and was paid at the start of every drag. An unsealed list makes TrySnap's binary search
+    // answer wrongly and silently; BaseTimelineView.RebuildSnapCandidates is the ONE builder and seals.
 
-    /// <summary>
-    /// Pure snapping math for timeline drags: pick the nearest candidate frame within a
-    /// screen-space radius. A candidate list is COLLECTED with <see cref="AddCandidate"/>, then
-    /// SEALED with <see cref="Seal"/> before <see cref="TrySnap"/> may read it.
-    /// </summary>
+    /// <summary> Pure snapping math for timeline drags: the nearest candidate frame within a screen-space
+    /// radius. Candidates are COLLECTED with <see cref="AddCandidate"/>, then SEALED with <see cref="Seal"/>
+    /// before <see cref="TrySnap"/> reads them. </summary>
     public static class TimelineSnapMath
     {
         /// <summary> Appends one candidate. Order and duplicates are <see cref="Seal"/>'s problem. </summary>
@@ -90,11 +78,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
             return true;
         }
 
-        /// <summary>
-        /// A span being moved as a whole: both of its edges compete for the magnet and the closer
-        /// one wins. Returns the snapped START frame. Snapping only the start would make a clip
-        /// whose end sits on a neighbour's start refuse to butt up against it.
-        /// </summary>
+        /// <summary> A span moved as a whole: both edges compete for the magnet and the closer wins; returns
+        /// the snapped START. Snapping only the start would stop a clip whose end sits on a neighbour's
+        /// start butting against it. </summary>
         public static bool TrySnapSpan(float desiredStart, int duration, IReadOnlyList<int> sortedCandidates,
             float frameWidth, float thresholdPx, out int snappedStart)
         {

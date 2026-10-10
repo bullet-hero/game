@@ -12,18 +12,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.Inspector.Contextual
 {
     /// <summary>
-    /// Modal editor for a StringLocalized value's list of (language code, text) entries, opened by
-    /// StringValueView's "Edit Localized Text..." button (Composites.Values.StringValueView,
-    /// GameEditor asmdef - it can't open this itself, only raise EditLocalizedRequested, since
-    /// Composites is Operation/DI-agnostic).
-    ///
-    /// Unlike the other Contextual pickers (ParentSelectorView/TextureSelectorView/
-    /// ShapeSelectorView/EaseSelectorView - single "pick once" callback), this one live-applies
-    /// on every row edit/add/remove via onChanged, since it edits a compound value in place rather
-    /// than selecting one atomic option - matches how every other Inspector field in this codebase
-    /// commits live (debounced text fields, etc.) rather than needing an explicit Save. Cancel/
-    /// Close both just hide the window; there's nothing to revert, every edit already went through
-    /// Execute by the time it's visible here.
+    /// Modal editor for a StringLocalized list of (language, text) entries, opened by StringValueView. Unlike
+    /// the pickers it live-applies every row edit through onChanged; Cancel and Close just hide.
     /// </summary>
     public class StringLocalizedEditorView : View
     {
@@ -115,10 +105,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 _rows.Add(CreateRow(i));
         }
 
-        // Row elements/closures are only ever (re)created here, right after _current's shape
-        // (index count) actually changed (Add/Remove) - a pure text/code edit below mutates
-        // _current[index] in place and commits WITHOUT rebuilding, so typing never gets its
-        // field's focus/cursor position yanked out from under it.
+        // Rows are only (re)created when the entry count changes; a text or code edit mutates _current[index]
+        // in place without rebuilding, so typing keeps its focus and cursor.
         private VisualElement CreateRow(int index)
         {
             var row = new VisualElement();
@@ -138,10 +126,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             remove.AddToClassList("btn-check-dangerous1");
             remove.style.width = 32;
 
-            // The class ships 10px of horizontal padding, which is what a word-wide button needs and
-            // what a 32px square holding one glyph cannot afford: 10 plus 4 of border on each side
-            // leaves 4px for an "X" that wants 18. Zeroed rather than widened, since the size is what
-            // keeps this a delete cross beside a field instead of a button in its own right.
+            // The class' 10px side padding plus 4px of border leaves 4px for an "X" that wants 18: zeroed,
+            // not widened, since the size keeps this a delete cross beside a field.
             remove.style.paddingLeft = 0;
             remove.style.paddingRight = 0;
 

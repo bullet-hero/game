@@ -42,7 +42,7 @@ were near-identical copies before, down to both having a `search` field whose ha
     skips every metadata group - its placeholder carries no tags, rating or length, and dropping it
     would hide a folder the player can see on disk.
   - **Length compares the FLOORED seconds**, the number the card prints, and the two bounds are
-    absolute, never buckets (the comment above `FormatDuration` says why buckets went).
+    absolute, never buckets ("short" and "long" are relative to a library nobody has the same copy of).
     `LevelFilterMath.MaxDurationSeconds` is the one bound the card and the filter share.
   - **AI is three states, never two**: `AiGeneration.NotSpecified` is its own chip, and a level counts
     as AI when `ContainsAiContent()` says so, resources included.
@@ -143,3 +143,5 @@ were near-identical copies before, down to both having a `search` field whose ha
   source lists any more, and it REFUSES on an empty known set - a scan comes back empty for reasons
   that are not "this device owns no levels", and treated as an answer that deletes the whole
   history of the device (`Tests/LevelCacheOrphansTests`).
+
+The smaller reasons (marks, slots, comparator, bar, chips, writability, orphans): `Docs/Architecture/LEVEL_BROWSER.md`.

@@ -4,30 +4,20 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    /// <summary>
-    /// Pure math behind the Marquee tool: the box a drag drew, quantized onto the frame/lane grid,
-    /// plus the three things the rest of the editor asks of it - where to draw it, what to query
-    /// the segment tree with, and (on the Events timeline) which of two selections owns the catch.
-    /// Kept out of BaseTimelineView for the same reason as TimelineDragMath: a pointer event cannot
-    /// be constructed in EditMode, so anything inside a view is untestable by construction.
-    /// </summary>
+    /// <summary> Pure math behind the Marquee tool: the dragged box quantized onto the frame/lane grid,
+    /// where to draw it, how to query the tree, and (Events) which of two selections owns the catch. Outside
+    /// BaseTimelineView because a pointer event cannot be built in EditMode. </summary>
     public static class TimelineMarqueeMath
     {
-        // A FRAME IS A CELL AND THE TREE ANSWERS A CLOSED INTERVAL, which is the one place these two
-        // conventions have to be reconciled. Cell F occupies [F, F+1) in the tree's own frame space,
-        // so the box over cells [FrameMin, FrameMax] is the half-open range [FrameMin, FrameMax+1) -
-        // but TimelineSegmentTree.Query keeps an item whose EndX merely TOUCHES xMin and drops one
-        // whose StartX merely exceeds xMax. Shrinking the query by a fraction of a frame at both
-        // ends turns the closed interval back into the half-open one: a clip ending exactly where
-        // the box begins is not in it, and a point drawn half inside the last cell still is.
+        // A frame is a CELL, the tree answers a CLOSED interval: cells [FrameMin, FrameMax] are half-open up
+        // to FrameMax+1, but Query keeps an item whose EndX merely TOUCHES xMin. Shrinking the query by a
+        // fraction of a frame at both ends restores half-open: a clip ending where the box begins is out.
 
         /// <summary> Fraction of a frame the tree query is pulled in by at both ends. </summary>
         private const float QueryEpsilonFrames = 1e-3f;
 
-        /// <summary>
-        /// A marquee box in WHOLE frames and WHOLE lanes. Both bounds are INCLUSIVE, i.e. this is
-        /// the set of grid cells the box covers rather than a pixel rectangle - which is what makes
-        /// the drawn box land on the grid by construction and survive a zoom mid-drag.
+        /// <summary> A marquee box in WHOLE frames and lanes, both bounds INCLUSIVE: the grid cells covered,
+        /// not a pixel rectangle, so the drawn box lands on the grid and survives a zoom mid-drag.
         /// </summary>
         public readonly struct MarqueeRect
         {
@@ -72,13 +62,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
             rect = default;
             if (frameWidth < 1e-3f || laneHeight < 1e-3f) return false;
 
-            // THE SAME CONVERSION TimelineItemsDrawer.TryContentToFrameLane MAKES, and that is an
-            // obligation rather than a coincidence: a box has to catch what a click on the same
-            // pixel catches. Floor on BOTH ends (not floor/ceil-1) so the box is symmetric under
-            // swapping the two corners and a zero-length drag covers exactly one cell.
-            //
-            // math.floor rather than an (int) cast is load-bearing on the lane axis: a lane IS an
-            // effective Layer, which goes negative (ValueRules.MinLayer), and (int)(-0.3f) is 0.
+            // Must equal TimelineItemsDrawer.TryContentToFrameLane (a box catches what a click on that pixel
+            // catches). Floor on BOTH ends: swapping corners is symmetric and a zero-length drag covers one
+            // cell. math.floor, not an (int) cast: a lane is an effective Layer and goes negative.
             var frameA = (int)math.floor(startContent.x / frameWidth) - contentOffsetFrames;
             var frameB = (int)math.floor(endContent.x / frameWidth) - contentOffsetFrames;
             var laneA = (int)math.floor(startContent.y / laneHeight) + minLane;
@@ -95,11 +81,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
             return true;
         }
 
-        /// <summary>
-        /// Where that box is drawn, in content pixels. The exact inverse of
-        /// <see cref="TryResolve"/>, which is what makes the drawn edges sit on whole frames and
-        /// whole lanes by construction instead of by a rounding pass.
-        /// </summary>
+        /// <summary> Where the box is drawn, in content pixels: the exact inverse of <see
+        /// cref="TryResolve"/>, so edges sit on whole frames and lanes by construction. </summary>
         public static Rect ToContentRect(in MarqueeRect rect, float frameWidth, float laneHeight,
             int contentOffsetFrames, int minLane)
             => new(
@@ -108,11 +91,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
                 rect.FrameCount * frameWidth,
                 rect.LaneCount * laneHeight);
 
-        /// <summary>
-        /// The box as a segment-tree query. Requirement "a clip is caught when it TOUCHES the box"
-        /// needs no filtering on top of this - TimelineSegmentTree.Query already answers by
-        /// intersection.
-        /// </summary>
+        /// <summary> The box as a segment-tree query; Query already answers by intersection, so "caught when
+        /// it TOUCHES" needs no filter. </summary>
         public static TimelineViewport ToQueryViewport(in MarqueeRect rect)
         {
             // Width is measured to FrameMax + 1 (the trailing edge of the last cell), not to
@@ -123,11 +103,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
             return new TimelineViewport(startX, rect.LaneMin, endX - startX, rect.LaneCount);
         }
 
-        /// <summary>
-        /// Which selection a box catching both kinds of Events item belongs to. The inspector shows
-        /// one of the two, so a mixed catch has to pick: keys win, because 25 key lanes against one
-        /// beat lane means a wide box almost certainly grazed the beat lane by accident.
-        /// </summary>
+        /// <summary> Which selection a mixed Events catch belongs to: keys win, as many key lanes against
+        /// one beat lane means the beat lane was grazed by accident. </summary>
         public static MarqueeTarget ResolveMixedTarget(bool anyKeys, bool anyBeats)
         {
             if (anyKeys) return MarqueeTarget.Keys;

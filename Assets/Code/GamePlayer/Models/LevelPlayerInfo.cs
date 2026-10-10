@@ -24,10 +24,8 @@ namespace BH.GamePlayer.Models
 
         public readonly bool UseCheckpoints;
 
-        // WHICH BOT, NOT WHETHER A BOT. It replaced a bool, and the reason a launch carries the whole
-        // choice rather than an on/off next to a preference elsewhere is that a run is the unit the
-        // player compares in: picking a different bot for the next attempt is the same kind of
-        // decision as picking a different speed or a different seed, and all three live here.
+        // WHICH bot, not whether: a run is the unit the player compares in, so the bot choice lives here
+        // beside speed and seed.
 
         /// <summary> Which bot plays this run, if any. </summary>
         public readonly BotKind Bot;
@@ -44,10 +42,8 @@ namespace BH.GamePlayer.Models
 
         public readonly LaunchSource LaunchSource;
 
-        // A SEPARATE SWITCH FROM ZEN, and the two were one until 2026-09-28: Zen (LifeCount 0) used to
-        // mean "nothing can touch you", and now means "you are hit like anyone, you just cannot die".
-        // Walking through bullets is this, orthogonal to lives - it sizes the collider to nothing, so
-        // no hit is ever detected, and it files its records under their own RunProfile.
+        // Separate from Zen (LifeCount 0: hit like anyone, cannot die). This sizes the collider to nothing,
+        // so no hit is ever detected, and files its records under their own RunProfile.
 
         /// <summary> The avatar collides with nothing this run. </summary>
         public readonly bool NoCollision;

@@ -194,9 +194,28 @@ The editor's on-canvas drag handles. **Nothing here touches Unity's `OnDrawGizmo
 API** - handles are ordinary inframe render objects (`LevelStateBuilder.AddInframeShape`),
 parented to the selected object itself exactly like `MarchingLinesPool`'s dashes, so
 `BuildInstancesJob`/`BuildInstancesParentingJob` compose their world transforms for free. That's the
-central design decision: the overlay only ever thinks in the object's own **local** space, and
+central design decision: the overlay places handles in the object's own **local** space, and
 hit-testing reads each handle's already-composed `GlobalTransforms` entry instead of doing manual
 matrix math.
+
+- **A handle inherits the object's position and rotation, never its scale.** Every
+  `GizmosShapeFactory.Build*` takes `unscale` (`GizmosMath.InverseScale`: 1/scale, sign kept,
+  magnitude floored at `SelectionBorderMath.MinScale`) and multiplies lengths, offsets and the
+  piece's own scale by it, so the composed piece has a positive scale and a constant on-screen size.
+  Inheriting the scale mirrors the handles under a negative one: the X arrowhead points back at the
+  origin whenever exactly one scale component is negative, and `TryHitShaft` misses a shaft whose
+  composed scale is negative.
+- **Anchor handles sit on the PARENT's rect** (`GizmosMath.AnchorHandleLocal`: the parent's
+  `GetAlignmentPoint(anchor)` carried into the object's local space), which is the space the drag
+  normalizes against. A handle placed on the object's own rect moves at `object FullSize / parent
+  FullSize` times the cursor and the other way under a mirrored object. A **root object gets no
+  anchor handles**: the parenting job never applies a root's anchors, so dragging them would change a
+  number and nothing on screen. The anchor arrows follow the PARENT's axes too, the ones the drag is
+  constrained along: each piece takes `frameRotation = parent.rotation - object.rotation`, which
+  works because `Apply` adds rotations and multiplies scales component-wise.
+- **Every division in `GizmosMath` is signed and zero-safe** (`SafeDivide`): a mirrored parent is
+  undone by dividing by its negative extent, and a zero extent (a group node's zero
+  `defaults.size`, a scale animated through zero) answers no change instead of infinity.
 
 - `GizmosModeService` - single source of truth: `ActiveMode` (`GizmosMode`: None/Position/Rotation/
   Scale/Size/Anchors/Pivot, the 7 mutually-exclusive `gizmos-*` toolbar buttons in `EditorView`) plus

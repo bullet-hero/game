@@ -6,11 +6,8 @@ using BH.Services.Shared.UI;
 
 namespace BH.Services.Shared.Launch
 {
-    // EVERY RUN OPTION IS NULLABLE, and that is what keeps this struct from having to know what a
-    // default launch looks like. "The player said nothing" and "the player said 3 lives" are
-    // different facts, and only the first may be filled in from LevelPlayerInfo.Default - which is
-    // the level screen's own answer, so a command line that omits an option gets exactly what
-    // pressing Play without touching anything gets.
+    // Every run option is NULLABLE: "said nothing" differs from "said 3 lives", and only the first is filled
+    // from LevelPlayerInfo.Default (what Play does untouched).
 
     /// <summary> What the command line asked for, already validated. </summary>
     public readonly struct LaunchArgs
@@ -43,11 +40,8 @@ namespace BH.Services.Shared.Launch
         /// <summary> `--no-collision`: the avatar collides with nothing. Null for the default. </summary>
         public readonly bool? NoCollision;
 
-        // NOT A RUN OPTION, and it is the first thing here that is not. The others answer the launch
-        // `--game` performs and are blanked on any other screen; this one answers the editor, whose
-        // autosave is a user setting rather than anything a launch screen shows. So it is exempt
-        // from that blanking rule and it never reaches ToPlayerInfo - LevelPlayerInfo has no field
-        // it could fill.
+        // Not a run option: answers the editor, exempt from the blanking on other screens, and never reaches
+        // ToPlayerInfo (no field to fill).
 
         /// <summary> Force the editor's autosave on or off, or null to obey the user's setting. </summary>
         public readonly bool? Autosave;
@@ -66,10 +60,8 @@ namespace BH.Services.Shared.Launch
 
         private readonly IReadOnlyList<string> _diagnostics;
 
-        // WHAT WAS IGNORED IS PART OF THE ANSWER, not a side effect logged inside the parser. A
-        // player who mistyped an argument sees a game that launched normally and did nothing they
-        // asked for; the only thing that can tell them why is a line naming the argument, and the
-        // only thing that can decide where such a line goes is the host, not a static parser.
+        // What was ignored is part of the answer: the host decides where the line goes, not the static
+        // parser.
 
         /// <summary> One line per argument that was refused or ignored. Never null. </summary>
         public IReadOnlyList<string> Diagnostics => _diagnostics ?? Array.Empty<string>();
@@ -103,11 +95,8 @@ namespace BH.Services.Shared.Launch
             NoCollision = noCollision;
         }
 
-        // LaunchSource is the CALLER'S, because it describes where the launch came from in the
-        // game's own terms - and a command line is not one of them. A run started this way is a
-        // menu run: it records statistics, it resolves the shipped reflex profile, and it compares
-        // against every other run the player has made. Being able to start it without clicking is
-        // not a different kind of run.
+        // LaunchSource is the CALLER'S: a command-line run is a menu run (records statistics, shipped reflex
+        // profile).
 
         /// <summary> The launch these arguments describe, with every absent option filled in from
         /// <see cref="LevelPlayerInfo.Default"/>. </summary>

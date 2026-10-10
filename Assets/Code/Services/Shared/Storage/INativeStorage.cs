@@ -5,22 +5,9 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.Shared.Storage
 {
-    // THE SEAM `Specifics.Android` FILLS, and the reason it can be filled at all. `Specifics` sits
-    // ABOVE `Services` and may never be named from here, so the channel back down is a delegate this
-    // layer owns and that layer installs itself into on startup - the shape
-    // `SteamWorkshopSourceProvider` already carries, for the same reason and with the same default:
-    // "there is no native storage", which is what every desktop build means.
-    //
-    // IT SPEAKS ONLY IN `string`, `Stream` AND `IContentStore`. Nothing about SAF, content uris,
-    // document providers or JNI reaches this assembly - a location is a string whose kind
-    // `PickedLocation` answers, and what is behind it is the implementor's business. That is what
-    // keeps the whole Android stack out of eleven builds that will never run it.
-    //
-    // THE PICKERS ARE ASYNC AND THE IO IS NOT, and the asymmetry is real rather than cosmetic. A
-    // picker starts a system Activity and answers frames later, on the main thread; the IO runs
-    // inside `LevelArchiveService`'s `UniTask.RunOnThreadPool`, synchronously, once per file. An
-    // implementor owes thread attachment on the second group and owes main-thread marshalling on the
-    // first.
+    // The seam `Specifics.Android` fills: a delegate this layer owns, installed on startup (as with
+    // `SteamWorkshopSourceProvider`). Speaks only `string`, `Stream` and `IContentStore`: no SAF, uris, JNI.
+    // Pickers are async on the main thread; IO is sync on a pool thread, so the implementor owes attach.
 
     /// <summary> Native file-system access this platform offers beyond <c>System.IO</c>. </summary>
     public interface INativeStorage

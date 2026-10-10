@@ -93,6 +93,9 @@ These were each a genuine defect that the investigation surfaced. They are liste
    both claimed: `EffectsGraphicsSettings` ships `Fixed 50` + `MaxScrubTime 0.5`, so the budget it
    replaced was 25, not 10, and the exact zone of a backward scrub goes from 0.5s down to 0.2s. A
    knowing visual trade, corrected in both places rather than argued away.
+   The uncapped step count fed back on itself: a long frame meant a longer distance, so more steps, so a longer
+   frame. Measured on an Adreno 618: 3 good frames, then one 394 ms frame at 51 dispatches, then command
+   submission refused (EPROTO) and the GPU out of memory, within half a second of the effects going live.
 5. **`GraphicsSettings.Effects.Render` was a dead setting** - nothing applied it. `SettingsApplier
    .UpdateGraphics` now drives `LevelPlayer.EffectsActive` → `EffectsProvider.Render`.
 6. **Undrawable shape data reached the draw call.** `RenderShapeInstancesChunkJob.IsDrawable` skips

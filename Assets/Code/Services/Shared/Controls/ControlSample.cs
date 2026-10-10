@@ -3,11 +3,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Controls
 {
-    // One frame of one device's input, already normalized to the camera rect so a mouse, a stick and a
-    // tilt arrive comparable. Which of the three payload fields carries meaning is decided by Mode, and
-    // the other two are left at zero rather than being filled with a plausible conversion: a driver in
-    // Direction mode has no cursor to report, and inventing one would make an "is there a cursor"
-    // question answerable two different ways.
+    // One frame of one device's input, normalized to the camera rect. Mode decides which payload field means
+    // anything; the other two stay ZERO, so "is there a cursor" has one answer.
 
     /// <summary>
     /// What one <see cref="IControlDriver"/> produced this frame.
@@ -62,27 +59,19 @@ namespace BH.Services.Shared.Controls
         public static ControlSample FromDirection(float2 direction, bool dashPressed = false)
             => new(ControlMode.Direction, float2.zero, float2.zero, direction, dashPressed, true, true);
 
-        // An idle sample is NOT a measured zero, and the two must never be conflated: an Absolute zero
-        // is the centre of the camera, so treating "the hold button is up" as one teleports the cursor
-        // to the middle of the screen and drags the avatar after it. HasPayload is what tells the two
-        // apart - ControlService holds the cursor where it is on an idle frame instead of resolving one.
+        // An idle sample is NOT a measured zero (an Absolute zero is the camera centre): HasPayload tells
+        // them apart.
 
         /// <summary>A driver that is alive but idle this frame, and may still be reporting a dash.</summary>
         public static ControlSample Idle(ControlMode mode, bool dashPressed = false)
             => new(mode, float2.zero, float2.zero, float2.zero, dashPressed, true, false);
 
-        // An Absolute payload is deliberately NOT counted here, and it is the one that looks like it
-        // should be: a position is a STATE, not an act. A mouse resting anywhere but the exact centre of
-        // the screen, and a pad whose stick rests a hair outside its dead zone, both report a non-zero
-        // position every frame forever - which made every such device permanently "just used" and let two
-        // of them trade the lead frame by frame, dragging the avatar between two cursors. Absolute intent
-        // is MOVEMENT of that position, which only the caller can see, since it needs the previous frame
-        // (ControlService.EnsureSampled).
+        // An Absolute payload is not counted: a position is a STATE, and a resting device reports one
+        // forever. Intent is its MOVEMENT, which only the caller sees against the previous frame
+        // (EnsureSampled).
 
-        // A dash is deliberately NOT counted either. It is read from every eligible device, not only the
-        // leading one (ControlService.GetInput), so a pad button pressed while the mouse steers dashes
-        // the mouse's avatar - and if that press also took the lead, it would hand steering to a stick
-        // resting at zero and stop the avatar dead in the middle of its own dash.
+        // A dash is not counted either: it is read from every device, and taking the lead would stop the
+        // avatar.
 
         /// <summary>Whether this sample carries steering intent, rather than just being valid. This is
         /// what "most recently used" is measured on - an untouched pad reports valid, zero samples

@@ -26,23 +26,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Inspector
 {
-    // What the selected objects ARE on the current frame, as opposed to what was authored onto
-    // them, plus whether each field carries a keyframe there. The other inspector foldouts all show
-    // authored data; this is the only one that reads the simulation.
-    //
-    // AND IT READS THE SIMULATION RATHER THAN RE-DERIVING IT. Every number here comes out of the
-    // very arrays the renderer consumes (LevelFrameState), the same rule InspectorShapeView's
-    // resolved-shader label follows - a readout that recomputes its subject is a readout that can
-    // disagree with the pixels, which is the one bug it exists to prevent. The cost is stated where
-    // it is paid: Prefab Mode simulates no template object at all, so there the values are dashes
-    // and only the keyframe indicators (which read the model) still answer.
-    //
-    // THREE GATES, ANY OF WHICH MAKES A FRAME FREE: the foldout is collapsed (its default), its
-    // rows are not displayed in the hierarchy (a collapsed panel or another tab - the VContainer
-    // tick and the scheduler both keep running there, and resolvedStyle.display on the element
-    // itself still reads Flex), or nothing is simulated yet. Past them, values are gathered every
-    // tick and KEYS only on a frame change or an applied operation, since a track's content can
-    // change no other way.
+    // The Resolved foldout shows what the selection IS on the current frame and whether a keyframe sits
+    // there. It reads the simulation (LevelFrameState), never a re-derivation; gated on collapsed, hidden,
+    // nothing simulated. Docs/Editor/INSPECTOR.md, "Resolved foldout".
 
     public class InspectorResolvedView : BaseInspectorObjectView<RectObject>
     {
@@ -115,10 +101,7 @@ namespace BH.Services.GameEditor.Inspector
             _foldout.RegisterValueChangedCallback(OnFoldoutToggled);
         }
 
-        // NOT SHOWN AT ALL INSIDE A TEMPLATE. A template plays no frames of its own, so there is
-        // nothing here to resolve AT a frame: every row read "unavailable" and a note under them
-        // said so in words. A whole foldout of dashes explaining itself is worse than no foldout -
-        // the note is gone with it, and so is the only thing that ever displayed it.
+        // Not shown inside a template: it plays no frames, so every row would read "unavailable".
         protected override void ShowImpl() =>
             _foldout.style.display = _prefabMode.IsActive ? DisplayStyle.None : DisplayStyle.Flex;
 
@@ -421,11 +404,8 @@ namespace BH.Services.GameEditor.Inspector
             return _player.LevelFrameState.Initialized;
         }
 
-        // THE FRAME'S ARRAYS ARE TAKEN ONCE, NOT PER READ. LevelFrameState is a large, non-readonly
-        // struct, so passing it as `in` makes the compiler copy it defensively before EVERY member
-        // access - measured by Rider as an impure call on a readonly variable, and paid once per
-        // object per row. The nine handles below are what the reader actually touches; a
-        // NativeArray is itself a handle, so the snapshot copies pointers rather than data.
+        // The frame's arrays are taken ONCE: LevelFrameState is a large non-readonly struct, so `in` access
+        // copies it before every member read. A NativeArray is a handle, so this copies pointers only.
         private readonly struct FrameSnapshot
         {
             public readonly Unity.Collections.NativeHashMap<ObjectId, int> Id2Index;
@@ -557,13 +537,8 @@ namespace BH.Services.GameEditor.Inspector
             _ => ResolvedValuePack.Float2(transform.pivot)
         };
 
-        // Per component, never one bool: three positions sharing an X and differing in Y read as the
-        // number beside a dash, which is the rule MixedValue.Mask already states for the fields.
-        //
-        // The comparisons are EXACT on purpose. This asks whether two objects resolved to the same
-        // value, not whether they are close: a tolerance here would hide a real difference the
-        // author is looking at the panel to find, and both sides came out of the same computation
-        // over the same frame, so equal inputs really do produce bit-identical results.
+        // Per component, never one bool (MixedValue.Mask). EXACT comparisons on purpose: a tolerance would
+        // hide a real difference, and equal inputs give bit-identical results.
         private static ValueMixedMask Differences(ResolvedValueKind kind, in float4x4 a, in float4x4 b)
         {
             if (kind == ResolvedValueKind.Color4X4)

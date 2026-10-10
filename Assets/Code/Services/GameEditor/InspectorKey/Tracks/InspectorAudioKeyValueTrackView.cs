@@ -18,10 +18,7 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// LevelTrack (audio) counterpart of InspectorKeyValueTrackView&lt;TValue,TKeyframe,TValueViewImpl&gt;
-    /// - same shape (one polymorphic Value payload edited via one IValueView&lt;TValue&gt;), just
-    /// Bind(LevelTrack, frame) instead of Bind(RectObject, frame) and keyed by AudioId. Covers
-    /// Volume/StereoPan (see the concrete leaves in this folder).
+    /// Audio counterpart of InspectorKeyValueTrackView: one polymorphic Value payload, keyed by AudioId.
     /// </summary>
     public abstract class InspectorAudioKeyValueTrackView<TValue, TKeyframe, TValueViewImpl> : IInspectorAudioKeyTrackView
         where TKeyframe : class, IKeyframe

@@ -4,26 +4,9 @@ using BH.Shared.Logging;
 
 namespace BH.Core.Utils
 {
-    // THE RESERVATION HALF OF THE NEVER-REUSE RULE. An ObjectId is minted and never given back, so
-    // a scope's counter only climbs - it measures how long a level has been EDITED, not how big it
-    // is - and at LevelRules.MaxObjectIds there is no next id. What must not happen there is a wrap
-    // or a negative: negatives are game-space objects and the three reserved parents
-    // (Camera/LocalPlayer/PrefabRoot), so handing one out is a silent collision rather than an
-    // error. Reusing a freed id is exactly what the never-reuse rule buys, so that is out too.
-    //
-    // What is left is to REFUSE, in the shape this codebase already refuses things: a no-op Redo,
-    // which stays consistent under Undo because nothing was written (OpLevelObjectPrefabId refuses a
-    // prefab cycle and OpLevelObjectParent a depth breach the same way). This helper is the ask that
-    // precedes the write.
-    //
-    // A BULK create must ask for the whole run at once. A paste of 200 objects that minted 137 and
-    // then refused would leave the scope holding a fragment of what the author asked for, with no
-    // single operation to undo - which is the one failure mode worse than refusing outright. Every
-    // caller here knows its count up front; a generator, which does not, reserves a whole scope's
-    // object budget before it starts (see OpRunGenerator).
-    //
-    // Docs/Issues/LEVEL_MODEL_ANALYSIS.md section D2 is the record, including the compaction
-    // generator this refusal's message points an author at.
+    // Never-reuse rule, reservation half: the counter only climbs, and at MaxObjectIds there is no next id
+    // (no wrap, no negative). So REFUSE as a no-op Redo; a BULK create reserves the whole run at once.
+    // Record: Docs/Issues/LEVEL_MODEL_ANALYSIS.md section D2
 
     /// <summary> Asks a scope's id counter whether a create can be committed whole, and says so
     /// once, loudly, when it cannot. </summary>

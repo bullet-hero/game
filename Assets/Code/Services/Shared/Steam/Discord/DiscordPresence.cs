@@ -2,16 +2,8 @@ using System;
 
 namespace BH.Services.Shared.Steam.Discord
 {
-    // HOW `Services.Root` REACHES DISCORD, WHICH IT CANNOT SEE. The Discord Social SDK and the code
-    // driving it live in `Specifics.Steam`, compiled only under `BH_BUILD_STEAM`, so the dependency is
-    // inverted exactly like `SteamWorkshopSourceProvider`'s: this side owns two delegates whose
-    // default is "there is no Discord", and `Specifics.Steam`'s `DiscordPresenceInstaller` fills them
-    // on `BeforeSceneLoad`. A build without that assembly never sets them, and `DiscordPresenceService`
-    // does not even subscribe to anything there.
-    //
-    // DISCORD IS STEAM SPECIFICS, not a channel of its own. Unauthenticated Rich Presence talks to a
-    // Discord client running on the same PC, and on this project's desktop channels only the Steam
-    // builds carry store integrations at all.
+    // Inverted like `SteamWorkshopSourceProvider`: two delegates whose default is "there is no Discord",
+    // filled by `Specifics.Steam`'s DiscordPresenceInstaller. Discord is Steam specifics, not a channel.
 
     /// <summary> Rich Presence in Discord, in the builds that can show one. </summary>
     public static class DiscordPresence

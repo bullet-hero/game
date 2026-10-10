@@ -8,10 +8,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // The regression these exist for: randomness used to be sampled at (frame, min, max), so every
-    // object sharing a range drew the same number and a hundred bullets scattered across a rect
-    // landed on one point. Anything here failing means the key stopped carrying what an author
-    // changes - which is the whole feature, not a detail.
+    // Randomness used to sample at (frame, min, max), so every object sharing a range drew the same number;
+    // a failure here means the key stopped carrying what an author changes.
 
     [TestFixture]
     public class RandomResolveTests

@@ -7,20 +7,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // A hint that goes deeper links to a page of the public docs by URL, and the page lives in
-    // another repo (DocsPublic, a submodule). Nothing else notices when that page is renamed or
-    // removed - the hint keeps its link and the player gets a 404. This test maps every site link in
-    // the table back to the markdown file that publishes it, so a DocsPublic rename fails here first.
-    //
-    // THE ROUTING RULE IS THE SITE'S, restated: the language is the first segment, and every other
-    // segment is a directory or file name under `DocsPublic/<lang>/` with its `N_` ordering prefix
-    // stripped (`2_editor/1_basics/1_what-is-a-level.md` -> `docs/editor/basics/what-is-a-level`). A
-    // route ending on a directory is that directory's `index.md`. If the frontend ever changes the
-    // rule, this is the copy to change with it.
-    //
-    // A UI language can ship before the site has a single page in it (`zh` did): with no
-    // `DocsPublic/<lang>/` folder there is no route to link into, so such a value links to the
-    // English page. Once the folder exists the value's own language is required again.
+    // Maps every site link back to the DocsPublic markdown that publishes it (the site's routing rule,
+    // restated); a language with no DocsPublic folder links the English page. Docs/TESTING-LOCKS.md
 
     [TestFixture]
     public class HintSiteLinksTests

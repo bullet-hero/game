@@ -13,21 +13,8 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // THE FONT-SIZE TRACK IS POLYMORPHIC, so its two operations carry a kind as well as a value, and
-    // both of the promises below are only promises about THAT.
-    //
-    // Adding a key copies the nearest one WHOLE, kind included: adding a key in the middle of an
-    // auto-sized stretch has to stay auto-sized, or the text jumps out of the mode it was in at the
-    // frame the author just clicked. Every other track only ever had a value to carry.
-    //
-    // Switching a key's kind is NOT an operation of its own - OpKeyTextFontSizeValue already
-    // replaces a whole keyframe, so the auto-size toggle in the inspector rides on it. What has to
-    // hold is that the replacement really is a different CLASS at the same frame, and that Undo puts
-    // the previous class back rather than the previous numbers.
-    //
-    // Driven against a Prefab template as TargetScope on purpose - see OpLevelPasteObjectsTests'
-    // header for why that skips the LevelState writes and lets the model half run without native
-    // collections.
+    // The font-size track is polymorphic: adding a key copies the nearest WHOLE (kind included); switching
+    // kind rides on OpKeyTextFontSizeValue, so Undo must restore the previous CLASS. Prefab as TargetScope.
     public class FontSizeTrackOperationTests
     {
         private static TextObject CreateText(Prefab scope)

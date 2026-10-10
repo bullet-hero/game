@@ -28,10 +28,8 @@ namespace BH.Services.Game.Views
         private const string CheckpointTickClass = "checkpoint-tick";
         private const string CheckpointTickReachedClass = "checkpoint-tick--reached";
 
-        // The third, and the one the PLAYER controls. Zero opacity rather than display or
-        // visibility, because both of those also stop the element being picked - and the whole
-        // promise of these three settings is that hiding the HUD does not take the pause button
-        // away, only its picture. GameStyle.uss carries the rule and says the same.
+        // Zero opacity, not display or visibility: both also stop picking, and hiding the HUD must not
+        // take the pause button away. GameStyle.uss carries the rule.
         private const string HiddenClass = "hud-hidden";
 
         private readonly GameData _gameData;
@@ -134,10 +132,8 @@ namespace BH.Services.Game.Views
 
         private void OnSettingsChanged(UserSettings _) => ApplyHud();
 
-        // THE MASTER GOES ON THE SCREEN ROOT, so it covers the two below it AND the on-screen touch
-        // controls, which are this screen's own drawing as much as the bar is. Opacity multiplies
-        // down the tree, so the two individual switches keep working underneath it and nothing has
-        // to reason about which of the three won.
+        // The master goes on the SCREEN ROOT so it covers the on-screen touch controls too; opacity
+        // multiplies down the tree, so nothing has to decide which of the three won.
         private void ApplyHud()
         {
             var settings = _gameData.Settings?.Interface;
@@ -157,17 +153,8 @@ namespace BH.Services.Game.Views
             ReleaseCheckpoints();
         }
 
-        // BUILT ON LevelStarted RATHER THAN LevelInitialized, and the difference is a whole entry
-        // path: the Editor -> Game round trip never calls InitLevel (the level is already loaded, see
-        // GameEntryPoint), so LevelInitialized does not fire for it and a notch built there would
-        // exist on one of the two ways into this screen. Every path ends in Restart, so this one
-        // fires for both - at the cost of rebuilding on each restart, which is a pooled loop over at
-        // most LevelRules.MaxCheckpointEvents elements.
-        //
-        // NOTHING IS DRAWN WHEN THE RUN TURNED CHECKPOINTS OFF. A notch the run will never come back
-        // to is a promise the bar cannot keep, and the launch screen's own toggle is what decides -
-        // so this asks CheckpointService rather than the level, which carries the same checkpoints
-        // either way.
+        // Built on LevelStarted, not LevelInitialized: the Editor -> Game round trip never calls InitLevel.
+        // Nothing is drawn when the run turned checkpoints off; ask CheckpointService, not the level.
         private void RebuildCheckpoints()
         {
             ReleaseCheckpoints();
@@ -224,13 +211,8 @@ namespace BH.Services.Game.Views
             Manager.Show<GameResultView>();
         }
 
-        // A PAD PAUSES ON START, NOT ON BACK. Back (Cancel) resolves to a pad's East button, and in
-        // play East is a dash like every pad button but Start and Select (GamepadDriver.DashButtons) -
-        // so a pad's Cancel is ignored while the level is up, and Start toggles the pause instead. It
-        // is polled here rather than in the pause window so that ONE tick decides both directions: a
-        // press that opened the pause cannot also be read by the window it opened. Inside the pause
-        // window East is Back again and resumes, like it closes every other menu. Settings and the
-        // result window are left alone - Start is a pause button, not a Back button.
+        // A pad pauses on START, not Back: Back resolves to East, which is a dash in play. Polled here so
+        // one tick decides both directions (a press that opened the pause cannot also close it).
         private void TickStartButton()
         {
             if (!_playData.levelInitialized) return;

@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace BH.Core.Editor.Shapes
 {
-    /// <summary>
-    /// Generate and Audit, on the settings asset itself. There is deliberately no editor window and
-    /// no menu item: both would have to find their target by searching the project, and a generator
-    /// that writes into a git submodule must act on the asset an author is looking at.
-    /// </summary>
+    /// <summary> Generate and Audit, on the settings asset itself (no window, no menu item). </summary>
     [CustomEditor(typeof(ShapeGeneratorSettingsScriptable))]
     public class ShapeGeneratorSettingsScriptableEditor : UnityEditor.Editor
     {

@@ -20,11 +20,9 @@ namespace BH.GamePlayer.Jobs
         public CameraGroup Camera;
         public SettingsGroup Settings;
 
-        // SAMPLED WHERE THIS JOB IS SCHEDULED, never inside Execute: Screen is main-thread-only and,
-        // under BH_USE_BURST, a managed static call is not compilable at all - so reading it here used
-        // to cost a release build Burst on the whole job. Scheduling is provably the main thread, and
-        // it is the same frame GameCameraService reads for its own half of the letterbox, which is
-        // what keeps a ScreenLimitType.None frame from boxing itself in. See CameraMath.GetGameAspect.
+        // SAMPLED WHERE THIS JOB IS SCHEDULED, never in Execute: Screen is main-thread-only and a managed
+        // static call is not Burst-compilable. Same frame GameCameraService reads for its half of the
+        // letterbox. See CameraMath.GetGameAspect.
         public float RealAspect;
 
         public InstancesFrameGroup FrameInstances;

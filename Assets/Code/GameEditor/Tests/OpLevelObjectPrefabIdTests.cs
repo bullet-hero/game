@@ -13,16 +13,8 @@ using UnityEngine.TestTools;
 
 namespace BH.GameEditor.Tests
 {
-    // THE ONE PLACE A PREFAB EDGE IS ADDED, which is what lets its cycle check be one edge rather
-    // than a whole-graph revalidation - and what makes this fixture the place the refusal is pinned.
-    // A template that transitively places itself materializes nothing anywhere (Resync and the
-    // load-time expander both stop on their depth backstop), so the assignment has to be refused at
-    // the edit rather than reported by the validator on a level already saved with it.
-    //
-    // Driven against a Prefab as TargetScope for OpLevelObjectPrefabFlattenTests' reason: the
-    // LevelState half is skipped when the pinned scope is not level.Game, so the model half runs with
-    // no native collections. That is also the only scope a cycle is reachable from - a level-hosted
-    // placement can never close one.
+    // The cycle refusal is pinned here (a self-placing template materializes nothing). Prefab as TargetScope,
+    // the only scope a cycle is reachable from.
     public class OpLevelObjectPrefabIdTests
     {
         private static OperationPool MakePool()

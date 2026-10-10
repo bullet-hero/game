@@ -6,18 +6,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE REGRESSION THIS FILE EXISTS FOR is silent in every way that matters: a member appended to
-    // one of these enums and forgotten here simply never appears in its dropdown. Nothing throws,
-    // nothing logs, the screen looks finished, and the setting is unreachable.
-    //
-    // It is worth a test rather than a convention because the arrays exist precisely BECAUSE the
-    // enums are not in ladder order any more - TextureSizeLimit's Side512 is 5 and Side8192 is 6,
-    // since a member's number is what a settings file stores and a rung may only be appended. The
-    // day someone adds Side16384, this is what says so.
-    //
-    // SettingsValues itself is out of EditMode's reach entirely (it queries a live UI Toolkit panel),
-    // which is why the arrays live in a class of their own - the same extraction ClipboardService's
-    // own policy needed for the same reason.
+    // A member appended to an enum and forgotten here never appears in its dropdown; silent.
+    // Docs/TESTING-LOCKS.md
     public class SettingsEnumOrdersTests
     {
         [Test]

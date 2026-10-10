@@ -8,12 +8,8 @@ using BH.SDK.Models.Values;
 namespace BH.GameEditor.Base
 {
     /// <summary>
-    /// EditObjectOperation's counterpart for a field that lives on a shared EffectData/EffectState
-    /// resource (keyed by EffectId, see LevelState.EffectInstances.States) instead of on one
-    /// RectObject instance (keyed by ObjectId). An EffectObject only references a reusable
-    /// EffectData preset (see EffectId's own doc comment) - it no longer owns a copy of
-    /// Core/Forces/Shape/Angle/Scale/Color/Config itself, so editing one of these fields is a
-    /// resource edit and, by design, updates every EffectObject pointing at that EffectId.
+    /// EditObjectOperation's counterpart for a field on a shared EffectData/EffectState resource (by
+    /// EffectId): by design it updates every EffectObject pointing at that EffectId.
     /// </summary>
     // Lets a caller holding only an open generic apply the edit to a DRAFT EffectData - the effect
     // resource editor edits a copy before Save, and it must not need the closed TValue to do so.
@@ -72,10 +68,8 @@ namespace BH.GameEditor.Base
         protected virtual TValue GetValue(EffectData effectData) => throw new NotImplementedOperation();
         protected virtual void SetValue(EffectData effectData, TValue value) => throw new NotImplementedOperation();
 
-        // Applies Value directly to a standalone EffectData, bypassing Level/LevelState/undo
-        // entirely - used by InspectorEffect/Groups/* in "deferred" mode (a local draft EffectData
-        // owned by EffectEditorView, committed as a single OpLevelUpdateEffectResource on Save)
-        // instead of executing this operation against the real level.
+        // Applies Value to a standalone EffectData, bypassing Level/LevelState/undo: the effect editor's
+        // "deferred" mode edits a draft and commits ONE OpLevelUpdateEffectResource on Save.
         public void ApplyTo(EffectData effectData) => SetValue(effectData, Value);
 
         public void Redo(ref LevelState levelState)

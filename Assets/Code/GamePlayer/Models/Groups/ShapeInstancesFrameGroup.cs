@@ -11,10 +11,8 @@ namespace BH.GamePlayer.Models.Groups
         
         public NativeArray<ShapeId> ColliderIds;
         public NativeArray<float4> ShapeUVs;
-        // Both are runtime Batch*ID values written per entity every frame. MaterialMeshInfo treats
-        // a positive Material as a BatchMaterialID and a positive Mesh as a BatchMeshID, which is
-        // what lets the mesh vary per object at all - it used to be hardcoded to -1, i.e. index 0
-        // of the RenderMeshArray, i.e. the shared quad for every object in the game.
+        // Runtime Batch*ID values written per entity every frame: MaterialMeshInfo reads a positive value as
+        // a batch ID, which is what lets the mesh vary per object.
         public NativeArray<int> MaterialIds;
         public NativeArray<int> MeshIds;
         public NativeArray<float4x4> ShapeColorMatrices;

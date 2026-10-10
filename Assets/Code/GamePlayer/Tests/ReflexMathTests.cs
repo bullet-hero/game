@@ -9,16 +9,9 @@ using BH.SDK.Rules;
 namespace BH.GamePlayer.Tests
 {
 
-    // ReflexMath is where every argument about the bot lives, so this is where they are pinned. Three of
-    // these tests exist because of a claim the design rests on rather than because of a bug:
-    //
-    //   - EncodeClearance's monotonicity IS the correctness of the rasterizer's atomic min. If the
-    //     int order stopped matching the float order, a parallel pass would keep the wrong distance
-    //     and nothing would report it.
-    //   - BoxDistance never exceeding the triangle distance is what makes the cheap metric SAFE - it
-    //     may only ever make the bot more cautious, never less.
-    //   - ResolveStride keeping slots-per-tick flat across speed is the whole cost model: it is what
-    //     turns "one build per tick" from a hope into a property.
+    // Pins the claims the design rests on: EncodeClearance's monotonicity IS the correctness of the
+    // rasterizer's atomic min; BoxDistance never exceeding the triangle distance keeps the cheap metric SAFE;
+    // ResolveStride keeps slots per tick flat.
 
     /// <summary>
     /// <see cref="ReflexMath"/>: grid spaces, clearance packing, the decay window, reachability and the
@@ -267,10 +260,8 @@ namespace BH.GamePlayer.Tests
             Assert.Less(ReflexMath.SignedRectDistance(new float2(-0.5f, -0.5f), full), 0f);
         }
 
-        // The box SDF, and the one thing the unsigned version could not offer: a gradient INSIDE a
-        // collider. Without it the field is flat in there, the argmax has nothing to climb, and a bot
-        // inside something wider than its own reach simply stands still in it - which is exactly how
-        // "it lives inside big colliders" looked on a real level.
+        // The box SDF gives a gradient INSIDE a collider; without it the field is flat there and the bot
+        // stands still in big colliders.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -359,10 +350,8 @@ namespace BH.GamePlayer.Tests
                 "a NaN has to read as the most dangerous value, never as the safest");
         }
 
-        // Forgive is the horizon working or not working, and the first shipped version got it wrong in
-        // the one way that is invisible: it added the slack unconditionally, so a cell the bot was
-        // about to be killed in read as nearly clear, and the bot ignored every laser until one or two
-        // frames before impact - having built a whole lookahead to do it.
+        // Forgive is the horizon working: it must not add slack unconditionally, or a cell about to kill
+        // reads as nearly clear.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -400,11 +389,8 @@ namespace BH.GamePlayer.Tests
             Assert.LessOrEqual(far, 0f);
         }
 
-        // THE FLATTENING IS THE POINT, and this pins it because it reads as a defect. Restoring the
-        // depth of a forgiven hit - scaling towards zero rather than clamping onto it - was measured
-        // and cost eleven hits against five on volcano. How deep a cell will be inside a wall in a
-        // second and a half is not information the bot may act on; WHEN it becomes one is, and that
-        // lives in FirstHit.
+        // THE FLATTENING IS THE POINT: restoring a forgiven hit's depth (scaling towards zero, not clamping
+        // onto it) cost 11 hits against 5 on volcano (Docs/Bots/REFLEX_BOT.md).
 
         /// <summary> Two hits no deeper than the slack compare EQUAL however differently deep they
         /// are, so the comparison falls through to the date rather than to the depth. Beyond the slack
@@ -659,11 +645,8 @@ namespace BH.GamePlayer.Tests
 
         /// <summary> A tick in the deadband asks for nothing and must not erase which way the bot was
         /// facing - the tick after it would otherwise start its turn from scratch. </summary>
-        // A REVERSAL USED TO BE A FIXED POINT OF THIS FILTER, and it is the one angle where being
-        // stuck costs a life. Lerping the VECTOR blends towards the goal in Cartesian space, and at
-        // 180 degrees that blend stays collinear with the old heading, so normalizing it
-        // hands back the old heading and the achieved turn is EXACTLY ZERO. The bot could not turn
-        // round until noise broke the collinearity.
+        // A reversal was a FIXED POINT of the lerp filter: at 180 degrees the Cartesian blend stays collinear
+        // with the old heading, so the achieved turn is exactly zero.
 
         /// <summary> A heading asked to reverse actually reverses, and gets most of the way there in
         /// a handful of frames rather than never. </summary>
@@ -757,10 +740,9 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(near * 2f, far, 1e-4f);
         }
 
-        // Shipped at zero, and the measurement is the reason: weathergirl plays on a frame 107 units
-        // across, so the 32x18 grid has cells of 3.33 units - eight times the avatar radius. Applied
-        // whole the margin took the bot from clearing 46% of that level to 13%; capped at one radius it
-        // still measured 13%. The cap is what will make it usable once the grid is fine enough.
+        // Shipped at zero: weathergirl's frame is 107 units across, so the 32x18 grid has 3.33-unit cells (8x
+        // the avatar radius); the margin took the bot from clearing 46% of the level to 13%, and capped at
+        // one radius it still measured 13%.
 
         /// <summary> It never exceeds its cap. </summary>
         [Test]
@@ -894,14 +876,9 @@ namespace BH.GamePlayer.Tests
         public void ResolveStride_SlowLevel_NeverStepsLessThanOneFrame()
             => Assert.AreEqual(1, ReflexMath.ResolveStride(0.5f, 60, 0.05f, 30));
 
-        // The cost model, stated as a test: how many slots a tick eats - i.e. how many future frames
-        // get built - is CAPPED by the display rate and the horizon, never by how fast the level is
-        // playing. That is what makes "about one build per tick" a property rather than a hope, and it
-        // is why the stride floats with the speed at all.
-        //
-        // A ceiling, not an equality, and the gap is on the cheap side: below roughly half speed the
-        // ideal stride falls under one frame, the floor takes over, and the ring then reaches further
-        // ahead in real seconds than asked while being consumed more slowly. See ResolveStride.
+        // Slots eaten per tick are CAPPED by the display rate and the horizon, never by level speed. A
+        // ceiling, not an equality: below ~half speed the one-frame floor takes over and the ring reaches
+        // further ahead than asked. See ResolveStride.
 
         /// <summary> Worst-case future frames built per tick, over the whole legal speed range. A
         /// stride is a whole number of frames, so the cancellation is exact only where the ideal
@@ -1085,12 +1062,9 @@ namespace BH.GamePlayer.Tests
 
         #endregion
 
-        // THE EDGE TERM HAS TO LIVE ON THE SAME SCALE AS THE OBSTACLE FIELD, and it did not. The ring
-        // encodes obstacle clearance so it cannot fall below -InfluenceRadius; the signed distance to
-        // a rectangle has no such bound. The collapse takes a MIN, so one unbounded term decides every
-        // cell it touches - and at a 1.5 s horizon on a camera panning 69 units a second, the last
-        // slot's rectangle misses the first one entirely and every visible cell is tens of units
-        // outside it. The whole grid read about -40, `safe 0`, for hundreds of ticks.
+        // THE EDGE TERM MUST LIVE ON THE OBSTACLE FIELD'S SCALE: a rectangle SDF is unbounded and the
+        // collapse takes a MIN, so at a 69 units/s pan the whole grid read about -40 (`safe 0`) for hundreds
+        // of ticks.
 
         /// <summary> However far outside the frame a point is, it is never worse than a full influence
         /// radius - the same floor the obstacle field has. </summary>
@@ -1266,12 +1240,9 @@ namespace BH.GamePlayer.Tests
         public void IsBetter_NothingLethal_IgnoresTheHitIndexEntirely()
             => Assert.IsTrue(ReflexMath.IsBetter(2f, 5, 0f, 1f, 20, 0f));
 
-        // ZERO IS INCLUSIVE, and it has to stay that way even though nothing piles up on it any more.
-        // The clamping version of Forgive put every forgiven hit on exactly 0.000, which is what this
-        // boundary was written for; the scaling version spreads them over the negatives instead. What
-        // survives unchanged is the REASON: a cell at zero is touching, touching is being hit, and a
-        // comparison that treats it as clear falls through to "whichever is nearest" - which is how
-        // the bot walked into the nearer of two lethal cells on weathergirl.
+        // ZERO IS INCLUSIVE: a cell at zero is touching, touching is being hit, and treating it as clear
+        // falls through to "whichever is nearest" (the bot walked into the nearer of two lethal cells on
+        // weathergirl).
 
         /// <summary> Exactly zero is touching, so the later hit still wins. </summary>
         [Test]

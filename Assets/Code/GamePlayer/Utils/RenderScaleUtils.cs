@@ -5,11 +5,9 @@ using UnityEngine.Rendering.Universal;
 
 namespace BH.GamePlayer.Utils
 {
-    // Writes go to the live UniversalRenderPipelineAsset instance, which is a shared project asset.
-    // In a player build that is harmless (the asset is a runtime-only copy), but in the Editor the
-    // change survives exiting Play mode until the next domain reload - which is why every caller
-    // must pair TrySet with a restore, and why LevelPlayerSettings owns the authored value instead
-    // of the asset itself. Nothing here marks the asset dirty, so the change never reaches disk.
+    // Writes go to the live UniversalRenderPipelineAsset (a shared project asset): in the Editor the change
+    // survives Play mode, so every caller pairs TrySet with a restore, LevelPlayerSettings owns the authored
+    // value, and nothing marks the asset dirty.
 
     /// <summary> Reads and writes the active render pipeline's render scale. Both methods are a
     /// no-op returning false when the active pipeline is not URP, so callers need no guard. </summary>
@@ -32,13 +30,9 @@ namespace BH.GamePlayer.Utils
             return false;
         }
 
-        // THE TWO SCALES COMPOSE, THEY DO NOT COMPETE, and this is the one place that says so.
-        // LevelPlayerSettings authors what a CLASS OF DEVICE can take - a phone lower than a desktop
-        // - while UserSettings.Graphics.Display.RenderScale is what the player wants on top of that.
-        // Multiplying keeps both meaningful and makes the shipped player default of 1.0 change
-        // nothing at all, which is what let the player-facing control ship without re-tuning either
-        // platform. Taking the smaller of the two, or letting either win outright, would have made
-        // one of them a lie on some device.
+        // THE TWO SCALES COMPOSE: LevelPlayerSettings authors what a class of device can take,
+        // UserSettings.Graphics.Display.RenderScale is the player's wish on top. Multiplying keeps both
+        // meaningful and the player default of 1.0 neutral; min or either-wins makes one a lie somewhere.
 
         /// <summary> The device's authored scale and the player's own, composed and clamped into the
         /// range URP accepts. </summary>

@@ -5,20 +5,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Shared.Localization
 {
-    // What UXML gets for free and code does not. A `<Bindings><LocalizedString/>` in markup follows
-    // the language on its own; an element BUILT in C# has nobody to re-resolve it, so before this
-    // every such label froze in whichever language happened to be active when it was created.
-    //
-    // One binder per application with one subscription, rather than a LocalizedString object per
-    // element with a StringChanged subscription each: the screens here build elements in the
-    // hundreds, and the package's own path cannot report a missing key (see ILocalizedText) - it
-    // would quietly paint "No translation found for '...'" into a label instead.
-    //
-    // A binding holds its element WEAKLY and applies through a delegate that TAKES the element
-    // rather than capturing it, which is the only reason that works: a captured element would keep
-    // the whole visual tree of a closed screen alive for as long as the binder lives. Dead entries
-    // are pruned on the next apply, so a screen that goes away needs to unbind nothing - Unbind
-    // exists for the case where an element outlives its key, not for teardown.
+    // Code-built elements have nobody to re-resolve them on a language change; markup bindings do.
+    // One binder, one subscription: screens build elements in the hundreds. A binding holds its
+    // element WEAKLY and applies through a delegate that takes it, so a closed screen can be collected.
 
     /// <summary> Keeps text that was set from C# following the language. </summary>
     public class LocalizedBinder : IDisposable

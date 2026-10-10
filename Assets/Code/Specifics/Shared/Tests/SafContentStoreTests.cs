@@ -9,22 +9,9 @@ using NUnit.Framework;
 
 namespace BH.Specifics.Shared.Tests
 {
-    // THE `IContentStore` CONTRACT, asked of the Storage Access Framework implementation with no
-    // device anywhere. What is pinned is not "does SAF work" - that is the device's business - but
-    // that this store behaves like the two the SDK already ships, since every level-archive pipeline
-    // above it is written against the interface and not against a directory.
-    //
-    // The cases follow `DirectoryContentStore`'s own documented behaviour one for one: a listing is
-    // ordinal-sorted and drops what it cannot address, a read of a missing blob throws
-    // `FileNotFoundException`, a write creates the folders it needs, and a delete of nothing is not
-    // an error. Where the two differ - commit-on-dispose - that difference gets its own case.
-    //
-    // EVERY TEST THAT NEEDS A VALUE IS `async Task` AND AWAITS. Blocking on the result instead is
-    // what `AsyncDisciplineTests` refuses, and it is right to: an EditMode test runs on the thread
-    // Unity posts continuations to, so a blocking wait freezes the Editor at zero CPU with no way
-    // out but Task Manager. The refusals below are the exception and are deliberately NOT awaited -
-    // `ContentPath.Require` throws before the `ValueTask` is ever built, so they are synchronous
-    // throws, and awaiting one would only obscure that.
+    // The IContentStore contract against the SAF store: it must behave like DirectoryContentStore (sorted
+    // listing, FileNotFoundException on a missing blob, folders created, delete of nothing is fine). Async
+    // tests await (AsyncDisciplineTests); the refusals are synchronous throws and deliberately not awaited.
 
     [TestFixture]
     public class SafContentStoreTests

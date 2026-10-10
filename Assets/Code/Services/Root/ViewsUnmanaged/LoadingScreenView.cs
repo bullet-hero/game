@@ -9,19 +9,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
-    // Registered once, in `RootChildLifetimeScope`, for the same reason `StatsOverlayView` is: a
-    // loading screen that exists on only some screens is a loading screen that is missing exactly when
-    // a screen swap needs it. It is deliberately NOT a managed View either - nothing but the service
-    // shows or hides it, and a Back press must never reach it.
-    //
-    // IT SHOWS ITSELF ON BUILD, and that line is the whole reason this works across a screen swap. The
-    // state lives in `LoadingScreenService`, which outlives every screen; the panel this view belongs
-    // to is built one or more frames AFTER `ScopeManager.Load` destroyed the previous one. So the new
-    // screen's copy of this view asks, on its first frame, whether a load is still running - and puts
-    // itself up if it is, without anyone having pushed anything at it.
-    //
-    // The stage label is resolved rather than bound: the `Label` carries `runtime-text` and this fills
-    // it, because what it says depends on a value no `.uxml` binding can see.
+    // Not a managed View: only LoadingScreenService shows it and Back never reaches it. IT SHOWS ITSELF ON
+    // BUILD: the service outlives every screen, so a new screen's copy asks on its first frame whether a load
+    // is still running. The stage label is filled in code (runtime-text).
 
     /// <summary> The full-screen loading indicator every screen carries. </summary>
     public class LoadingScreenView : View, IInitializable, ITickable
@@ -100,10 +90,8 @@ namespace BH.Services.Root.ViewsUnmanaged
 
         private void OnProgressChanged(float progress) => RefreshProgress(force: false);
 
-        // The button is disabled on the press rather than only hidden by the service's answer: the
-        // service drops the offer synchronously, but the operation it cancels finishes on its own
-        // schedule, and a button still live for those frames invites a second press at something that
-        // is already stopping.
+        // Disabled on the press: the service drops the offer synchronously but the cancelled operation
+        // finishes on its own schedule, and a live button invites a second press.
         private void OnCancel(ClickEvent e)
         {
             _cancel.SetEnabled(false);

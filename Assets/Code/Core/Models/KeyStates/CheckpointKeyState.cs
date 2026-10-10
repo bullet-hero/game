@@ -9,12 +9,9 @@ using BH.Shared.Utils;
 
 namespace BH.Core.Models.KeyStates
 {
-    // NOTHING READS THIS STRUCT, and that is not an oversight waiting to be fixed. Checkpoints are
-    // consumed now (Services.Game's CheckpointService), but a respawn is one managed decision per
-    // death rather than per-frame work in a job, so it reads the authored List<Checkpoint> straight
-    // off the level - see Core's CheckpointMath, which says why. This mirror stays because
-    // PlayerGroup's shape is what LevelStateBuilder writes and every other player track is native;
-    // it is kept in lockstep with the model so a job that ever does need one finds it correct.
+    // Nothing reads this struct: a respawn is one managed decision per death (CheckpointMath reads the
+    // authored list). It stays because PlayerGroup's shape is what LevelStateBuilder writes; keep it in
+    // lockstep.
 
     [Serializable]
     public struct CheckpointKeyState : IKeyframeState

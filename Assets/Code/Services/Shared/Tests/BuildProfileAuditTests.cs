@@ -8,18 +8,8 @@ using UnityEditor.Build.Profile;
 
 namespace BH.Services.Shared.Tests
 {
-    // These CALL the generator rather than restating its rules, the same shape LocalizationTableTests
-    // takes against the localization audits. A test that rebuilt the expected define list by hand
-    // would pass while the generator wrote something else, which is the one failure worth catching:
-    // the symbols are invisible until a store build ships with the wrong branch compiled in.
-    //
-    // They assert on the ASSETS ON DISK, not on what a fresh Generate would produce - the assets are
-    // what a build actually uses, and the whole point is to notice when someone edits one by hand or
-    // adds a spec without regenerating.
-    //
-    // A platform whose Editor module is not installed is skipped, because its profiles cannot exist
-    // on this machine. That is a real hole in the coverage and it is the honest one: the alternative
-    // is a suite that fails on every machine without every module installed.
+    // Calls the generator and asserts the assets on disk; a platform whose Editor module is missing is
+    // skipped.
 
     /// <summary> The generated Build Profiles still match the spec assets they came from. </summary>
     public class BuildProfileAuditTests
@@ -134,14 +124,7 @@ namespace BH.Services.Shared.Tests
             }
         }
 
-        // THE TEST THAT ENFORCES "PROFILING COSTS A PLAYER NOTHING". Every ProfilerMarker in this
-        // project compiles behind `UNITY_EDITOR || BH_PROFILING`, so a release binary carries no
-        // instrumentation at all - but only for as long as the symbol stays out of the Release
-        // profiles. If it ever gets in, the failure is silent everywhere else: the build succeeds,
-        // the game runs, and every player pays for markers nobody reads. It fails here instead.
-        //
-        // The mirror image of the two above, and the direction is the whole point: those two ask a
-        // Release profile to CARRY a symbol, this one asks it not to.
+        // Enforces "profiling costs a player nothing": BH_PROFILING must stay out of Release profiles.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -234,14 +217,7 @@ namespace BH.Services.Shared.Tests
             }
         }
 
-        // BOTH HALVES OR NEITHER, which is why the level and the format are one test. The
-        // level follows the variant - `SymbolTable` for Release, `Full` for Debug - and the
-        // format follows the container the profile builds: `IncludeInBundle` for an app bundle,
-        // `Zip` for an APK, `LegacyExtensions` in both. Either one wrong builds, installs and
-        // runs exactly like a correct one: a Release with no symbols gives the store console
-        // nothing to symbolicate a player's crash with, and a bundle whose symbols went to a
-        // zip beside it gives the console nothing either. Android only, since no other
-        // platform's settings object carries the fields.
+        // Level and format are one test: both halves right or neither (Release SymbolTable, Debug Full).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -279,11 +255,7 @@ namespace BH.Services.Shared.Tests
             }
         }
 
-        // The desktop half of the same decision, and the only one a classic platform can
-        // state: Windows' settings object is the one that carries a symbol field
-        // (`m_CopyPDBFiles`), Linux' and macOS' carry none, and iOS leaves dSYM to Xcode. Debug
-        // keeps its PDBs beside the binary; Release ships none, so a crash report from a player
-        // of a shipped Windows build is a list of addresses.
+        // Desktop: Debug keeps PDBs beside the binary, Release ships none (only Windows has a symbol field).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

@@ -6,10 +6,8 @@ using UnityEngine;
 
 namespace BH.Shared.Editor
 {
-    // FixedBitArray8/16/32/64 share the exact same member shape (Get/Set/SetAll/Value), just
-    // over different backing integer types - same "read one, understand all" duplication as
-    // VoxelSpace2/3/4_32/64 (see Shared/CLAUDE.md), so each size gets a thin PropertyDrawer
-    // subclass instead of a generic/reflection-based one.
+    // FixedBitArray8/16/32/64 share one member shape over different integers: a thin subclass per size,
+    // not a generic/reflection drawer (same duplication as VoxelSpace, see Shared/CLAUDE.md).
     public abstract class FixedBitArrayDrawerBase : PropertyDrawer
     {
         private const float CellSize = 18f;

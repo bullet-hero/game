@@ -4,16 +4,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // A PANEL NOBODY CAN SEE DOES NOT REFRESH ON AN EDIT, IT OWES ONE. Every inspector and level
-    // panel subscribed to LevelEditor.AnyApplied used to refresh synchronously whether or not it was
-    // on screen, and several of those refreshes walk the level (override toggles, track bindings).
-    // This is InspectorResolvedView's debt-and-poll shape made reusable: a request while the root is
-    // hidden or detached records the debt and starts a cheap parent-chain poll, which repays it once
-    // and stops. A visible root refreshes synchronously, exactly as the subscriber did before, since
-    // deferring it would reorder it against the other listeners of the same dispatch.
-    //
-    // Visibility is IsDisplayedInHierarchy plus panel attachment, never View.IsVisible: for the
-    // inspectors that flag means "bound", and they stay bound while the right panel is closed.
+    // A panel nobody can see owes ONE refresh on an edit instead of refreshing synchronously: a hidden or
+    // detached root records a debt and polls the parent chain, repaying once. A visible root refreshes at
+    // once (dispatch order). Visibility is IsDisplayedInHierarchy plus attachment, never View.IsVisible.
 
     /// <summary> Runs a refresh now when its root is on screen, otherwise once it next is. </summary>
     public sealed class HiddenRefreshGate : IDisposable

@@ -7,27 +7,9 @@ using UnityEngine;
 
 namespace BH.Specifics.Android
 {
-    // `ISafNative` OVER JNI, and the only file in this project that talks to a JVM. Everything it
-    // does is a call into `BHStorage.java`; all of the reasoning about what those calls MEAN lives
-    // in `SafContentStore`, one assembly down, where it is testable.
-    //
-    // THREE THINGS ABOUT IT ARE NOT OPTIONAL.
-    //
-    // 1. THE THREAD MUST BE ATTACHED. `LevelArchiveService` runs its whole pipeline through
-    //    `UniTask.RunOnThreadPool`, so every method below the pickers is called from a pool thread
-    //    that the JVM has never heard of. `AndroidJNI.AttachCurrentThread` is what makes a call from
-    //    there legal; without it the process dies rather than throwing. It is idempotent, and the
-    //    `[ThreadStatic]` flag only keeps the common path from paying for it.
-    //
-    // 2. NOTHING IS DETACHED. A pool thread outlives any one export and will be handed the next
-    //    call too; detaching per call would re-attach per call, and detaching a thread the runtime
-    //    still owns is how a JVM crashes on shutdown. Attached-for-the-session is what every plugin
-    //    in this ecosystem does.
-    //
-    // 3. `IsAvailable` IS ALSO AN EDITOR CHECK. This assembly compiles whenever the Android build
-    //    target is active - including in the Editor, which is the whole reason it is gated on
-    //    `UNITY_ANDROID` rather than on `includePlatforms` - and there is no JVM in the Editor. One
-    //    property answers "am I on a device" so no caller ever has to.
+    // ISafNative over JNI; meaning lives in SafContentStore. 1) The thread MUST be attached (pool threads,
+    // else the process dies); 2) NOTHING is detached; 3) `IsAvailable` is also an Editor check (compiles
+    // under the Android target, no JVM). Why: ANDROID_STORAGE.md
 
     /// <summary> Android's Storage Access Framework, over JNI. </summary>
     internal sealed class SafNative : ISafNative
@@ -58,10 +40,8 @@ namespace BH.Specifics.Android
                 "CreateDocument", Activity, defaultName ?? string.Empty,
                 mimeType ?? SafMimeTypes.Fallback, callback));
 
-        // A CANCELLED PICKER RESOLVES TO NULL RATHER THAN THROWING, and every failure below does
-        // the same. `FileSystemService` has always answered null for "the author backed out", so
-        // "no system picker could be opened" arriving the same way keeps every caller's existing
-        // null branch correct instead of needing a try/catch each.
+        // A cancelled picker AND every failure resolve to null, so FileSystemService callers keep their one
+        // existing null branch.
         private UniTask<string> PickAsync(Action<AndroidJavaProxy> start)
         {
             if (!IsAvailable) return UniTask.FromResult<string>(null);
@@ -216,11 +196,8 @@ namespace BH.Specifics.Android
                 Attach();
                 if (_activity != null) return _activity;
 
-                // `UnityPlayer.currentActivity` rather than Unity 6's own `AndroidApplication
-                // .currentActivity`: this file is compiled only under an Android target, so it is
-                // the one file in the project that cannot be checked by an ordinary desktop compile,
-                // and the older accessor is the one every Android plugin in this ecosystem uses and
-                // that Unity keeps working across versions.
+                // `UnityPlayer.currentActivity`, not Unity 6's AndroidApplication.currentActivity: this file
+                // cannot be desktop-compiled, so use the long-stable accessor.
                 using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
                 _activity = player.GetStatic<AndroidJavaObject>("currentActivity");
                 return _activity;

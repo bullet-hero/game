@@ -6,10 +6,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // A PHONE THAT DEFAULTS TO MSAA RUNS AT 40-50 FPS, which is why this default is pinned rather than
-    // left to a glance at the settings screen: the offscreen level target multisamples the whole frame
-    // under MSAA (`GameSavesFlow.ApplyPlatformGraphics`), and nothing on a desktop would show a
-    // regression here.
+    // A phone defaulting to MSAA runs at 40-50 fps: GameSavesFlow.ApplyPlatformGraphics.
 
     public class PlatformGraphicsDefaultsTests
     {

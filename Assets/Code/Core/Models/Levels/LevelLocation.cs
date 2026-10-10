@@ -3,20 +3,8 @@ using BH.SDK.Serialization.Serializers;
 
 namespace BH.Core.Models.Levels
 {
-    // WHERE A LEVEL'S FILES ARE, in the one shape every loader below the browser can take. It
-    // exists because "a level is a folder" stopped being true: a level the game itself ships lives
-    // inside StreamingAssets, which on Android is a set of zip entries with no directory to hand
-    // anybody, so LevelLoaderService can no longer take a DirectoryInfo and be done.
-    //
-    // It is NOT LevelSourceEntry. That type carries a SourceId, which is a fact about the SCAN and
-    // a concept belonging to the browser; handing it down to Core would make the loader take a
-    // parameter it must never read. This is the half of an entry that says where to read from, and
-    // nothing else.
-    //
-    // THE TWO FORMATS ARE ONLY MEANINGFUL FOR AN ADDRESSED LEVEL. A folder is probed
-    // (PathUtils.FindDataFile tries .json then .blob with File.Exists), which is exactly what
-    // cannot be done against zip entries - so an addressed level states both up front, out of
-    // index.json, and they are ignored for a directory.
+    // Where a level's files are, in the shape every loader below the browser takes (no SourceId: a fact about
+    // the SCAN). The two formats matter only for an ADDRESSED level; a folder is probed. LEVEL_BROWSER.md
     public readonly struct LevelLocation
     {
         /// <summary> The level's folder, or null for a level with no filesystem behind it. </summary>

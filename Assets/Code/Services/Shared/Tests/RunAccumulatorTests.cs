@@ -39,10 +39,7 @@ namespace BH.Services.Shared.Tests
             Assert.AreEqual(RunOutcome.Open, accumulator.Outcome);
         }
 
-        // TRAP 2, THE HEART OF IT. With the default settings a death rewinds the level to its last
-        // checkpoint and play continues, so the playhead goes BACKWARDS inside one run. Progress
-        // has to be the furthest point reached, or a player fighting through a hard section would
-        // watch their recorded progress fall as they made it.
+        // Trap 2: a checkpoint rewind moves the playhead back; progress is the furthest point reached.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

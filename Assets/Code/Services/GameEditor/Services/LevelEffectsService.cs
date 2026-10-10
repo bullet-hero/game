@@ -14,14 +14,8 @@ using Cysharp.Threading.Tasks;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Add/remove/update an Effect resource on the currently open level. Same shape as
-    /// LevelThemesService - effects are pure in-editor-authored data, no file/URI/async load step,
-    /// just operation dispatch + id allocation. UpdateEffect is EffectEditorView's atomic Save
-    /// (a locally-edited draft EffectData replacing the real one in one undo step) - the docked
-    /// Inspector's "Effect" tab (InspectorEffectView) still edits live, field-by-field, through the
-    /// OpLevelObjectEffectXxx operations (EffectId-keyed, reused by both InspectorEffect and
-    /// EffectEditorView's InspectorEffect/Groups/* views via their deferred mode). Importing goes through
-    /// CollectionImportService (the library browser, the pickers); ExportToLibrary bridges to EffectLibraryService's device-wide file library (see that class).
+    /// Add/remove/update an Effect resource on the open level (LevelThemesService's shape). UpdateEffect is
+    /// EffectEditorView's atomic Save, one undo step; imports go through CollectionImportService.
     /// </summary>
     public class LevelEffectsService
     {
@@ -68,11 +62,8 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
         }
         /// <summary>
-        /// Replaces an existing effect's id (remove the old entry, add newData - which already
-        /// carries the new EffectId - as a new one) - two undo steps, not one atomic op, same
-        /// trade-off as LevelThemesService.ReplaceThemeId. Any EffectObject still referencing
-        /// oldEffectId is left as-is and falls back to EffectState.Default at render time (see
-        /// BuildInstancesJob), same as EffectId.Null.
+        /// Replaces an effect's id in two undo steps (remove, add), as LevelThemesService.ReplaceThemeId.
+        /// Objects still naming the old id fall back to EffectState.Default.
         /// </summary>
         public void ReplaceEffectId(EffectId oldEffectId, EffectData newData)
         {

@@ -35,14 +35,8 @@ using BH.Services.Shared.Search.Models;
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
-    /// EffectData.Core group - Render/Loop/ParticleCount/LifetimeBounds/ParticlePivot/
-    /// ParticleShapeId/TextureResourceId. LifetimeBounds and ParticlePivot are plain IVector2 on the SDK side
-    /// (ParticlePivot via the Alignment wrapper) so they reuse Vector2ValueView unmodified, same
-    /// as Position/Scale/etc. keyframes. TextureResourceId mirrors InspectorShapeView's own
-    /// texture-id button + preview. Bound by EffectId (resolved to EffectData via
-    /// Level.Resources.Effects) rather than EffectObject - EffectData is a shared resource, not
-    /// per-object-instance data - see InspectorEffectView (tab root) for the Bind/Unbind
-    /// lifecycle this is driven by.
+    /// EffectData.Core group: Render, Loop, ParticleCount, LifetimeBounds, ParticlePivot, ParticleShapeId and
+    /// TextureResourceId (mirrors InspectorShapeView's picker). Bound by EffectId, see InspectorEffectView.
     /// </summary>
     public class InspectorEffectCoreView : IDisposable
     {
@@ -444,14 +438,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             }
         }
 
-        // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
-        // objects: OpLevelObjectEffectXxx is keyed by EffectId and already reaches every
-        // EffectObject pointing at it, so five selected objects sharing one preset must produce ONE
-        // operation - five would be five identical writes and five children in the undo step for
-        // one logical edit.
-        //
-        // Draft mode is unchanged and deliberately single-target: the resource editor edits one
-        // copy before Save, and there is no selection behind it at all.
+        // One operation per DISTINCT EffectId in one undo step: OpLevelObjectEffectXxx already reaches every
+        // EffectObject on the preset. Draft mode stays single-target (the resource editor edits one copy).
         private void ExecuteOrApply<TOperation>(Action<TOperation, EffectId> init)
             where TOperation : LevelEditorOperation, IEffectResourceOperation
         {

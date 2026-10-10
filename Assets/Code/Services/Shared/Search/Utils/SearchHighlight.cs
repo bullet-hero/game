@@ -3,16 +3,8 @@ using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.Shared.Search.Utils
 {
-    // Turns a match mask into the rich text a Label draws. Pure and Unity-free, so what a highlight
-    // looks like is decided by a test rather than by looking at the screen.
-    //
-    // Bold rather than a colour, deliberately. The editor ships a light and a dark stylesheet and a
-    // per-level theme on top; a colour hardcoded here is legible in one of those and invisible in
-    // another, while weight reads the same against every background.
-    //
-    // The input is escaped as it goes: a level's object names are author data and may legitimately
-    // contain '<', which UI Toolkit would otherwise eat as the start of a tag - a name like "<boss>"
-    // would render as nothing at all.
+    // Match mask -> rich text, pure. Bold, not a colour: it reads on the light and dark sheets and every
+    // per-level theme. The input is escaped: a name like "<boss>" would be eaten as a UI Toolkit tag.
 
     /// <summary> Builds the rich-text form of a title with its matched characters emphasised. </summary>
     public static class SearchHighlight

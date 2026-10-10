@@ -70,11 +70,8 @@ namespace BH.GameEditor.Operations.Resources
             Apply(shape, ref levelState);
         }
 
-        // Both runtime consumers are rebuilt from scratch rather than patched: the mesh because
-        // Entities Graphics has no "edit a registered mesh" path, the triangles because a
-        // NativeListedHashMap entry changes length - the same remove+re-add OpLevelObjectSpan uses
-        // on Frame2Id. Every object referencing this shape picks the change up on the next frame
-        // without being touched, which is the point of shapes being a shared resource.
+        // Both runtime consumers are rebuilt, not patched: Entities Graphics cannot edit a registered mesh
+        // and a NativeListedHashMap entry changes length. Objects using the shape pick it up next frame.
         private void Apply(CompositeShape shape, ref LevelState levelState)
         {
             _registryManager.UpdateUserShape(shape);

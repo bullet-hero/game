@@ -8,10 +8,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // EVERY CASE HERE IS ALSO A STATEMENT THAT THE GAME STILL LAUNCHES. A launcher, a store client
-    // and Unity itself all append arguments of their own, so the parser's contract is that nothing
-    // it fails to understand can stop the boot - which is why the assertions are about what was
-    // IGNORED and REPORTED as much as about what was read.
+    // Nothing the parser fails to understand may stop the boot; ignored and reported arguments are asserted
+    // too.
 
     /// <summary> The command-line grammar and what each argument resolves to. </summary>
     public class LaunchArgsParserTests

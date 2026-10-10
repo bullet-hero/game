@@ -11,14 +11,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // BuildInstancesJob reads every one of this group's tracks with GetSlice, which throws on an
-    // ABSENT key rather than handing back an empty slice. So "this object has no keyframes on that
-    // track" and "this group has never heard of that object" are different states, and only the
-    // first one is legal for anything the job will visit.
-    //
-    // Adding a track and forgetting one of the two Add paths is exactly how that gets broken, and it
-    // does not fail at load - it fails the first frame an avatar or an editor overlay enters, which
-    // is far from the edit that caused it.
+    // BuildInstancesJob uses GetSlice, which throws on an ABSENT key: no keyframes is legal, an unknown
+    // object is not. A forgotten Add path fails the first frame an avatar or overlay enters.
     public class TextInstancesGroupTests
     {
         private static readonly ObjectId Inframe = new(-39);

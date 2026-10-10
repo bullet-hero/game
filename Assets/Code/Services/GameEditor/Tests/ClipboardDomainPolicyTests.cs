@@ -8,11 +8,7 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // ClipboardService itself is out of reach in EditMode (it takes a KeybindingsService, which
-    // resolves InputSystem.actions in its field initializers - same limitation
-    // MultiSelectModeServiceTests documents), so what its buffers hold is pinned here instead. Which
-    // tab routes to which domain is input, not buffer contents, and is covered by
-    // EditorInputRolesTests.ResolveClipboardDomain_MapsEveryTabToItsOwnDomain.
+    // ClipboardService is out of EditMode's reach (KeybindingsService): what its buffers hold is pinned here.
     public class ClipboardDomainPolicyTests
     {
         [Test]

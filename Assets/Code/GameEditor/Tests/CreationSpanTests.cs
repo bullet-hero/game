@@ -17,20 +17,9 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // WHERE A NEW OBJECT LANDS ON THE TIME AXIS, which is one decision with two answers: an object
-    // that has a parent OBJECT spans it from edge to edge with both anchors ticked, and one that has
-    // none keeps the old "SecondsExists from where the author is looking".
-    //
-    // Both halves fail quietly in the same direction - an object is created, it just is not where the
-    // author meant. The playhead-based span put every object in a template in the MIDDLE of it, so
-    // the first gesture after every single create was dragging both edges out; and the level half is
-    // what keeps the layer search honest, since LayerMath answers "what is occupied over THESE
-    // frames" and a whole-level window makes every new object climb one layer higher than the last.
-    //
-    // Driven against a scope that is not level.Game for CreationSeedTests' reason: every creation
-    // skips its LevelState writes unless the pinned scope IS the level's own, so the model half runs
-    // with no LevelState and no native collections behind it. A plain TestScope stands in for the
-    // level wherever the point is the absence of a parent object, since a template always has one.
+    // Where a new object lands on the time axis: a parent OBJECT is spanned edge to edge with both anchors,
+    // none keeps SecondsExists. Non-level scope; a plain TestScope stands in for a level (a template always
+    // has a parent).
     public class CreationSpanTests
     {
         private const int TemplateDuration = 90;

@@ -31,14 +31,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // Every Level-kind generator in the registry appears here as a preset, with its own
-    // reflection-built parameter form - nothing on this screen knows any generator by name. Adding
-    // a level preset means adding a BaseLevelGenerator subclass in the SDK and nothing else.
-    //
-    // The file-format dropdowns stay hand-written: they describe how the level is WRITTEN
-    // (json/bson/pretty json), not what is generated, so they belong to this screen rather than to
-    // any generator's parameters. Both start on GameEditorSettings.Serialization.LevelMode and stay
-    // overridable for this one creation - the setting is the author's usual answer, not a lock.
+    // Every Level-kind generator is a preset with a reflection-built form; a new preset is a
+    // BaseLevelGenerator subclass in the SDK. The file-format dropdowns stay hand-written: they describe how
+    // the level is WRITTEN, start on GameEditorSettings.Serialization.LevelMode and stay overridable.
 
     /// <summary> The Create Level screen: pick a level generator, fill its form, write the files. </summary>
     public class EditorCreateLevelView : View
@@ -109,11 +104,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _createLevelRunner = new AsyncRunner<ClickEvent>(OnCreateLevel);
 
-            // Creating a level takes the same single busy slot a save does (EditorService
-            // .CreateLevelAsync), so this button must grey out while ANY write is running - otherwise
-            // the press during a save is silently dropped by the gate and reads as a broken button.
-            // Availability - "is there a preset to create from" - is handed over rather than written
-            // here, since the two writers used to overwrite each other; see BusyButtonView's header.
+            // Creating takes the same busy slot as a save, so the button greys during ANY write. Availability
+            // is handed to BusyButtonView: two writers of it overwrite each other.
             _createLevelBusy = new BusyButtonView(busy, _createLevel, () => _presetButtons.Count > 0);
 
             _disposables = new CompositeDisposable(8);
@@ -196,18 +188,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RefreshPresetHighlight();
         }
 
-        // The host half of GeneratorRequirements.ExternalAnalysis on this screen. Only one input
-        // makes sense before a level exists - the audio file the level will be built around - and it
-        // needs a native file picker, which no reflection-built form can produce on its own.
-        //
-        // THE SONG'S LENGTH IS READ OFF ITS OWN HEADER, not by decoding it - AudioDurationReader
-        // answers from a few reads for .ogg and .wav, and from nothing at all for .mp3, whose exact
-        // length costs a frame-by-frame walk of a variable-bitrate file. Zero reaches the generator
-        // as "unknown" and it falls back to its own default, which is why an .mp3 still creates a
-        // level of the default length and that is a deliberate trade rather than an oversight.
-        //
-        // It happens HERE, at pick time, and not at creation: by then a staged file has already been
-        // moved and a content:// document has no path to read at all.
+        // The host half of GeneratorRequirements.ExternalAnalysis: the audio file, picked natively. Its
+        // length is read AT PICK TIME (AudioDurationReader; .mp3 yields 0 = unknown, so the generator's
+        // default), since creation moves a staged file.
         private void AddExternalInputControls(object parameters)
         {
             AddArchiveControl(parameters);
@@ -229,12 +212,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 var path = await _fileSystem.OpenFileAsync(_loc.Get("editor_create-level_audio-dialog"), "ogg,mp3,wav");
                 if (string.IsNullOrEmpty(path)) return;
 
-                // A PICKED SONG IS STAGED WHEN IT IS NOT A REAL PATH. `gen_level_audio_file` takes a
-                // path and the level it creates keeps it as an `AbsolutePath` resource, which a
-                // `content://` document cannot be: the grant `ACTION_OPEN_DOCUMENT` hands out lasts
-                // until the device restarts, so the level would play once and then be silent. So the
-                // bytes are copied out immediately, and `CommitStagedAudio` moves that staged file
-                // into the level's own folder as a `LevelPath` resource once the folder exists.
+                // A picked song is STAGED when the path is not real: a content:// grant lasts until restart,
+                // so the bytes are copied out now and CommitStagedAudio moves them into the level's folder as
+                // a LevelPath resource (Docs/Architecture/ANDROID_STORAGE.md).
                 if (!_fileSystem.CanUseRawPaths)
                 {
                     path = StageAudio(path);
@@ -279,15 +259,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return staged;
         }
 
-        // THE LEVEL IS WHAT HAS TO BE REPOINTED, NOT THE PARAMETERS. A generator copies the path
-        // BY VALUE into a ResourceKey the moment it runs, and this runs afterwards - `meta` is born
-        // inside Create, so there is no earlier moment to run it in. Rewriting only the parameters
-        // therefore changed nothing the level kept, and the File.Delete below left the created level
-        // pointing at an AbsolutePath in the OS cache that no longer existed: on Android the song
-        // simply never loaded, with no error anywhere, because a missing resource is ordinary data.
-        //
-        // The sweep walks every audio resource rather than the one this generator made, so any
-        // generator that puts a staged file into a level is repointed by the same code.
+        // The LEVEL is repointed, not the parameters: a generator copies the path by value into a
+        // ResourceKey, and `meta` exists only inside Create. The sweep covers every audio resource, so any
+        // generator that stages a file is handled.
 
         /// <summary> Moves a staged song into the level's own folder and repoints both the level's
         /// resource and the parameters at it. Does nothing for a song that was never staged. </summary>
@@ -344,14 +318,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
 
-        // The archive import's own external input: ONE file (or one folder), read whole before the
-        // level exists. The passphrase sits beside the button rather than inside the generator's
-        // parameters, and that is not a layout preference - a generator's parameters are what a
-        // PRESET serializes, so a Password field there would be a password written to disk.
-        //
-        // A protected archive is answered by ASKING, not by refusing: the reader tells the two apart
-        // (nobody typed one / the one typed is wrong), so the field appears with the reason beside it
-        // and the same file is re-read on the next press without re-opening the picker.
+        // The archive import's external input: one file or folder, read whole. The passphrase is NOT a
+        // generator parameter (a preset serializes them: a password on disk). A protected archive is ASKED
+        // about and re-read without reopening the picker.
         private void AddArchiveControl(object parameters)
         {
             if (parameters is not ILevelArchiveInput archive) return;
@@ -486,12 +455,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
 
-            // Files are moved into the level's folder BEFORE the level loads, so the resource the
-            // generator pointed at is already on disk when the loader goes looking for it. A staged
-            // song has a second reason: it lives in the OS cache and the OS is free to clear that
-            // whenever it likes, so it moves into the level's own folder the moment there is one -
-            // and stops being an `AbsolutePath` at the same time, since that is what a resource
-            // pointing outside the level folder means and this one no longer does.
+            // Files move into the level's folder BEFORE the level loads; a staged song also leaves the OS
+            // cache (clearable) and stops being an AbsolutePath.
             CommitStagedAudio(parameters, level, meta);
 
             // Same ordering, same reason: the archive's own files land in the folder the new level
@@ -511,12 +476,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _manager.Hide<EditorSettingsView>();
         }
 
-        // An imported placement carries a PrefabId and an EMPTY id table: the SDK writes placements,
-        // it does not materialize them - that service lives here, in Core. Materializing writes the
-        // real copies into the hosting scope, which is what makes a placement draw anything at all.
-        //
-        // syncLevelState is false because there is no LevelState yet; the model is all that exists
-        // at this point, and building it is the next line's job.
+        // An imported placement has a PrefabId and an EMPTY id table: the SDK writes placements, Core
+        // materializes them. syncLevelState is false, as no LevelState exists yet.
         private void MaterializeImportedPrefabs(BH.SDK.Models.Level level)
         {
             if (level?.Resources?.Prefabs == null || level.Resources.Prefabs.Count == 0) return;
@@ -542,10 +503,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     false, ref _gameData.LevelState);
         }
 
-        // Everything the conversion had to give up. A silent lossy import is exactly what the report
-        // exists to prevent - but a dozen lines in the console, one per note, is a form of silence
-        // too: it reads as the chatter every other action also writes there. So the log gets the one
-        // line that says there is something to look at, and the window gets what to look at.
+        // One console line saying there is something to look at, and the window shows what: a line per note
+        // is chatter.
         private void ReportInterop()
         {
             var report = ReportOf(_current);

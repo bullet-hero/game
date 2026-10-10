@@ -8,18 +8,9 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // The planner is where the author's half and the player's half of a texture decision meet, and
-    // the tests that matter are the ones pinning WHICH HALF WINS - which differs per axis, and the
-    // three cases are the design rather than three special cases:
-    //
-    // - MEMORY (compression): the author may only ever REFUSE, never demand, and may never touch the
-    //   size cap at all, because that is what bounds the worst case a level can inflict on a device.
-    // - LOOK (sampling): the author WINS, because sharp and soft cost the same on every GPU, so there
-    //   is no device budget to protect.
-    // - COMPOSITION (wrap, per axis): the author is the only one who has an opinion at all.
-    //
-    // A kind no longer vetoes anything by itself except mip-maps - it SEEDS the two axes split out of
-    // it, so every level authored before they existed resolves exactly as it did.
+    // Which half WINS differs per axis: MEMORY (author may only refuse, never touch the cap), LOOK (author
+    // wins), COMPOSITION (wrap, per axis; only the author has an opinion). A kind only SEEDS the two axes
+    // split out of it, except mip-maps.
     public class TextureLoadPlannerTests
     {
         private static readonly TextureDevice Phone = new(true);
@@ -138,10 +129,7 @@ namespace BH.Core.Tests
             Assert.AreEqual(1024, plan.MaxSide);
         }
 
-        // Auto resolves to Trilinear here rather than Bilinear, because mip-maps default to on and
-        // Trilinear is what blends between them. That is a deliberate change from what every level
-        // sampled with before this setting existed - free in memory, and the seam it removes is
-        // visible on any image drawn small.
+        // Auto resolves to Trilinear, not Bilinear: mip-maps default on and Trilinear blends between them.
         [TestCase(TextureKind.Auto)]
         [TestCase(TextureKind.Photo)]
         [TestCase(TextureKind.Graphic)]
@@ -284,11 +272,8 @@ namespace BH.Core.Tests
             Assert.AreEqual(FilterMode.Point, plan.Filter);
         }
 
-        // THE REGRESSION THIS SPLIT EXISTS FOR. Filtering is how the finished texture is SAMPLED;
-        // how it is REDUCED belongs to the kind alone. Before the split, a player asking for Point
-        // everywhere silently turned every downscale into a nearest-neighbour one, which throws away
-        // fifteen pixels in sixteen going 4096 -> 1024 and cannot be repaired by the mip chain
-        // afterwards, because the detail is already gone.
+        // Filtering is how the finished texture is SAMPLED; how it is REDUCED belongs to the kind alone
+        // (Point everywhere must not make a 4096 -> 1024 downscale nearest-neighbour).
         [TestCase(TextureKind.Auto)]
         [TestCase(TextureKind.Photo)]
         [TestCase(TextureKind.Graphic)]

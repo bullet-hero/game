@@ -8,29 +8,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // WHAT THE PLAYER IS HOLDING, sampled once a frame for the whole game, and the two things that
-    // follow from the answer. `InterfaceDeviceTracker` is the decision half and is pure; everything
-    // here is the engine half - which controls to read and what a "real" press is on each of them.
-    //
-    // IT IS NOT `ControlDeviceResolver`, and the difference is load-bearing rather than pedantic:
-    // that one answers who steers the AVATAR and is gated by three things (the player's own
-    // checkbox, the platform, the hardware), all correct for gameplay and all wrong here. A player
-    // who unticked Gamepad for steering still drives the menu with it; in the menu the avatar is
-    // driven by a bot; and the editor has no avatar at all. So this asks the devices directly, and
-    // asks nothing about settings.
-    //
-    // WHAT COUNTS AS INPUT IS AN EDGE OR A DEFLECTION, never `wasUpdatedThisFrame`. A pad reports an
-    // update every frame it is connected - stick noise, trigger creep, a battery reading - and a
-    // service that believed it would declare the pad active while the player types. Buttons are read
-    // as presses, sticks past a deflection large enough that no resting pad reaches it.
-    //
-    // THE CURSOR IS OWNED HERE ONLY WHILE A PAD IS LEADING. `KeyboardMouseDriver` hides the arrow
-    // while the mouse is steering the avatar and is the right owner of that decision, so the two
-    // would fight over one global if both wrote it unconditionally. The split: while the pad leads,
-    // this enforces hidden every frame (nothing else may bring the arrow back over a screen the
-    // player is navigating with a stick); the moment anything else leads, it hands the arrow back
-    // ONCE and never writes again. A driver hiding the cursor for its own reasons then works exactly
-    // as it did.
+    // Samples what the player holds, once a frame (InterfaceDeviceTracker is the pure half). Not
+    // ControlDeviceResolver, whose gates are all wrong for a menu. Input is an edge or a deflection, never
+    // wasUpdatedThisFrame. The cursor is enforced hidden only while a pad leads, then handed back ONCE.
 
     /// <summary>
     /// Tracks which device is currently driving the interface, hides the mouse cursor while that is

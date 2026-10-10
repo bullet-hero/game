@@ -8,9 +8,8 @@ using BH.SDK.Rules;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// The ruler's two ladders. The invariant worth the whole fixture is the last one: the line step
-    /// DIVIDES the label step, which is what makes "every label sits on a line" true by construction
-    /// rather than by the two ladders happening to agree.
+    /// The ruler's two ladders: the line step DIVIDES the label step, so every label sits on a line by
+    /// construction.
     /// </summary>
     public class TimelineRulerMathTests
     {

@@ -13,18 +13,9 @@ namespace BH.Services.Shared.Launch
     // starts the process - a developer, a store's launch options, a test harness - and what it says
     // back about a malformed one belongs in the same language as the argument itself.
 
-    // WE OWN `--` AND NOTHING ELSE. Unity's own switches are single-dashed (`-screen-width`,
-    // `-batchmode`, `-force-vulkan`) and a launcher appends bare tokens of its own, starting with
-    // the path of the executable; every one of those arrives on a perfectly ordinary launch. So a
-    // token that is not ours is skipped in SILENCE - reporting them would fill the log on exactly
-    // the builds a player actually runs - while an unrecognized `--` token IS reported, because
-    // there is nobody else it could have been meant for.
-    //
-    // NOTHING HERE CAN STOP THE BOOT. Every refusal leaves the game launching normally with that
-    // one argument dropped, which is the same discipline KeybindingsService keeps for a key name
-    // nothing recognizes. A command line is typed by hand, pasted from a forum, or written into a
-    // Steam launch option years ago and forgotten; a game that refuses to start over one of them is
-    // a game the player cannot fix without the very screen it is refusing to open.
+    // We own `--` only: Unity's switches are single-dashed and launchers append bare tokens, so foreign
+    // tokens are skipped in SILENCE while an unknown `--` token is reported. Nothing here can stop the boot:
+    // a refusal drops that one argument (as KeybindingsService does). Why: Docs/LAUNCH-ARGUMENTS.md
 
     /// <summary> Reads the game's own command-line arguments. </summary>
     public static class LaunchArgsParser
@@ -168,12 +159,8 @@ namespace BH.Services.Shared.Launch
                             bot = ReadBot(token, botText);
                         break;
 
-                    // A VALUE RATHER THAN THE FLAG PAIR `--checkpoints` / `--no-checkpoints` USES,
-                    // and the difference is what the argument overrides. A run option overrides a
-                    // control on the screen in front of the player, so naming it at all means
-                    // turning it on; autosave overrides a SAVED setting the player cannot see from
-                    // the command line, and forcing it back on for one launch is as ordinary a
-                    // request as forcing it off.
+                    // A VALUE, not the `--checkpoints`/`--no-checkpoints` flag pair: autosave overrides a
+                    // SAVED setting the player cannot see, so forcing it on is as ordinary as forcing it off.
                     case "autosave":
                         if (TakeValue(token, inline, ref i, out var autosaveText))
                             autosave = ReadAutosave(token, autosaveText);
@@ -271,10 +258,8 @@ namespace BH.Services.Shared.Launch
                 return false;
             }
 
-            // `--settings` NAMES A TAB OR NOTHING, which is why it cannot go through TakeValue: that
-            // one reports a flag left without a value, and a bare `--settings` is a complete request
-            // rather than half of one. So an absent value is SILENCE here, and only a value nothing
-            // recognizes is reported. The index moves only once a token has actually been taken.
+            // A bare `--settings` is a complete request, so an absent value is silence (TakeValue would
+            // report it); only an unrecognized value is reported.
             bool TakeOptionalValue(string inlineValue, ref int index, out string value)
             {
                 if (inlineValue != null)

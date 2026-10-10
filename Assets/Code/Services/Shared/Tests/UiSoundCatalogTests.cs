@@ -6,19 +6,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // WHAT THIS PINS IS THE ONE THING A PLAYER WOULD EXPERIENCE AS THE FEATURE BEING BROKEN: a role
-    // that resolves to nothing is a press that makes no sound at all, and it fails silently -
-    // AppAudioService drops an unmapped id and carries on, exactly as it must at runtime.
-    //
-    // SILENCE IS A LEGAL ANSWER NOW, and telling the two apart is most of the point of these tests:
-    // Hover is deliberately Null, so "every role makes a sound" would be the wrong assertion and
-    // "every role has an entry" is the right one. A role that fell out of the table entirely would
-    // still be a defect.
-    //
-    // The id range is pinned for a second reason. These are the game's own audio presets, whose ids
-    // are frozen by hand and checked against Core.Tests' GamePresetCatalog; a value outside 1..121
-    // means the catalog is naming a preset the game does not ship, which resolves to silence for
-    // every player and to nothing at all in the Editor.
+    // Every role has an entry (Hover is deliberately Null) and every id is a shipped preset in 1..121.
 
     /// <summary> Every interface role names a clip the game actually ships, or says it plays none. </summary>
     public class UiSoundCatalogTests

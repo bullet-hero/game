@@ -51,10 +51,7 @@ namespace BH.Services.Shared.Tests
             Assert.IsNull(LevelBrowserView.FormatDuration(seconds));
         }
 
-        // A NUMBER TOO BIG TO BE A LENGTH IS UNKNOWN, NOT A CLOCK. Casting a float past int.MaxValue
-        // lands on int.MinValue, and the card then read "-35791394:-08" - which is exactly what a
-        // builtin level showed while its metadata blob was one member out of step. The bound is the
-        // longest level the format can describe, so nothing authorable is ever refused.
+        // A number past int.MaxValue is unknown, not a clock (the cast lands on int.MinValue).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

@@ -4,16 +4,11 @@ using UnityEngine;
 namespace BH.Services.Editor.Build
 {
     /// <summary>
-    /// Generate and Audit, on the settings asset itself - the shape every generator in this project
-    /// takes. There is no menu item for Generate on purpose: a command would have to find its target
-    /// by searching the project, and a generator that overwrites twenty-odd assets should act on the
-    /// one an author is looking at. <c>Tools/Build/Audit Build Specs</c> stays a menu item because it
-    /// only reports, and reports about the active target rather than about an asset.
+    /// Generate and Audit on the settings asset itself, the shape every generator takes. Generate has no
+    /// menu item: a command would search for its target. <c>Tools/Build/Audit Build Specs</c> only reports.
     /// </summary>
-    // Deliberately a hand-written CustomEditor rather than NaughtyAttributes' [Button]: a
-    // [CustomEditor] replaces NaughtyInspector for this type and would kill those buttons silently
-    // (see ThemeMatrixPresetScriptableEditor), and only this form can carry the HelpBox and show the
-    // audit text back.
+    // A hand-written CustomEditor, not NaughtyAttributes' [Button]: a [CustomEditor] shadows
+    // NaughtyInspector (see ThemeMatrixPresetScriptableEditor), and only this form carries the HelpBox.
     [CustomEditor(typeof(BuildProfileGeneratorScriptable))]
     public class BuildProfileGeneratorScriptableEditor : UnityEditor.Editor
     {

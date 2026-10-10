@@ -15,10 +15,8 @@ using UnityEngine.InputSystem;
 
 namespace BH.Services.Menu.Services
 {
-    // The arena's avatar. It is GameAvatarService minus the two things a run has and a background
-    // does not - checkpoints and a respawn - and it needs no gate of its own: the only level the menu
-    // ever loads is BackgroundBotService's, so with any other background selected PlayerService
-    // raises none of the events this subscribes to and no avatar is ever created.
+    // GameAvatarService minus checkpoints and respawn. It needs no gate: the only level the menu loads is
+    // BackgroundBotService's, so under any other background no avatar event is raised.
 
     /// <summary> The avatar the reflex bot plays behind the menu's buttons. </summary>
     public class MenuAvatarService : BaseAvatarService
@@ -50,10 +48,8 @@ namespace BH.Services.Menu.Services
         // that belongs to a run lives on LevelView.
         protected override BotKind ActiveBot => BotKind.Reflex;
 
-        // THE HUMAN IS CLICKING BUTTONS, and the same mouse is what a pointer-driven control device
-        // reads one layer below UI Toolkit. Refusing input here is what stops the click that opens
-        // Settings from also walking this avatar across the screen. AllowSimulation - which the bot
-        // answers to - is a different gate and is untouched by this.
+        // The human is clicking buttons, and a pointer-driven device reads the same mouse below UI Toolkit:
+        // refusing input stops the Settings click from walking this avatar. AllowSimulation is untouched.
         protected override bool AllowInput => false;
 
         public override void Initialize()
@@ -69,12 +65,8 @@ namespace BH.Services.Menu.Services
             CreateAvatarWithRun();
         }
 
-        // THE FIRST FRAME A NEW AVATAR IS DRAWN ON IS THIS ONE, not the first simulated frame.
-        // AvatarData.Add seeds the inframe objects from the settings' INIT data - a pose at the
-        // origin - and the run data only reaches them in OnLevelSimulated, so anything that
-        // rendered in between showed that pose and then snapped into place. Pushing here closes
-        // the gap; AvatarController.Spawn zeroing the scale is the other half, and together they
-        // make that first frame correct AND invisible.
+        // The first frame a new avatar is drawn on is this one: inframe objects are seeded from INIT data,
+        // so push the run data here; AvatarController.Spawn zeroes the scale (the other half).
         private void CreateAvatarWithRun()
         {
             _avatarId = InframeAvatar.CreateAvatar();
@@ -129,11 +121,8 @@ namespace BH.Services.Menu.Services
             avatarData.SetRun(_controller.RunData, ref GameData.LevelState);
             InframeAvatar.SetAvatar(_avatarId, avatarData);
 
-            // The decorative half of Docs/Plans/MULTIPLAYER_PLAN.md's asynchronous removal: nothing on
-            // this screen ever requests a departure today, so this line costs a comparison and
-            // waits. It is here rather than only in the game so that the three avatar services keep
-            // ONE lifecycle between them - the day anything does call Despawn, all three already
-            // finish the job the same way.
+            // The decorative half of MULTIPLAYER_PLAN.md's asynchronous removal. It is here so the three
+            // avatar services share ONE lifecycle the day anything calls Despawn.
             if (_controller.IsDespawned) DestroyAvatar();
         }
     }

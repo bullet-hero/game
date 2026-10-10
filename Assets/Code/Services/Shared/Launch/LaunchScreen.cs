@@ -1,9 +1,7 @@
 namespace BH.Services.Shared.Launch
 {
-    // NotSpecified is 0 and is a real answer rather than a hole: it is what every launch that says
-    // nothing resolves to, and it is also where every REFUSED launch lands - two screen flags at
-    // once, `--game` with nothing to play. So the boot key stays the one answer for "no opinion and
-    // no usable opinion", and nothing downstream has to distinguish them.
+    // NotSpecified is 0 and a real answer: it is both "no opinion" and where every REFUSED launch lands (two
+    // screen flags, `--game` with nothing to play).
 
     /// <summary> Which screen the command line asked the game to open. </summary>
     public enum LaunchScreen : byte
@@ -24,10 +22,8 @@ namespace BH.Services.Shared.Launch
         /// <summary> Play the level `--level` names, without stopping on its screen. </summary>
         Game = 3,
 
-        // Settings is no more a scope than Game is: it is an overlay drawn over whatever screen is
-        // live, and the screen it is opened over here is the menu - the one a player would have
-        // reached it from. So this boots exactly what `--menu` boots and the menu opens it, which
-        // is what keeps Back working: closing it lands on the start menu rather than on nothing.
+        // Settings is an overlay, not a scope: it boots what `--menu` boots and the menu opens it, so Back
+        // lands on the start menu.
 
         /// <summary> The main menu, with the settings screen opened over it. </summary>
         Settings = 4,

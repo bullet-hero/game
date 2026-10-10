@@ -11,11 +11,8 @@ using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
 {
-    // The height slot is shared: a Cone's Height and a Circle's Aspect both land on
-    // EffectGameStatic.Index_ShapeHeight. Six branches of GetEffectShape write that one field, and
-    // five of them write the default - so a Circle forgetting to read it would silently inherit
-    // whatever the previous shape left behind, and an Aspect of one has to stay out of the override
-    // mask or every ordinary circle pushes a value the graph already holds.
+    // The height slot is shared (Cone Height, Circle Aspect on Index_ShapeHeight): a Circle must write it,
+    // and an Aspect of one stays out of the mask.
 
     public class EffectShapeHeightSlotTests
     {

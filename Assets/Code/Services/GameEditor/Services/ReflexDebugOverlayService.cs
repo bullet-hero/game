@@ -19,23 +19,8 @@ using Unity.Mathematics;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// What the bot is thinking, drawn in the viewport: its clearance field, the point it is heading
-    /// for, and how far it believes it can get this frame. A BaseInframeService like the grid and the
-    /// collider view, so it keeps drawing while playback is paused - which is most of when an author
-    /// looks at it, and the one state where the bot's decision is completely stable.
-    ///
-    /// It COMPUTES NOTHING. Every number it draws is read back off the reflex bot's own lookahead,
-    /// so what is on screen and what the bot acted on cannot disagree - the same rule
-    /// ColliderOverlayService follows by walking the collision jobs' own arrays rather than the
-    /// authored model.
-    ///
-    /// It draws the REFLEX bot and only that one, which is why it asks BotService for that driver by
-    /// name: a clearance field is what this bot happens to think in, not what a bot is, and a second
-    /// bot with no grid at all has nothing here to show. It draws nothing while another kind plays.
-    ///
-    /// Four preferences drive it (GameEditorSettings.Player): a master that is OFF, and three parts
-    /// that are ON. Opening the master is meant to show the whole picture at once; the parts exist to
-    /// take pieces of it away again, so defaulting them off would make the master do nothing.
+    /// The reflex bot's thinking in the viewport, drawn while paused. It COMPUTES NOTHING: all is read off
+    /// the bot's own lookahead. Four GameEditorSettings.Player preferences (a master off, three parts on).
     /// </summary>
     public class ReflexDebugOverlayService : BaseInframeService
     {
@@ -105,12 +90,9 @@ namespace BH.Services.GameEditor.Services
             var reflex = _bot.Reflex;
             var lookahead = reflex?.Lookahead;
 
-            // AND THE PREVIEW PLAYER HAS TO STILL BE THERE. A driver outlives the avatar it drove -
-            // BotService keeps every one it has built for the session - so the lookahead filled in on
-            // the last frame the bot ran stays perfectly readable after the author switches the
-            // player off, and this went on drawing a decision nothing was acting on. Asked of the
-            // avatar service rather than of the driver, since whether there is a bot at all is that
-            // service's own answer (EditorAvatarService.ActiveBot).
+            // The preview player must still be there: BotService keeps every driver for the session, so a
+            // stale lookahead would keep drawing a decision nothing acts on. Asked of
+            // EditorAvatarService.ActiveBot.
             if (!preferences.BotDebug || !_avatar.Active || lookahead == null || reflex.Horizon <= 0)
             {
                 ReleaseAll(ref levelState);

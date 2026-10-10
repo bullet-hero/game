@@ -7,11 +7,9 @@ using Unity.Collections;
 
 namespace BH.Core.Models.Groups
 {
-    // Holds every shape a level can reference as GEOMETRY, game-defined and level-defined alike -
-    // see LevelStateBuilder.AddCompositeShapes. Collision reads it by ShapeObject.ColliderId;
-    // rendering does not, because a mesh is an engine object built at load rather than level data,
-    // so it belongs in ShapeMeshRegistry (see Core's CLAUDE.md, "Registries vs. Groups" - the line
-    // is whose data it is, not whether it is managed).
+    // Every shape a level can reference as GEOMETRY. Collision reads it by ShapeObject.ColliderId; a mesh is
+    // an engine object and belongs in ShapeMeshRegistry (Core/CLAUDE.md, "Registries vs. Groups": whose data
+    // it is).
 
     /// <summary> Triangle soup per shape id, shared by every object colliding with that shape. </summary>
     public struct CompositeShapeGroup : IDisposable

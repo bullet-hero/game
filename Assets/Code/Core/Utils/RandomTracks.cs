@@ -2,30 +2,9 @@
 
 namespace BH.Core.Utils
 {
-    // These numbers are part of what a level LOOKS like, not an implementation detail: a value's
-    // random draw is addressed by (seed, frame, layer, start frame, TRACK, channel), so renumbering
-    // a track silently reshuffles every random value on it in every existing level. The constants
-    // below are therefore append-only.
-    //
-    // The bands are spaced so a whole family can grow without colliding with the next one, and the
-    // effect band is computed rather than listed: an effect property already has an index in
-    // EffectGameStatic (which the VFX graph itself is keyed by), so restating fifty of them here
-    // would be a second list to keep in lockstep with the first. That band is the one place the
-    // append-only rule is NOT enforced by this file: EffectGameStatic's Index_* constants are
-    // grouped for readability and the author may renumber them, which reshuffles the random values
-    // of effect resource fields - and only those - in levels authored before the change.
-    //
-    // The bands, written down because a new family must take the next FREE one rather than the one
-    // that reads as its neighbour: 0x01 per-object, 0x02 camera, 0x03 post-processing, 0x04 audio,
-    // 0x05 effect properties (computed), 0x06 the VFX graph seed, 0x07 player. The player band was
-    // 0x04 until it was noticed sitting exactly on top of the audio one - identical track ids,
-    // separated only by the two families drawing from different RandomSource shapes (Global's
-    // layer 0 / frame 0 against ForTrack's layer and span start, and a span start is never below
-    // FrameRules.MinFrame). That is an accident, not a design: give an audio track a global source,
-    // or any future family a frame-0 anchor, and two unrelated tracks draw identical numbers with
-    // nothing to report it. Renumbering the player band cost one corpus re-baseline because no
-    // level had shipped; after release it would have been frozen. RandomTracksTests pins the
-    // uniqueness so the next family cannot repeat it.
+    // A draw is addressed by (seed, frame, layer, start, TRACK, channel): ids are APPEND-ONLY. Bands: 0x01
+    // object, 0x02 camera, 0x03 post-processing, 0x04 audio, 0x05 effect (computed, renumberable), 0x06 VFX
+    // seed, 0x07 player.
 
     /// <summary>
     /// Track ids every random-tagged value is drawn against - the "which field" part of a random key.
@@ -46,11 +25,9 @@ namespace BH.Core.Utils
         public const int Object_TextColor = 0x010A;
 
         public const int Object_TextFontSize = 0x010B;
-        // The two below are not keyframe tracks - nothing on them is authored. The text job draws
-        // against them once per CHARACTER, with the keyframe frame pinned to 0, so which characters
-        // hide behind the appearing mask is a property of the object rather than of the playhead.
-        // Frame-dependent would mean the mask reshuffling every frame, which reads as noise instead
-        // of as text resolving out of it.
+        // Not keyframe tracks: the text job draws once per CHARACTER with the keyframe frame pinned to 0, so
+        // the hidden characters belong to the object, not the playhead (frame-dependent would reshuffle as
+        // noise).
 
         /// <summary> Per-character draw deciding whether a character is hidden. </summary>
         public const int Object_TextAppearingOrder = 0x010C;

@@ -11,13 +11,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // THE ROUND TRIP, and it asserts both halves: that exactly one field moved, and that nothing
-    // else did. The first is what makes a shipped level a different level from the author's working
-    // copy - without it both would point at one stats/<levelId>.json. The second is what makes a
-    // copy of a builtin level an exact copy rather than an approximation.
-    //
-    // Everything runs in temporaryCachePath: the baker's roots are parameters precisely so a test
-    // never writes into persistentData or into Assets/.
+    // Round trip: exactly one field moves (LevelId) and nothing else. Roots are parameters, so it runs in
+    // temporaryCachePath.
     public class BuiltinLevelBakerTests
     {
         private DirectoryInfo _root;

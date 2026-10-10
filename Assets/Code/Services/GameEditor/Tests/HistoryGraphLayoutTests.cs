@@ -12,14 +12,8 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // The layout is a git graph, and what makes one readable is that a branch's whole vertical run
-    // belongs to the branch: the line leaves its parent, runs down its own column, and only bends
-    // back at the row where the fork actually is. These tests pin that shape - which lanes cross a
-    // row, and which row emits the bend.
-    //
-    // Everything is driven against a real OperationGraph rather than a stand-in, for the reason the
-    // Raw tests give about the real Level: the claim being made is about the tree, and a hand-written
-    // fixture would let the claim stay true about the fixture alone.
+    // A branch's whole vertical run belongs to it and bends back only at the fork row; driven against a real
+    // OperationGraph.
     public class HistoryGraphLayoutTests
     {
         // Parameterless by necessity - OperationPool's static constructor Activator.CreateInstances

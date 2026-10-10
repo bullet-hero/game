@@ -25,15 +25,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorEffect
 {
     /// <summary>
-    /// Root of the full effect parameter editor (inspector-effect-tab) - Bind/Unbind pattern like
-    /// InspectorView/InspectorKeyView, but driven directly by SelectionService and only ever binds
-    /// while the current selection resolves to an EffectObject. Every group is its own
-    /// simultaneously-visible child view/Foldout (unlike InspectorKeyView's exactly-one-active-
-    /// track routing) - Config/Core/Forces so far; Shape/Angle/Scale/Color are a much larger,
-    /// separate polymorphic pass (see InspectorEffect/Groups/* for the shared shape to extend).
-    /// "To Object" mirrors InspectorObjectEffectView's own "Parameters" button (Inspector/, the
-    /// small duplicate-params box in the Object tab), going the other way - both just call
-    /// EditorPanelsService.SetRightPanelTab.
+    /// Root of the effect editor (inspector-effect-tab), bound off SelectionService to the selected
+    /// EffectObjects; every group is its own simultaneously visible Foldout view.
     /// </summary>
     public class InspectorEffectView : View
     {
@@ -134,10 +127,8 @@ namespace BH.Services.GameEditor.InspectorEffect
             _pendingRebind = Root.schedule.Execute(Rebind);
         }
 
-        // Targets are the DISTINCT EffectIds of the selected EffectObjects, not the objects: every
-        // field below the id row edits the shared EffectData RESOURCE, and OpLevelObjectEffectXxx
-        // already reaches every object pointing at it. Five objects sharing one preset is one
-        // target, not five.
+        // Targets are the DISTINCT EffectIds of the selected EffectObjects: every field below edits the
+        // shared EffectData RESOURCE, which OpLevelObjectEffectXxx already reaches for every object on it.
         private void Rebind()
         {
             _pendingRebind?.Pause();
@@ -178,10 +169,8 @@ namespace BH.Services.GameEditor.InspectorEffect
                 return;
             }
 
-            // A coarse marker rather than a per-field dash, and deliberately so: every control below
-            // belongs to a whole preset, and two different presets disagree about all of it at once -
-            // "these are not the same preset" is the honest thing to say, and the fields go on
-            // showing the representative's real values so an edit still has a baseline to start from.
+            // A coarse marker, not a per-field dash: two different presets disagree about all of it at once,
+            // and the fields keep showing the representative's values as an edit baseline.
             MixedValueUI.Set(_core, _effectIds.Count > 1);
 
             RefreshBriefInfo(_boundObjects[0]);

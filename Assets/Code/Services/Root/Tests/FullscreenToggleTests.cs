@@ -4,13 +4,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // F11 is one decision and a two-sided memory, and the memory is the part worth pinning: a
-    // toggle that always returned FullScreenWindow would look correct in every screenshot and would
-    // still have thrown away the mode the player actually chose. Both directions are asserted from
-    // the same pair of fields, because that is the property - press it twice and you are back.
-    //
-    // Pure and static for the reason InputPlatformRules is: there is no window here, no engine and
-    // no settings file, so the whole of the decision runs in a test that could not open one.
+    // F11 remembers the player's previous mode both ways: pressing it twice returns to where it began.
     public class FullscreenToggleTests
     {
         private static WindowMode Next(WindowMode current, ref WindowMode fullScreen, ref WindowMode windowed)

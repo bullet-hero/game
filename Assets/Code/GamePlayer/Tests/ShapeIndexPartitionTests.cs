@@ -3,10 +3,8 @@ using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
 {
-    // The shape index space is partitioned, not dense: [0, OpaqueEnd) is live, [OpaqueEnd,
-    // TransparentBase) is the opaque pool's unused tail, and [TransparentBase, TransparentEnd) is
-    // live again. Every one of these tests is really the same assertion - a plain [0, count) loop
-    // over this space is wrong - stated once per consumer that could write one.
+    // [0, OpaqueEnd) is live, [OpaqueEnd, TransparentBase) the opaque tail, [TransparentBase, TransparentEnd)
+    // live again: each test states "a plain [0, count) loop is wrong" for one consumer.
 
     public class ShapeIndexPartitionTests
     {

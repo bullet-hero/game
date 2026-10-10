@@ -7,17 +7,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // A DEPENDENT SETTING IS SAID TWICE AND THE TWO HAVE TO AGREE: SettingsValues.PushEnabled makes
-    // the row go dead while its parent is off, and SettingsScreen.uxml indents it under that parent
-    // (`.settings-child`). Neither half is visible from the other - one is C# reading the model, the
-    // other is a class on a container three levels up in the markup - so a row gains a gate and
-    // keeps its flat indent, or is indented and never goes dead, and both defects look exactly like
-    // the screen working.
-    //
-    // The bridge between them is `root.Q<T>("element-name")` in SettingsValues' constructor, which
-    // is what lets a test written against FILES check a contract that otherwise only exists at
-    // runtime. That is also the whole reason this is markup-and-source parsing rather than a view
-    // test: instantiating this screen needs a panel, VContainer and nine adopted views.
+    // A dependent setting is said twice (PushEnabled and .settings-child), bridged through root.Q<T>("name").
     public class SettingsDependencyTests
     {
         private const string Uxml = "Assets/UI Toolkit/UXML/Root/SettingsScreen.uxml";
@@ -106,10 +96,7 @@ namespace BH.Services.Shared.Tests
             CollectionAssert.Contains(classes, "settings-slider-value");
         }
 
-        // THE THREE LONG TABS ARE SECTIONED, and the test is the shape rather than the count: a new
-        // setting is added to one of these tabs every few weeks, and the way to add it is inside a
-        // section. A plain `.header` label appearing here again is that habit coming back - it reads
-        // identically in the markup and turns the tab back into a forty-row flat scroll.
+        // The three long tabs are SECTIONED; a plain .header would turn a tab back into a flat scroll.
         [TestCase("Graphics", "Framerate", "Display")]
         [TestCase("Interface", "Gameplay", "Game Interface")]
         [TestCase("Game Editor", "Saving", "Camera", "Grid")]
@@ -147,13 +134,7 @@ namespace BH.Services.Shared.Tests
                     $"section '{section.Attribute("text")?.Value}' has no localized title.");
             }
 
-            // WHAT A PLAYER TOUCHES OPENS, WHAT TUNES THE ENGINE IS FOLDED - exactly the listed
-            // sections, and this has flipped twice. It once asserted every section open, because
-            // starting everything collapsed made each visit a hunt through closed captions; testers
-            // then reported the fully open screen as the hard part, and nothing on it may be
-            // removed. The answer both times is the SAME split rather than all-or-nothing: the
-            // everyday sections stay open so the tab never reads as a menu of captions, and only
-            // the tuning is folded (Docs/Plans/SETTINGS_UX_PLAN.md).
+            // Everyday sections open, tuning folded (SETTINGS_UX_PLAN.md); the split flipped twice.
             var open = sections.Where(s => s.Attribute("value")?.Value == "true")
                 .Select(s => s.Attribute("text")?.Value).ToArray();
 
@@ -161,11 +142,7 @@ namespace BH.Services.Shared.Tests
                 $"'{tabLabel}' opens these sections: " + string.Join(", ", open));
         }
 
-        // FIVE CORNER ICONS AND THREE RED BUTTONS, and which a reset is depends on what a press
-        // costs rather than on which tab it sits in. These five put back a page of ordinary fields
-        // whose defaults are one glance away, so they are a glyph in the corner and nothing else -
-        // text would be wrong on a 44px button, so the label lives on the tooltip, and a tooltip
-        // nothing binds is a tooltip that stays English.
+        // Five corner-glyph resets: a page of ordinary fields, the label lives on the tooltip.
         [TestCase("general-reset")]
         [TestCase("audio-reset")]
         [TestCase("graphics-reset")]
@@ -193,12 +170,7 @@ namespace BH.Services.Shared.Tests
             Assert.IsTrue(bound, $"'{name}' has no localized tooltip.");
         }
 
-        // THE OTHER THREE THROW AWAY WORK A PLAYER CANNOT REDO BY HAND - a platform's whole control
-        // setup, every rebind, every setting at once - so they are red, they carry their own words,
-        // and they sit at the foot of their tab's scroll rather than in the corner: a destructive
-        // button reached by scrolling past everything it would destroy is one nobody presses by
-        // accident. The confirmation itself is C#'s (SettingsView / KeybindingsView); what markup can
-        // promise is the shape.
+        // Three red resets at the foot of the scroll: they throw away work a player cannot redo by hand.
         [TestCase("controls-reset")]
         [TestCase("keybindings-reset")]
         [TestCase("reset")]
@@ -240,12 +212,8 @@ namespace BH.Services.Shared.Tests
             StringAssert.Contains(key, File.ReadAllText(source));
         }
 
-        // NOTHING ON THIS SCREEN SCROLLS SIDEWAYS. A settings list is a column, and a horizontal
-        // scroller there is always a layout defect showing through rather than a way to reach
-        // content: the row it would scroll is one whose control refused to give the `?` button its
-        // 54px back (see the min-width note over `.field1` in Style.uss). Hiding the scroller is the
-        // second half of that fix and not a substitute for it - with `min-width: 0` on the four
-        // control classes nothing overflows, and with this nothing can quietly start to.
+        // Nothing scrolls sideways: a horizontal scroller is a layout defect (min-width: 0 on the control
+        // classes).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

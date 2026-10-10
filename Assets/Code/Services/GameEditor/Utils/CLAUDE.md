@@ -92,7 +92,7 @@ adding any gesture to this screen.
   enabled with an empty selection (that is when it starts the mode), and multi-select always starts
   from an empty selection - extending a set picked under different rules reads as the next click
   having selected more than it touched. It lives in its own service because it needs every selection
-  service, which `MultiSelectModeService` deliberately cannot take (see its own header).
+  service, which `MultiSelectModeService` deliberately cannot take (the chain `MultiSelectModeService` -> `EditorInputCameraView` -> `SelectionService` -> `PrefabModeService` would close a VContainer cycle).
 
 ## Utils/
 

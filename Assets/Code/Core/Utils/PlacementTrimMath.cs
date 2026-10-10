@@ -4,20 +4,9 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Utils
 {
-    // WHERE A PLACEMENT PLAYS ITS TEMPLATE FROM, as arithmetic with no level, no scope and no
-    // editor around it. Every gesture that reshapes a placement is one of these four lines, and
-    // they are here rather than inside the operations because the claim they make is testable only
-    // in isolation: the content does not move.
-    //
-    // THE INVARIANT IS `Span.StartFrame - PlacementOffset`. A template-local frame k plays at
-    // S + (k - 1) - O, for a materialized copy (PrefabMaterializer subtracts the offset from every
-    // copy's span) and for the placement's own root-copied tracks alike (InstanceSpan below moves
-    // the origin the same way). Trimming the start and cutting both move S and O by the same delta,
-    // which is exactly why neither disturbs a single frame of what was already on screen.
-    //
-    // THE OFFSET IS BOUNDED BY THE SPAN'S OWN START, and that bound cannot be a property rule -
-    // ClampOffset is where it lives. At O > S - MinFrame a copy's span start falls below the first
-    // frame, where FrameSpan's constructor clamps SILENTLY and the animation's phase is lost.
+    // Where a placement plays its template from. The invariant is Span.StartFrame - PlacementOffset: trim
+    // and cut move both by one delta, so no frame already on screen moves. ClampOffset bounds the offset
+    // (O <= S - MinFrame; below it FrameSpan clamps silently). Docs/Issues/PREFAB_ROOT_HISTORY.md
     public static class PlacementTrimMath
     {
         /// <summary> The furthest into its template a placement standing here may start. </summary>
@@ -35,22 +24,14 @@ namespace BH.Core.Utils
             return offset < FrameRules.MinPlacementOffset ? FrameRules.MinPlacementOffset : offset;
         }
 
-        // A placement is the one object whose instance origin is NOT its span start. Its seven
-        // tracks are copies of the template root's and are local to the template's timeline, so
-        // they have to be read from the same point its children are - see PrefabMaterializer
-        // .ApplyPlacementFrameOffset, the other half of this one statement.
+        // A placement's instance origin is NOT its span start: its seven tracks are the template root's and
+        // are local to the template's timeline. Lockstep: PrefabMaterializer.ApplyPlacementFrameOffset.
 
         /// <summary> The frame range an object's keyframes are resolved against. </summary>
         public static FrameSpan InstanceSpan(RectObject obj) => InstanceSpan(obj, obj.Span);
 
-        // THE SPAN IS A PARAMETER because the two callers ask at different moments. RectInstance's
-        // constructor asks about an object already holding its new span; an operation mirroring a
-        // span edit into LevelState asks about the span it is WRITING, which the model may or may
-        // not be carrying yet depending on the order that operation applies its two halves in.
-        // Reading obj.Span there made the answer depend on that order, and every path through it
-        // that skipped this method outright dropped the in-point: a placement whose instance origin
-        // is re-derived as a plain S plays its own seven tracks PlacementOffset frames away from the
-        // children it places, which is the one thing the offset exists to keep together.
+        // The span is a PARAMETER: an operation mirroring an edit into LevelState asks about the span it is
+        // WRITING, which the model may not carry yet. Reading obj.Span there made the answer order-dependent.
 
         /// <summary> <see cref="InstanceSpan(RectObject)"/> for a span that is being written rather
         /// than read off the object. </summary>

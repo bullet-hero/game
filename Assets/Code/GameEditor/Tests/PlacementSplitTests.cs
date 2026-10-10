@@ -12,16 +12,9 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // CUTTING A PLACEMENT, and the one claim worth asserting rather than describing: the level looks
-    // and plays identically across the cut. Every case here checks that as a set - which objects
-    // exist, what each one plays as, and where each one's animation is read from - rather than
-    // checking the two halves' numbers and hoping.
-    //
-    // The mechanism is PrefabObject.PlacementOffset: the right half starts later and reads its
-    // template from correspondingly deeper in, so S - PlacementOffset is the same number on both
-    // sides of the cut and every frame either half contributes lands where it did before. The
-    // children are not copied by the cut at all - they are re-materialized from the template against
-    // each half's own pair, which is why no per-child override is written.
+    // Cutting a placement: the level looks and plays identically across the cut, asserted as a set. S -
+    // PlacementOffset is equal on both sides; children are re-materialized per half, so no per-child override
+    // is written.
 
     /// <summary> The Scissors tool on a prefab placement. </summary>
     public class PlacementSplitTests
@@ -38,11 +31,8 @@ namespace BH.GameEditor.Tests
             return level;
         }
 
-        // THE SCOPE IS A TEMPLATE, NOT THE LEVEL, and that is the same call OpLevelPasteObjectsTests
-        // makes: an operation whose scope is not level.Game skips every LevelState write, so these
-        // fixtures need no native collections and no initialized state to drive a real operation.
-        // It is also the nested case on its own terms - a placement inside a template is exactly
-        // what Prefab Mode cuts.
+        // A template scope, as OpLevelPasteObjectsTests (no LevelState writes); also the nested case Prefab
+        // Mode cuts.
         private static Prefab CreateHost(Level level)
         {
             var host = new Prefab { PrefabId = PrefabId.NewGuid(), ObjectIdCounter = 500 };
@@ -288,11 +278,8 @@ namespace BH.GameEditor.Tests
             operation.Redo(level, null, ref levelState);
             operation.Undo(level, null, ref levelState);
 
-            // READ THROUGH THE SCOPE, NOT THROUGH THE REFERENCE THE TEST STARTED WITH. Undo restores
-            // the left half by INSTANCE - a copy taken before the cut - because a cut drops keyframes
-            // and ObjectTracks can move or remove one but never put it back. So the object the scope
-            // holds afterwards is not the object that was cut, and anything still pointing at the
-            // old one sees the halved span forever.
+            // Read through the scope: Undo restores the left half by INSTANCE (a cut drops keyframes
+            // ObjectTracks cannot put back), so the old reference is stale.
             var restored = Placements(host);
             Assert.AreEqual(1, restored.Count);
             Assert.AreEqual(60, restored[0].Span.FrameDuration);

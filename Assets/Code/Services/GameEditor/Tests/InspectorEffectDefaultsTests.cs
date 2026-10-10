@@ -7,19 +7,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // The effect inspector's reset buttons promise one thing - "put this back to what the SDK
-    // ships" - and every one of them builds its value out of an `EffectRules.*_Default` constant.
-    // So what has to hold is that those constants are the SAME values the SDK's own constructors
-    // produce. Nothing on screen would say otherwise: a cone whose top radius resets to 1 instead
-    // of 0.4 looks exactly like one that reset correctly.
-    //
-    // This does NOT check which constant each ROW picks - that mapping lives in the views, which
-    // need a LevelEditor, a GameData and a live panel and are out of EditMode's reach entirely
-    // (the reason MultiSelectModeServiceTests states for its own scope). What it does check is the
-    // half that can drift silently: the constants those rows read.
-    //
-    // Written here rather than in BH.SDK.Tests because it exists for these buttons. If the SDK ever
-    // wants the same lock for its own sake, AvatarRulesTests is the shape it would take there.
+    // The EffectRules.*_Default constants the reset buttons read must equal what the SDK constructors build.
+    // Which constant a ROW picks lives in views that need a panel, so it is out of reach here.
     public class InspectorEffectDefaultsTests
     {
         private static float Float(IFloat value) => ((FloatValue)value).Value;
@@ -52,11 +41,8 @@ namespace BH.Services.GameEditor.Tests
                 core.LifetimeBounds);
         }
 
-        // FORCES ARE BORN EMPTY, so the parameterless constructor is no longer the thing to ask -
-        // `CreateDefaults` is what hands out a populated instance, and it is what the group's reset
-        // and every row's own reset build from. Both halves are locked: that the constructor sets
-        // nothing (the compression the runtime's `EffectForcesState.Default` stands in for), and
-        // that the factory produces exactly the constants those buttons read.
+        // Forces are born EMPTY: the constructor sets nothing and CreateDefaults produces exactly the reset
+        // constants.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

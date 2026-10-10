@@ -10,21 +10,8 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // ROTATION IS RADIANS EVERYWHERE AND DEGREES ON ONE SCREEN, and this is the only place that
-    // knows it. Every job, every keyframe and the whole SDK store an angle in radians; the
-    // inspector shows whichever unit the author picked, and a second converter anywhere would
-    // eventually disagree with this one - which is the failure this type exists to prevent and the
-    // one nothing could see: an angle is a number, and a number that is 57 times too large still
-    // looks like an angle.
-    //
-    // Two things beyond the arithmetic are load-bearing, and both are decisions rather than details:
-    //
-    //   EVERY NUMERIC FIELD OF THE BOUND VARIANT SCALES, `Step` INCLUDED. A step is a granularity in
-    //     the same unit as the Min and Max beside it, so converting two of the three leaves a field
-    //     whose arrows move it by a fifty-seventh of what its own range says.
-    //   THE BOUND CONVERTS WITH THE VALUE. The field holds display units, so a degrees field checked
-    //     against ValueRules' radian range would refuse everything past about 57 - a rotation field
-    //     that silently will not go round once. That is what DisplayRange is for.
+    // Radians everywhere, degrees on one screen (Docs/Editor/INSPECTOR.md): Step scales too, the bound
+    // converts.
 
     /// <summary> AngleUnits: the one radians-to-display conversion, over every IFloat variant, its
     /// scalar readout form and the bound it clamps against. </summary>

@@ -10,15 +10,7 @@ namespace BH.Shared.Extensions
 #endif
     public static class MathExtensions
     {
-        // int2, int3, int4
-        // Vector2Int, Vector3Int
-        // long2, long3, long4
-        // uint2, uint3, uint4
-        // ulong2, ulong3, ulong4
-        // float2, float3, float4
-        // Vector2, Vector3, Vector4
-        // double2, double3, double4
-        // Color
+        // Covers the int/uint/long/ulong/float/double vectors (2-4), Vector2-4, Vector2Int/3Int and Color.
 
         // ----------------------------------------------------------------------------------------------
 

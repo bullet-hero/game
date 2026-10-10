@@ -17,16 +17,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // THE QUESTION AN IMPORT ASKS WHEN AN ID IS TAKEN: the level already has a DIFFERENT prefab, theme,
-    // shape or effect under the id arriving. Nothing is decided silently any more - the old paths either
-    // threw or kept the level's copy without a word - so each conflicting resource gets a row with the
-    // two answers the SDK knows (ConflictAnswer), preselected on "keep the level's", the answer that
-    // changes nothing already authored.
-    //
-    // BUILT IN CODE INSIDE AN EMPTY HOST, because its content is a list of rows known only when asked.
-    // The host is declared twice: in EditorScreen.uxml for a picker, and in LevelSettingsScreen.uxml for
-    // a resource tab, since that screen COVERS the editor screen and a modal behind it cannot be
-    // reached (ResourceDeleteConfirmView's constraint). ResourceConflictResolver picks the visible one.
+    // The question an import asks when an id is taken by a DIFFERENT resource: a row per conflict,
+    // preselected on "keep the level's" (changes nothing authored). Built in code in an empty host declared
+    // in EditorScreen.uxml and in LevelSettingsScreen.uxml; ResourceConflictResolver picks the visible one.
 
     /// <summary> Lets the author settle each conflict of one import. </summary>
     public class ResourceConflictView : View

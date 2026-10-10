@@ -4,18 +4,8 @@ using UnityEngine.InputSystem;
 
 namespace BH.Services.Shared.Keybindings
 {
-    // The one point of contact between the two binding systems this project has, and it is
-    // deliberately one-way and lossy.
-    //
-    // KeyBindingMask is the GAMEPLAY side: fourteen curated keys an avatar action can be bound to,
-    // shipped, in every settings.json, and read by ControlBindings against live devices. The
-    // shortcut catalog is the COMMANDS side and speaks the engine's whole key table. Neither should
-    // grow into the other - a dash key and a menu shortcut are different questions - but exactly one
-    // thing needs to cross: the level editor CLAIMS the key its play/pause sits on, so the control
-    // core does not also read it as a dash, and that claim is expressed as a KeyBindingMask.
-    //
-    // Anything the mask cannot name maps to None, which is the correct answer rather than a
-    // degraded one: a play/pause rebound to a key no dash can use has nothing to claim.
+    // One-way and lossy: the editor CLAIMS the key its play/pause sits on, so ControlBindings does not
+    // read it as a dash. A key the mask cannot name maps to None - nothing to claim, not a degraded key.
 
     /// <summary> Translates a resolved shortcut into the gameplay side's curated key mask. </summary>
     public static class ShortcutKeyBindingMaskBridge

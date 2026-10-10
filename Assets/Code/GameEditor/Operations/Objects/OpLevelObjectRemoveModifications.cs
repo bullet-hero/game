@@ -8,14 +8,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // Removes one or more per-instance overrides (Modification) from a placement in a single undo
-    // step - e.g. via the Inspector's "Modifications" list "x" button (one key) or a per-field
-    // OverrideToggle bound to several paths at once (e.g. Text Alignment's Horizontal+Vertical -
-    // one checkbox, two Modification entries, revert both together). Targets the PLACEMENT itself
-    // (not the overridden child) so LevelEditor.ResyncIfPrefabScoped's IObjectTargetedOperation case
-    // fires afterward, resyncing this placement's materialized children - the removed field(s) then
-    // revert to whatever the template's own current value is (ApplyModifications no longer has these
-    // entries to reapply).
+    // Removes per-instance overrides from a placement in one undo step (Inspector "x", or one OverrideToggle
+    // bound to several paths). Targets the PLACEMENT so ResyncIfPrefabScoped fires and the fields revert to
+    // the template.
     public class OpLevelObjectRemoveModifications : LevelEditorOperation, IObjectTargetedOperation
     {
         public override string OperationNameKey => "op_level_object_remove_modifications";

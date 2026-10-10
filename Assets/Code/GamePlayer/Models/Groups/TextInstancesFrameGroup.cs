@@ -4,12 +4,8 @@ using Unity.Collections;
 
 namespace BH.GamePlayer.Models.Groups
 {
-    // This used to carry a FixedString512Bytes per slot, refilled by BuildInstancesJob every frame
-    // from LevelState. That was 512 bytes of copying per text per frame for a value that changes only
-    // when the author types, and it capped a text at what fitted in UTF-8 rather than at what the
-    // format allows. Now the job writes only WHICH object owns the slot; the string itself lives in
-    // LevelState's TextsGroup and is copied into TextsProvider's own paged buffer on the main thread,
-    // only for slots whose owner or version actually changed.
+    // The job writes only WHICH object owns the slot; the string lives in LevelState's TextsGroup and is
+    // copied into TextsProvider's paged buffer on the main thread, for slots whose owner or version changed.
 
     public struct TextInstancesFrameGroup : IDisposable
     {

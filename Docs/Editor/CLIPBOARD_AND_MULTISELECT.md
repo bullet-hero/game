@@ -78,7 +78,19 @@ Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
     stops; a paste always goes through the active timeline. Don't reintroduce a `PasteAll`.
   - A keyframe whose owner is gone, or whose target frame is out of range or already taken, is
     skipped and counted, with **one** message at the end - `RuleCollectionUnique(Frame)` is why the
-    taken-frame case cannot just overwrite.
+    taken-frame case cannot just overwrite. The out-of-range refusal is THIS SURFACE's rule, not the
+    format's: `RuleLevelFrame` bounds a frame on the left only (a level's end moves, so content past it
+    is legal), but keys scattered beyond the timeline the author is looking at would be a paste they
+    cannot see - landing them is the editor's decision, validating them is not.
+  - **A copied keyframe travels inside a STRIPPED COPY of its owner**, because the format names a track
+    only by which property of which object the list hangs off; the carrier keeps the owner's id so a
+    paste knows where to put the keys back. Several owners each align their earliest key onto the
+    playhead rather than keeping the offsets between owners (the usual case is one owner).
+  - **A paste's roots take the fallback parent `Null`, never the current selection** (the same call a
+    generator run makes): a copy silently inheriting a transform, layer and lifetime from an unrelated
+    object reads as the paste producing the wrong thing. A duplicate's roots carry their own parent.
+  - The set of fold-hidden lane owners is rebuilt per paste rather than borrowed from
+    `LevelTimelineView`: a paste is reachable from a shortcut with the timeline tab never drawn.
   - **Every outcome goes through one `Report`**, which emits a `ClipboardReport` (`Models/`) on
     `Reported` and additionally writes to `UserLogger` **only for problems** - an ordinary Ctrl+C
     succeeding is not console-worthy, but it is exactly what the modal exists to show. Within one
@@ -127,3 +139,37 @@ the multi-selection mode. **Ctrl is the only modifier**, everywhere:
   was pointless inside a template while nothing there could be multi-selected, and re-adding it now
   would kill the feature on entry. The first rule covers the transition by itself, since
   `PrefabModeService` clears the selection on every push and pop.
+
+## `SelectionService`: traps that are not visible in the call sites
+
+- **The set holds ids of `GameData.ActiveObjectScope`, not of the level.** An `ObjectId` is unique
+  only within its scope, so a template's inner id can equal an unrelated `Level.Game` id.
+  `PrefabModeService` clears the set on EVERY transition, and every consumer that resolves a selected
+  id against level-only data (`LevelState`, `LevelFrameState`) ignores the selection while
+  `ActivePrefabId` is set; a consumer that resolves through `ActiveObjectScope` needs no such branch
+  and must not grow one. The one guard left in the service itself is `Process`: a world click resolves
+  to LEVEL ids through `PickAll` against `LevelFrameState`, and a template has no standalone
+  materialization in the viewport to pick from.
+- **`ObjectId.PrefabRoot` is not `IsValid()` and is still a selectable object** - a reserved address
+  rather than an id the level can mint (as `LocalTimelineView.IsObjectBound`). A plain `IsValid()`
+  guard dropped every attempt to select it: the Prefab timeline's root row, the inspector's "select
+  the root" button and arrow navigation all called `Select` and nothing happened.
+- **Select All never takes the root and filters the level's frame.** Inside Prefab Mode it reads the
+  scope's own dictionary and skips `PrefabRoot` (selectable by click, but not a clip - a Select All
+  that handed Delete the root of the thing being edited is a trap). At level scope a frame holds more
+  than authored objects: the camera, the local player, every particle an effect spawned and every dash
+  of the selection border itself have ids of their own, and taking them all selected ids nothing else
+  can name - the border then drew a border around each, its own dashes included, until a lookup came
+  back `-1` and threw.
+- **`DeselectAll` clears the set BEFORE firing `OnRemove`**, so a listener that checks `SelectedCount`
+  inside its handler (`InspectorView.OnRemove`'s "show the placeholder once nothing is left") already
+  sees 0.
+- **A single click on a different, unselected object REPLACES the selection**, like
+  `LevelTimelineView`'s click: adding it left a bound `Inspector*View` without `OnRemove` for the old
+  object, so its `Bind()` no-op'd and showed stale data. Bounds for effects are asked at each click and
+  thrown away - they belong to the simulation and move under a paused playhead.
+- **Any Inspector edit moves real UI Toolkit focus off the timeline clip**, and some listeners draw
+  "selected" from that focus (`TimelineItemsDrawer.SetItemSelected`); `ReaffirmSelection` replays the
+  selection after every operation on `OnReaffirm`, which only those visual listeners hear. It used to
+  re-emit `OnAdd`, and the Local timeline rebound once per selected object per edit and
+  `KeySelectionService` dropped the event/audio key selection.

@@ -14,11 +14,8 @@ using BH.Shared.Logging;
 
 namespace BH.GameEditor.Operations.Audio
 {
-    // The Scissors tool's audio half. A track carries two independent positions - where it sits on the
-    // level timeline (Span) and where its playhead sits inside the clip (OffsetTime) - so cutting
-    // one means advancing the second by exactly the amount of clip the left half consumed.
-    // Everything else (resource, Speed, lane, DSP effects) is carried over untouched: the two
-    // halves are one track that now starts twice.
+    // Scissors, audio half: a track has two independent positions, its Span and its playhead (OffsetTime), so
+    // a cut advances the second by the clip the left half consumed. All else is carried over untouched.
 
     /// <summary> Cuts an audio track in two at one frame. </summary>
     public class OpLevelAudioTrackSplit : LevelEditorOperation
@@ -113,10 +110,8 @@ namespace BH.GameEditor.Operations.Audio
         }
 
         /// <summary>
-        /// Where inside the clip the right half starts. Direction-agnostic on Speed for the same
-        /// reason <see cref="OpLevelAudioTrackSpanFit.Fit"/> is: OffsetTime is measured from
-        /// whichever end of the clip the track starts at, and what advances with the track is the
-        /// distance travelled from that end - which grows at |Speed| either way.
+        /// Where inside the clip the right half starts. Direction-agnostic on Speed, as <see
+        /// cref="OpLevelAudioTrackSpanFit.Fit"/> is: OffsetTime grows at |Speed| from either clip end.
         /// </summary>
         public static float SplitOffsetTime(float offsetTime, int elapsedFrames, float speed, int framerate)
         {

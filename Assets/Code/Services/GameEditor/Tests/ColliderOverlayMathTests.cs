@@ -9,11 +9,7 @@ using Unity.Mathematics;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// ColliderOverlayMath - the collider overlays' arithmetic. Two properties are worth pinning: the
-    /// transform handed to an overlay is the target's own with ONLY the layer moved (anything else
-    /// changed there would put the fill somewhere the collider is not), and culling is generous in
-    /// the one direction that matters - a collider reaching past its own rect must survive it, since
-    /// an overlay wrongly culled reads as "there is no collider here".
+    /// ColliderOverlayMath: only the layer moves on the overlay transform; culling spares collider overshoot.
     /// </summary>
     [TestFixture]
     public class ColliderOverlayMathTests
@@ -102,11 +98,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsFalse(ColliderOverlayMath.IsInViewport(far, center, halfSize));
         }
 
-        // THE RECT IS THE BOUND, and it did not used to be - this asserted the opposite. 31 of the
-        // 78 shipped presets reached past their own rect, out to 0.577, so the cull carried a 1.25
-        // margin and a rect ending just outside the camera kept its overlay anyway. Every built-in
-        // shape is AABB-centred and provably inside [-0.5, 0.5] now, and a level's own geometry is
-        // clamped into the same box, so padding the cull only draws overlays nobody can see.
+        // The rect IS the bound: every built-in shape is AABB-centred inside [-0.5, 0.5], so padding the cull
+        // is waste.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

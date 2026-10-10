@@ -11,10 +11,8 @@ using BH.SDK.Rules;
 namespace BH.GameEditor.Base
 {
     /// <summary>
-    /// Non-generic surface of AudioKeyframeOperation&lt;,&gt; - lets callers (LocalTimelineView)
-    /// Init whichever concrete OpKeyXxx an audio track maps to without needing its exact closed
-    /// generic type, only its System.Type (for OperationPool.Get(Type)) and this interface.
-    /// Mirrors IKeyframeOperation's role for the RectObject/ObjectId hierarchy.
+    /// Non-generic surface of AudioKeyframeOperation&lt;,&gt; for callers holding only a System.Type
+    /// (OperationPool.Get(Type)); IKeyframeOperation's counterpart for audio tracks.
     /// </summary>
     public interface IAudioKeyframeOperation
     {
@@ -25,14 +23,8 @@ namespace BH.GameEditor.Base
     }
 
     /// <summary>
-    /// LevelTrack (audio) counterpart of KeyframeOperation&lt;TObject, TKeyframe, TKeyState&gt; -
-    /// same sorted-list Add/Remove/Move logic (see that class's own doc comment for the full
-    /// rationale, especially the InsertState comment about NativeFlattenedList.SetRange's append
-    /// semantics), just keyed by AudioId instead of ObjectId and with no TObject type param -
-    /// unlike RectObject, LevelTrack has no subtypes, so there's only ever one shape
-    /// (Volumes/StereoPans), no per-object-type branching needed. TKeyframe/TKeyState are still
-    /// generic (not hardcoded to FloatKey/FloatKeyState) to mirror the RectObject hierarchy shape
-    /// even though today's only two leaves (Volume, StereoPan) both happen to use FloatKey.
+    /// LevelTrack (audio) counterpart of KeyframeOperation&lt;,,&gt;: the same sorted Add/Remove/Move keyed
+    /// by AudioId, with the same InsertState trap (Docs/Architecture/LEVEL_OPERATIONS.md).
     /// </summary>
     public abstract class AudioKeyframeOperation<TKeyframe, TKeyState> : LevelEditorOperation, IAudioKeyframeOperation
         where TKeyframe : class, IKeyframe

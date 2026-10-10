@@ -3,14 +3,8 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Build
 {
-    // An asset that belongs to ONE build: a store badge, a channel's logo, a rating mark a single
-    // storefront requires, a splash image. Addressed by a STRING id rather than by a typed field per
-    // use, so a new per-build image is an inspector row instead of a new field on this class, a new
-    // property on the service and a merge conflict in the scene.
-    //
-    // The id is what a screen asks for, so it is the thing that must stay stable; the asset behind
-    // it is free to differ per spec, which is the whole point. An id nothing asks for costs a
-    // reference in one asset and nothing else.
+    // Addressed by a STRING id, so a new per-build image is an inspector row rather than a new field. The id
+    // is what a screen asks for and must stay stable; the asset behind it may differ per spec.
 
     /// <summary> One named asset this build carries. </summary>
     [Serializable]

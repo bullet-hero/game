@@ -76,11 +76,9 @@ namespace BH.Services.GameEditor.Services
         private static (float2 bottomA, float2 bottomB, float2 rightA, float2 rightB,
             float2 topA, float2 topB, float2 leftA, float2 leftB) GetEdges(float2 half, float thickness)
         {
-            // `outer` pushes each edge's own endpoints a full `thickness` past the camera's actual
-            // corner (along the edge's own direction), so the 4 separate strips overlap at the
-            // corners instead of leaving square notches. `mid` offsets each edge's centerline
-            // (perpendicular to its own direction) by half a thickness, so the whole border sits
-            // OUTSIDE the camera bounds instead of straddling it and covering the view's edge.
+            // outer pushes each edge's ends a full thickness past the corner so the 4 strips overlap (no
+            // notches); mid offsets the centerline half a thickness so the border sits OUTSIDE the camera
+            // bounds, not over the view's edge.
             var outer = half + thickness;
             var mid = half + thickness * 0.5f;
 

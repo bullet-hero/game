@@ -5,21 +5,9 @@ using Unity.Mathematics;
 
 namespace BH.Core.Utils
 {
-    // Turns one frame of device input into a world-space cursor target. Pure math with no engine state,
-    // which is what lets the whole matrix be tested without a device attached: a driver's job ends at
-    // producing a normalized sample, and everything from there is this file.
-    //
-    // Two spaces meet here, and mixing them up is the mistake to avoid. A sample is NORMALIZED to the
-    // camera rect - [-1, 1] per axis for a position, the same units per axis for a delta - so a mouse,
-    // a stick and a tilt all arrive comparable and a level plays the same on any screen. A target is in
-    // WORLD units, rotated and scaled by the camera's own transform. Nothing in between is stored in
-    // pixels.
-    //
-    // Clamping the result into the camera is NOT done here, deliberately: the project already has one
-    // implementation of "keep this circle inside that rect" (GamePlayer's CollisionUtils.ClampCircleInRect,
-    // what the avatar itself uses), Core sits below GamePlayer and cannot call it, and a second copy of
-    // that math would be a second thing to keep correct. The caller in Services.Shared applies it to
-    // whatever this returns - see ControlService.
+    // Pure math, no engine state. A sample is NORMALIZED to the camera rect; a target is in WORLD units.
+    // Never store anything in between in pixels. Not clamped here: GamePlayer's CollisionUtils
+    // .ClampCircleInRect is the one implementation and Core cannot call it - ControlService applies it.
 
     /// <summary>
     /// Cursor math: dead zone, inversion, smoothing, and the two ways a cursor target is produced -

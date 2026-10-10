@@ -21,10 +21,8 @@ namespace BH.GameEditor.Operations.Keyframes
             => levelState.TextInstances.FontSizeStates;
         protected override FontSizeKeyState ToState(IFontSizeKey keyframe, int framerate) => new(keyframe, framerate);
 
-        // The nearest key is copied WHOLE, its kind included, where every other track only needed its
-        // value: adding a key in the middle of an auto-sized stretch has to stay auto-sized, or the
-        // text jumps out of the mode it was in at the frame the author just clicked. An empty track
-        // is the only place a kind gets chosen, and it chooses the plain one.
+        // The nearest key is copied WHOLE, kind included, so a key added inside an auto-sized stretch stays
+        // auto; only an empty track chooses a kind, and it chooses plain.
         protected override IFontSizeKey BuildNewKeyframe(TextObject obj, int frame)
         {
             var nearest = FindNearest(obj.FontSizes, frame);

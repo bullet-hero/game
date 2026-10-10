@@ -103,30 +103,9 @@ namespace BH.Services.GameEditor.Utils
         BeatSegments = 1 << 4,
     }
 
-    // Who owns a given input in this editor, in one table. Every rule here used to live next to
-    // whichever piece happened to consume it - the viewport's roles here, the avatar's stolen button
-    // and key there, a hold's meaning in three separate gesture implementations, a focus guard
-    // copy-pasted into four services - and no single file said what the editor does with a press.
-    //
-    // Nothing in these signatures is a VisualElement or an InputAction, and that is deliberate: a
-    // PointerDownEvent cannot be constructed in an EditMode test, and KeybindingsService resolves its
-    // InputActions in its field initializers, so a rule written against either is untestable by
-    // construction. The live sensors stay where they are (UIFocusUtils reads the focused element,
-    // EditorAvatarService knows whether the avatar exists) and hand their answer over as a bool.
-    //
-    // Three things the table itself asserts, none of them obvious from any one call site:
-    //
-    // A mouse has a second button, so the editor keeps the primary one (pan, select, drag a gizmo)
-    // and whatever else wants a press takes the secondary one. A finger has neither a second button
-    // nor a modifier key, so the same conflicts are resolved by taking turns instead - which is why
-    // the avatar's own toggle, and nothing else, redistributes ownership.
-    //
-    // A pen sides with the mouse rather than with the finger: it is an authoring instrument, precise
-    // enough to grab a handle, and nothing steers the avatar with it.
-    //
-    // One table for every platform, including a desktop with a touchscreen. Branching on PlatformKind
-    // would mean the same gesture on the same screen means two different things depending on what the
-    // build thinks it is running on.
+    // Who owns a given input in this editor, in one table. No signature takes a VisualElement or an
+    // InputAction (untestable in EditMode); live sensors pass a bool. Mouse: primary for the editor; finger:
+    // takes turns; pen: sides with the mouse. Docs/Editor/EDITOR_VIEWS.md.
 
     /// <summary>
     /// Every rule deciding which editor feature a given press, hold or shortcut belongs to.
@@ -145,10 +124,8 @@ namespace BH.Services.GameEditor.Utils
         /// belongs to the viewport (pan, select, gizmo drags), so steering takes the other.</summary>
         public const MouseButton AvatarSteeringButton = MouseButton.Right;
 
-        // The hole in the viewport's own table: while the avatar exists, every touch belongs to it and
-        // the viewport goes deaf - not pan, not pinch (its second finger never becomes an entry
-        // either), not tap-to-select, not a gizmo drag. Editing continues through the hierarchy, the
-        // timelines and the inspector, which are not the viewport.
+        // The viewport's hole: while the avatar exists every touch belongs to it (no pan, pinch, tap-select
+        // or gizmo drag). Editing continues through the hierarchy, the timelines and the inspector.
 
         /// <summary>
         /// Which of the viewport's three jobs one pointer press may do. <paramref name="pointerType"/>
@@ -169,16 +146,9 @@ namespace BH.Services.GameEditor.Utils
                 selects: button == LeftButton);
         }
 
-        // A LONE FINGER MAY DRAW A BOX HERE, WHICH THE VIEWPORT WOULD NEVER ALLOW, and pointerType
-        // stays in the signature so that difference is written down rather than implied. In the
-        // viewport a touch takes turns with the avatar because there is no second button to move
-        // steering onto; a timeline has no such competitor and keeps three other ways to move the
-        // view while the tool is on - pinch-zoom, the finger that survives a pinch, and its two
-        // scrollbars. A mouse keeps the middle button for the same job, which is the desktop escape
-        // hatch out of the tool without leaving it.
-        //
-        // Only the MAIN area answers Marquee: the frame ruler scrubs the playhead and the lane
-        // gutter scrolls, and neither has a grid to box.
+        // A lone finger MAY draw a box here, unlike in the viewport, so pointerType stays in the signature:
+        // no avatar competes and the view has other ways to move (pinch, surviving finger, scrollbars, middle
+        // button). Only the MAIN area answers Marquee, not the ruler or gutter.
 
         /// <summary>
         /// What the primary drag over a timeline does. <paramref name="pointerType"/> is
@@ -216,21 +186,9 @@ namespace BH.Services.GameEditor.Utils
             return PressRole.ContextMenu;
         }
 
-        // A hold opens the menu on EVERY pointer, and letting the mouse in was a deliberate reversal:
-        // this table used to give it None on the grounds that it already has a second button, and that
-        // a slower way in would open a menu on every paused drag. The gesture is the one thing a phone
-        // teaches that a desktop then denies, and an author who learned it on one device was told it
-        // does not exist on the other. The cost is real and is bounded by exactly one number - a press
-        // that sits still for GameEditorSettings.Selection.LongPressDelay before it starts dragging opens a menu it
-        // did not ask for, and LongPressMoveThreshold is what decides how still "still" is - so those
-        // two are the knobs this gesture is tuned by, on every pointer at once.
-        //
-        // In the viewport a held FINGER belongs to the avatar for the same reason every other touch
-        // there does - ResolveViewportRoles denies it all three roles, and a menu opening on a surface
-        // that ignores taps would be the one thing still answering. A mouse keeps all three whatever
-        // the avatar is doing, since the avatar takes the SECONDARY button and never the primary one,
-        // so its hold stays - and while a preview player is up it is the only way into the viewport's
-        // menu that is left, the right-click one being steering by then.
+        // A hold opens the menu on EVERY pointer, the mouse included: the gesture a phone teaches must not be
+        // denied on a desktop. Cost: a press still for Selection.LongPressDelay before a drag opens a menu
+        // (LongPressMoveThreshold decides "still"). In the viewport a held finger belongs to the avatar.
 
         /// <summary> What holding a pointer still on <paramref name="surface"/> does. </summary>
         public static HoldRole ResolveHold(EditorSurface surface, string pointerType, bool avatarActive)
@@ -241,26 +199,17 @@ namespace BH.Services.GameEditor.Utils
             return HoldRole.ContextMenu;
         }
 
-        // The input is ONE bool rather than "was Ctrl held", and that is the whole point: a finger has
-        // no Ctrl key, so collapsing "the mode applies right now OR Ctrl is down" happens once, in
-        // MultiSelectModeService.AdditiveClick, and no view reads a keyboard modifier directly.
-        //
-        // What a click on an ALREADY-selected item does when not additive is deliberately NOT decided
-        // here: the viewport and the events timeline toggle it off, the level timeline re-selects it,
-        // and those are existing, separately-reasoned behaviours rather than an inconsistency to
-        // flatten as a side effect of this table.
+        // The input is ONE bool, not "was Ctrl held": a finger has no Ctrl, so the collapse happens once in
+        // MultiSelectModeService.AdditiveClick. A non-additive click on an ALREADY-selected item is NOT
+        // decided here: the viewport and events timeline toggle it off, the level timeline re-selects it.
 
         /// <summary> What one click on a selectable item does to the selection. </summary>
         public static SelectionClickAction ResolveSelectionClick(bool additive)
             => additive ? SelectionClickAction.Toggle : SelectionClickAction.Replace;
 
-        // A pinch is not a click, and the finger still down when the other one leaves is the case this
-        // exists for: the viewport restarts the gesture from where that finger stands, which zeroes the
-        // travel the click tolerance measures, so its release reads as a tap on whatever it happens to
-        // be resting on - a selection the author never made, at the end of every zoom. Neither the
-        // tolerance nor a drag flag can answer it, since the finger genuinely has not moved since the
-        // pinch ended; only the gesture's own history can, which is why it is a fifth input rather than
-        // something derived from the other four.
+        // A pinch is not a click: the finger left down restarts the gesture and zeroes the travel the click
+        // tolerance measures, so its release would select whatever it rests on. Only the gesture's own
+        // history can answer, hence a fifth input rather than one derived from the other four.
 
         /// <summary> Whether releasing a pointer still selects. Every argument is a fact about that one
         /// gesture: <paramref name="selects"/> is the role it was given, <paramref name="claimed"/> a
@@ -275,21 +224,12 @@ namespace BH.Services.GameEditor.Utils
 
         #region Keyboard
 
-        // Which keys this screen takes from the control core used to be a const here
-        // (KeyBindingMask.Space), and it is gone: play/pause is rebindable now, so a frozen claim
-        // would take a key this screen no longer uses and leave the one it does. EditorAvatarService
-        // derives it from the live binding instead, through ShortcutKeyBindingMaskBridge.
+        // The keys this screen takes from the control core come from the live binding (EditorAvatarService,
+        // ShortcutKeyBindingMaskBridge): play/pause is rebindable, so a constant would go stale.
 
-        // Every shortcut here is polled against the keyboard, so it fires while the author is typing
-        // into a field that has UI Toolkit focus - without this, Delete-ing a character while
-        // renaming an object also deletes the object, a digit typed into a number field switches the
-        // active gizmo, and Space typed anywhere toggles playback.
-        //
-        // All seven currently answer the same way, so the shortcut itself changes nothing yet. It is
-        // still a parameter rather than an implied one, for two reasons: the next shortcut needing an
-        // exception (a clipboard action a text field should handle ITSELF rather than merely be
-        // spared from) has a place to be written down without every call site changing shape, and a
-        // guard that names what it is asking about reads as a rule rather than as a stray negation.
+        // Shortcuts are polled against the keyboard, so they would fire while typing in a focused UI Toolkit
+        // field (Delete in a rename also deletes the object). All seven answer alike; the shortcut stays a
+        // parameter so one needing an exception has a place to be written without changing call sites.
 
         /// <summary> Whether a shortcut may act, given where UI Toolkit focus currently is. </summary>
         public static bool ResolveShortcut(EditorShortcut shortcut, bool isEditingText)
@@ -298,14 +238,9 @@ namespace BH.Services.GameEditor.Utils
             return !isEditingText;
         }
 
-        // The arrow keys are bound to Move alongside WASD (InputSystem_Actions, the Player map), and
-        // the preview avatar deliberately keeps moving whatever holds focus - see
-        // EditorAvatarService.DriveAvatarGated. So while an avatar exists the arrows are its own:
-        // one press that walked the player across the canvas AND moved the selection on the timeline
-        // behind it belongs to neither. This is the keyboard half of the same rule the pointer
-        // regions above state - the avatar is the one thing that redistributes ownership - except
-        // that a key has no surface, so it is taken from the timelines outright rather than from one
-        // of them.
+        // Arrows are bound to Move alongside WASD and the preview avatar keeps moving whatever holds focus
+        // (EditorAvatarService.DriveAvatarGated), so while an avatar exists the arrows are its own, taken
+        // from the timelines outright (a key has no surface): the keyboard half of the pointer rule above.
 
         /// <summary> Whether the timelines' arrow-key navigation may act.
         /// <paramref name="avatarActive"/> is whether the editor's preview player currently exists. </summary>
@@ -316,16 +251,9 @@ namespace BH.Services.GameEditor.Utils
 
         #region Action priority
 
-        // Delete acts on "whatever is selected", which has one most-specific answer: a keyframe is a
-        // narrower edit than the object owning it, so selecting one and pressing Delete must not take
-        // the object with it. Keyframes and objects are mutually exclusive by design
-        // (KeySelectionService clears one when the other fills) - the chain is written out anyway,
-        // since the priority is the rule and the exclusivity is only what makes it unreachable in
-        // practice. THERE IS NO PREFAB-MODE ARM: the object selection is scope-relative, so a
-        // template's objects arrive through Objects like the level's do.
-        //
-        // Objects and audio tracks are NOT exclusive with each other: they are independent selection
-        // sets on different tabs, so both are returned together rather than the first one winning.
+        // Delete acts on the most specific selection: a keyframe is narrower than its object
+        // (KeySelectionService exclusivity only makes the chain unreachable). NO PREFAB-MODE ARM: object
+        // selection is scope-relative. Objects and audio tracks are independent sets, returned together.
 
         /// <summary> Which selections one Delete press acts on. </summary>
         public static DeleteTargets ResolveDeleteTargets(bool hasKeyframes, bool hasObjects,
@@ -337,28 +265,15 @@ namespace BH.Services.GameEditor.Utils
             if (hasObjects) targets |= DeleteTargets.Objects;
             if (hasAudioTracks) targets |= DeleteTargets.AudioTracks;
 
-            // Beat segments join objects and audio tracks rather than outranking them, for their own
-            // reason: the three live on different tabs and the selections are independent, so one
-            // press acting on all of them is the same rule already applied to the other two. It is
-            // exclusive with keyframes only because EventsTimelineView clears each when the other
-            // fills - a click cannot leave both a keyframe and a segment picked.
+            // Beat segments join objects and audio tracks (independent selections on different tabs).
+            // Exclusive with keyframes only because EventsTimelineView clears each when the other fills.
             if (hasBeatSegments) targets |= DeleteTargets.BeatSegments;
             return targets;
         }
 
-        // PASTE is routed by the ACTIVE TIMELINE, COPY by the SELECTION, and the asymmetry is the
-        // point rather than an inconsistency: a paste has to land somewhere and the only honest
-        // answer to where is the timeline the author is looking at, while a copy has a source and
-        // therefore a most-specific answer, exactly as Delete does. Reading the tab for both meant
-        // Ctrl+C on an object selected while the Local tab was open copied NOTHING - the domain
-        // resolved to LocalKeys, which held no selection, and the object never reached a buffer.
-        //
-        // Every timeline still keeps its own buffer, so copied clips can never be pasted over
-        // keyframes: the fallback picks which buffer is FILLED, never which one a paste reads.
-        //
-        // Only the routing lives here. What a buffer HOLDS - its content flags, its count, the label
-        // the modal draws - stays in ClipboardDomainPolicy, which is about the buffer rather than
-        // about input.
+        // PASTE is routed by the ACTIVE TIMELINE, COPY by the SELECTION: a paste lands where the author
+        // looks, a copy has a source (reading the tab for both copied NOTHING for an object selected on the
+        // Local tab). Buffers stay per timeline. What a buffer HOLDS: ClipboardDomainPolicy.
 
         /// <summary> Which domain the given bottom-panel tab copies and pastes. </summary>
         public static ClipboardDomain ResolveClipboardDomain(BottomPanelTab tab) => tab switch
@@ -371,17 +286,9 @@ namespace BH.Services.GameEditor.Utils
             _ => ClipboardDomain.None,
         };
 
-        // The active tab wins whenever it has something of its own, which is what keeps the ordinary
-        // case - author looking at the timeline they are copying from - exactly as it was; the chain
-        // below only answers when it does not. Its order is Delete's own reasoning: a keyframe is a
-        // narrower edit than the object owning it, and level objects come last because they are the
-        // broadest thing a Ctrl+C can mean.
-        //
-        // PREFAB MODE SPLITS ONE SELECTION INTO TWO DOMAINS, and that is all it does here: the object
-        // selection is scope-relative, so the same hasObjects answers for the level's objects outside
-        // a template and for the template's own objects inside one. Which BUFFER they land in still
-        // differs - a template's objects paste back into a template - which is why the two domains
-        // stay and the flag picks between them rather than both being offered.
+        // The active tab wins whenever it has something of its own; the chain follows Delete's order
+        // (keyframe narrower than object, level objects broadest). Prefab Mode splits one selection into two
+        // DOMAINS: the same hasObjects, but a template's objects paste back into a template.
 
         /// <summary> Which domain one Copy press fills, given the active tab and every selection.
         /// <see cref="ClipboardDomain.None"/> means nothing anywhere is copyable. </summary>

@@ -10,22 +10,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Shared.ViewsUnmanaged
 {
-    // ANDROID'S STORAGE ACCESS FRAMEWORK HAS NO RUNTIME PERMISSION, and this window is the whole of
-    // what the game can honestly do about that. On Android 11+ there is nothing to request: the
-    // system folder picker IS the consent, and a grant only exists for the folder the player pointed
-    // at. So the game explains what is about to be asked for, once, and then opens the picker.
-    //
-    // IT IS NOT `DangerousActionView`, and the difference is not cosmetic: that one is titled
-    // "Dangerous Action" and confirms with a red button, which is exactly the wrong thing to say
-    // about a folder the player is choosing to share. Nothing here is destroyed or overwritten.
-    //
-    // IT ASKS ONCE, and the flag is the CALLER's (`FileSystemService`) rather than this view's - a
-    // view that remembered whether it had been shown would be persistence in a UI class, and the
-    // question "has this player been told" belongs beside the thing doing the telling.
-    //
-    // `AskAsync` rather than `Open(callback)`, the shape `LevelDeleteView` and `UnsavedChangesView`
-    // already use: every caller holds something across the answer (which picker to open, with which
-    // filter), and a callback would make each of them thread that through a closure.
+    // Android's Storage Access Framework has NO runtime permission: the folder picker IS the consent, so this
+    // explains once, then opens it. Not DangerousActionView (its title and red button are wrong for a shared
+    // folder). "Asked once" is the CALLER's flag (FileSystemService). AskAsync: callers hold state across it.
 
     /// <summary> Explains what a folder grant is, before the system picker asks for one. </summary>
     public class StorageConsentView : View, IInitializable

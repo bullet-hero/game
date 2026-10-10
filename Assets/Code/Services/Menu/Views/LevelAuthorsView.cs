@@ -13,14 +13,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Menu.Views
 {
-    // The people who made the level itself - LevelMeta.LevelAuthors, mapping/design/timing. Kept
-    // apart from the Licenses modal on purpose: that one is about licensed works and who owns them,
-    // this one is about who built the thing being played. Merging them buries the level's own
-    // authors under a wall of third-party pack credits.
-    //
-    // Every localized spelling of a name is shown, not just the one matching the current language:
-    // a handle written differently per script is still the same person asking to be credited, and
-    // this screen exists precisely to credit them.
+    // The level's own authors (LevelMeta.LevelAuthors), apart from the Licenses modal on purpose. Every
+    // localized spelling of a name is shown: a handle written per script is still one person to credit.
 
     public class LevelAuthorsView : View
     {

@@ -4,14 +4,8 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // The report is what makes three silent failures visible - an image that quietly loaded at half
-    // its authored size, one whose compression was unavailable, and one whose transparency was
-    // thrown away on an author's claim that was wrong. All three look exactly like a level that
-    // loaded normally, so what is pinned here is that each of them SHOWS.
-    //
-    // It is testable at all because it takes no Texture2D and no Profiler: the facts arrive as
-    // numbers and the memory figure is a formula. That was a design decision, not a convenience -
-    // the platform's own answer varies by driver and cannot be asserted against.
+    // The report makes three silent failures show: halved size, unavailable compression, transparency
+    // dropped on a wrong claim. It takes numbers, not a Texture2D, so the memory figure is a pure formula.
     public class TextureLoadReportTests
     {
         private static readonly TextureReportLabels Labels = TextureReportLabels.Default;

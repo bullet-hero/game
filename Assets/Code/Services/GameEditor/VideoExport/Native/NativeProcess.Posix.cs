@@ -8,18 +8,9 @@ using System.Threading;
 
 namespace BH.Services.GameEditor.VideoExport.Native
 {
-    // EVERY DESCRIPTOR THIS FILE OPENS IS CLOSE-ON-EXEC, the child's three included. posix_spawn's dup2
-    // action clears the flag on the TARGET descriptor (0, 1, 2) only, so the child gets exactly its
-    // three streams and nothing else - in particular never a copy of the pipe's write end, which would
-    // keep its own stdin open and make ffmpeg wait for an end of input that never comes.
-    //
-    // SIGPIPE IS IGNORED FOR THE PROCESS'S LIFETIME. Writing to a pipe whose reader died raises it, and
-    // its default action kills the writer - the whole game. Ignored, the same write fails with EPIPE,
-    // which StandardInput turns into an IOException: "the child exited", an ordinary failure.
-    //
-    // The numbers that differ between macOS and Linux (open flags, the libc name) are chosen at
-    // runtime by RuntimeInformation, not by #if, so this file compiles - and is checked - on Windows
-    // too. Nothing here has been run on macOS or Linux by the session that wrote it.
+    // Every descriptor is close-on-exec: the child gets exactly its three streams, never a copy of the pipe's
+    // write end. SIGPIPE is ignored for the process lifetime: a dead reader gives EPIPE -> IOException. The
+    // OS-specific numbers are chosen at runtime, not by #if. Not yet run on macOS or Linux.
 
     /// <summary> <see cref="NativeProcess"/> over libc: pipe, open, posix_spawnp, waitpid. </summary>
     internal sealed class NativeProcessPosix : NativeProcess

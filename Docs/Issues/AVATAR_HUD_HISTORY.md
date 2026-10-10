@@ -206,3 +206,118 @@ holds the last cell in the tear order fully lit while anything is left, so zero 
 cell. The dash trail's launch velocity and the dash tint are scaled by
 `AvatarController.GetDashEffectStrength` - `lerp(dashEffectMinStrength, 1, DashFraction)` with a
 floor of 0.3, so the shortest dash still visibly happened while a full one looks as it always did.
+
+## Facts the avatar's code points at
+
+Present-tense facts and verified negatives behind `Services.Shared/Avatars`; none is a setting.
+
+**Colours (`AvatarSkinState`, `AvatarRingStyle`)**
+- The defaults are the values of `AvatarSettings.asset`, not the older initializer values: the asset
+  overrides the whole struct, and three had drifted (damage effect `(1, 0.3, 0)` against `(1, 0, 0)`,
+  both trails alpha 0.75 against 0.6). The asset won, as for the movement constants.
+- The damage colour is derived in OKLab: hue 29.2 deg (the sRGB red primary), lightness 0.662 (exactly
+  `colorMoveEffect`'s, so move trail, dash trail and hit burst read as one material lit differently),
+  chroma 0.225 (the sRGB maximum at that lightness and hue). Against pure red: lightness +0.034, chroma
+  -0.033. It sits 126 degrees of hue from every body colour (blues 213-263). `Style.uss`'s
+  `--color-error` was rejected: it is deliberately muted (chroma 0.151) for severity captions.
+- The dash trail was lifted on lightness only (0.508 to 0.580, chroma to the gamut maximum): its hue
+  (263) is what separates it from the body (243) and move trail (246). The bound is the MOVE TRAIL,
+  not the body: the pair emitted a fraction of a second apart is the one a player can confuse; the
+  OKLab gap was 0.186 to the move trail and 0.328 to the body, 0.117 at 0.580, and 0.650 would have
+  made it 0.056 (one colour with a wobble).
+- The body during a dash (`colorDashBody`): OKLab hue 243 to 258 (towards the trail's 263, not onto it),
+  lightness 0.790 to 0.740, chroma 0.096 to 0.125 - a deeper, bluer version of the same paint. It is
+  the one exception to "the body does not change colour": a hit is loud enough (shatter, knockback,
+  burst) that the old damage flash was dropped, while a dash is the player's own, frequent move. A
+  skin written before the field reads zero, and `GetDashBody` answers the default then.
+- The ring colours are code, not skin: the skin format is a post-1.0 placeholder, and an asset field
+  left at zero is a transparent black ring nobody can explain. White because the ring carries no
+  meaning a hue could express and the body can be any hue; a spent segment is near-black, not
+  transparent (a quarter-alpha white dot over a pale body is still a white dot). The ping colour must
+  become per-player when skins land.
+
+**Rings and eyes**
+- `HitboxRingMath`: the drawn body is 1x1 against a collision radius of 0.4 (`CollisionScale`), so
+  the ring says what the hitbox is. All coordinates are in the avatar's LOCAL space: `SetRun` scales
+  the ROOT by `avatarScale`, so a child multiplying by it again would grow quadratically with the
+  level's player-size track. Segments are DOTS (a dot reads the same at 10 and at 20 and needs no
+  rotation); ten dots read as a bead necklace, so `MinSegments` exists. The count is a multiple of
+  `lifeCount` (16 lives: 32, 5: 20, 3: 21; always in `[MinSegments, MaxSegments]` for 1..16): there
+  is no half-lit dot. The pool is always `MaxSegments` long and taken up front, since the life count
+  is decided after the avatar exists and a respawn can decide again, and adding inframe objects
+  mid-run is what `AvatarData`'s build/mutate split avoids. `Active` is the only way a segment hides;
+  a spent one is drawn dim. A segment count of 0 (a screen never called `SetLives`) draws nothing
+  rather than assert an immortality the screen never claimed.
+- `RingSweepMath`: both sweeps are T16 shapes (thin enough to be a line at the radius they reach);
+  a radius survives being small on a phone and costs one shape.
+- `EyeOpennessMath`: the lid is gone because every overhang of a square lid past a non-square body
+  paints the body's colour onto the level as two notches; no lid size avoids it. The still edge falls
+  out algebraically: bottom is `(openBottom - 0.5) * height`, top is `(0.5 - openTop) * height`, neither
+  mentioning the other amount (what the tests pin). Lost: the straight lid edge (the eye goes
+  elliptical, as in JSAB). A tilted lid is not lost - every eyelid transform in the asset had rotation
+  0 and `AvatarEmote` has no angle field. The eye's authored size (0.25 x 0.35) is the scale the
+  offset is measured in and is read from the init data, so retuning the eye cannot drift. The eye's
+  text (the pupil, emoji later) is a child of the eye CONTAINER so it does not squash, and its alpha
+  follows the eye's vertical scale.
+
+**Body (`ShatterGridMath`, `AvatarData`)**
+- `BodyCellIds`/`ShadowCellIds` are `FixedList512Bytes<ObjectId>`: `AvatarData` is COPIED in and out of
+  `InframeAvatarService`'s dictionary every frame, so a managed array would be one allocation every
+  copy shares (works until someone gives a copy its own). 40 ids are 160 bytes; 512 is the next size
+  Unity.Collections defines.
+- The body and its shadow are each a container (it holds the squish and rotation) plus 25 cells. The
+  body keeps lost cells as ghosts (50 objects per avatar with the shadow); the shadow tears off the
+  SAME ranks, because a shadow keeping its silhouette reads as a second avatar underneath. With the
+  graphics switch off both collapse to one square and wholeness becomes transparency.
+- Ranks are built in `AvatarData`, not the controller: the only type that knows when they are needed
+  and survives between frames. The build is O(n log n) over 64 bytes, once per seed (once a level).
+- The `*Weight` balance went 0.45 / 0.3 / 0.25, then 0.68 / 0.18 / 0.14 (the tears cut so far in the
+  body lost its middle while the rim stood), then 0.8 / 0.12 / 0.08: with ghost cells the lit/ghost
+  front IS the health reading, so the rim decides and the tears only roughen it.
+- A tear is a segment from the rim inwards, reaching towards but not to the middle; the distance to
+  the segment spreads its pull. The three random channels (noise, tear angle, tear depth) live in the
+  subsystem's own band of `HashRandom`'s channel space, as `RandomTracks` carves one per feature.
+- The far-corner distance is derived from `Side`, `(0.5 - 0.5 / Side) * sqrt(2)`: a constant was right
+  for the 8x8 the grid started as and silently wrong for every other size.
+- The cell ramp: with a hard cutoff one cell changes per 1/36 of wholeness, a row of popping squares.
+  The vanish points are squeezed by `(1 - FadeWidth)` so wholeness 1 is every cell solid and 0 every
+  cell gone. The last cell in the tear order holds fully lit while anything is left, and goes only at
+  exactly zero (a smear of four at a third each does not read as "the last of it").
+- `MinWholeness`/the effect-off alpha floor: an invisible avatar is a lost run. A skin's own minimum
+  takes over when the format can carry one. The old 0.15 left three or four cells that read as health
+  still in hand.
+- The shell lags the health on purpose, in two speeds (a hit lands, the way back is watched). It
+  moves at a constant rate fixed when the target moves, so every change takes `BreakTime`/`RepairTime`;
+  a lerp covers most of the distance at once and then crawls. At a speed, a hit on a three-life run
+  moved a third of the body in 0.06 s and a one-life heal crawled no slower than a full respawn.
+  Easing it in the controller keeps the animation ONE value, so nothing tears unevenly in time.
+- The tear seed is drawn (rerolled in `Reset`, as the blink timer is): the pattern changes nothing about
+  position or collision, so a level seed would buy a body that breaks identically every attempt.
+- `AvatarSkinState` lost `BackgroundShapeId` (the body is a grid of cells, which only a square can be
+  cut into); the particles' sprite is a separate field because a VFX Graph particle wants an image and
+  the body wants a mesh (no padding to overdraw).
+
+**Layers and effects**
+- Everything renders inside the `(0, 1)` layer band: layer 0 content draws behind the avatar, layer 1
+  in front, and the DEFAULT layer of a new object is the one behind. `BaseLayer` is the band's midpoint
+  and belongs to the root only; children are parent-relative (`RectTransform2D.Apply`), so each offset
+  must stay inside `+0.5/-0.4`. The bottom tenth belongs to the control cursor
+  (`InframeCursorService.CursorBandTop`), which must draw behind EVERY avatar part (a pointer the
+  player's own body hides cannot be aimed with). The damage effect is parented to `ObjectId.Null`, so
+  its layer is absolute and carries `BaseLayer` itself. Every number is written for ONE avatar owning
+  the band; multiplayer slots it per avatar (`ValueRules.MaxAvatars`/`MinAvatarSlotWidth`).
+- The hitbox ring sits between the shadow (-0.1) and the body (+0.0001); the sweeps stay above.
+- Effect curves are derived (fade envelope fixed, colour from the skin, scale curve from the avatar's
+  scale), so they are built in `AvatarData`, not authored. A curve is baked into GPU memory on
+  assignment, so it is rewritten only when the scale changes (re-pushing per frame exhausted the
+  device). The three per-frame states use `SetStatePerFrame`: bumping the state version would make
+  `EffectsProvider` replay the graph from zero every frame.
+- `core.render` is a per-frame flag owned by `AvatarRunData`; `EffectState` serializes it, so the
+  asset's saved value would fire a full dash burst on spawn - `SetRun` is its only writer and every
+  other path strips it. `core.particleShapeId` is `[NonSerialized]` (a Guid cannot ride in a job
+  struct) and always loads as `ShapeId.Null`, which now means "draw no particles", so the authored
+  default is restored on spawn; a real shape belongs on `AvatarInitData`.
+- The dash effect velocities are 1.8x the values they started at (x1.5, then x1.2): a dash covers five
+  times a walk's ground and the trail left at barely more than the walk's, so particles fell out of the
+  avatar instead of being left behind. Slowing the whole emission instead (speed x0.6, lifetime x1.7,
+  which keeps speed times lifetime) was tried and looked worse.

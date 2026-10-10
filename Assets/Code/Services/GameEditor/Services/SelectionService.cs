@@ -49,20 +49,14 @@ namespace BH.Services.GameEditor.Services
         public IObservable<ObjectId> OnReaffirm => _onReaffirm;
 
         /// <summary>
-        /// Fires once per real mutation of the set - once for the whole of SelectAll/DeselectAll,
-        /// and never from <see cref="ReaffirmSelection"/>. This is what "the selection actually
-        /// changed" listeners subscribe to; OnAdd/OnRemove are the per-id half of the same real
-        /// changes, and <see cref="OnReaffirm"/> is the visual-only replay.
+        /// Fires once per real mutation (once for SelectAll/DeselectAll), never from ReaffirmSelection: "it
+        /// changed" listeners.
         /// </summary>
         public IObservable<Unit> OnChanged => _onChanged;
 
         /// <summary>
-        /// Fires only when a click on the actual scene/world (Process, below) results in newly
-        /// selecting an object - unlike OnAdd (every selection source: timeline clip click,
-        /// FrameHierarchy, Inspector pickers, ...), this is for listeners that should react
-        /// specifically to "the author clicked the object in the scene" (e.g. LevelTimelineView
-        /// auto-focusing that object's Layer row - clicking the object's own clip in the timeline
-        /// already shows it, so that path deliberately does NOT fire this).
+        /// Fires only when a click on the scene (Process) newly selects an object, unlike OnAdd (every
+        /// source).
         /// </summary>
         public IObservable<ObjectId> OnSceneSelected => _onSceneSelected;
 
@@ -92,12 +86,8 @@ namespace BH.Services.GameEditor.Services
             // of that view calling Process directly - see EditorInputCameraView's own history.
             _inputCamera.OnClick.Subscribe(t => Process(t.worldPosition, t.multipleSelection)).AddTo(_disposables);
 
-            // Any Inspector edit (even a plain button like the Visible toggle, not just modals
-            // like the parent/texture pickers) moves real UI Toolkit panel focus away from the
-            // timeline clip - and some listeners (LevelTimelineView's clip highlight, see
-            // TimelineItemsDrawer.SetItemSelected) drive their "selected" visuals through that
-            // literal focus. Reassert it after every operation so the highlight survives - through
-            // OnReaffirm, which only those visual listeners hear, never through OnAdd.
+            // An Inspector edit moves real panel focus off the clip and some listeners draw "selected" from
+            // that focus: reassert after every operation through OnReaffirm, never OnAdd.
             _levelEditor.AnyApplied.Subscribe(_ => ReaffirmSelection()).AddTo(_disposables);
         }
 
@@ -127,25 +117,12 @@ namespace BH.Services.GameEditor.Services
             else Deselect(objectId);
         }
 
-        // THE SET HOLDS IDS OF GameData.ActiveObjectScope, NOT OF THE LEVEL. An ObjectId is unique
-        // only inside its own scope (see ObjectId's own doc comment), so a template's inner id can
-        // numerically equal an unrelated Level.Game object's id. Two things keep that from mixing:
-        // PrefabModeService.Enter/PopTo clear this set on EVERY transition, and every consumer that
-        // resolves a selected id against LevelState/LevelFrameState - level-only data - ignores the
-        // selection while GameData.ActivePrefabId is set. A consumer that resolves through
-        // ActiveObjectScope needs no such branch and must not grow one.
-        //
-        // This used to be a no-op inside Prefab Mode, which is what made multi-selection impossible
-        // there; the guard moved to the consumers rather than disappearing.
+        // The set holds ids of GameData.ActiveObjectScope, NOT of the level (an ObjectId is unique only
+        // within its scope). PrefabModeService clears it on EVERY transition; consumers of level-only
+        // LevelState ignore it while ActivePrefabId is set; ActiveObjectScope consumers need no branch.
 
-        // ObjectId.PrefabRoot IS NOT IsValid() AND IS STILL A SELECTABLE OBJECT - the same
-        // distinction LocalTimelineView.IsObjectBound spells out. IsValid() means "an id the level
-        // can mint" and a template's root is a reserved address instead (see ObjectId.PrefabRoot),
-        // so a plain IsValid() guard here dropped every attempt to select it on the floor: the
-        // Prefab timeline's root row, the inspector's "select the root" button and arrow navigation
-        // all called Select and nothing happened. Everything downstream was already root-aware
-        // (SelectionBuckets.Split, DeleteSelectionService, ClipboardService, TimelineFoldService) -
-        // this guard was the only thing keeping the root out of the set.
+        // ObjectId.PrefabRoot is not IsValid() and is still a SELECTABLE object (a reserved address, as in
+        // LocalTimelineView.IsObjectBound): a plain IsValid() guard drops every attempt to select it.
 
         /// <summary> Whether an id names something this set may hold at all - an authored object,
         /// or a template's own root. Camera, LocalPlayer, the inframe ids and Null are not. </summary>
@@ -176,18 +153,9 @@ namespace BH.Services.GameEditor.Services
             BHLogger.Log<SelectionService>($"Deselect {objectId}, count={SelectedCount}");
         }
 
-        // The two branches take their ids from different places for the same reason the rest of this
-        // class is scope-relative: LevelFrameState is level-only data and holds nothing of a template,
-        // so inside Prefab Mode the sweep has to read the scope's own dictionary. What it never takes
-        // is ObjectId.PrefabRoot - the template's root is selectable by click but is not a clip
-        // (PrefabTimelineView leaves it out of _bindings by construction), and a Select All that
-        // handed Delete the root of the thing being edited would be a trap rather than a shortcut.
-        //
-        // THE LEVEL BRANCH FILTERS TOO, because a frame holds more than authored objects: the camera,
-        // the local player, every particle an effect spawned and every dash of the selection border
-        // itself are instances of the frame with ids of their own. Taking them all selected ids
-        // nothing else can name, and InframeSelectionService then drew a border around each - its
-        // own dashes included, one tick after the next - until a lookup came back -1 and threw.
+        // In Prefab Mode the sweep reads the scope's own dictionary and never takes ObjectId.PrefabRoot (not
+        // a clip; Delete would take it). The level branch FILTERS too: a frame also holds the camera, the
+        // player, particles and the border's own dashes, ids nothing else can name.
 
         /// <summary> Selects everything the active scope offers - every object alive on this frame
         /// at level scope, every object of the template inside Prefab Mode. </summary>
@@ -229,11 +197,8 @@ namespace BH.Services.GameEditor.Services
             if (SelectedIds.Count == 0) return;
 
             using var selectedIds = SelectedIds.ToNativeArray(Allocator.Temp);
-            // Clear BEFORE firing OnRemove, not after - a listener that checks SelectedCount inside
-            // its own OnRemove handler (e.g. InspectorView.OnRemove's "show the placeholder once
-            // nothing is left selected") must see the count already at 0, not whatever it was before
-            // this call. Firing first and clearing afterward left SelectedCount non-zero for the
-            // entire loop, so that kind of "is anything still selected" check never actually fired.
+            // Clear BEFORE firing OnRemove: a listener checking SelectedCount inside its handler must already
+            // see 0.
             SelectedIds.Clear();
             foreach (var selectedId in selectedIds)
                 _onRemove.OnNext(selectedId);
@@ -242,17 +207,9 @@ namespace BH.Services.GameEditor.Services
             BHLogger.Log<SelectionService>($"Deselect all, lastCount={selectedIds.Length}");
         }
 
-        // Emits OnReaffirm for everything already selected, WITHOUT touching SelectedIds itself.
-        // Some listeners drive their "selected" visuals through actual UI Toolkit panel focus
-        // (e.g. LevelTimelineView's clip highlight - see TimelineItemsDrawer.SetItemSelected),
-        // which gets silently stolen away by clicking through unrelated UI (buttons, modals like
-        // ParentSelectorView). Call this after such an interaction to make those listeners
-        // reassert their visuals for the current selection.
-        //
-        // IT USED TO RE-EMIT OnAdd, and that reached data listeners too: on every edit the Local
-        // timeline rebound once per selected object (a full track rebuild each, plus a wiped
-        // keyframe selection) and KeySelectionService dropped the event/audio key selection. A
-        // separate channel keeps the replay where it belongs - on the three highlight listeners.
+        // Emits OnReaffirm for what is already selected WITHOUT touching SelectedIds: panel focus is stolen
+        // by unrelated UI. A channel of its own (not OnAdd) keeps the replay on the three highlight
+        // listeners; data listeners rebuilt per selected object on every edit.
         public void ReaffirmSelection()
         {
             using var selectedIds = SelectedIds.ToNativeArray(Allocator.Temp);
@@ -268,11 +225,8 @@ namespace BH.Services.GameEditor.Services
         /// (the "no phone support" this used to say stopped being true).</param>
         public void Process(float2 worldPosition, bool multipleSelection = false)
         {
-            // THE ONE PREFAB-MODE GUARD LEFT IN THIS CLASS, and it is not about isolation any more:
-            // a world click resolves through OverlapDetectionProvider.PickAll against LevelFrameState,
-            // which answers with LEVEL ids, and a template has no standalone materialization in the
-            // viewport to pick from. Letting it through would put a level id into a set that means
-            // template ids right now. The viewport inside Prefab Mode is a separate feature.
+            // The one Prefab-Mode guard left: a world click resolves to LEVEL ids through PickAll against
+            // LevelFrameState, and a template has no standalone materialization in the viewport to pick from.
             if (_gameData.ActivePrefabId != null) return;
 
             // Every ACTIVE object under the point, already ordered front to back by PickAll - a
@@ -282,10 +236,8 @@ namespace BH.Services.GameEditor.Services
                 new NativeArray<PickResult>(_player.LevelFrameState.FrameIds.InstanceCount, Allocator.TempJob);
             var pickInvisibleAABB = _gameData.Settings.GameEditor.Selection.PickInvisibleAABB;
 
-            // Asked here and thrown away again, because bounds are a property of the simulation
-            // rather than of the level: they move under a paused playhead as an effect is scrubbed,
-            // so a map kept between clicks would answer for where the particles WERE. One managed
-            // call per live effect, on a click and never per frame.
+            // Asked here and thrown away: bounds belong to the simulation and move under a paused playhead.
+            // One managed call per live effect, per click.
             using var effectBounds = new NativeHashMap<ObjectId, AABB2D>(
                 math.max(1, _player.LevelFrameState.FrameIds.EffectInstanceCount), Allocator.TempJob);
             _player.Effects.CollectBounds(ref _player.LevelFrameState, effectBounds);
@@ -306,11 +258,8 @@ namespace BH.Services.GameEditor.Services
 
             if (!SelectedIds.Contains(result.ObjectId))
             {
-                // Single click (no ctrl) on a DIFFERENT, not-yet-selected object used to just
-                // add it without dropping the previous selection - e.g. InspectorView never got
-                // OnRemove for the old object, so a still-bound Inspector*View's Bind() no-op'd
-                // and kept showing stale data for the newly clicked object. Single click now
-                // replaces the selection, same as LevelTimelineView's click handling.
+                // A single click on a different object REPLACES the selection (else a bound Inspector*View
+                // never got OnRemove).
                 if (!multipleSelection)
                     DeselectAll();
                 Select(result.ObjectId);

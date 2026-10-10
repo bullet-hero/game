@@ -9,16 +9,9 @@ using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
 {
-    // Two of EffectCoreState's three flags are NOT graph properties, and the override mask is the
-    // only thing that decides whether they are pushed as ones. Render used to be, and the graph
-    // feeds that exposed parameter into the `alive` attribute of a SetAttribute block inside
-    // VFXBasicInitialize - so SetBool(Render, false) had every particle spawn dead while the
-    // constant-rate spawner kept spawning, which an Adreno 618 answered with a failed command
-    // submission and then ENOMEM a few frames later. IsLocal never reached anything: it selects
-    // WHICH of the two assets the pool slot runs, and the parameter of that name is wired to nothing.
-    //
-    // Both are handled outside the graph now (EffectsProvider.SyncRender / GetAssetIndex), and
-    // nothing in the type system stops the two Mask.Set lines from coming back - hence this test.
+    // Render and IsLocal are NOT graph properties, and only the override mask decides if they are pushed
+    // (Render false killed an Adreno 618: EFFECTS_HISTORY.md). Nothing but this test stops the two Mask.Set
+    // lines from coming back.
 
     public class EffectCoreOverrideMaskTests
     {
@@ -85,11 +78,8 @@ namespace BH.GamePlayer.Tests
             Assert.IsFalse(properties.Mask.Get(EffectGameStatic.Index_Loop));
         }
 
-        // The mesh and the texture follow the same rule as everything above - a default pushes
-        // nothing - which puts the burden on the GRAPH's own defaults for those two slots: a white
-        // base colour map (it multiplies into colour AND alpha, so a darker one tints every colour
-        // authored on the effect) and the quad. Nothing here can check the asset, so this only pins
-        // the mask side.
+        // Mesh and texture follow "a default pushes nothing", leaving the burden on the graph's own defaults
+        // (white map, quad).
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

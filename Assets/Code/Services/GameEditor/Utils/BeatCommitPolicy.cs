@@ -13,14 +13,8 @@ namespace BH.Services.GameEditor.Utils
         RetempoSelected = 2,
     }
 
-    // ONE tapper with TWO destinations, and this is what keeps them honest. The two used to live in
-    // two panels over one shared history - the left panel's "Create from taps" and the inspector's
-    // "Apply taps" - and because they were never on screen together the author had no way to see
-    // that the same taps fed both, or which of them was available right now. Here both buttons are
-    // side by side and this decides, in one place, which of them a given moment allows.
-    //
-    // Pure on purpose: every input is a number or a flag the window already has, so the rule is
-    // testable without a level, a panel or a tap. Same shape as EditorInputRoles and PanelTabMath.
+    // ONE tapper with TWO destinations ("Create from taps", "Apply taps"), side by side: this decides which
+    // one a given moment allows. Pure (numbers and flags the window already has), so it needs no level.
 
     /// <summary> Which of the Beat window's buttons are live, given the taps, the selection and the
     /// level. </summary>

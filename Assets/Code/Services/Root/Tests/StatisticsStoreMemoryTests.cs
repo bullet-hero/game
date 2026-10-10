@@ -6,18 +6,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // THE IN-MEMORY HALF, AND THE FLUSH IS DELIBERATELY LEFT ALONE. Everything this store writes
-    // goes to the REAL persistentDataPath - `stats/statistics.json` and one file per level - which
-    // in the Editor is the author's own history. A test that exercised a write would either clobber
-    // it or, worse, prove the write gate works only by destroying the thing the gate protects. So
-    // what is covered here is the half that decides WHAT gets written and never the writing:
-    // the cache, the created flag, the dirty set, and the two guards that keep a Null id out of
-    // both. `IsLoaded` is checked as a starting state for the same reason - it is the flag whose
-    // failure overwrites a real history with an empty one, and reading it costs nothing.
-    //
-    // The file loader is null on purpose: nothing reached from here touches it. The one thing that
-    // does reach the disk is `GetOrCreate`'s `File.Exists` probe, which is a READ and is what the
-    // created flag means - "this device has never stored anything for this level".
+    // The in-memory half only: the flush writes the real persistentDataPath, so it is never exercised here.
 
     /// <summary> StatisticsStore's cache, its created flag, its dirty set and the identity it
     /// remembers - everything decided before a byte is written. </summary>
@@ -181,10 +170,7 @@ namespace BH.Services.Root.Tests
 
         #region The remembered identity
 
-        // COPIED, NEVER ALIASED. A level's name is an IString the editor goes on editing, and the
-        // statistics file exists precisely so a level whose folder was deleted can still be named -
-        // sharing the instance would let a later edit rewrite history that is supposed to be a
-        // record of what was played.
+        // Copied, never aliased: the editor keeps editing the IString that statistics must preserve.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

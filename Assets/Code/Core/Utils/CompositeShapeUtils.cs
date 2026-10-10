@@ -27,10 +27,7 @@ namespace BH.Core.Utils
                 Debug.LogException(e);
             }
 
-            // NOT printed any more. This logged one line per convex piece plus a total, which was
-            // useful while shapes were assembled by hand in a scene and is thousands of console
-            // lines now that the only caller is a parameterized test. Print is still here for
-            // whoever needs it interactively.
+            // Not printed: the only caller is a parameterized test, so it would be thousands of lines.
             var nativeResult = composer.CreatePolygonGeometry(vertexScale);
 
             var result = ConvertToShapeStates(nativeResult);
@@ -44,10 +41,7 @@ namespace BH.Core.Utils
         {
             var result = new List<TriangleShapeState>(polygons.Length * 3);
             
-            // This used to be a switch over counts 3..8 with no default case, so PhysicsComposer
-            // handing back any larger convex piece dropped it on the floor - no exception, no log,
-            // just a shape missing a chunk that only turned up by looking at it. The loop below is
-            // the same fan the six cases spelled out, for any count.
+            // A fan for any convex piece size: a fixed-size switch would silently drop larger pieces.
             foreach (var polygon in polygons)
             {
                 for (var i = 1; i + 1 < polygon.count; i++)
@@ -62,11 +56,8 @@ namespace BH.Core.Utils
                 var point2 = vertices[index2];
                 var point3 = vertices[index3];
 
-                // Emitted counter-clockwise regardless of how the composer wound the source polygon.
-                // Collision does not care - it tests containment, not facing - but the same triangles
-                // become a render mesh now, and a back-facing one is culled away entirely. The NOT
-                // operation behind every _T ring reverses its inner loop, so without this half of
-                // every outline would be invisible.
+                // Always counter-clockwise: the triangles become a render mesh and a back-face is culled.
+                // Every _T ring (NOT operation) reverses its inner loop, so half the outline would vanish.
                 if (ShapeMeshUtils.SignedDoubleArea(point1, point2, point3) < 0f)
                     (point2, point3) = (point3, point2);
 

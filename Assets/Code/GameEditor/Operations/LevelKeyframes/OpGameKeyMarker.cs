@@ -8,14 +8,8 @@ using BH.SDK.Rules;
 namespace BH.GameEditor.Operations.LevelKeyframes
 {
     /// <summary>
-    /// Structural Add/Remove/Move for GameEvents.Markers - the one EventsTimelineView track that
-    /// doesn't fit LevelKeyframeOperation&lt;,&gt;, because Markers never make it into LevelState at
-    /// all (editor-only data, see GameEvents.Markers' own doc comment) - there's no TKeyState/
-    /// NativeSortedList group to keep in lockstep with the SDK List&lt;Marker&gt;, just the list
-    /// itself. Implements ILevelKeyframeOperation directly (same shape as
-    /// LevelKeyframeOperation&lt;,&gt;'s own Init*/MoveSkipped) so callers can treat every
-    /// EventsTimelineView track uniformly through LevelKeyOperationTypes, without a special case
-    /// for this one.
+    /// Structural Add/Remove/Move for GameEvents.Markers, the track outside LevelKeyframeOperation:
+    /// editor-only (never in LevelState), so only the SDK list changes; implements ILevelKeyframeOperation.
     /// </summary>
     public class OpGameKeyMarker : LevelEditorOperation, ILevelKeyframeOperation
     {

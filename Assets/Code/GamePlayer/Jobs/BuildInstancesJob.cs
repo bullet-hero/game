@@ -27,13 +27,9 @@ using FrameUtils = BH.Shared.Utils.FrameUtils;
 
 namespace BH.GamePlayer.Jobs
 {
-    // THE VFX BUG THIS USED TO BLAME IS FIXED, and the TODO saying otherwise outlived it by long
-    // enough to mislead: `BH_USE_BURST` is absent from Player Settings for DEBUGGING - compiled
-    // code is what a debugger cannot step into - and a shipped build has it ON, defined by the
-    // `*_Release` Build Profile that produces it.
-    //
-    // Worth knowing before quoting any cost measured with it off, because the gap is not small: the
-    // bot's rasterizer, on the same tick and the same work, costs 22 ms managed and 0.6 ms compiled.
+    // BH_USE_BURST is absent from Player Settings for DEBUGGING only; a shipped build has it ON, defined by
+    // the `*_Release` Build Profile. Costs measured with it off are not release costs:
+    // Docs/Architecture/BUILD_SPECIFICATIONS.md.
 
 #if BH_USE_BURST
     [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast,
@@ -96,21 +92,9 @@ namespace BH.GamePlayer.Jobs
             var parentIndex = Id2Index.TryGetValue(pid, out var pidIndex) ? pidIndex : FrameIndex.Invalid;
             ParentFrameIndexes[index] = parentIndex;
 
-            // AN ORPHAN IS NOT A ROOT, and until now the frame could not tell the two apart: a child
-            // whose parent is not in this frame got FrameIndex.Invalid, which is exactly what a real
-            // root carries, so BuildInstancesParentingJob composed it against the scope root and drew
-            // it at its own LOCAL transform - the origin, for anything authored relative to a parent.
-            //
-            // The editor meets this every time an object leaves its span: its gizmo handles and its
-            // selection border are inframe objects parented to it, they carry no span of their own,
-            // and the service that owns them only learns the object is gone from the frame it reads
-            // AFTER that frame was built. So the handles drew one frame at (0, 0) before being
-            // destroyed. The same shape is reachable from content - a child whose span overhangs its
-            // parent's - where drawing it in the wrong place was never better than not drawing it.
-            //
-            // Only VISIBILITY is taken away. The object keeps its slot, its collider and its layer,
-            // because a frame is also what collision and the editor's own hit-testing walk, and a
-            // hole in that index space is a different bug from a thing drawn in the wrong place.
+            // AN ORPHAN IS NOT A ROOT: a child whose parent is not in this frame is not drawn. Only
+            // VISIBILITY goes: slot, collider and layer stay, as collision and hit-testing walk the same
+            // index space.
             var orphaned = pid.IsNotNull() && parentIndex == FrameIndex.Invalid;
 
             // core
@@ -120,11 +104,9 @@ namespace BH.GamePlayer.Jobs
             var authoredLayer = RectInstancesGroup.Layers[id];
             var layer = authoredLayer * ValueRules.LayerCoefficient;
 
-            // The EFFECTIVE layer - the object's own plus every ancestor's - and not the
-            // coefficient-scaled draw depth: the key is built from what an author reads as this
-            // object's layer, while nudging LayerCoefficient must never reroll a level. Authored
-            // layers are whole numbers, so the sum is too; the float is only how the transform math
-            // downstream wants it.
+            // The EFFECTIVE layer (own plus every ancestor's), not the coefficient-scaled draw depth: nudging
+            // LayerCoefficient must never reroll a level. Authored layers are whole numbers, so the sum is
+            // too.
             var globalLayer = LayerMath.GetGlobalLayer(id, Id2ParentId, RectInstancesGroup.Layers);
             var src = RandomSource.ForObject(Seed, (int)math.round(globalLayer), instance.startFrame);
 
@@ -192,12 +174,9 @@ namespace BH.GamePlayer.Jobs
 
                     MaterialIds[shapeIndex] = GetMaterialId(ShapeInstances, id, textureId);
 
-                    // Geometry comes from the SHAPE now, not from the texture. Zero means "no mesh"
-                    // and is what a Null - or dangling - ShapeId resolves to; BuildInstancesParentingJob
-                    // turns that into an invisible object rather than a substitute quad, so a missing
-                    // shape reads as missing instead of as a square nobody authored. The slot is still
-                    // taken, because collision walks this same index space and the object may well
-                    // carry a real ColliderId.
+                    // Geometry comes from the SHAPE. Zero means "no mesh" (a Null or dangling ShapeId):
+                    // invisible, not a substitute quad. The slot is still taken: collision walks this index
+                    // space.
                     MeshIds[shapeIndex] = ShapeInstances.ShapeId2MeshId.TryGetValue(shapeId, out var meshId)
                         ? meshId
                         : 0;
@@ -216,24 +195,16 @@ namespace BH.GamePlayer.Jobs
                     if (effectIndex == FrameIndex.Invalid) break;
 
                     var effectInstance = EffectInstances.Instances[id];
-                    // EffectId.Null (or any id not yet/no longer registered, e.g. a freshly created
-                    // EffectObject with no effect resource assigned yet) is valid, not missing data -
-                    // same "empty is a fallback, not an error" convention as FrameMath's keyframe
-                    // slices (see root CLAUDE.md) - falls back to EffectState.Default instead of
-                    // throwing on NativeHashMap's missing-key indexer.
+                    // EffectId.Null or an unregistered id is valid, not missing data (the "empty is a
+                    // fallback" convention): fall back to EffectState.Default instead of the missing-key
+                    // indexer throwing.
                     if (!EffectInstances.States.TryGetValue(effectInstance.EffectId, out var effectState))
                         effectState = EffectState.Default;
                     var stateVersion = EffectInstances.GetStateVersion(effectInstance.EffectId);
 
-                    // CLAMPED ON THE DEFAULT BRANCH, for the reason FrameUtils.ToLocalFrameClamped
-                    // spells out in full: an object with an ANCHORED START is drawn on frames before
-                    // its own authored start, where this subtraction goes negative. Zero is that
-                    // effect's first instant, which is the same "hold the beginning" answer the
-                    // keyframe path gives, and the clamp is SILENT because nothing went wrong. The
-                    // inframe branch is not clamped here - its spawn time is recorded, never
-                    // resolved, so a negative there is a real defect and CheckedTime reports it
-                    // rather than throwing: an assertion costs this frame's effect, an exception
-                    // costs every other object scheduled in the same batch.
+                    // CLAMPED ON THE DEFAULT BRANCH (FrameUtils.ToLocalFrameClamped): an ANCHORED START draws
+                    // before its authored start. The inframe branch is not clamped: a negative there is a
+                    // defect, CheckedTime reports it.
                     var localTime = effectInstance.UseSpawnRealTime
                         ? FrameUtils.ToLocalTime(FrameData.TimeData.Time, effectInstance.SpawnRealTime) // for inframe
                         : FrameUtils.ClampTime(FrameUtils.ToLocalTime(FrameData.Time,
@@ -275,10 +246,9 @@ namespace BH.GamePlayer.Jobs
                         ref fontSizeSlice, src, RandomTracks.Object_TextFontSize, TextRules.FontSize_Fallback,
                         out var autoFontSize);
 
-                    // An empty track resolves to the fallback, and both fallbacks mean "effect off"
-                    // (fully written, nothing hidden) - which is what keeps every text authored
-                    // before these tracks existed rendering exactly as it did. The mode comes out of
-                    // the same call because it lives on the keyframes, not on the object.
+                    // An empty track resolves to the fallback, and both fallbacks mean "effect off", so texts
+                    // authored before these tracks existed render as before. The mode comes from the same
+                    // call (it is on keys).
                     var fillment = FrameMath.GetGlobalTextEffect(FrameData.Frame, FrameData.Time, ref instance,
                         ref fillmentSlice, TextRules.Fillment_Fallback,
                         (byte)TextRules.FillDirection_Default, out var fillDirection);
@@ -308,10 +278,9 @@ namespace BH.GamePlayer.Jobs
 
                     FrameTextData[textIndex] = frameData;
 
-                    // Only the owner, never the string: the text is managed and lives in Core's
-                    // TextsGroup, which a job cannot touch. TextsProvider resolves this id on the
-                    // main thread and copies the string into its slot only when the slot changed
-                    // hands or the author retyped it.
+                    // Only the owner, never the string: the text is managed (Core's TextsGroup) and
+                    // TextsProvider copies it on the main thread when the slot changed hands or the author
+                    // retyped it.
                     TextObjectIds[textIndex] = id;
                     break;
                 }
@@ -325,12 +294,9 @@ namespace BH.GamePlayer.Jobs
             }
         }
 
-        // Reads the SAME per-object verdict BuildIdsJob used to pick this object's index range,
-        // rather than deriving it back out of the index: the two must agree, and a shape drawn by the
-        // transparent material out of the opaque pool gets neither early-Z (its material has no
-        // ZWrite) nor per-entity depth sorting (its archetype has no DepthSorted_Tag) - strictly
-        // worse than what it had before the split existed. Static so it can be pinned by a test
-        // without standing up a whole frame, same as GetLayerZOffset in BuildInstancesParentingJob.
+        // Reads the SAME per-object verdict BuildIdsJob used for the index range, not one derived from the
+        // index: a transparent material drawn from the opaque pool gets neither early-Z nor depth sorting.
+        // Static so a test can pin it, like GetLayerZOffset in BuildInstancesParentingJob.
 
         /// <summary> Which batch material one shape draws with. Falls back to the transparent
         /// material whenever the opaque one is missing - that costs early-Z and nothing else,
@@ -344,10 +310,9 @@ namespace BH.GamePlayer.Jobs
             if (shapeInstances.ResourceId2MaterialId.TryGetValue(textureId, out var materialId))
                 return materialId;
 
-            // The texture itself never registered - its file failed to load, and RegistryManager
-            // keeps the level open without it. The Null texture is registered unconditionally
-            // (AddGameDefined), so the object draws its shape untextured instead of taking the frame
-            // down with it from inside a job, where nothing can be caught or logged.
+            // The texture never registered (its file failed to load; RegistryManager keeps the level open).
+            // The Null texture is always registered, so the object draws untextured instead of failing inside
+            // a job.
             return shapeInstances.ResourceId2MaterialId.TryGetValue(TextureResourceId.Null, out var nullMaterialId)
                 ? nullMaterialId
                 : 0;

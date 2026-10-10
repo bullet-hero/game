@@ -34,13 +34,8 @@ using BH.Shared.Localization;
 namespace BH.Services.GameEditor.Inspector
 {
     /// <summary>
-    /// Small "at a glance" effect params box in the Object tab (inspector-effect-foldout) - the
-    /// most commonly-tweaked fields only (stop time / particle count / texture), duplicating a
-    /// subset of what the full InspectorEffectView (inspector-effect-tab) covers. "Parameters"
-    /// focuses the full tab; that tab's own "To Object" button returns here. Fields read/write
-    /// EffectData resolved via Object.EffectId (Level.Resources.Effects) - EffectData is a
-    /// shared resource, not this EffectObject's own data - the box disables itself when the id
-    /// doesn't resolve to anything editable (unset, or a game-defined preset).
+    /// The at-a-glance effect params box of the Object tab, a subset of InspectorEffectView. Disabled when
+    /// Object.EffectId resolves to nothing editable (unset or game-defined).
     /// </summary>
     public class InspectorObjectEffectView : BaseInspectorObjectView<EffectObject>
     {
@@ -156,11 +151,8 @@ namespace BH.Services.GameEditor.Inspector
             return GameData.ValidLevel && GameData.Level.Resources.Effects.TryGetValue(effectId, out effectData);
         }
 
-        // Every field below the EffectId row edits the shared EffectData RESOURCE, not the object -
-        // OpLevelObjectEffectXxx is keyed by EffectId and intentionally reaches every EffectObject
-        // pointing at it. So the fan-out targets are the DISTINCT EffectIds of the selection: five
-        // objects sharing one preset is one operation, not five identical writes and five children
-        // in the undo step. Only the EffectId row itself is a per-object edit.
+        // Every field below the EffectId row edits the shared EffectData RESOURCE, so the fan-out targets are
+        // the DISTINCT EffectIds of the selection. Only the EffectId row is a per-object edit.
         private List<EffectId> DistinctEffectIds()
         {
             _distinctEffectIds.Clear();
@@ -257,18 +249,9 @@ namespace BH.Services.GameEditor.Inspector
             }
         }
 
-        // The picker can MINT one, because this is the field that is empty the moment an effect
-        // object is created: a fresh EffectObject points at no preset, and every route to making one
-        // ran through Level Settings > Effects and back. Creating from here lands the new preset on
-        // the object in the same gesture - the create commits its own operation and the pick commits
-        // OpLevelObjectEffectId on top of it, which is two undo steps because they are two edits.
-        // NONE IS AN ANSWER HERE, not the absence of one. An EffectObject holding EffectId.Null is
-        // legal authored data - a group node that emits nothing, which is what BuildInstancesJob
-        // means by "any id not registered is valid, not missing data" - and without this option the
-        // field was one-way: once an effect had been picked, nothing in the picker could take it
-        // back off. The option is the CALLER's rather than the provider's, the same way the Shape
-        // and Texture rows below decide it, because a generator parameter asking for an effect is
-        // not obliged to accept one.
+        // The picker can MINT a preset (this field is empty on a fresh effect object): create and pick are
+        // two undo steps. None is an answer, not an absence: EffectId.Null is a legal group node, and the
+        // option is the CALLER's like the Shape and Texture rows.
         private void OnEffectIdClicked(ClickEvent evt) => _picker.Open(SearchPickerRequest.For(
             SearchDomain.Effect, SearchPayload.Of(Object.EffectId),
             payload => OnEffectPicked(payload.AsEffectId()),

@@ -19,19 +19,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Modal editor for a single Effect resource's full field set - "local working copy, one
-    /// atomic op on Save" (same philosophy as ThemeEditorView/ShapeEditorView), unlike
-    /// the docked Inspector's "Effect" tab (InspectorEffectView), which still edits the same
-    /// InspectorEffectConfig/Core/Forces/Shape/Angle/Scale/ColorView group classes live,
-    /// field-by-field. Open() clones the current EffectData into a private draft and rebinds every
-    /// group view to it via their deferred-mode Bind(effectId, draft) overload - see each group
-    /// view's own ExecuteOrApply/TryGetEffectData for how that redirects field edits away from
-    /// _editor.Execute and onto the draft in place. Save hands the finished draft to
-    /// LevelEffectsService.UpdateEffect (one OpLevelUpdateEffectResource, one undo step); Cancel/
-    /// Close/losing focus just discards it - nothing here ever touches the level until Save.
-    /// Open() only ever binds an EffectId that already exists in Level.Resources.Effects -
-    /// LevelEffectsView creates the resource via LevelEffectsService.AddEffect first, then opens
-    /// this already bound to the new id.
+    /// Modal editor for one Effect on a private draft, one atomic op on Save (the docked InspectorEffectView
+    /// edits live). The group views rebind to the draft in deferred mode; Cancel discards it.
     /// </summary>
     public class EffectEditorView : View
     {
@@ -64,10 +53,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private readonly ILocalizedText _loc;
 
-        // THE LIBRARY'S WAY IN. An effect that lives in the personal library or a collection has no
-        // level operation to go through, so Save hands the draft to whoever opened it instead, and the
-        // level is never touched - the group views already write only to the draft in this mode. Read
-        // only (a Workshop collection) greys Save.
+        // The Library's way in: an effect in the personal library or a collection has no level operation, so
+        // Save hands the draft to the opener and the level is untouched. Read-only (Workshop) greys Save.
         private Action<EffectData> _detachedSave;
         private bool _readOnly;
 

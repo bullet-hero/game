@@ -8,26 +8,9 @@ using BH.Services.Root.Services;
 
 namespace BH.Services.Root.Utils
 {
-    // A PRESET IS A PATCH, NEVER A STORED CHOICE. Each one writes a handful of existing fields and
-    // answers whether the live settings still hold exactly those values - so "which preset is on" is
-    // derived every time it is asked, and a player who changes one row in Settings sees Quick Setup
-    // say Custom without anything having been written to say so. Storing the choice would have been
-    // a new member of UserSettings, i.e. a generation bump (root Rule 11), to record something the
-    // settings themselves already answer.
-    //
-    // THE QUESTIONS DO NOT OVERLAP, and that is the property the tests pin: Performance owns frame
-    // rate, resolution scale, anti-aliasing, texture budget and the two master switches that cost
-    // the most (effects, post-processing); Comfort owns the twelve post-processing effects one by one
-    // and the avatar's shatter. Answering one question can never move another question's answer,
-    // which is what lets them share a page without fighting. Minimum turning post-processing off
-    // leaves Comfort's answer standing - it decides what comes back when the switch is on again.
-    //
-    // THE PLATFORM DEFAULT IS ALWAYS ONE OF THE OPTIONS and it is built from the same seed a fresh
-    // install writes (a new group + GameSavesFlow.ApplyPlatformGraphics), never restated as numbers
-    // here - so a default that moves in the SDK moves the Recommended preset with it.
-    //
-    // Controls are not asked here at all: a scheme is chosen by trying it, which is what the
-    // tutorial's Choose-mode step is for, so the Quick Setup page only points there.
+    // A preset is a PATCH, never a stored choice: "which is on" is derived by comparison (storing it would be
+    // a UserSettings bump). Performance and Comfort own disjoint fields; the platform default is built from
+    // the fresh-install seed, never restated. Controls are not asked here.
 
     /// <summary> One answer to a Quick Setup question: a localized caption and the patch behind it. </summary>
     public sealed class QuickSetupPreset
@@ -80,10 +63,9 @@ namespace BH.Services.Root.Utils
         //  Performance
         // ============================================================
 
-        // Everything the performance question owns, in one value, so Apply and Matches cannot
-        // disagree about which fields that is. RenderScale is null where the platform does not honour
-        // it (a phone has one window and it is the screen - see DisplayModeUtils), and a null field is
-        // neither written nor compared.
+        // Everything the performance question owns in one value, so Apply and Matches agree. A null
+        // RenderScale means the platform does not honour it (DisplayModeUtils) and is neither written nor
+        // compared.
         private readonly struct PerformanceProfile
         {
             public readonly FramerateTarget FpsTarget;
@@ -171,11 +153,9 @@ namespace BH.Services.Root.Utils
             GameSavesFlow.ApplyPlatformGraphics(fresh, platform);
             var recommended = PerformanceProfile.Of(fresh, scale);
 
-            // EVERY PRESET RUNS AT THE SCREEN'S RATE. A preset exists to buy frames, never to cap them:
-            // a fixed ceiling only lowers the rate a device that could do better reaches, while the
-            // levers below lower what a frame COSTS, which is what lets a weak device reach its screen.
-            // The fixed number is carried over from the defaults and ignored while the target is not
-            // Fixed (PerformanceProfile.Matches), so a player's own ceiling reads as Custom.
+            // Every preset runs at the screen's rate: a preset lowers what a frame COSTS, never caps it. The
+            // fixed number is carried over and ignored unless the target is Fixed
+            // (PerformanceProfile.Matches).
             const FramerateTarget rate = FramerateTarget.ScreenHz;
             var fps = recommended.FpsFixed;
 

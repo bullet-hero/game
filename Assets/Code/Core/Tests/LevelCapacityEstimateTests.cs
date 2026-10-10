@@ -7,10 +7,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // THE ESTIMATE HAS TO BE EXACT, not merely close: it exists so the build sweep never reallocates,
-    // and what it has to predict is not the keyframe COUNT but what NativeFlattenedList reserves for
-    // a sub-list, which is max(count, ElementCapacity). Under-counting quietly restores the doubling
-    // it was written to remove, and nothing else in the project would notice.
+    // The estimate must be EXACT: it predicts what NativeFlattenedList reserves per sub-list, max(count,
+    // ElementCapacity), and under-counting restores the doubling it was written to remove.
     public class LevelCapacityEstimateTests
     {
         private const int ElementCapacity = 4;

@@ -11,24 +11,8 @@ using UnityEngine;
 
 namespace BH.Core.Models.Groups
 {
-    // Where an effect's curves and gradient live. Like TextsGroup, it is a group of its own rather
-    // than a field of EffectInstancesGroup, and for the same reason: BuildInstancesJob takes
-    // EffectInstancesGroup as a field, so that group has to stay unmanaged, and an AnimationCurve is
-    // not. LevelState itself never enters a job, so it carries this one at no cost.
-    //
-    // These used to be CurveState/GradientState: 128-byte unmanaged mirrors with hand-written
-    // FieldOffset pointer arithmetic, existing only so EffectState could stay blittable inside a
-    // NativeHashMap. That cost more than it bought. The fixed size is what capped a curve at 4 keys
-    // and a gradient at 4 stops - a limit invented by the storage, not by the format or by Unity -
-    // and the mirrors rode through EffectProperties into the per-frame buffer, 512 of its 800 bytes,
-    // copied every frame for data that cannot change without moving EffectControlData.StateVersion.
-    //
-    // Jobs never see this type. GamePlayer's EffectsProvider reads out of it on the main thread, and
-    // only for slots whose identity or version actually moved.
-    //
-    // Each entry holds BOTH forms on purpose: the SDK values are what the editor edits and what a
-    // save writes, the Unity objects are what the VFX graph is handed. Converting once on write is
-    // what removed the reverse converters (CurveState.ToCurveValue and friends) entirely.
+    // A group of its own: EffectInstancesGroup goes into a job and must stay unmanaged, an AnimationCurve is
+    // not. Each entry holds BOTH forms (SDK values edited and saved, Unity objects handed to the graph).
 
     /// <summary>
     /// Per-effect curves and gradient, keyed by EffectId, in both their authored (SDK) and engine
@@ -89,10 +73,7 @@ namespace BH.Core.Models.Groups
             CurveValue angle, GradientValue color)
             => _entries[effectId] = new Entry(scaleX, scaleY, angle, color);
 
-        // An editor operation edits one sub-shape at a time (scale, angle or colour), so it can
-        // rewrite one part of an entry without knowing the other two - the whole entry would
-        // otherwise have to be reassembled by every caller, and forgetting a part would silently
-        // erase it.
+        // An operation edits one sub-shape at a time, so it rewrites one part without knowing the other two.
 
         /// <summary> Rewrites just the scale curves, keeping the angle curve and the gradient. </summary>
         public void SetScaleCurves(EffectId effectId, CurveValue scaleX, CurveValue scaleY)
@@ -157,12 +138,8 @@ namespace BH.Core.Models.Groups
 
         // Content hash
 
-        // EffectInstancesGroup versions a state by hashing its bytes (xxHash3 over the whole
-        // blittable struct), which is what makes re-applying identical data free - see that file's
-        // note on why a counter breaks the avatar. Curves no longer live in those bytes, so without
-        // folding their hash back into the struct an edit of a curve would move no version at all,
-        // and the graph would keep playing the old one until the object left and re-entered the
-        // frame. EffectState.curvesHash is where the result goes.
+        // EffectInstancesGroup versions a state by hashing its bytes; curves no longer live in them, so their
+        // hash is folded back in (EffectState.curvesHash) or a curve edit would move no version.
 
         /// <summary> A content hash of one effect's curve set, for EffectState.curvesHash. </summary>
         public static uint GetContentHash(EffectData effectData)
@@ -221,10 +198,8 @@ namespace BH.Core.Models.Groups
 
         // Utils
 
-        // Matched by concrete type rather than by the discriminator enum: the enum lives in the SDK
-        // and a new curve-carrying variant would have to be added here anyway, but a type check
-        // fails to compile if the property is renamed, where a switch on the enum would silently
-        // start returning null.
+        // Matched by concrete type, not the SDK discriminator enum: a rename then fails to compile instead of
+        // silently returning null.
         private static void Extract(EffectData effectData, out CurveValue scaleX, out CurveValue scaleY,
             out CurveValue angle, out GradientValue color)
         {

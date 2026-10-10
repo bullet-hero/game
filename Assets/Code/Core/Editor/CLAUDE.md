@@ -15,3 +15,5 @@ the layer's own Unity Editor tooling, in its **own assembly** (`Core.Editor.asmd
   setting because the file it writes lands inside the SDK submodule). It is the only Editor-only
   code that lives inside a runtime layer's folder - everything else Editor-shaped sits in
   `Services/Editor`.
+
+Why the generator and its settings asset are shaped this way: `Docs/Architecture/SHAPE_GENERATION.md`.

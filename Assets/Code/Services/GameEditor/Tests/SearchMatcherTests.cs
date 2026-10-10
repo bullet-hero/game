@@ -6,10 +6,8 @@ using BH.Services.Shared.Search.Utils;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// SearchMatcher's tiers, their ordering guarantee and the highlight mask. The ordering is the
-    /// part worth pinning: the tiers sit 200 apart while every penalty stays under 100, so a very
-    /// short fuzzy hit must never outrank a long exact one - a property of the numbers, not of any
-    /// particular pair of strings.
+    /// SearchMatcher tiers sit 200 apart and penalties stay under 100, so a short fuzzy hit never outranks an
+    /// exact one.
     /// </summary>
     public class SearchMatcherTests
     {

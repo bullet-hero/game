@@ -28,32 +28,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines
 {
-    // The Beat window's own strip, and the SIXTH BaseTimelineView - the first one that does not live
-    // in the bottom panel's TabView. That works because the base resolves every element it needs
-    // through Root.Q, i.e. inside its own subtree, and decides whether to draw from
-    // IsDisplayedInHierarchy plus a parent-chain retry rather than from any tab's selected state -
-    // which is exactly the shape a modal needs, since a closed window is a hidden subtree.
-    //
-    // TWO LANES, and the pairing is the whole reason the window has a strip at all: the waveform
-    // says where the music is, the segments say where the author has claimed a tempo, and the beat
-    // grid is drawn across both so the claim can be checked against the sound by eye. Reading that
-    // off the Events timeline meant a beat lane crowded between twenty-five keyframe tracks, with
-    // the waveform on a different tab entirely.
-    //
-    // The Beat lane is the same data, the same ids and the same operations EventsTimelineView's beat
-    // lane drives - deliberately, so an author can edit a segment on either surface and the other
-    // one is simply a different view of it. What is NOT duplicated is the decision of what a gesture
-    // means: both call the same OpLevelBeat* operations, so a drag here and a drag there are one
-    // edit in history.
-    //
-    // THE "timeline-beat-snap" BUTTON IS AUTHORED HERE AND NOWHERE ELSE, which is the reverse of
-    // where it started - on the four level timelines, absent from this strip, because this strip's
-    // subject IS the beat grid and snapping a segment to it reads as snapping it to itself. That
-    // argument was always about the DRAG rather than about the toggle: the flag is global session
-    // state every timeline reads, it changed nothing here either way, and the place an author goes
-    // to think about the beat grid is this window. So the button sits with the grid it switches on,
-    // the five timeline toolbars keep only the ordinary magnet, and this strip's own drags snap the
-    // way they always did.
+    // The Beat window's own strip (Timelines/CLAUDE.md, "The Beat window"). Its Beat lane drives the same
+    // OpLevelBeat* operations as EventsTimelineView's, so a drag on either is one history entry. The
+    // "timeline-beat-snap" button is authored HERE only; the flag is global session state.
 
     /// <summary>
     /// The Beat window's time strip: the level's audio as a waveform, its beat segments as clips,
@@ -254,10 +231,8 @@ namespace BH.Services.GameEditor.Timelines
             unchecked { _dataVersion++; }
         }
 
-        // Audio is CONTEXT here, never content: this strip edits the beat map, and a track dragged
-        // by accident while lining up a downbeat would be a silent, far more expensive mistake than
-        // anything the window is for. They are drawn, they carry their waveform, and every gesture
-        // refuses them (SpanToolsAllowed, and the click handler ignores their ids).
+        // Audio is CONTEXT here, never content: drawn with its waveform, but every gesture refuses it
+        // (SpanToolsAllowed, and the click handler ignores its ids).
         private void RebuildAudioItems()
         {
             var tracks = _gameData.Level.Audio.Tracks;

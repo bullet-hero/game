@@ -17,17 +17,13 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Big modal editor for one CompositeShape - opened fresh to author a new shape, or pre-loaded
-    /// (into a local working graph) to edit an existing one. Every edit touches only that graph;
-    /// nothing becomes a LevelEditorOperation until Save, which is the one and only point this talks
-    /// to LevelShapesService - a full create or a full replace, never per-edit.
+    /// Big modal editor for one CompositeShape on a local working graph; nothing becomes an operation until
+    /// Save, the one point that talks to LevelShapesService (full create or replace).
     /// </summary>
     public class ShapeEditorView : View
     {
-        // Undo is local and stack-based rather than routed through OperationBuffer, because nothing
-        // in here has reached the level yet - there is no operation to undo. A modal that commits
-        // once but cannot take back a misplaced point is miserable to use, and the whole graph at
-        // these sizes is a few kilobytes, so snapshots are the cheap answer.
+        // Undo is a local snapshot stack (MaxUndoSteps), not OperationBuffer: nothing here has reached the
+        // level, and the graph is a few KB.
         private const int MaxUndoSteps = 64;
 
         private readonly LevelShapesService _shapesService;
@@ -167,10 +163,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             ClearGraph(recordUndo: false);
         }
 
-        // THE LIBRARY'S WAY IN. A shape that lives in the personal library or a collection has no level
-        // operation to go through, so Save hands the finished model to whoever opened it instead, and
-        // the level is never touched. Read only (a Workshop collection) greys Save: the author can
-        // look, and edits a copy of their own after "Copy to collection".
+        // The Library's way in: a shape in the personal library or a collection has no level operation, so
+        // Save hands the model to the opener. Read-only (Workshop) greys Save; edit a copy after "Copy to
+        // collection".
         private Action<CompositeShape> _detachedSave;
         private CompositeShape _detachedSource;
         private bool _readOnly;
@@ -221,11 +216,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         #region Modes and undo
 
-        // The `selected` class this used to toggle is styled by nothing, so the active mode was
-        // invisible - and a modal editor whose every click does something different depending on an
-        // invisible state is the one place that cannot afford it. `:checked` is the project's own
-        // convention for a button showing a state (ButtonMaskGroupWrapper, TextAlignmentGridWrapper),
-        // and `btn-check1` - which all three already wear - styles it.
+        // The active mode is shown by `:checked`, styled by `btn-check1` (the project convention:
+        // ButtonMaskGroupWrapper, TextAlignmentGridWrapper); a `selected` class styled by nothing left it
+        // invisible.
         private void SetMode(ShapeMeshCanvas.Mode mode)
         {
             _canvas.ActiveMode = mode;

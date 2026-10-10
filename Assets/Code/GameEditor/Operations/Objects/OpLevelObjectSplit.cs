@@ -14,21 +14,9 @@ using BH.SDK.Utils;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // The Scissors tool. Cutting one clip cuts its whole subtree at the same GLOBAL frame, each object
-    // judged on its own resolved span - a child that plays entirely on one side of the cut is not
-    // split, it simply belongs to that half.
-    //
-    // Three things about the order here are load-bearing:
-    //
-    // 1. Every object is classified BEFORE anything is mutated. The moment the root's span becomes
-    //    [start, cut), every descendant's RESOLVED span changes with it (Core's FrameSpanFitMath),
-    //    so classifying as we go would cut a different set of children than the author saw.
-    // 2. The right half is a real copy with fresh ids, made through ObjectSubtreeUtils
-    //    .MaterializePreserving - not the ordinary Materialize, which shifts a paste onto a target
-    //    frame and hunts a free layer. The second half of a cut has to keep both.
-    // 3. The copies are minted ONCE and cached, exactly like OpLevelPasteObjects: a redo after an
-    //    undo re-inserts the same instances rather than a second set of ids, so anything holding an
-    //    id from before the undo still points at the same object.
+    // Scissors: a cut clip cuts its whole subtree at one GLOBAL frame, each object on its resolved span.
+    // Order is load-bearing: classify BEFORE mutating; make the right half with MaterializePreserving
+    // (Materialize shifts and hunts a layer); mint the copies ONCE and cache them, as OpLevelPasteObjects.
 
     /// <summary> Cuts an object and everything under it in two at one global frame. </summary>
     public class OpLevelObjectSplit : LevelEditorOperation, IObjectTargetedOperation
@@ -139,19 +127,9 @@ namespace BH.GameEditor.Operations.Objects
             if (syncLevelState) SpanStateResync.Resync(scope, ObjectId, ref levelState);
         }
 
-        // A PLACEMENT IS CUTTABLE AND A MATERIALIZED CHILD IS NOT, and the two used to refuse
-        // together. What changed is that a placement now has an in-point (PrefabObject
-        // .PlacementOffset): two halves of one placement are one template read from two points, so
-        // the cut needs no template edit and no per-child override at all. A materialized child
-        // still refuses, for the half of the old reason that still holds - it is rebuilt from its
-        // template on the next Resync and an override is keyed by the TEMPLATE-inner id, which a
-        // brand-new second half can never have. Cutting one piece of prefab content is a template
-        // edit, made in Prefab Mode on the template's own objects; cutting all of it at one frame
-        // is what cutting the placement now does.
-        //
-        // Public and static because the timelines ask it BEFORE offering the gesture: a refusal
-        // inside Redo still leaves an operation on the undo stack that does nothing, which is a step
-        // the author has to press past for no reason.
+        // A placement is cuttable (its in-point, PlacementOffset, makes two halves one template read from two
+        // points); a materialized child is not (rebuilt on Resync, its override key is a template-inner id).
+        // Public static: timelines ask BEFORE offering the gesture, as a refusal in Redo leaves a no-op step.
 
         /// <summary> Whether Scissors may cut this object at all. </summary>
         public static bool CanCut(IObjectScope scope, ObjectId objectId)
@@ -217,16 +195,9 @@ namespace BH.GameEditor.Operations.Objects
             var result = new Dictionary<ObjectId, SplitSide>();
             var cache = new Dictionary<ObjectId, FrameSpan>();
 
-            // A MATERIALIZED COPY IS NOT CLASSIFIED AT ALL, which is what keeps a cut placement's
-            // children out of both halves' hands. The copy walk above returns them - it knows only
-            // about parents - and shrinking one in place or lifting it out of the scope would leave
-            // its owning placement's ObjectIds naming an object that is gone, for a subtree the very
-            // next resync rewrites from the template anyway. Skipping them here is enough: absent
-            // from this dictionary, DropUncutSides drops them from the copy set and MakeLeftHalves
-            // never reaches them, both through paths that already existed.
-            //
-            // The sweep is scope-wide rather than per-placement because CanCut already refuses a cut
-            // rooted at a copy, so no copy inside this subtree can belong to a placement outside it.
+            // A MATERIALIZED COPY IS NOT CLASSIFIED: cutting one would leave its placement's ObjectIds naming
+            // a gone object for a subtree the next resync rewrites. Absent here, DropUncutSides and
+            // MakeLeftHalves skip it. Scope-wide, as CanCut refuses a cut rooted at a copy.
             var copies = new HashSet<ObjectId>();
             PrefabVirtualizationUtils.CollectMaterializedChildIds(scope.Objects, copies);
 
@@ -245,10 +216,8 @@ namespace BH.GameEditor.Operations.Objects
             }
         }
 
-        // A copy is only worth keeping for an object the cut actually reaches. Dropping the rest is
-        // safe for the ones underneath them too: containment means a child of an object lying
-        // wholly left of the cut is itself left of it (or overhanging, i.e. playing nowhere), so no
-        // kept copy can be orphaned by this.
+        // A copy is kept only for an object the cut reaches; dropping the rest orphans none (a child of a
+        // wholly-left object is left of the cut too).
         private static void DropUncutSides(Dictionary<ObjectId, RectObject> source,
             IReadOnlyDictionary<ObjectId, SplitSide> sides)
         {
@@ -264,10 +233,8 @@ namespace BH.GameEditor.Operations.Objects
 
         // ==================== The two halves ====================
 
-        // Written straight through ModificationRecorder rather than through an EditObjectOperation,
-        // because this operation is not one: it writes many objects, and the override belongs to
-        // whichever half it is called for. Undo needs nothing of its own - both halves' Modifications
-        // come back with the instances (_leftSnapshots for the left, the copy cache for the right).
+        // Written through ModificationRecorder, not an EditObjectOperation (many objects). Undo needs
+        // nothing: both halves' Modifications return with the instances.
         private static void RecordPlacementLength(PrefabObject placement)
         {
             if (placement.PrefabId.IsEnabled() == false) return;
@@ -282,12 +249,9 @@ namespace BH.GameEditor.Operations.Objects
 
             var authored = copy.Span;
 
-            // A PLACEMENT PAYS FOR ITS LATER START WITH A DEEPER IN-POINT, and that is the whole of
-            // the right half. Its seven tracks are the template root's copies, read from
-            // Span.StartFrame - PlacementOffset, so moving both by the same delta leaves every frame
-            // it contributes exactly where it was - the children included, since they are
-            // re-materialized against the same pair. Nothing here touches a keyframe: they are not
-            // this object's to renumber, and ApplyRoot would rewrite them on the next resync anyway.
+            // A placement pays for a later start with a deeper in-point: its tracks are template copies read
+            // from Span.StartFrame - PlacementOffset, so one delta on both keeps every frame. No keyframe is
+            // touched.
             if (copy is PrefabObject placement)
             {
                 PlacementTrimMath.SplitPlacement(authored, placement.PlacementOffset, CutFrame,

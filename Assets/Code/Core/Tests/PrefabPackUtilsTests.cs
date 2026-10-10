@@ -12,10 +12,7 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // Packing is the inverse of PrefabFlattenUtils/PrefabMaterializer, and like ObjectSubtreeUtils
-    // it is pure dictionary arithmetic on purpose - no Level, no LevelState, no Unity types - so the
-    // whole "what does a selection become as a template" question is answered here rather than only
-    // through a running editor.
+    // Packing is the inverse of PrefabFlattenUtils/PrefabMaterializer: pure dictionary arithmetic, no Unity.
     public class PrefabPackUtilsTests
     {
         private class TestScope : IObjectScope
@@ -38,12 +35,8 @@ namespace BH.Core.Tests
             return obj;
         }
 
-        // A SHAPE WHERE THE TEST IS NOT ABOUT PROMOTION. A selection whose single root is a plain
-        // RectObject makes that node the template's ROOT (Pack's own header), so it stops being an
-        // entry in Objects - which is right, and would quietly make every test below about that one
-        // path instead of the one it names. A ShapeObject cannot be promoted (Prefab.Root is a
-        // RectObject and a shape carries six fields more), so it is what an ordinary pack is
-        // exercised through.
+        // A ShapeObject, not a RectObject: a lone plain RectObject root is promoted to the template's ROOT
+        // and leaves Objects, which would turn every test below into a test of that path.
         private static ShapeObject AddShape(TestScope scope, int id, int parentId = 0,
             int startFrame = 0, int frameDuration = 10, int layer = 0,
             FrameAnchor anchors = FrameAnchor.None)
@@ -99,11 +92,8 @@ namespace BH.Core.Tests
                 new[] { new ObjectId(1), new ObjectId(2), new ObjectId(3) }, collected.Keys);
         }
 
-        // The one place packing and copying disagree: a paste re-materializes a copied placement
-        // from its template, so ObjectSubtreeUtils.Collect drops the materialized copies. A pack
-        // keeps them, because a template stores its nested placements ALREADY materialized (see
-        // Prefab.Objects' own comment) - leaving them out would write a template whose nested
-        // placement owns nothing.
+        // Where pack and copy differ: a paste re-materializes (Collect drops the copies), a pack KEEPS them,
+        // since a template stores nested placements already materialized (Prefab.Objects).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -220,10 +210,8 @@ namespace BH.Core.Tests
             Assert.AreEqual(60, FindByName(prefab, "early").Span.FrameDuration);
         }
 
-        // A span is ABSOLUTE, so a child moves onto the template's timeline exactly as its root
-        // does - PrefabMaterializer.ApplyPlacementFrameOffset puts the placement's start back onto
-        // every copy it writes, and a child left where it was comes back out (startFrame - MinFrame)
-        // frames late, outside the very parent it is fitted against.
+        // A span is ABSOLUTE: a child moves onto the template's timeline like its root, or it comes out
+        // (startFrame - MinFrame) frames late (PrefabMaterializer.ApplyPlacementFrameOffset).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -372,10 +360,8 @@ namespace BH.Core.Tests
 
             var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out var layer);
 
-            // LAYERS ARE REBASED LIKE SPANS ARE, onto the template's own root - which OCCUPIES layer
-            // zero, so the lowest packed root lands one above it and the rest of the offset goes to
-            // the placement. The draw order is preserved by the sum, exactly as before: the placement
-            // is created on the layer reported back, and an effective layer is the sum of the chain.
+            // Layers are rebased like spans, onto the template's root (which OCCUPIES layer zero); the sum
+            // keeps the draw order.
             Assert.AreEqual(1, FindByName(prefab, "root").Layer, "relative to the root, not to the level");
             Assert.AreEqual(4, layer, "and the rest of what it used to be goes to the placement");
         }
@@ -424,11 +410,8 @@ namespace BH.Core.Tests
 
         #region Promotion
 
-        // ONE PLAIN GROUP NODE BECOMES THE ROOT, with no second command and nothing said in the UI:
-        // packing it otherwise yields placement -> node -> children, two grouping nodes in a row,
-        // and there is no operation anywhere that merges one into the other. The node keeps its own
-        // name and its own keys, so the row an author then sees in Prefab Mode is the node they
-        // selected.
+        // One plain group node becomes the ROOT with no second command: packing it otherwise yields two
+        // grouping nodes in a row, and nothing merges them. The node keeps its name and keys.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

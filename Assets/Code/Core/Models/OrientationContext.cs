@@ -1,13 +1,8 @@
 namespace BH.Core.Models
 {
-    // WHICH SCREEN IS LIVE IS STATE, NOT AN ARGUMENT, and this is that state. It is the exact
-    // counterpart of Services.Shared's ShortcutContext: each screen pushes its own value into one
-    // app-wide service on load and puts it back to the zero member on unload, so between two screens
-    // the neutral answer is what is live. Shell is that zero member on purpose.
-    //
-    // Three members and not more, because what the ladder actually branches on is who owns the frame
-    // right now - the player (Shell), the level's author (Level), or the tool (Editor). A fourth
-    // member per screen would be a list of screens, which is the thing this refuses to be.
+    // Which screen is live is state: the counterpart of Services.Shared's ShortcutContext. Each screen pushes
+    // its value on load and resets to the zero member on unload, so Shell is the neutral answer. Three
+    // members, not a list of screens: the ladder branches on who owns the frame (player, level author, tool).
 
     /// <summary>
     /// Whose answer decides the screen's orientation right now.

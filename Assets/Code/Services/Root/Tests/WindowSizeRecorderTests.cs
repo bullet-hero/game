@@ -5,10 +5,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // THE DECISION, NOT THE TIMER. What can go wrong here is not "did it wait long enough" but "did
-    // it store a size that was never a choice": the screen's own size on a phone, the OS's idea of
-    // maximized, a minimized window's nothing. Each of those is one line in ShouldRecord and one
-    // case below, and none of them needs a window to exercise.
+    // The decision, not the timer: ShouldRecord must refuse sizes that were never a choice.
     [TestFixture]
     public class WindowSizeRecorderTests
     {

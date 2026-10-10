@@ -5,13 +5,8 @@ using UnityEngine;
 
 namespace BH.Services.Editor.Localization
 {
-    // Every tool here answers with hundreds of lines - 350 missing keys, ~900 harvested attributes -
-    // and Unity's console is the wrong surface for that: it truncates long entries, it cannot be
-    // diffed between two runs, and one report buries every other message in the session.
-    //
-    // Reports therefore go to `Logs/`, which Unity already creates and .gitignore already excludes,
-    // and the console gets ONE line saying what happened and where to read it. The file is plain
-    // text and stable in order, so two runs can be diffed to see what a wave actually moved.
+    // Reports go to `Logs/` (gitignored), not the console, which truncates, cannot be diffed and buries
+    // other messages; the console gets ONE line. The file is plain and stable in order, so runs diff.
 
     /// <summary> Writes a tool's report to `Logs/Localization/` and logs one line about it. </summary>
     public static class LocalizationReport

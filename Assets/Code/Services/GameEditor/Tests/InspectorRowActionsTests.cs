@@ -5,15 +5,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // THE RECURSION IS WHAT THESE PIN. AttachTo resolves a captioned block to its caption line, and
-    // the row built around that caption holds the caption as its first child - so a builder that
-    // called the resolving half back resolved the same caption again, wrapped it again, and recursed
-    // until the stack ended. It surfaced as a StackOverflowException the moment the inspector opened,
-    // which is every path into the editor, and no assertion in the project could have caught it: the
-    // helper had no tests at all.
-    //
-    // Nothing here needs a live panel. The pair is added to a hierarchy and read back out of it, and
-    // UI Toolkit builds elements perfectly well outside one - only events and layout need a panel.
+    // AttachTo must not recurse: the row built around a caption holds it as its first child. No panel is
+    // needed.
 
     /// <summary> Where the `?` + reset pair lands, and that placing it terminates. </summary>
     public class InspectorRowActionsTests

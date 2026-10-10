@@ -7,10 +7,8 @@ namespace BH.Shared.Utils
 {
     public static class ReflectionUtils
     {
-        // CurrentAssemblies, not AppDomain.CurrentDomain.GetAssemblies(): the latter can hand back
-        // assemblies Unity has already unloaded (UAC0005), and touching one of those is a crash
-        // rather than an empty result. TypeCache is the other answer the analyzer offers and is not
-        // usable here - it is UnityEditor-only, and this runs in a build.
+        // CurrentAssemblies, not AppDomain.GetAssemblies(): that can return assemblies Unity already
+        // unloaded (UAC0005), and TypeCache is Editor-only while this runs in a build.
         public static readonly Type[] AllTypes = CurrentAssemblies
             .GetLoadedAssemblies().SelectMany(a => a.GetTypes()).ToArray();
 

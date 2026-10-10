@@ -11,21 +11,14 @@ using BH.Services.GameEditor.Utils;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// EditorCommandRegistry and the ContextMenuItem bridge onto it. What is worth pinning is the
-    /// behaviour under mistakes - a duplicate id, an unknown id, an unavailable command - because the
-    /// registry is filled imperatively at screen start-up and every one of those is a wiring error
-    /// that must be loud rather than silent.
+    /// EditorCommandRegistry and its ContextMenuItem bridge: wiring mistakes must be loud, not silent.
     /// </summary>
     public class EditorCommandRegistryTests
     {
         private const string Id = "cmd_test_thing";
 
-        // A COMMAND'S ID IS ITS LOCALIZATION KEY, and the label passed at registration is only the
-        // English fallback - so the text is resolved where it is DRAWN rather than frozen when the
-        // screen came up. Registering the translated string instead would have frozen it at the
-        // language the editor happened to open in; leaving it unresolved is what had every add menu
-        // and the whole command palette reading in English beside a table that already carried the
-        // Russian.
+        // A command's id is its localization key and the label is the English fallback, resolved where it is
+        // DRAWN.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -244,12 +237,7 @@ namespace BH.Services.GameEditor.Tests
             }
         }
 
-        // THE THREE ADD MENUS ARE ONE LIST NOW, and this is what says so. The toolbar, the level
-        // timeline and Prefab Mode each built the same five rows by hand; the timeline's copy was
-        // written without icon classes, so the same five actions arrived pictured on two surfaces
-        // and bare on the third. Only the shared builder can be asserted about - the views
-        // themselves need a live screen - so what is pinned here is that it names all five and
-        // pictures every one of them.
+        // The three add menus are one list: the shared builder names all five rows and pictures every one.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

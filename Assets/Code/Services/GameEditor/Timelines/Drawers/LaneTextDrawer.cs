@@ -8,19 +8,10 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    /// <summary>
-    /// Lane labels in the vertical panel (containerVertical): one Label per visible lane.
-    /// The same virtualization pattern as FrameTextDrawer, but along the Y axis and without adaptive
-    /// step - lanes are discrete, each visible lane gets a label. Label height = lane height,
-    /// text centered vertically, so the label sits exactly opposite its lane
-    /// in the main container at any zoom.
-    ///
-    /// Texts come via ITimelineLaneSource with a version - when Version changes, labels
-    /// of already visible lanes are reread (track renaming, etc.).
-    ///
-    /// Labels live in their own layer (CreateVerticalLayer), consistent with FrameTextDrawer -
-    /// guarantees stable z-order regardless of when the pool lazily grows.
-    /// </summary>
+    /// <summary> Lane labels in the vertical panel, one Label per visible lane (FrameTextDrawer's
+    /// virtualization along Y, no adaptive step); label height = lane height. Texts come via
+    /// ITimelineLaneSource and are reread when Version changes. Own layer (CreateVerticalLayer) for a stable
+    /// z-order. </summary>
     public sealed class LaneTextDrawer : ITimelineDrawer
     {
         private readonly Config _config;
@@ -36,21 +27,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // touches this pool.
         private TimelineElementPool<Label> _headerPool;
 
-        // Value tracks which pool a given lane's Label came from, so Release below returns it to
-        // the right one - a lane's header-ness is stable for the lifetime of the source (Events'
-        // group layout doesn't change at runtime), but pooled Labels are still reused across
-        // different lane indices over time as the viewport scrolls.
+        // Value tracks which pool the Label came from, so Release returns it to the right one (header-ness
+        // is stable per source, but pooled Labels are reused across lane indices).
         private readonly Dictionary<int, (Label label, bool isHeader)> _active = new();
         private readonly HashSet<int> _needed = new();
         private readonly List<int> _releaseBuffer = new();
 
-        // THE FONT FOLLOWS THE LANE, AND THE TEMPLATE'S best-fit DOES NOT. TimelineLaneText.uxml
-        // used to carry `-unity-text-auto-size: best-fit 1px 30px`, which answers a label too narrow
-        // for its text by SHRINKING the glyphs - down to one pixel, since that is what the floor
-        // said. On a phone's gutter that turned every long track name into a grey smear while the
-        // Ellipsis this drawer sets could never fire: auto-size means the text always "fits". A size
-        // derived from the lane's own height keeps the two in step (a taller lane is a bigger label,
-        // which is the whole reason lane height is a setting) and lets the truncation happen.
+        // The font follows the lane's height and the template carries no best-fit (Drawers/CLAUDE.md, "A
+        // lane label is a name or a number"): shrinking the glyphs would keep the Ellipsis from ever firing.
         private const float FontHeightRatio = 0.6f;
         private const float MinFontSizePx = 8f;
 
@@ -80,11 +64,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var laneHeight = _config.laneHeight;
             if (laneHeight < 1e-3f) return;
 
-            // === (fix) === Раньше firstLane принудительно клэмпился к 0 (`max(firstLane, 0)`),
-            // а maxLane считался как "0-based количество" (ContentSize.y/laneHeight - 1). Это
-            // работало только пока лейны шли от 0 вверх (тестовые данные). Теперь лейн - это
-            // реальный Layer объекта и может быть отрицательным (см. ValueRules.MinLayer/MaxLayer),
-            // поэтому весь диапазон считается относительно view.MinLane/MaxLane, а не нуля.
+            // Lanes are real Layers and can be negative, so the range is relative to view.MinLane/MaxLane,
+            // never 0.
             var firstLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight) +
                             _view.MinLane;
             var lastLane = (int)math.ceil((context.ViewportMax.y + _config.overscanPx) / laneHeight) + _view.MinLane;
@@ -187,11 +168,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             label.usageHints = UsageHints.DynamicTransform;
             label.style.position = new StyleEnum<Position>(Position.Absolute);
 
-            // PINNED TO BOTH EDGES OF THE GUTTER, which is what gives the label a width to truncate
-            // AGAINST. An absolutely positioned element with neither edge set is sized by its own
-            // content, so `text-overflow: ellipsis` had nothing to fire on and a long track name
-            // simply drew past the panel. The layer itself spans the vertical container
-            // (BaseTimelineView.CreateLayer), so zero on both sides is exactly the gutter's width.
+            // Pinned to both edges of the gutter, which gives the label a width to truncate against (an
+            // absolutely positioned element with neither edge set is sized by its content).
             label.style.left = 0f;
             label.style.right = 0f;
             label.style.unityTextAlign = centered ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
@@ -214,12 +192,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             /// <summary> Optional UXML template; expects a Label inside. null = plain new Label(). </summary>
             public VisualTreeAsset template;
 
-            /// <summary> Optional UXML template for lanes where ITimelineLaneSource.IsHeaderLane is
-            /// true (see EventsTimelineView's group-header lanes) - a visually distinct Label
-            /// (different size/color) pooled separately from the regular per-track template. null
-            /// (the default for every constructor below except the one that takes it explicitly) =
-            /// header lanes fall back to the regular template, same as every other timeline that
-            /// has no header lanes at all. </summary>
+            /// <summary> Optional template for lanes where IsHeaderLane is true (Events' group headers),
+            /// pooled separately; null falls back to the regular template. </summary>
             public VisualTreeAsset headerTemplate;
 
             /// <summary> Height of one lane in pixels at Scale = 1. Must match TimelineItemsDrawer. </summary>

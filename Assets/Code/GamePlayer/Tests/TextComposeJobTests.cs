@@ -9,9 +9,8 @@ using Unity.Collections;
 namespace BH.GamePlayer.Tests
 {
     /// <summary>
-    /// TextComposeJob against real paged buffers. Execute is called directly rather than scheduled -
-    /// what needs pinning is the slot arithmetic and the two per-character operations, not Unity's
-    /// scheduler.
+    /// TextComposeJob against real paged buffers, Execute called directly: pins the slot arithmetic and the
+    /// two per-character operations.
     /// </summary>
     public class TextComposeJobTests
     {
@@ -19,10 +18,8 @@ namespace BH.GamePlayer.Tests
         private const int SlotsPerPage = 4;
         private const int MaskSlotLength = 8;
 
-        // Both helpers take the NativeArray by value on purpose. A copy aliases the same memory -
-        // that is the whole basis of handing one to a job - and it is also what lets a test write
-        // through it at all: `using var` makes the local readonly, so an indexer assignment straight
-        // onto it is CS1654.
+        // The helpers take the NativeArray by value: a copy aliases the memory, and `using var` makes the
+        // local readonly (CS1654).
         private static void Fill(PagedBufferManaged<char> buffer, NativeArray<int> lengths,
             int slotIndex, string text)
         {
@@ -249,12 +246,8 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(0, fixture.OutputLengths[0]);
         }
 
-        // Both fractions scale by the length and round, and a half falls out of ordinary authored
-        // values - 0.5 of an odd length is the commonest of them. Rounding half to even (which is
-        // what math.round does) makes that case depend on the parity of the product: 5 characters
-        // would keep 2 and 7 would keep 4, so "half" is on the short side of one string and the long
-        // side of the next. The tests above cannot see it - an 8-character string only lands on a
-        // half at 0.0625 and its odd multiples.
+        // Both fractions scale by length and round half UP: math.round (half to even) keeps 2 of 5 but 4 of
+        // 7. An 8-character string only lands on a half at 0.0625 multiples, so the tests above miss it.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -460,15 +453,9 @@ namespace BH.GamePlayer.Tests
 
         // ==================== Surrogate pairs ====================
 
-        // Both effects index CODE UNITS, and an astral character is two of them, so the only thing
-        // standing between an emoji and a lone half is that both halves are decided by the LEAD's
-        // index and written together. Nothing downstream reports a violation: UniText answers a lone
-        // surrogate with U+FFFD (UnicodeData), so the failure is a replacement box in a screenshot
-        // nobody takes. These fixtures are where it is caught instead.
-        //
-        // What they do NOT claim is grapheme correctness - a combining mark is still its own index,
-        // and the counts are still code-unit counts. See Docs/Issues/PRE_RELEASE_STRUCTURAL_ANALYSIS
-        // section 7 for why that quantization was left where it is.
+        // Both effects index CODE UNITS: only deciding both halves of an astral character by the LEAD index
+        // prevents a lone surrogate (U+FFFD). Not claimed: grapheme correctness
+        // (PRE_RELEASE_STRUCTURAL_ANALYSIS section 7).
 
         /// <summary> U+1F44D THUMBS UP: one character to a reader, two code units to this job.
         /// Written escaped so the fixture cannot depend on this file's own encoding. </summary>
@@ -560,10 +547,8 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(Thumb + Thumb, result);
         }
 
-        // Enumerated rather than listed, and that is the point: a new TextFillDirection or
-        // TextAppearingMode is covered the day it is declared, without this fixture being touched.
-        // The predicates are asked about the lead index only, so the property holds for a direction
-        // this test has never seen.
+        // Enumerated, not listed: a new TextFillDirection or TextAppearingMode is covered the day it is
+        // declared (predicates see the lead index only).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

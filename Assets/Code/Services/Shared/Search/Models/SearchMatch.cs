@@ -1,12 +1,7 @@
 namespace BH.Services.Shared.Search.Models
 {
-    // Which characters of a title the query hit, as a bitmask rather than a list of ranges. A list
-    // would be an allocation per candidate, and the palette re-matches every indexed entry on every
-    // keystroke - at LevelRules.MaxObjects that is 262k allocations per typed character.
-    //
-    // The mask covers the first 64 characters of the title and nothing past them. That is a display
-    // limit only: a hit past character 64 still MATCHES and still scores, it is merely not
-    // highlighted. A name that long is already truncated by the cell it draws in.
+    // The hit characters as a bitmask, not a list of ranges: a list allocates per candidate and every entry
+    // is re-matched per keystroke. Covers 64 characters; a later hit still scores, just not highlighted.
 
     /// <summary> Which characters of a title were hit, for highlighting. </summary>
     public readonly struct SearchMatchRanges

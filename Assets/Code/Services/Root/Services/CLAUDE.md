@@ -57,6 +57,7 @@ much as a screen is.
   editor it would be a notification about something the player is not thinking about. The FIRST
   answer of a session is never announced (`Services.Shared`'s pure `InterfaceDeviceTracker`):
   arriving with a mouse is the case nothing needs to be said about.
+- The traps behind each rule of the service: `Docs/Architecture/UI_NAVIGATION.md`.
 - **The editor is not navigable and gains an exit instead** - `Services.GameEditor`'s
   `EditorEscapeService`, on Back and on the pad's Start.
 
@@ -77,8 +78,8 @@ URP post-processing, Bloom most sharply, and *neither* way of drawing an overlay
 Owning the target removes the question: the stencil lives in our own texture and no pipeline state
 decides where the UI lands. `OverlayUIPanelService` owns the texture and the panel wiring (including
 the screen-to-panel input mapping an offscreen panel needs); `Shared`'s `OverlayUICompositeFeature`
-plus `OverlayUIComposite.shader` composite it. Those two headers record every alternative measured
-and rejected. Cost: one full-screen RGBA + depth-stencil target and one composite pass per frame.
+plus `OverlayUIComposite.shader` composite it. Every alternative measured and rejected is in
+`Docs/Issues/UI_OVERLAY_HISTORY.md`. Cost: one full-screen RGBA + depth-stencil target and one composite pass per frame.
 
 **The composite pass owns its viewport and paints the letterbox bars.** It runs at `AfterRendering`,
 which URP records after `FinalBlitPass` - so it inherits that blit's viewport, `camera.pixelRect`,
@@ -218,7 +219,7 @@ rule costs nothing here.
   inframe reserve → `LevelPlayer.EnsureCapacity`), and `DisposeLevel` drops them back
   (`ResetCapacity`) - see `GamePlayer`'s CLAUDE.md "Frame capacities". This service is also what
   surfaces `LevelPlayer.CapacityLimitReached` to the player through `UserLogger`, since `GamePlayer`
-  sits below it and can't reach that.
+  sits below it and can't reach that. The order of the load/tick steps and why: `Docs/Architecture/LEVEL_PLAYBACK.md`.
   `ResumeExistingLevel(LevelPlayerInfo)` is the Editor→Game round-trip fast path - skips
   `InitLevel`'s disk/registry reload when the level is already loaded, ties into
   `GameData.IsEditorRoundTrip` (`Services.Game`'s `GameEntryPoint` is the caller).
@@ -355,7 +356,7 @@ rule costs nothing here.
   came from the other platform class. **Statistics are suspended** (`StatisticsStore.SuspendWrites`)
   across the swap and reloaded inside it. Import and restore are main-menu only; export is not. A merge
   asks a second, risk-naming question between two loading sessions, since the loading screen draws
-  above every modal. The plan is `Docs/Plans/PROFILE_TRANSFER_PLAN*.md`.
+  above every modal. The reasons: `Docs/Architecture/PROFILE_TRANSFER.md`; the plan is `Docs/Plans/PROFILE_TRANSFER_PLAN*.md`.
 - `Services/DiscordPresenceService.cs` - the game half of Discord Rich Presence: on every
   `ScopeManager.OnLoad` and `ILocalizedText.LanguageChanged` it reads `GameData`, `LevelsCache.SourceOf`
   and the spec's `discord` community link, and publishes `DiscordPresenceComposer`'s text into the

@@ -5,17 +5,8 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Controls
 {
-    // The one place screen pixels become normalized camera coordinates, and the reason drivers deal in
-    // pixels for exactly one line each. Two conventions meet here and neither is negotiable: the Input
-    // System reports a pointer in SCREEN pixels with y up from the bottom, while the level occupies
-    // only part of that screen when its authored aspect differs from the device's. A driver that skips
-    // either step is off by the bars, or upside down, or both.
-    //
-    // THE VIEWPORT IS NOT `camera.rect` ANY MORE, and reading it there would be wrong rather than
-    // merely stale: the camera is deliberately full-screen at a constant pixel size, because a
-    // viewport that moved every frame made URP reallocate its render targets and cost 30 to 45 ms a
-    // frame on Android (`Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`). The letterbox is applied when the
-    // frame is composited, and `LetterboxState` is where both that composite and this read it.
+    // The one place screen pixels (y up) become normalized camera coordinates. The viewport is read from
+    // LetterboxState, NOT camera.rect: the camera is full-screen. Docs/Issues/CAMERA_LETTERBOX_HISTORY.md
 
     /// <summary>
     /// Screen-pixel to normalized-camera conversions shared by every pointer-shaped driver.

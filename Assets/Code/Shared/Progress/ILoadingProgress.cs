@@ -2,19 +2,9 @@ using System;
 
 namespace BH.Shared.Progress
 {
-    // THE CONTRACT LIVES HERE, THE IMPLEMENTATION DOES NOT, and the split is forced rather than
-    // stylistic: the `Reading` and `Validating` stages are born in `Core`'s `LevelLoaderService`, and
-    // `Core` cannot reference `Services.Shared` - the layers run bottom-up. So the two members `Core`
-    // actually needs sit in the assembly everything already references, while the state a screen reads
-    // back (`IsActive`, the change event) stays up in `Services.Shared`'s `LoadingScreenService`.
-    //
-    // Reporting a stage is ADVISORY: it never blocks, never throws, and a caller with no screen behind
-    // it is a no-op. That is what lets `Core` report unconditionally without knowing whether anything
-    // is listening.
-    //
-    // One stage is honest about being slow rather than hidden: `Building` is main-thread bound
-    // (NativeCollections plus the mesh/texture registries), so the spinner stops moving there while it
-    // keeps moving through `Reading` and `Validating`, which run on the thread pool.
+    // The contract lives here because Core's LevelLoaderService births the Reading/Validating stages and
+    // Core cannot reference Services.Shared. Reporting is advisory: it never blocks or throws, and with
+    // no screen behind it it is a no-op. Building is main-thread bound, so the spinner stops there.
 
     /// <summary> Reports which stage of a long-running level operation is currently running. </summary>
     public interface ILoadingProgress

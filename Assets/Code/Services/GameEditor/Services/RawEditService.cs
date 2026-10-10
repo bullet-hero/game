@@ -16,26 +16,9 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
-    // The session behind the Raw tab, and deliberately the same shape as LevelRulesService next door -
-    // read that one first, every trap it documents applies here too.
-    //
-    // Three states and nothing in between:
-    // - ReadOnly: the level is the level. The tree reads the live model and nothing here has touched
-    //   it.
-    // - Preparing: a draft copy is being taken off the main thread.
-    // - Editing: a DRAFT of the level and its metadata exists, every write lands on the draft, and the
-    //   live level is still untouched - so playback, selection and the undo stack all keep working
-    //   while the author edits. The only ways out are Apply (one undoable operation carrying the whole
-    //   batch) and Discard.
-    //
-    // NOTHING HERE VALIDATES ANYTHING, and that is the point of the feature rather than an omission.
-    // No RuleContext, no ValidationFacade, no IsValueAllowed/SetValueChecked, no clamping, no warning
-    // marker on an out-of-range value. Raw is the one surface through which deliberately broken data
-    // can be pushed into a level to find out whether the editor and the runtime survive it; a crash
-    // reached from here is a bug found, not an abuse. Don't "harden" this by adding a check.
-    //
-    // A draft goes stale the moment the level moves beneath it, so any operation applied from anywhere
-    // else drops the session rather than silently committing edits to a level that no longer exists.
+    // The Raw tab's session, LevelRulesService's shape (read that first): ReadOnly, Preparing, Editing on a
+    // DRAFT. NOTHING HERE VALIDATES: Raw is where deliberately broken data reaches a level to test the editor
+    // and runtime. Don't add a check.
 
     /// <summary> Owns the Raw editing session: the draft, what was changed on it, and the commit. </summary>
     public class RawEditService : IInitializable, IDisposable
@@ -66,11 +49,9 @@ namespace BH.Services.GameEditor.Services
 
         public State CurrentState { get; private set; } = State.ReadOnly;
 
-        // Bumped by every operation that lands on the level, and by nothing else. The read-only tree
-        // holds live references into the model, so an undo that removes an object leaves nodes
-        // addressing a key that is gone - comparing the model INSTANCE cannot see that, since the
-        // instance never changes. A field edit inside the session deliberately does not bump it:
-        // collapsing the whole tree on every committed value would make editing unusable.
+        // Bumped by every operation landing on the level and nothing else: the tree holds live references,
+        // and an undo can leave a node addressing a gone key. A field edit inside the session does not bump
+        // it (the tree would collapse every value).
         public int ModelVersion { get; private set; }
 
         public RawTouchedPaths Touched => _touched;
@@ -84,12 +65,9 @@ namespace BH.Services.GameEditor.Services
         public LevelMeta Meta => CurrentState == State.Editing ? _draftMeta
             : _gameData.MetaInfo.IsValid() ? _gameData.MetaInfo.Meta : null;
 
-        // Prefab Mode blocks editing for exactly LevelRulesService's reason: GameData.ActiveObjectScope
-        // points into Level.Resources.Prefabs, and a commit replaces Resources wholesale, which would
-        // leave that pointer aimed at an object graph nothing else references any more. Read off
-        // GameData rather than by injecting PrefabModeService - that service reaches
-        // EditorPanelsService, which holds LevelSettingsView, which owns this feature's own view, and
-        // injecting it closes a dependency cycle VContainer refuses to build.
+        // Prefab Mode blocks editing (LevelRulesService's reason): a commit replaces Resources wholesale
+        // under ActiveObjectScope. Read off GameData, not PrefabModeService: injecting it closes a VContainer
+        // cycle through EditorPanelsService.
 
         /// <summary> Whether a session can be started at all. </summary>
         public bool CanEdit => _gameData.ValidLevel && _gameData.MetaInfo.IsValid()
@@ -215,10 +193,8 @@ namespace BH.Services.GameEditor.Services
             _changed.OnNext(Unit.Default);
         }
 
-        // Not validation - a fact about the process, not a judgement about the data. AddLevel rebuilds
-        // LevelState but not RegistryManager, so a batch that re-files a resource under a different id
-        // leaves textures/fonts/audio resolving against ids the level no longer uses, and only a
-        // reload puts that right. See LevelSnapshotOperation's own note.
+        // A fact about the process, not validation: AddLevel does not rebuild RegistryManager
+        // (LevelSnapshotOperation).
         private void ReportResourceDrift(Level before, Level after)
         {
             if (SameKeys(before.Resources.Textures, after.Resources.Textures)

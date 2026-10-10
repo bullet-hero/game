@@ -4,10 +4,8 @@ using NUnit.Framework;
 namespace BH.GamePlayer.Tests
 {
     /// <summary>
-    /// Covers the reallocation bookkeeping of LevelFrameState - that a grown buffer really is bigger,
-    /// that untouched families are left alone (reallocating them would needlessly destroy/recreate
-    /// thousands of VFX and text GameObjects), and that FrameIds always follows any change at all,
-    /// since its index maps span every family at once.
+    /// Reallocation bookkeeping of LevelFrameState: a grown buffer is bigger, untouched families are left
+    /// alone, FrameIds follows any change.
     /// </summary>
     public class LevelFrameStateCapacityTests
     {
@@ -203,10 +201,8 @@ namespace BH.GamePlayer.Tests
 
         #region Teardown order
 
-        // Play-mode exit destroys LifetimeScopes in an order Unity does not define, so
-        // EditorService.Dispose -> PlayerService.DisposeLevel -> LevelPlayer.ResetCapacity can reach
-        // Resize after RootScope already disposed LevelPlayer. These pin the resulting contract:
-        // once disposed, every mutating entry point is inert instead of double-disposing the groups.
+        // Play-mode exit disposes scopes in an undefined order, so Resize can arrive after LevelPlayer was
+        // disposed: once disposed, every mutating entry point is inert.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

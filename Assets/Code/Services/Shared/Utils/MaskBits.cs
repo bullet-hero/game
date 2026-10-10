@@ -3,14 +3,8 @@ using System.Text;
 
 namespace BH.Services.Shared.Utils
 {
-    // THE HALF OF A MASK EDITOR THAT CAN BE TESTED. A Toggle sitting on no panel dispatches no
-    // ChangeEvent, so nothing that drives real controls is reachable from EditMode - splitting the
-    // arithmetic and the spelling out here is what leaves a covered half behind, the same split
-    // ShapeMeshGraph and EditorInputRoles keep from the views that drive them.
-    //
-    // Convert.ToInt64 throughout rather than a generic math constraint: a flags enum here is backed
-    // by byte, ushort or int depending on how many bits it needs, and Enum.ToObject is the one
-    // conversion that answers all three without the caller saying which.
+    // THE TESTABLE HALF of a mask editor (a Toggle off a panel dispatches no ChangeEvent). Convert.ToInt64
+    // throughout: a flags enum here is byte, ushort or int backed, and Enum.ToObject answers all three.
 
     /// <summary> Bit arithmetic over any flags enum, plus how one is spelled on screen. </summary>
     public static class MaskBits
@@ -24,12 +18,8 @@ namespace BH.Services.Shared.Utils
         public static TFlags Remove<TFlags>(TFlags mask, TFlags flag) where TFlags : struct, Enum
             => (TFlags)Enum.ToObject(typeof(TFlags), Convert.ToInt64(mask) & ~Convert.ToInt64(flag));
 
-        // ONE DIGIT PER DECLARED FLAG, not per bit of the underlying type: a byte-backed enum with
-        // five members would otherwise print three trailing zeroes that nothing can ever set, and a
-        // readout nobody can change every digit of is a readout nobody reads.
-        //
-        // Aggregate members (the All/Objects kind, more than one bit set) are skipped for the same
-        // reason - they are a name for a combination, not a column of their own.
+        // ONE DIGIT PER DECLARED FLAG, not per bit of the underlying type (a byte enum would print zeroes
+        // nothing can set); aggregate members are skipped for the same reason.
 
         /// <summary> A flags value as "10101" - one digit per declared single-bit member, in
         /// declaration order, the first-declared on the left. </summary>

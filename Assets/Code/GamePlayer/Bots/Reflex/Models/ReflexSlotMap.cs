@@ -3,14 +3,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Reflex.Models
 {
-    // Sampling one world point across K slots naively means a world transform per (cell, slot) pair -
-    // W*H*K of them, ~39k per tick at the default sizes. It is not needed: uv_0 -> world and
-    // world -> uv_k are both AFFINE, so their composition is one 2x2 plus a translation, computed
-    // once when the slot is written and reused by every cell.
-    //
-    // That is also what removes the tempting shortcut of assuming the camera does not move between
-    // slots. It does - a level pans and rotates it - and a slot cached three frames ago was rasterized
-    // against ITS OWN camera, never the current one.
+    // uv_0 -> world and world -> uv_k are both AFFINE, so one 2x2 plus a translation is composed once
+    // per slot instead of a world transform per (cell, slot) pair. The camera moves between slots: a
+    // cached slot was rasterized against ITS OWN camera, never the current one.
 
     /// <summary>
     /// Where one ring slot's grid lives and how to reach it from the head slot's uv space.

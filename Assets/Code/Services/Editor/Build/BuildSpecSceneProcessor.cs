@@ -8,31 +8,9 @@ using UnityEngine.SceneManagement;
 
 namespace BH.Services.Editor.Build
 {
-    // The whole per-build asset exclusion, in one callback.
-    //
-    // Unity packs an asset into a player because something reachable from a built scene points at
-    // it. `RootScope` therefore holds ONE `BuildSpec` reference, not a list, and this rewrites that
-    // reference - on the temporary copy Unity processes, never on the scene in the project - to the
-    // spec matching the build being made. Every other spec, and every link, icon and text only they
-    // reference, is then reachable from nothing and is never packed. No stripping step, no
-    // Addressables group juggling, no post-build restore that a cancelled build could skip.
-    //
-    // THE SCENE ON DISK IS NEVER TOUCHED, which is what makes this safe to run on a build farm and
-    // what lets the field stay EMPTY in the project: Play mode does not read it at all, since
-    // `BuildSpecResolver` answers from the active build target instead. The manual
-    // `Tools/Build/Assign Active Build Spec` this used to rely on is gone for that reason - its
-    // answer had to be remembered and travelled to every other machine as a scene diff.
-    //
-    // It FAILS THE BUILD rather than guessing. Zero matching specs or two of them is a
-    // misconfiguration whose only other outcome is a store build shipping another store's content -
-    // invisible until a reviewer or a player finds it, which is far too late to be cheap.
-    //
-    // AND IT FAILS A BUILD THAT ASSIGNED NOTHING AT ALL. `OnProcessScene` runs per scene and finds
-    // no scope in most of them, so "found none anywhere" cannot be an error there - it is only
-    // knowable once every scene has been processed. Left unchecked it is the one silent path here:
-    // the scope's own field is empty by design, so a scene left out of the build, a renamed field or
-    // a scope moved into a runtime-instantiated prefab all produce a player carrying no spec, whose
-    // only trace is one warning in a log nobody reads.
+    // The per-build asset exclusion: RootScope holds ONE BuildSpec reference and this rewrites it on the
+    // temporary scene copy (never the scene on disk). It FAILS the build on zero or two matches and on
+    // one that assigned nothing at all. Docs/Architecture/BUILD_SPECIFICATIONS.md
 
     /// <summary> Points the built scene at this build's own <see cref="BuildSpec"/>. </summary>
     public class BuildSpecSceneProcessor : IProcessSceneWithReport, IPreprocessBuildWithReport,
@@ -42,11 +20,8 @@ namespace BH.Services.Editor.Build
         // process - `OnPreprocessBuild` clears it before every build, so nothing carries over.
         private static bool _assigned;
 
-        // ADDRESSED BY FIELD NAME, and the scope's TYPE is deliberately not referenced: naming
-        // RootScope here would pull Services.Root - and with it VContainer, whose LifetimeScope it
-        // derives from - into an Editor tooling assembly that otherwise needs neither. The field name
-        // is the contract instead, and it is one string in one place, checked at build time with a
-        // message that says the two drifted.
+        // Addressed by field name: naming RootScope would pull Services.Root and VContainer into this
+        // tooling assembly. The name is the contract, checked at build time with a message that says so.
 
         /// <summary> The serialized field on <c>RootScope</c> this rewrites. </summary>
         public const string SpecFieldName = "_buildSpec";
@@ -107,10 +82,8 @@ namespace BH.Services.Editor.Build
             Debug.Log($"[Build] {scene.name} points at '{matching[0].name}' for {platform}/{channel}.");
         }
 
-        // The player is already written by the time this runs - there is no callback between the
-        // last scene and the output that could stop it earlier - so this cannot prevent the binary,
-        // only refuse to call it a success. That is still the whole point: a failed build is not
-        // uploaded, and the alternative is a green build carrying no spec.
+        // The player is already written here, so this cannot prevent the binary, only refuse to call it
+        // a success: a failed build is not uploaded.
         public void OnPostprocessBuild(BuildReport report)
         {
             if (!ShouldReportMissingAssignment(report.summary.result, _assigned)) return;
@@ -157,18 +130,9 @@ namespace BH.Services.Editor.Build
             return null;
         }
 
-        // A MISSING SYMBOL MEANS THE BUILD WAS MADE WITHOUT ITS PROFILE, and what that costs depends
-        // entirely on who the binary is for. The spec asset already decided the CONTENT; the symbols
-        // decide which branch the CODE compiles as, and a store build compiled as another store's
-        // branch is invisible until a reviewer or a player finds it.
-        //
-        // So it is warned about on a development build and REFUSED on any other. Building a
-        // development binary straight off a classic platform, with no profile active, is an ordinary
-        // thing to do while working - it is how a quick local run is made, and failing it would make
-        // the profiles mandatory for a case they were never for. Shipping one that way is not.
-        //
-        // Every profile the generator writes carries all three symbols, so the way out of the
-        // refusal is to pick a profile, not to weaken this.
+        // A missing symbol means the build was made without its profile: warned on a development build
+        // (a quick local run), REFUSED on any other, since a store build compiled as another store's
+        // branch is invisible until a player finds it. The way out is to pick a profile.
         private static void ReportMissingSymbols(GamePlatform platform, GameDistributionChannel channel,
             BuildTarget target, BuildReport report)
         {

@@ -5,9 +5,8 @@ using NUnit.Framework;
 namespace BH.GamePlayer.Tests
 {
     /// <summary>
-    /// Pins the ordering <see cref="ShapeBatchOrder"/> exists to produce: shapes that share a
-    /// material and a mesh must end up adjacent, because Entities Graphics can only merge a draw
-    /// across adjacent entities of one chunk.
+    /// Pins the ordering ShapeBatchOrder produces: shapes sharing material and mesh end up adjacent (one
+    /// chunk, one merged draw).
     /// </summary>
     public class ShapeBatchOrderTests
     {

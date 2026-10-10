@@ -13,10 +13,8 @@ namespace BH.GameEditor.Raw
         Dictionary = 3,
     }
 
-    // How a node's value is reached. Read/Write branch on this instead of null-checking Property,
-    // because a collection item has no PropertyInfo of its own and a root has neither owner nor key -
-    // three genuinely different accessors that would otherwise be told apart by which field happens
-    // to be null.
+    // Read/Write branch on this, not on which field is null: a collection item has no PropertyInfo and a root
+    // has neither owner nor key.
 
     /// <summary> Which kind of slot a Raw node addresses in its parent. </summary>
     public enum RawSlot : byte

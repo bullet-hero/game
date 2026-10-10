@@ -11,20 +11,9 @@ using BH.Shared.Utils;
 
 namespace BH.Core.Services
 {
-    // Placing (or editing) a prefab instance writes real, permanent, positively-id'd copies of the
-    // referenced Prefab template's objects directly into the hosting scope (a level's GameLevel, or
-    // another Prefab's own template if this placement is itself nested) - using that scope's own
-    // IObjectIdCounter, the same one normal hand-placed objects use. A materialized child is a
-    // completely ordinary object from every other system's point of view (selection, hierarchy,
-    // timeline, LevelState), and everything here is an edit-time operation called exclusively from
-    // GameEditor operations, never from LevelStateBuilder.
-    //
-    // THERE IS A LOAD-TIME STEP NOW, AND IT IS NOT THIS CLASS. The copies stopped reaching the file:
-    // BH.SDK.Utils.PrefabVirtualizationUtils drops them before a write and rebuilds them after a
-    // read, so by the time anything here runs the scope is flat again exactly as it used to be. The
-    // division is worth keeping straight - this class MINTS outer ids from the host counter, because
-    // that is when they are born; the expander only ever reads them out of placement.ObjectIds and
-    // refuses rather than inventing one. Docs/Issues/PREFAB_VIRTUALIZATION_HISTORY.md is the record.
+    // Writes real, permanent, positively-id'd copies of a template's objects into the hosting scope;
+    // edit-time only (GameEditor operations). MINTS outer ids from the host counter; the load-time
+    // expander only reads them. Why: Docs/Editor/PREFAB_MODE.md, "PrefabMaterializer"
     public class PrefabMaterializer
     {
         private readonly LevelStateBuilder _levelStateBuilder;
@@ -79,13 +68,8 @@ namespace BH.Core.Services
                 _levelStateBuilder.AddObject(hostScope.Objects[outerId], hostScope, ref levelState, framerate);
         }
 
-        // Materialization is the second edit that can deepen a parent chain (reparenting is the
-        // other, see GameEditor's OpLevelObjectParent): the template's own internal depth stacks
-        // onto the placement's, and nested templates stack again, each flattened into the host. Past
-        // LevelRules.MaxObjectDepth the runtime composes an object against a mid-chain ancestor
-        // instead of its root - drawn, but in the wrong place, with nothing thrown anywhere. Refusing
-        // leaves the placement materializing NOTHING, which is visibly wrong and easy to act on,
-        // rather than subtly wrong and easy to miss.
+        // Refused past LevelRules.MaxObjectDepth: the runtime would compose against a mid-chain ancestor
+        // (drawn in the wrong place, nothing thrown). Materializes NOTHING instead.
         private static bool RefuseTooDeep(PrefabObject placement, Prefab template, IObjectScope hostScope)
         {
             if (!HierarchyMath.WouldExceedDepth(hostScope, placement, template)) return false;
@@ -96,17 +80,8 @@ namespace BH.Core.Services
             return true;
         }
 
-        // THE BACKSTOP UNDER THE EDGE CHECK, not a duplicate of it. GameEditor's
-        // OpLevelObjectPrefabId refuses a cyclic assignment outright and is where the author gets
-        // told, but it is not the only way a placement lands inside a template: a PASTE or a
-        // DUPLICATE carries an existing placement into whatever template is open, copying the edge
-        // rather than assigning it (OpLevelPasteObjects), and a library import brings a whole
-        // template with its own placements in it. Materializing one of those inside a template it
-        // transitively contains would build an infinite subtree, so it materializes nothing
-        // instead - visibly wrong and easy to act on, exactly as RefuseTooDeep argues.
-        //
-        // The host is a template only when the scope IS one; a level-hosted placement can never be
-        // part of a prefab cycle, which is what WouldCreateCycle's null host means.
+        // The backstop under OpLevelObjectPrefabId's edge check: paste, duplicate and library import carry
+        // a placement into a template without it. A level-hosted placement is never in a cycle.
         private static bool RefuseCycle(PrefabObject placement, IObjectScope hostScope, Level level)
         {
             var hostPrefabId = (hostScope as Prefab)?.PrefabId;
@@ -118,11 +93,7 @@ namespace BH.Core.Services
             return true;
         }
 
-        // Every copy a placement materializes takes an id from the HOST's counter, and a placement
-        // that minted half a template would leave a subtree missing whatever came after the id ran
-        // out - with the remap recording only the half that got one. So the whole placement is
-        // reserved before the first copy is written, in the same refuse-and-write-nothing shape as
-        // the two above. See Core's ObjectIdBudget.
+        // Reserves the whole placement from the host counter before the first copy is written.
         private static bool RefuseNoIds(PrefabObject placement, IObjectIdCounter hostCounter, int count)
         {
             if (count <= 0) return false;
@@ -157,13 +128,8 @@ namespace BH.Core.Services
             placement.ObjectIds.Clear();
         }
 
-        // The core sync primitive - called after any edit lands inside a prefab template (see
-        // Services.GameEditor's EditorExtensions Resync hook). Finds every placement anywhere in the
-        // level referencing editedPrefabId (including nested inside OTHER prefab templates,
-        // transitively) and reconciles its materialized set against the template's current content.
-        // Undo needs no separate mechanism here: Resync is a pure function of the template's current
-        // content, so calling it again after an operation's own Undo has reverted the template
-        // naturally reverts every placement's materialized state too.
+        // The core sync primitive after any edit inside a template: a pure function of its current content,
+        // so an operation's Undo reverts every placement for free.
         public void Resync(PrefabId editedPrefabId, Level level, ref LevelState levelState)
             => ResyncRecursive(editedPrefabId, level, ref levelState, 0);
 
@@ -195,15 +161,8 @@ namespace BH.Core.Services
             }
         }
 
-        // Only "genuine" placements need resyncing - a scope can also contain PrefabObject entries
-        // that are themselves materialized CHILDREN of some other placement in the same scope (a
-        // template with a nested placement flattens that nested placement's own children directly
-        // into itself, see MaterializePlacement/ResyncPlacement - by the time an outer pass copies
-        // the whole template, those already-flattened children come along as ordinary entries, one
-        // of which happens to still be PrefabObject-typed). Such a copy's own ObjectIds refers to
-        // ids in the ORIGINAL (inner) template's scope, not this one, and must never be resynced as
-        // if it were an independent placement here - identified by: its id appears as a VALUE in
-        // some other placement's ObjectIds within this same scope.
+        // Genuine placements only: a materialized CHILD that is PrefabObject-typed has ObjectIds into the
+        // INNER scope. Its id appears as a VALUE in another placement's ObjectIds in this scope.
         private static List<PrefabObject> FindPlacements(Dictionary<ObjectId, RectObject> objects, PrefabId prefabId)
         {
             var materializedChildIds = new HashSet<ObjectId>();
@@ -217,13 +176,7 @@ namespace BH.Core.Services
             return result;
         }
 
-        // Finds the placement (if any) within scope whose ObjectIds contains childId as a VALUE -
-        // i.e. childId is one of that placement's own materialized copies. The linear scan is
-        // O(placements * objects-per-placement) and IS on a hot path: ModificationRecorder asks it on
-        // every override-capable edit, and the editor UI asks it per selected object, per override
-        // field and per key lane on every edit. Operations use the scan (they mutate Objects and
-        // ObjectIds while they run, so no index built beforehand can be trusted); read-only UI passes
-        // hand in a PlacementOwnerIndex built for the same scope (LevelEditor.GetPlacementOwners).
+        // Linear and hot (ModificationRecorder, inspector); read-only UI passes use a PlacementOwnerIndex.
 
         /// <summary> The placement owning materialized copy <paramref name="childId"/>, by linear scan. </summary>
         public static bool TryFindOwningPlacement(IObjectScope scope, ObjectId childId, out PrefabObject placement) =>
@@ -255,22 +208,15 @@ namespace BH.Core.Services
         private void ResyncPlacement(PrefabObject placement, Prefab template, IObjectScope hostScope,
             IObjectIdCounter hostCounter, int framerate, bool syncLevelState, ref LevelState levelState)
         {
-            // A template that grew too deep for its placement's position in the hierarchy tears its
-            // materialized copies down instead of refreshing them. Leaving them would keep rendering
-            // a subtree the runtime can no longer compose correctly, and refreshing them would write
-            // exactly the shape that is being refused.
+            // A template too deep for its placement tears the copies down instead of refreshing them.
             if (RefuseTooDeep(placement, template, hostScope))
             {
                 DestroyPlacement(placement, hostScope, syncLevelState, ref levelState);
                 return;
             }
 
-            // A resync mints only for an inner object the placement has never seen - editing what a
-            // template already holds costs nothing, which is what keeps this path proportional. The
-            // count is therefore known before anything is written, so the whole resync declines
-            // rather than refreshing some copies and failing to create others. The placement is left
-            // STALE, not destroyed: stale content still plays, and unlike a depth breach there is
-            // nothing structurally wrong with what is already on screen.
+            // Mints only for NEW inner objects, so the count is known up front. Out of ids leaves the
+            // placement STALE (still plays), not destroyed.
             if (RefuseNoIds(placement, hostCounter, CountNewInnerObjects(placement, template))) return;
 
             var changedOuterIds = new List<ObjectId>();
@@ -323,10 +269,7 @@ namespace BH.Core.Services
                     removedOuterIds.Add(outerId);
                 }
 
-                // An inner object removed from the template invalidates any Modification keyed to
-                // it too - otherwise it stays as permanent dead weight in placement.Modifications,
-                // never reachable by ApplyModifications again (ObjectIds no longer has that inner
-                // id), yet never cleaned up on its own.
+                // A Modification keyed to a removed inner object is dead weight: drop it too.
                 List<ModificationKey> staleModificationKeys = null;
                 foreach (var key in placement.Modifications.Keys)
                 {
@@ -344,12 +287,7 @@ namespace BH.Core.Services
 
             if (!syncLevelState) return;
 
-            // Defensive ContainsKey check, mirroring changedOuterIds' own guard below: an outer id
-            // can legitimately have no LevelState entry yet (e.g. a placement whose materialized
-            // subtree was never fully synced - level load order, an earlier partial failure, or any
-            // other divergence between hostScope.Objects and LevelState) - removing a stale
-            // ObjectIds/hostScope.Objects entry must never crash on that, since there's simply
-            // nothing left to clean up in LevelState for it either way.
+            // An outer id may have no LevelState entry (load order, an earlier partial failure): never crash.
             if (removedOuterIds != null)
                 foreach (var outerId in removedOuterIds)
                     if (levelState.Instances.Instances.ContainsKey(outerId))
@@ -363,51 +301,17 @@ namespace BH.Core.Services
             }
         }
 
-        // A template's own objects store their span LOCAL to the prefab's own timeline (0 =
-        // the prefab's own start) - the exact same "local" relationship a keyframe's Frame has to
-        // its owning object's span start (see FrameUtils.ToLocalFrame/ToGlobalFrame), and for the
-        // same reason: it's what makes one template placeable at multiple different start frames and
-        // still mean the same thing relative to each. Materialization is what resolves that into an
-        // absolute frame in the hosting scope's own timeline, by adding the placement's own
-        // span start as the anchor - keyframes themselves need no such adjustment, they're already
-        // local to the (about-to-be-shifted) object's own span regardless of what it becomes.
-        //
-        // Only the start moves: a duration is the same number in any coordinate system, which is one
-        // of the things the old start/end pair made easy to get wrong.
-        //
-        // IT IS ToGlobalFrame AND NOT Shifted, AND THE DIFFERENCE IS ONE WHOLE FRAME. A local frame
-        // is a FRAME, not an offset: the placement's own first frame is local FrameRules.MinFrame,
-        // so composing the two positions has to give the origin back exactly once
-        // (ToGlobalFrame = start + local - MinFrame). Adding them outright counts it twice and puts
-        // every copy one frame late. That is what commit bd95692c did when it moved this file onto
-        // FrameSpan - it replaced a correct FrameUtils.ToGlobalFrame pair with Shifted - and it went
-        // unnoticed for as long as the copies lived in the FILE, where an old span simply stayed put.
-        // They are rebuilt on every read now (BH.SDK.Utils.PrefabVirtualizationUtils), so the formula
-        // is applied to every level every time it opens, and the two halves must agree.
-        //
-        // THE OFFSET IS SUBTRACTED HERE AND NOWHERE ELSE for a copy, and the placement's own
-        // instance origin is moved by the same number in LevelStateBuilder. The two are one
-        // statement in two places: a placement plays its template from S - PlacementOffset, copies
-        // and root-copied tracks alike, and letting them disagree slides a placement's own animation
-        // against the content it places.
+        // Spans are LOCAL to the template: ToGlobalFrame (start + local - MinFrame), NOT Shifted (one frame
+        // late). Only the start moves. The offset is subtracted here and in LevelStateBuilder: one statement
+        // in two places. Docs/Editor/PREFAB_MODE.md
         private static void ApplyPlacementFrameOffset(RectObject outerObj, PrefabObject placement)
         {
             outerObj.Span = outerObj.Span.WithStart(
                 placement.Span.ToGlobalFrame(outerObj.Span.StartFrame) - placement.PlacementOffset);
         }
 
-        // An inner object whose ParentObjectId is unset (Null) OR explicitly ObjectId.PrefabRoot both
-        // auto-parent to the placement itself, and the two arrive there from opposite directions now.
-        // PrefabRoot is a REFERENCE: it names Prefab.Root, a real object whose own ObjectId is that
-        // same value, and the placement is what that object materializes AS - so resolving it to
-        // placement.ObjectId is translating an address, not substituting for a missing one. Null is
-        // the fallback it used to be, kept because "no parent inside this template" means the same
-        // thing (see ObjectId.PrefabRoot's own doc comment).
-        // An inner object with an explicit inner-object ParentObjectId keeps pointing at whichever
-        // OTHER inner object it named, remapped through this placement's own ObjectIds - if that
-        // inner id no longer exists (a dangling reference), it's left unremapped (now invalid in
-        // outer-space), exactly like a normal hand-authored object's dangling ParentObjectId: an
-        // authoring error for the rule system to flag, not something silently fixed up here.
+        // Unset parent OR ObjectId.PrefabRoot parents to the placement; an explicit inner parent is
+        // remapped, and a dangling one is left for the rules to flag.
         private static void RemapParents(PrefabObject placement, Prefab template, IObjectScope hostScope)
         {
             foreach (var pair in placement.ObjectIds)
@@ -422,12 +326,7 @@ namespace BH.Core.Services
             }
         }
 
-        // Re-applies this placement's own per-instance overrides (see PrefabObject.Modifications'
-        // own doc comment) on top of the fresh template copy just written into hostScope - always
-        // last, after every other materialize/resync step, so a direct edit on a materialized child
-        // (recorded as a Modification by GameEditor's EditObjectOperation.RecordModification) keeps
-        // winning over the template's own value instead of being silently overwritten by the next
-        // "full replace" resync.
+        // Applied LAST so a direct edit on a materialized child keeps winning over a full-replace resync.
         private static void ApplyModifications(PrefabObject placement, IObjectScope hostScope)
         {
             foreach (var pair in placement.Modifications)
@@ -438,10 +337,7 @@ namespace BH.Core.Services
             }
         }
 
-        // Would assigning candidatePrefabId to a placement hosted inside hostPrefabId (null if the
-        // placement is hosted directly by the level, which can never itself be part of a prefab
-        // cycle) create a cycle? Checked once per edge as it's added (OpLevelObjectPrefabId), not by
-        // re-validating the whole graph - the rest of the graph is assumed already-acyclic.
+        // Would assigning the candidate to a placement hosted in hostPrefabId (null = level) make a cycle?
         public static bool WouldCreateCycle(PrefabId? hostPrefabId, PrefabId candidatePrefabId, Level level)
         {
             if (hostPrefabId == null) return false; // level-hosted placements can't create a prefab cycle
@@ -450,12 +346,7 @@ namespace BH.Core.Services
             return ContainsPrefabTransitively(candidatePrefabId, hostPrefabId.Value, level, 0);
         }
 
-        // THE FORMAT'S BOUND, NOT THE DEVICE'S, and that is the one place the two part company.
-        // ResourceSettings.PrefabsMaxInheritanceLevel exists to let a device nest LESS deeply than
-        // the format allows, which is a sane thing to ask of materialization and a wrong thing to
-        // ask of detection: a cycle is a property of the FILE, so a device configured lower would
-        // simply stop seeing cycles that every other consumer of the same level still has. This walk
-        // is bounded only to terminate, so the larger constant is also the safer one.
+        // The FORMAT's bound, not ResourceSettings.PrefabsMaxInheritanceLevel: a cycle belongs to the file.
         private static bool ContainsPrefabTransitively(PrefabId scanId, PrefabId searchForId, Level level, int depth)
         {
             if (depth >= PrefabRules.MaxInheritanceLevel) return false;

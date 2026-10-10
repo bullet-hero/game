@@ -20,15 +20,8 @@ namespace BH.Services.Menu.Views
         private readonly Button _sandbox;
         private readonly Button _settings;
 
-        // THE CORNER BUTTON, and it is deliberately outside the safe area. It is marked
-        // safe-area-ignore in the markup so SafeAreaService leaves it at the physical corner,
-        // where a thumb reaches without looking; the glyph inside it is padded back in so the
-        // cross itself stays fully visible on a curved screen. Hit area and artwork are two
-        // different rectangles here, and that is the point.
-        //
-        // It opens the same confirmation Cancel does rather than quitting outright, for the
-        // reason it sits where it sits: a button in the corner of a curved phone is a button
-        // that gets brushed.
+        // The corner button is outside the safe area (safe-area-ignore) so a thumb reaches it; the glyph is
+        // padded back in. It opens the same confirmation Cancel does: a curved phone's corner gets brushed.
         private readonly Button _quit;
         
         public StartMenuView(KeybindingsService keybindings, ScopeManager scopeManager, VisualElement root) : base(root)

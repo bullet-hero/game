@@ -13,36 +13,12 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Core.Services
 {
-    // A BACKUP IS NOT A SAVE, and every decision here follows from that one line. It is written to
-    // `backups/<level id>/`, never into the level's own folder; it carries the level alone, never the
-    // metadata, the audio or the images; and nothing in the game ever reads one back on its own. It
-    // exists for the case where the author's saved file is the thing that went wrong - so it must
-    // outlive the level folder, and it must never be able to damage it.
-    //
-    // Restoring one is therefore a deliberate act, and a legible one: copy the file into the level's
-    // folder and rename it to `level.json` (or `level.blob`). That is the whole procedure with or
-    // without this class - `RestoreBackup` below only does it on the author's behalf, behind a
-    // confirmation - which is the point of writing plain level files rather than an archive format
-    // of our own.
-    //
-    // A BACKUP OF A PROTECTED LEVEL IS PROTECTED, with that level's own passphrase, and this is the
-    // one thing here that is not a convenience. Backups went through `SaveEnvelope` and were
-    // therefore written in the CLEAR: an author who put a password on a level got
-    // `backup_level_*.json` accumulating beside it, on a timer, holding exactly the content the
-    // password was for. The encryption is the level's own, so the file is `backup_level_*.json.gpg`
-    // and `gpg -d` opens it - a backup the author cannot read would be no backup at all.
-    //
-    // WHAT RESTORING A BACKUP OF THE OTHER KIND DOES follows from a restore being a byte copy: an
-    // encrypted backup restores as `level.*.gpg` and the level is protected again under the
-    // passphrase that backup was written with, while a plain one restores as `level.*` and the level
-    // is no longer protected. Both are honest - the bytes are what they are - and neither can
-    // silently produce a file nobody can open.
+    // A BACKUP IS NOT A SAVE: it lives in backups/<level id>/, carries the level alone, is never read back
+    // on its own, and a protected level's backup is encrypted with the same passphrase. Restoring is a
+    // byte copy. Why: Docs/Issues/AUTOSAVE_HISTORY.md
     public class LevelBackupService
     {
-        // Sortable, filename-safe on every platform, and second-resolution because that is what makes
-        // it readable at a glance - the ordinal sort of these names IS chronological order, which is
-        // what both the rotation below and the newest-first listing rely on instead of reading file
-        // timestamps (a copied or synced folder loses those; the name travels with the file).
+        // Sortable, filename-safe: the ordinal sort IS chronological (file times do not survive a copy).
         public const string TimestampFormat = "yyyy-MM-dd_HH-mm-ss";
 
         private readonly FileLoaderService _fileLoader;
@@ -52,15 +28,8 @@ namespace BH.Core.Services
             _fileLoader = fileLoader;
         }
 
-        // The FORMAT is the level's own, not a choice made here: a backup of a blob level is blob, so
-        // restoring it is a rename and nothing else. `maxFiles` is the author's `MaxAutosaveFiles` -
-        // the depth of the safety net, traded against disk, and it is applied AFTER the write so a
-        // failed write never costs an existing copy.
-        //
-        // The PASSPHRASE is the level's own too, and passing none is what an unprotected level does -
-        // the same argument `LevelLoaderService.SaveLevelProtected` takes, for the same reason. Core
-        // never holds one: which passphrases this run has been told is `Services.Root`'s
-        // LevelProtectionService, one layer up, and it hands one down per call.
+        // The format and passphrase are the level's own (none passed = unprotected); Core never holds a
+        // passphrase. Rotation runs AFTER the write, so a failed write never costs a copy.
 
         /// <summary> Writes one backup of a level and drops the oldest ones past `maxFiles`. </summary>
         public async UniTask<FileInfo> SaveBackup(LevelId levelId, Level level, SerializationType format,
@@ -70,11 +39,7 @@ namespace BH.Core.Services
             return await SaveBackup(levelId, payload, format, maxFiles, timestamp, passphrase, token);
         }
 
-        // THE PAYLOAD IS THE CALLER'S WHEN THE CALLER ALREADY HAS ONE, and on the autosave path it
-        // does: the same level reaches `backups/` and the level's own folder in the same pass, so
-        // serializing it twice is the whole walk and the whole buffer for bytes that are equal by
-        // construction. What is NOT shared is the encryption - a passphrase binds the plaintext to
-        // the name it is written under, so the two files differ even here. See FileLoaderService.
+        // The payload is the caller's when it already has one; encryption is not shared (FILE_IO.md).
 
         /// <summary> The same backup from a level that has already been serialized. </summary>
         public async UniTask<FileInfo> SaveBackup(LevelId levelId, byte[] payload, SerializationType format,
@@ -97,24 +62,8 @@ namespace BH.Core.Services
             return new FileInfo(Path.Combine(directory.FullName, baseName + suffix));
         }
 
-        // RESTORING IS A FILE COPY, NOT A LOAD, and that is what makes it trustworthy: the bytes that
-        // reach `level.*` are the bytes that were backed up, so nothing this project might have
-        // changed about serialization since can rewrite them on the way in. Reading the model and
-        // saving it back would also cost the whole serialize again, for a worse result.
-        //
-        // THE ORDER OF THE THREE STEPS IS THE CORRECTNESS, and it is not the obvious one:
-        //
-        // 1. the chosen backup is read into memory FIRST. Step 2 rotates, and rotation can delete the
-        //    very file being restored from (restore the oldest of `MaxAutosaveFiles` copies and the
-        //    one this step adds pushes it out) - by then its bytes are already held;
-        // 2. what is being REPLACED is copied into the backups folder, so a restore is itself
-        //    undoable by restoring the copy it just made. This is the one operation here that
-        //    destroys the author's own saved file, so it is the one that must leave a way back;
-        // 3. only then is `level.*` overwritten, and the OTHER format's `level.*` removed - the same
-        //    "one (directory, base name) pair names exactly one file" rule `SaveEnvelope` enforces.
-        //    Restoring a blob backup into a folder holding `level.json` would otherwise leave the
-        //    json behind, and `PathUtils.FindDataFile` prefers it unconditionally, so the restore
-        //    would look like it did nothing at all.
+        // A restore is a file COPY, not a load, and the ORDER of its three steps is the correctness: read the
+        // backup, back up what is replaced, then overwrite. Why: Docs/Issues/AUTOSAVE_HISTORY.md, section 8
 
         /// <summary> Replaces a level's own `level.*` with one of its backups, backing up what it
         /// replaces first. </summary>
@@ -179,11 +128,7 @@ namespace BH.Core.Services
             Prune(directory, maxFiles);
         }
 
-        // EVERY FORMAT CONTRIBUTES TWO FILES, and the encrypted twin is the one that bites: restoring
-        // a plain backup over a protected level would leave `level.json.gpg` beside the `level.json`
-        // just written, and the loader consults the protected probe first - so the restore would
-        // appear to do nothing and go on asking for a passphrase. Same rule and same reasoning as
-        // FileLoaderService.DeleteOtherFormats, one layer down.
+        // Every format contributes two files; the encrypted twin goes too (rule of FileLoaderService).
         private static void DeleteOtherLevelFormats(DirectoryInfo levelDirectory, string writtenSuffix)
         {
             foreach (SerializationType other in Enum.GetValues(typeof(SerializationType)))
@@ -222,10 +167,7 @@ namespace BH.Core.Services
         public static string GetBaseName(DateTime timestamp) =>
             FileNames.BackupLevelFilePrefix + timestamp.ToString(TimestampFormat, CultureInfo.InvariantCulture);
 
-        // Two backups inside one second are not the ordinary case - the timer that drives them counts
-        // in seconds at the least - but "save now" beside a firing timer can produce it, and silently
-        // overwriting the first one would lose exactly the copy the author asked for. The suffix sorts
-        // AFTER the bare name ('.' < '_' ordinally), so appending one keeps chronological order.
+        // A second backup inside one second gets a suffix that sorts AFTER the bare name ('.' < '_').
         private static string ResolveFreeBaseName(DirectoryInfo directory, DateTime timestamp)
         {
             var baseName = GetBaseName(timestamp);
@@ -240,10 +182,7 @@ namespace BH.Core.Services
             return baseName + "_" + Guid.NewGuid().ToString("N");
         }
 
-        // Every format AND its encrypted twin, not just the one about to be written:
-        // `FileLoaderService.SaveEnvelope` removes every other file under the same base name, so a
-        // name that looks free in one shape and is taken in another would delete a real backup on the
-        // way past - and a level that gained or lost its passphrase between two backups has both.
+        // Every format AND its encrypted twin: SaveEnvelope removes other files under the same base name.
         private static bool AnyFormatExists(DirectoryInfo directory, string baseName) =>
             PathUtils.FindDataFile(directory, baseName) != null ||
             PathUtils.FindProtectedDataFile(directory, baseName) != null;
@@ -259,11 +198,8 @@ namespace BH.Core.Services
                 .ToArray();
         }
 
-        // THE SUFFIX IS THE WHOLE TAIL PAST THE BASE NAME, one string rather than two, because every
-        // consumer needs both halves at once: a protected backup restores as `level.json.gpg` and the
-        // sweep compares against that exact tail. Null means "not a level file", which is what keeps
-        // a stray `.txt` out of the listing - and it is returned rather than thrown, since a backups
-        // folder is a place an author drops things.
+        // The whole tail past the base name, since a protected backup restores as level.json.gpg.
+        // Null = not a level file (a backups folder is a place an author drops things).
         private static string DataSuffixOf(string fileName)
         {
             var name = fileName;
@@ -276,13 +212,7 @@ namespace BH.Core.Services
             return format.ToFileExtension() + (encrypted ? FileNames.EncryptedExtension : string.Empty);
         }
 
-        // WHICH LEVELS HAVE COPIES KEPT FOR THEM. Backups live outside the level folder so they
-        // survive it being zipped, shared and deleted - and the price of that is that they survive
-        // the level being deleted too, with nothing to sweep them up. This is what a cleanup lists.
-        //
-        // A subfolder whose name is not a Guid belongs to something else and is left alone: the
-        // backups root is a place an author drops things, the same assumption DataSuffixOf already
-        // makes one level down.
+        // Which levels have copies: backups outlive their level. A non-Guid subfolder is left alone.
 
         /// <summary> Every level that has a backups folder. Empty when the root does not exist. </summary>
         public static IReadOnlyList<LevelId> ListBackedUpLevels()

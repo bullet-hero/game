@@ -21,26 +21,9 @@ using BH.Services.Root.Services;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // "Go to anything" and "run anything", as TWO surfaces sharing one view. What separates this from
-    // SearchPickerView is not the search but what CHOOSING does: a picker hands a value back to
-    // whoever opened it, this acts on the editor itself (select an object, run a command).
-    //
-    // THE TWO MODES ARE TWO BUTTONS, not one list with a filter, because the author has already made
-    // that choice before they press anything - nobody types a name without knowing whether they want a
-    // thing or an action. The single mixed list this replaced made them restate it as a prefix, in a
-    // list where a shape preset could outrank the object they were looking for. Resources are in
-    // neither mode: a resource is picked through the field that needs it, by a picker that knows what
-    // it is filling, and "find a shape" answered with "here is the tab it lives on" was never the
-    // question.
-    //
-    // One view rather than two because everything below the title is identical - the same list, the
-    // same ranked results, the same keyboard. What the mode decides is the base query, the title, the
-    // hint and which filter chips exist, all of which are arguments.
-    //
-    // The list virtualises because the object domain alone can reach LevelRules.MaxObjects, and an
-    // empty query matches all of it. SearchService caps what it hands over
-    // (EditorSettings.Search.MaxResults), so the ListView never sees more than that - the cap and the
-    // virtualisation solve different halves of the same problem and both are needed.
+    // Go to anything and run anything: TWO modes (two buttons, as the author knows which they want) in one
+    // view; unlike SearchPickerView, choosing ACTS on the editor. Resources are in neither mode. The list
+    // virtualises and SearchService caps results (EditorSettings.Search.MaxResults): both are needed.
 
     /// <summary> The editor's search palette - level content in one mode, commands in the other. </summary>
     public class SearchPaletteView : View
@@ -132,23 +115,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _close.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
 
-            // Enter runs the highlighted row from the text field itself: the author never leaves it,
-            // so the list must be drivable without focusing it. KeyDown rather than KeyUp so a held
-            // Enter does not fire again on release, after the palette has closed.
-            //
-            // ESCAPE IS DELIBERATELY NOT HANDLED HERE ANY MORE. Closing from this callback consumed
-            // the UI Toolkit event and nothing else: the Cancel action still fired the same frame,
-            // found the palette already gone and handed the press to whatever was under it - which
-            // in the editor is EditorEscapeService opening the settings screen. It goes through
-            // SubscribeCancelWindow like every other modal now, which also means the documented
-            // two-stage behaviour applies: the first press gives the search field up, the second
-            // closes the palette.
+            // Enter runs the highlighted row from the field (KeyDown, so a held Enter does not refire after
+            // close). Escape goes through SubscribeCancelWindow, not here: handled here it consumed only the
+            // UI event and Cancel still reached EditorEscapeService.
             _input.RegisterCallback<KeyDownEvent>(OnInputKeyDown);
 
-            // THE RING CLASS DOES NOT REACH THIS WINDOW ON ITS OWN. `.nav-visible` lives on the
-            // active navigation layer, and this window deliberately is not one - the editor is not
-            // navigable. Without the claim `.nav-visible .search-cell--focused` never matches and
-            // the author cannot see which result the arrows are standing on.
+            // The ring class does not reach this window: `.nav-visible` lives on the active navigation layer,
+            // which this is not, so without the claim the focused result is invisible.
             _uiNavigation.RegisterRingScope(Root);
         }
 
@@ -202,14 +175,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Refresh(initialText ?? string.Empty).Forget();
             Show();
 
-            // Focus after Show: an element that is not displayed cannot take focus, so focusing first
-            // silently does nothing and the author types into whatever had it before.
-            //
-            // ON A PHONE THE FOCUS IS THE BUG. A focused field raises the system keyboard over the
-            // layout and is then edited underneath it - which is precisely what the input window
-            // exists to replace, and what every field reached by a PRESS already avoids. This is the
-            // one field nothing presses: the author asked for a search, so the search opens ready to
-            // type. The window's own field is not delayed, so the list still filters per keystroke.
+            // Focus after Show (an undisplayed element cannot take it). On a phone TryOpenFor opens the input
+            // window instead: a focused field raises the keyboard over the layout. That field is not delayed,
+            // so the list filters per keystroke.
             if (!_scrub.TryOpenFor(_input)) _input.Focus();
         }
 

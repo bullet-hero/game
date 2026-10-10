@@ -7,18 +7,9 @@ using System.Text;
 
 namespace BH.Services.GameEditor.VideoExport.Native
 {
-    // THE CHILD INHERITS EXACTLY ITS THREE HANDLES, through PROC_THREAD_ATTRIBUTE_HANDLE_LIST. Plain
-    // bInheritHandles hands it EVERY inheritable handle this process owns, and the Unity Editor owns
-    // plenty. The pipe is created NON-inheritable and only its READ end is switched on afterwards: the
-    // write end is never inheritable for even an instant, so no process this one starts - ours or
-    // Unity's own, on any thread - can hold a copy of it. A copy is what keeps the child's stdin open,
-    // and ffmpeg would wait forever for an end of input.
-    //
-    // STDIN IS WRITTEN THROUGH WriteFile, NOT A FileStream. Measured under Unity's Mono (2026-10-02,
-    // the Editor's MonoBleedingEdge): disposing `new FileStream(new SafeFileHandle(pipe, true), ...)`
-    // left the pipe open - the child never saw end of input - while the identical code under .NET 8
-    // closed it. PipeWriter owns the handle and CloseHandle()s it itself, so no runtime's FileStream
-    // has a say in when the child's input ends.
+    // The child inherits exactly its three handles (PROC_THREAD_ATTRIBUTE_HANDLE_LIST); the pipe's write end
+    // is never inheritable, or a copy would keep the child's stdin open. Stdin goes through WriteFile, NOT a
+    // FileStream: under Unity's Mono, disposing one left the pipe open (measured, 2026-10-02).
 
     /// <summary> <see cref="NativeProcess"/> over kernel32: CreatePipe, CreateFileW, CreateProcessW. </summary>
     internal sealed class NativeProcessWindows : NativeProcess

@@ -6,11 +6,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // The public YAML is where UI text is edited and the table is what the game reads, so the two
-    // drifting apart is either an edit nobody imported or a key a tool created that nobody exported -
-    // and both look fine until a translator works from a file that is missing what the game shows.
-    // A missing DocsPublic is a FAILURE, not an ignore: the submodule is part of the project, and a
-    // checkout without it cannot say which copy is right.
+    // A missing DocsPublic is a FAILURE: a checkout without the submodule cannot say which copy is right.
 
     [TestFixture]
     public class StringsYamlParityTests

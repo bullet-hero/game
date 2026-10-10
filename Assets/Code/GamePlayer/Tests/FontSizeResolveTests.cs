@@ -12,14 +12,9 @@ using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
 {
-    // THE FONT-SIZE TRACK IS THE ONLY ONE WHERE A FRAME HAS A MODE AS WELL AS A VALUE, and the two
-    // are resolved by different rules: both edges of the band are interpolated, while the mode is
-    // taken outright from the LATER key of the pair - a mode cannot be blended, so one of them has
-    // to win, and taking the later one makes a key the point its own setting starts applying from.
-    // That is GetGlobalTextEffect's rule for FillDirection/AppearingMode, followed deliberately.
-    //
-    // Nothing reports getting this wrong. A band resolved with the mode of the wrong key renders a
-    // perfectly ordinary line of text at a perfectly ordinary size - just not the one authored.
+    // The only track where a frame has a MODE as well as a value: both band edges are interpolated, the mode
+    // comes from the LATER key (GetGlobalTextEffect's rule). A wrong mode renders ordinary text at an
+    // ordinary size, just not the authored one.
 
     public class FontSizeResolveTests
     {
@@ -183,11 +178,8 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // THE LATER KEY WINS, AT ITS OWN FRAME AND PAST IT ALIKE, and the consistency is the point.
-        // The bracket search keeps the LAST key at or before the playhead, so a playhead sitting ON
-        // the duplicated frame and one sitting past it both resolve to the same key. It used to
-        // answer the first of them at that one frame and the second everywhere after, which made a
-        // duplicate flicker for exactly one cell.
+        // The LATER key wins at its own frame and past it alike (the bracket search keeps the last key at or
+        // before the playhead).
 
         /// <summary> Two keys on one frame cannot be lerped, so the value comes from the later of
         /// them - the one that would win anywhere else on the timeline too. </summary>

@@ -58,12 +58,8 @@ namespace BH.Services.GameEditor.Inspector
         private static readonly ValueRange FrameDurationRange =
             ValueRange.Of(FrameRules.MinFrameDuration, PrefabRules.MaxFrameDuration);
 
-        // A TEMPLATE ROOT'S LENGTH IS THE TEMPLATE'S, and this row is where the author edits it -
-        // it takes the span row's place, which is hidden for a root exactly because Prefab.Root has
-        // no span of its own. Same number the Prefab tab's own Frame Length field writes
-        // (InspectorPrefabModeView), same operation; two surfaces answering one question, because
-        // the root is what an author selects to say "the template itself" and the tab is where the
-        // template's resource-level settings live.
+        // A template root's length is the template's: this row takes the hidden span row's place and writes
+        // the same operation as the Prefab tab's Frame Length field (Docs/Editor/PREFAB_MODE.md).
         private readonly IntegerField _rootLength;
         private readonly VisualElement _rootLengthRow;
 
@@ -124,10 +120,8 @@ namespace BH.Services.GameEditor.Inspector
             _layer.isDelayed = true;
             _rootLength.isDelayed = true;
             ValueFieldClamp.SetRangeTooltip(_rootLength, FrameDurationRange);
-            // The Layer field comes from EditorScreen.uxml, so it cannot be swapped for a
-            // BoundedIntFieldRow without editing that file - the bound is applied on commit and
-            // shown on hover instead. _globalLayer is read-only (LayerMath's parent-chain sum), so
-            // it is deliberately left alone: its value is derived, not authored.
+            // The Layer field is authored in EditorScreen.uxml, so no BoundedIntFieldRow: the bound is
+            // applied on commit and shown on hover. _globalLayer is derived (LayerMath) and stays read-only.
             ValueFieldClamp.SetRangeTooltip(_layer, LayerRange);
 
             _nameChangedRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged,
@@ -144,17 +138,12 @@ namespace BH.Services.GameEditor.Inspector
             _parentOverride = new OverrideToggle(editor, operationPool, gameData,
                 root.Q<Toggle>("inspector-parent-override"), ModificationFields.ParentObjectId);
 
-            // The span block is three rows tall, so the dot's own `align-self: center` would put it
-            // level with End rather than with the field it describes. FrameSpanView owns a slot
-            // centred on the Start+End pair instead - moving the dot there rather than restyling it
-            // keeps every override dot in the inspector one identical control.
+            // The span block is three rows tall, so the dot sits in FrameSpanView's slot centred on Start+End
+            // instead of being restyled: every override dot stays one identical control.
             var spanOverrideToggle = root.Q<Toggle>("inspector-span-override");
             if (spanOverrideToggle != null) _span.OverrideSlot?.Add(spanOverrideToggle);
-            // TWO FIELDS ON ONE DOT, and they are the same row's two ways of diverging: Span is what
-            // a materialized CHILD's span override is keyed by, PlacementDuration what a PLACEMENT's
-            // own length is (its start and anchors stay its authored fields, so there is nothing
-            // else of this block to override). One dot either way - the author is looking at one
-            // span, not at two mechanisms.
+            // One dot, two fields: Span keys a materialized child's override, PlacementDuration a placement's
+            // own length.
             _spanOverride = new OverrideToggle(editor, operationPool, gameData, spanOverrideToggle,
                 ModificationFields.Span, ModificationFields.PlacementDuration);
             _layerOverride = new OverrideToggle(editor, operationPool, gameData,
@@ -206,11 +195,9 @@ namespace BH.Services.GameEditor.Inspector
 
             RefreshActive();
 
-            // A TEMPLATE ROOT IS NOT REPARENTABLE AND NOT DELETABLE, and neither is a refusal the
-            // author has to discover: the buttons are off. It has no parent inside the template - it
-            // is what the template's top level hangs off - and deleting it would leave a template
-            // that materializes onto nothing. The operations refuse it too (OpLevelObjectParent,
-            // OpLevelDeleteObject); this is the affordance on top of that, never a substitute.
+            // A template root is not reparentable or deletable: the buttons are off, and the operations
+            // refuse it too (OpLevelObjectParent, OpLevelDeleteObject) - the affordance is never the only
+            // guard.
             var isRoot = FrameSpanContextService.IsTemplateRoot(Object);
 
             var parentAgrees = MixedValue.AllEqual(objects, o => o.ParentObjectId);
@@ -222,11 +209,8 @@ namespace BH.Services.GameEditor.Inspector
             _selectParent.SetEnabled(!isRoot && !IsMulti
                                              && (TryResolveSelectableParentId(out _) || IsUnparentedInPrefabMode()));
 
-            // A PrefabObject placement can't be swapped to/from another type via this generic
-            // dropdown (it needs a PrefabId at creation, and carries a materialized subtree - see
-            // OpLevelChangeObjectType's own guard) - shown, but disabled, rather than hidden, so its
-            // type is still visible at a glance. With several selected, one placement among them is
-            // enough to disable it: the operation refuses that object either way.
+            // A placement's type is not swappable (OpLevelChangeObjectType's guard): the dropdown is shown
+            // disabled so its type stays visible, and one placement among several disables it.
             var anyPrefabObject = false;
             for (var i = 0; i < objects.Count; i++)
                 if (objects[i].GetModelType() == ObjectType.PrefabObject)
@@ -239,18 +223,9 @@ namespace BH.Services.GameEditor.Inspector
 
             MixedValueUI.Write(_objectName, !MixedValue.AllEqual(objects, o => o.Name), Object.Name);
 
-            // THE ROOT GETS NO SPAN BLOCK AT ALL, not a disabled one - it gets the Frame Length row
-            // in that place instead. Prefab.Root's own Span is read by nothing (the template has
-            // exactly one timeline and the root's own span duration IS it), and a field that
-            // number and then ignores it is worse than one that is not there. The anchors go with
-            // it: an anchor means "this edge follows the parent's" and the root has no parent
-            // inside the template. What an author DOES want to set here is the template's length,
-            // which is why the swap is a swap rather than a deletion - the two rows answer the same
-            // question ("how long is this thing") for the two kinds of object.
-            //
-            // The _objectType row above takes the OPPOSITE idiom on purpose - shown and disabled -
-            // because a placement's type is real information an author wants to read. A span that
-            // means nothing is not.
+            // The root gets NO span block (not a disabled one): its span is read by nothing and no parent
+            // exists for an anchor to follow. Frame Length takes its place (PREFAB_MODE.md); _objectType is
+            // shown disabled instead.
             if (_spanRow != null)
                 _spanRow.style.display = isRoot ? DisplayStyle.None : DisplayStyle.Flex;
 
@@ -267,11 +242,8 @@ namespace BH.Services.GameEditor.Inspector
                     !MixedValue.AllEqual(objects, o => o.Span.IsAnchoredStart),
                     !MixedValue.AllEqual(objects, o => o.Span.IsAnchoredEnd));
 
-                // EVERY OBJECT'S LENGTH IS TYPEABLE, placements included. A placement's length is
-                // its template's by DEFAULT and its own once it diverges: OpLevelObjectSpan records
-                // the written duration as a (PrefabRoot, PlacementDuration) override, which is what
-                // survives the ApplyRoot of the next resync - and removing that override in the
-                // Modifications list below is what puts the placement back on the template's length.
+                // A placement's length is typeable: OpLevelObjectSpan records the written duration as a
+                // (PrefabRoot, PlacementDuration) override; removing it in the Modifications list resets it.
                 _span.SetLengthEditable(true);
             }
 
@@ -293,10 +265,8 @@ namespace BH.Services.GameEditor.Inspector
             _layerOverride.Refresh(ObjectIds);
         }
 
-        // Hidden for everything else, and single-target by nature: the template's length is one
-        // number, so a multi-selection that happens to include the root has no answer for it. The
-        // template is read out of PrefabModeService rather than off the root itself, because a
-        // RectObject does not know which Prefab owns it as its root.
+        // Single-target: the template's length is one number. The template is read out of PrefabModeService,
+        // since a RectObject does not know which Prefab owns it as its root.
         private void RefreshRootLength(bool isRoot)
         {
             if (_rootLengthRow == null) return;
@@ -313,17 +283,8 @@ namespace BH.Services.GameEditor.Inspector
                 o => o.Span.EndFrame,
                 o => o.Span.FrameDuration);
 
-        // THERE IS NO "OPEN PARENT PREFAB" BUTTON HERE ANY MORE. It used to sit in this section and
-        // enter Prefab Mode for whatever template the bound object led into - the placement itself,
-        // or the placement whose ObjectIds a materialized child appears in. The way in is the
-        // Prefab tab's own "Edit Prefab" (InspectorPrefabView) and the prefab resource list, i.e.
-        // the surfaces that describe a TEMPLATE; the Object tab describes one object in this scope,
-        // and a second entry point on it duplicated that with no scope of its own to act in.
-        //
-        // The cost is the materialized-child shortcut: a child has no Prefab tab, so reaching its
-        // template now means selecting the placement first. The string key
-        // (editor_inspector-open-parent_prefab) is left in the table - an orphan key costs nothing
-        // and removing one is a separate, destructive sync.
+        // There is no "open parent prefab" button: the way in is the Prefab tab's Edit Prefab and the prefab
+        // resource list. The orphan key editor_inspector-open-parent_prefab stays in the string table.
 
         // Every handler below skips PER TARGET rather than returning early on the representative:
         // "they are all already 8" is the only case worth skipping, and checking only the first
@@ -361,17 +322,9 @@ namespace BH.Services.GameEditor.Inspector
         {
             var inPrefabMode = GameData.ActivePrefabId != null;
 
-            // ONE OPTION FOR TWO IDS INSIDE A TEMPLATE, and that is the point: "no parent" and
-            // "the root" describe one arrangement there - an unset ParentObjectId resolves to
-            // ObjectId.PrefabRoot everywhere that reads one (see ObjectId.PrefabRoot), so offering
-            // both was offering the same answer twice, one of them under a name that denied the
-            // root exists. The row writes PrefabRoot, the id that SAYS it, and reads as current for
-            // either. Null stays authorable data a file may hold; nothing here mints a new one.
-            //
-            // Outside a template the pair is No Parent and the camera, which are genuinely
-            // different: Camera is a level-global reserved object with a transform of its own, and
-            // no parent is no parent. PrefabRoot means nothing there, and the camera means nothing
-            // inside a template - they are mutually exclusive by scope, not merely both offered.
+            // One option for two ids inside a template: an unset parent resolves to ObjectId.PrefabRoot, so
+            // the row writes PrefabRoot and reads as current for either. Outside, No Parent and Camera
+            // differ, and are mutually exclusive by scope (Docs/Editor/PREFAB_MODE.md).
             var options = new List<SearchFixedOption>(2);
 
             if (inPrefabMode)
@@ -412,10 +365,8 @@ namespace BH.Services.GameEditor.Inspector
                 return;
             }
 
-            // THE TEMPLATE'S ROOT IS SELECTABLE, so this goes somewhere rather than clearing: an
-            // object at a template's top level hangs off Prefab.Root, a real object with its own id.
-            // It takes the ordinary Select path - the selection is scope-relative now, so the bridge
-            // this used to need (PrefabModeService.RequestSelection) buys nothing here any more.
+            // The template's root is selectable, so an object at the top level selects Prefab.Root rather
+            // than clearing: it takes the ordinary scope-relative Select path.
             if (IsUnparentedInPrefabMode())
             {
                 _selection.DeselectAll();
@@ -423,12 +374,9 @@ namespace BH.Services.GameEditor.Inspector
             }
         }
 
-        // True (with the concrete id to select) when Object's ParentObjectId refers to something
-        // this path can select DIRECTLY. Null and PrefabRoot both fall out of it, for two different
-        // reasons now: Null is genuinely no parent, while PrefabRoot names a real object that
-        // SelectionService cannot reach - Prefab Mode keeps its own highlight instead, so it is
-        // handled by IsUnparentedInPrefabMode below. Camera/LocalPlayer are reserved runtime-only
-        // slots with nothing to select in the editor.
+        // True (with the id) when ParentObjectId can be selected DIRECTLY. Null is no parent; PrefabRoot is
+        // handled by IsUnparentedInPrefabMode (SelectionService cannot reach it); Camera/LocalPlayer have no
+        // editor object.
         private bool TryResolveSelectableParentId(out ObjectId parentId)
         {
             var raw = Object.ParentObjectId;
@@ -464,14 +412,9 @@ namespace BH.Services.GameEditor.Inspector
             });
         }
 
-        // THE RESERVED PARENTS CARRY THEIR ID TOO, exactly as a real one does. They are objects with
-        // stable ids (-1, -2, -3), and printing an ordinary parent as "Name (7)" while the camera
-        // read as a bare word made them look like a different KIND of thing rather than three
-        // objects the format reserves. No Parent is the one without a number, because Null is the
-        // absence of an id rather than an id of its own.
-        //
-        // The names come from the picker's own option keys, so the button and the window that
-        // filled it read the same in every language.
+        // The reserved parents print their ids (-1, -2, -3) like a real one; No Parent has none. The names
+        // come from the picker's own option keys, so the button and the window read the same in every
+        // language.
         private string GetParentText()
         {
             var parentId = Object.ParentObjectId;
@@ -520,12 +463,9 @@ namespace BH.Services.GameEditor.Inspector
             return UniTask.CompletedTask;
         }
 
-        // No clamping here: FrameSpan cannot represent an illegal lifetime in the first place,
-        // and OpLevelObjectSpan fits the result into the parent object. Going past the level's
-        // own end stays deliberately allowed for a root object.
-        // Absolute, not relative: the field the author typed is what every target gets. Shifting a
-        // whole selection by a delta is the timeline drag's job (OpLevelObjectMove), and folding the
-        // two into one control would make the same number mean two different things.
+        // No clamping: FrameSpan cannot hold an illegal lifetime and OpLevelObjectSpan fits it into the
+        // parent; a root object may pass the level's end. Absolute, not a delta: shifting a selection is the
+        // timeline drag's job (OpLevelObjectMove).
         private void OnSpanChanged(FrameSpan span)
         {
             ExecuteForAll<OpLevelObjectSpan>((operation, obj) =>

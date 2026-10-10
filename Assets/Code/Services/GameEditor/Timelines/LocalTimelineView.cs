@@ -21,6 +21,7 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Collections;
+using BH.Shared.Localization;
 using BH.Shared.Utils;
 using UniRx;
 using Unity.Mathematics;
@@ -121,6 +122,7 @@ namespace BH.Services.GameEditor.Timelines
         // branch on top of the ones already needed for track lists/keyframe collection/CRUD.
         private IFrameBounds _boundBounds;
         private readonly FrameSpanContextService _spanContext;
+        private readonly ILocalizedText _text;
         private KeyTrack[] _activeTracks = Array.Empty<KeyTrack>();
 
         private int _dataVersion;
@@ -165,7 +167,7 @@ namespace BH.Services.GameEditor.Timelines
             TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
             PlayData playData, PlayerService playerService, ContextMenuView contextMenu,
             EditorAvatarService avatar, EditorPanelsService panels, FrameSpanContextService spanContext,
-            VisualElement root)
+            ILocalizedText text, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.LocalConfig,
                 settings.Timeline,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
@@ -183,6 +185,7 @@ namespace BH.Services.GameEditor.Timelines
             _multiSelectMode = multiSelectMode;
             _panels = panels;
             _spanContext = spanContext;
+            _text = text;
 
             // Rebased into the bound thing's own span, exactly like the markers above it: a beat the
             // selection cannot reach does not exist on this timeline.
@@ -240,6 +243,14 @@ namespace BH.Services.GameEditor.Timelines
 
             _bindings.AddTo(Disposables);
             _bindings.OnChanged.Subscribe(_ => MarkDirty()).AddTo(Disposables);
+
+            // The lane labels are rewritten only when the lane version moves (LaneTextDrawer), so a
+            // language switch has to move it or the old language stays on screen until the next edit.
+            _text.LanguageChanged.Subscribe(_ =>
+            {
+                _dataVersion++;
+                MarkDirty();
+            }).AddTo(Disposables);
 
             SetupBinding();
             SetupKeySelection();
@@ -1042,7 +1053,37 @@ namespace BH.Services.GameEditor.Timelines
         int ITimelineLaneSource.Version => _dataVersion;
 
         string ITimelineLaneSource.GetLaneText(int lane)
-            => lane >= 0 && lane < _activeTracks.Length ? _activeTracks[lane].ToString() : string.Empty;
+            => lane >= 0 && lane < _activeTracks.Length ? GetTrackDisplayName(_activeTracks[lane]) : string.Empty;
+
+        private string GetTrackDisplayName(KeyTrack track)
+        {
+            var key = GetTrackKey(track);
+            return key == null ? track.ToString() : _text.GetOr(key, track.ToString());
+        }
+
+        // Whole literals only, so LocalizationKeyAudit sees them. The object tracks reuse the Resolved
+        // foldout's row labels and the audio tracks the inspectors' captions - one name per field.
+
+        /// <summary> The string-table key a Local lane is labelled with, or null for a track this
+        /// timeline never shows. </summary>
+        private static string GetTrackKey(KeyTrack track) => track switch
+        {
+            KeyTrack.Position => ResolvedFieldCatalog.KeyPosition,
+            KeyTrack.Rotation => ResolvedFieldCatalog.KeyRotation,
+            KeyTrack.Scale => ResolvedFieldCatalog.KeyScale,
+            KeyTrack.Size => ResolvedFieldCatalog.KeySize,
+            KeyTrack.AnchorMin => ResolvedFieldCatalog.KeyAnchorMin,
+            KeyTrack.AnchorMax => ResolvedFieldCatalog.KeyAnchorMax,
+            KeyTrack.Pivot => ResolvedFieldCatalog.KeyPivot,
+            KeyTrack.Color => ResolvedFieldCatalog.KeyColor,
+            KeyTrack.UV => ResolvedFieldCatalog.KeyUV,
+            KeyTrack.FontSize => ResolvedFieldCatalog.KeyFontSize,
+            KeyTrack.Fillment => ResolvedFieldCatalog.KeyFillment,
+            KeyTrack.Appearing => ResolvedFieldCatalog.KeyAppearing,
+            KeyTrack.Volume => "editor_inspector-audio_volume",
+            KeyTrack.StereoPan => "editor_keyframe-stereopan_foldout",
+            _ => null,
+        };
 
         // ==================== ITimelineKeyNavigation (InspectorKeyView's prev/next keyframe buttons) ====================
 

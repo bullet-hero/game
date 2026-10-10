@@ -111,6 +111,8 @@ Modified:
 - `Assets/UI Toolkit/USS/Style.uss` (two tokens)
 - `DocsPublic/game/en.yaml`, `ru.yaml`, `zh.yaml`
 - `DocsPublic/en/docs/1_game/2_playing-levels.md` and its `ru`/`zh` siblings
+- `Docs/Architecture/LEVEL_FOLDERS.md` (new - the reasons the header comments do not carry, see
+  `.claude/rules/code-comments.md`)
 - `Assets/Code/Services/Shared/Levels/CLAUDE.md`
 - `Assets/Code/Services/Shared/ViewsUnmanaged/CLAUDE.md`
 - `Assets/Code/Services/Root/Services/CLAUDE.md`
@@ -145,16 +147,18 @@ public static bool IsFolder(string id) => id != null && id.StartsWith(FolderPref
 public static string NewFolderId() => FolderPrefix + Guid.NewGuid().ToString("N").Substring(0, 8);
 ```
 
-Add `using System;`. Extend the header comment by one paragraph: player folders are the one kind of
-id this class does not name, and why (an id is per device and random; its label is the folder name).
+Add `using System;`. Add one line to the header comment (the comment limits are
+`.claude/rules/code-comments.md`): player folders are the one kind of id this class does not name.
+Why (an id is per device and random; its label is the folder name) goes to
+`Docs/Architecture/LEVEL_FOLDERS.md` (step 12).
 
 **`DirectoryLevelSource.cs`** - wrap the `foreach` over `_root.EnumerateDirectories()` in a
 `try`/`catch` for `UnauthorizedAccessException`, `IOException` and
 `System.Security.SecurityException` (three `catch` clauses or one `when` filter). On a catch, log
 once with `BHLogger.LogWarning<DirectoryLevelSource>($"Cannot list levels in {_root.FullName}: {e.Message}")`
-and return; whatever was already appended stays in `output`. Add one sentence to the header comment:
-a folder the process cannot enumerate is also a non-event, because a thrown scan used to end the walk
-of every source after it.
+and return; whatever was already appended stays in `output`. Add one line to the header comment: a
+folder the process cannot enumerate is a non-event, since a throw would end the walk of every source
+after it.
 
 Check: compiles. No test of its own (the throw needs real ACLs).
 
@@ -235,11 +239,12 @@ rest of the file (the trailing comments above are only for this plan).
   second covers the install's `StreamingAssets`, whose levels the builtin source already lists under
   a different key and would otherwise be listed twice). Skip a null.
 
-Header comment above the class (fundamental, so it earns one): why `GameFolder` exists (duplicates
-under a key `LevelsCache` cannot dedup, and the player's own folder already listed), why the order of
-checks is fixed (the message must name the most basic problem first), and why a folder CONTAINING the
-game's data is allowed (its children are scanned one level deep and a non-level folder is skipped
-with one log line by `LevelsCache.RegisterLoad`).
+Header comment above the class, at most 3 lines: the order of checks is fixed, and a folder
+CONTAINING the game's data is allowed. The reasons go to `Docs/Architecture/LEVEL_FOLDERS.md`
+(step 12): why `GameFolder` exists (duplicates under a key `LevelsCache` cannot dedup, and the
+player's own folder already listed), why the order is fixed (the message must name the most basic
+problem first), and why a containing folder is allowed (its children are scanned one level deep and
+a non-level folder is skipped with one log line by `LevelsCache.RegisterLoad`).
 
 **`LevelFolderRulesTests.cs`** (`Services/Shared/Tests/`) - follow `.claude/rules/tests.md` (the three
 attributes; `Metadata.cs` already exists in that folder). Use real temp directories under
@@ -291,8 +296,8 @@ public interface ILevelFolderStore
 - `Save`: build the `Document`, `PlayerPrefs.SetString(Key, JsonUtility.ToJson(doc))`,
   `PlayerPrefs.Save()`.
 
-Header comment: why `PlayerPrefs` (the per-device argument from Context, in two sentences) and that
-nothing about this is a format under Rule 11.
+Header comment, one or two lines: per-device `PlayerPrefs`, and nothing about it is a format under
+Rule 11. The per-device argument from Context goes to `Docs/Architecture/LEVEL_FOLDERS.md`.
 
 ### 4. `LevelSourceRegistry`
 
@@ -332,9 +337,10 @@ functions `Validate` needs at runtime (`protectedRoots`, `directoryExists`, `isL
 the public one forward the runtime answers. `Assets/Code/Services/Shared/AssemblyInfo.cs` already
 carries `InternalsVisibleTo("Services.Shared.Tests")`, so the tests reach it as is.
 
-Header comment: why a registry rather than the boot-time list (the list now changes while the game
-runs), why copy-on-write (a scan awaits across sources), why it lives in `Services.Shared` (the
-window must reach it), and that ORDER is the browser's order: the game's own sources first.
+Header comment, at most 3 lines: the list is copy-on-write, and ORDER is the browser's order - the
+game's own sources first. The reasons go to `Docs/Architecture/LEVEL_FOLDERS.md`: why a registry
+rather than the boot-time list (the list now changes while the game runs), why copy-on-write (a scan
+awaits across sources), why it lives in `Services.Shared` (the window must reach it).
 
 **`LevelSourceRegistryTests.cs`** - with an in-memory `FakeStore : ILevelFolderStore` (records every
 `Save`) and real temp directories as in step 2. Cases:
@@ -366,10 +372,10 @@ builder.Register<LevelSourceRegistry>(Lifetime.Singleton)
 ```
 
 `Register` rather than `RegisterInstance`, so the container disposes it. Rewrite the comment block
-above it: keep the paragraph about the child-scope `IReadOnlyList<T>` trap (it is still why nothing
-resolves the list directly - `WithParameter` is typed and resolves nothing from the container), and
-replace "decided at boot ... never changes" with: the game's own sources are decided at boot, the
-player's folders are added and removed at runtime through the registry. Update the comment above
+above it into at most 3 lines: the child-scope `IReadOnlyList<T>` trap (why nothing resolves the list
+directly - `WithParameter` is typed and resolves nothing from the container), and that the game's
+own sources are decided at boot while the player's folders are added and removed through the
+registry. Update the comment above
 `BuildLevelSources` ("composed once at boot") to say it composes the BUILT-IN half.
 
 In `ConfigureSharedUI`, beside `LevelFiltersView`:
@@ -655,11 +661,15 @@ Do not write the folder cap as a number on the page (it lives in code; the in-ga
 
 ### 12. Contributor docs
 
-- `Assets/Code/Services/Shared/Levels/CLAUDE.md`: a new bullet after the source-chip bullet,
-  "**Player folders**": the registry, copy-on-write, `PlayerPrefs` and why, the chip label is the
-  folder name rather than a key, the `browser-cell--source-folder` tint, read-only via the existing
-  copy offer, a missing folder kept and shown as not found, and `LevelFolderRules` as the pure piece
-  (`Tests/LevelFolderRulesTests`, `Tests/LevelSourceRegistryTests`). Point to this plan.
+- `Docs/Architecture/LEVEL_FOLDERS.md` (new; facts in the present tense): the registry,
+  copy-on-write, `PlayerPrefs` and why, the chip label is the folder name rather than a key, the
+  `browser-cell--source-folder` tint, read-only via the existing copy offer, a missing folder kept and
+  shown as not found, `LevelFolderRules` as the pure piece (`Tests/LevelFolderRulesTests`,
+  `Tests/LevelSourceRegistryTests`), and every reason steps 1-4 sent here instead of into a header
+  comment. Point to this plan.
+- `Assets/Code/Services/Shared/Levels/CLAUDE.md`: one line after the source-chip bullet,
+  "**Player folders**: `LevelSourceRegistry` + `LevelFoldersView`, see
+  `Docs/Architecture/LEVEL_FOLDERS.md`".
 - `Assets/Code/Services/Shared/ViewsUnmanaged/CLAUDE.md`: one bullet for `LevelFoldersView`
   (root-registered like the Filters window, desktop only through `CanUseRawPaths`, takes the busy slot
   around a registry write).

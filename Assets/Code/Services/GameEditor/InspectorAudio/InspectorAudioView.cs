@@ -35,14 +35,8 @@ using BH.Services.Shared.Audio;
 namespace BH.Services.GameEditor.InspectorAudio
 {
     /// <summary>
-    /// Root of the audio track editor (inspector-audio-tab) - same Bind/Unbind-on-selection-change
-    /// shape as InspectorEffectView, driven by AudioSelectionService instead of SelectionService
-    /// (no ObjectType routing needed - every AudioId is a LevelTrack, there's only one shape).
-    /// Effect groups (Lowpass..ParamEQ) live as child Foldouts in this SAME tab per the brief
-    /// ("РёРјРїР»РµРјРµРЅС‚РёСЂРѕРІР°С‚СЊ РІ СЌС‚РѕРј Р¶Рµ РѕРєРЅРµ") - unlike EffectObject, which got its own separate tab.
-    /// Volumes/StereoPans (LevelTrackEffects' own keyframed List&lt;FloatKey&gt; fields) are
-    /// intentionally NOT editable here - they're animated tracks, not a single current value, and
-    /// belong to a future timeline-based keyframe editor, not this Inspector.
+    /// Root of the audio track editor (inspector-audio-tab); effect groups are its child Foldouts. Volumes
+    /// and StereoPans are keyframed tracks, so NOT editable here.
     /// </summary>
     public class InspectorAudioView : View
     {
@@ -328,10 +322,8 @@ namespace BH.Services.GameEditor.InspectorAudio
             MixedValueUI.Write(_volume, !MixedValue.AllEqual(_tracks, t => t.Volume), track.Volume);
             MixedValueUI.Write(_layer, !MixedValue.AllEqual(_tracks, t => t.AudioLayer), track.AudioLayer);
 
-            // Nothing to fit against without a clip, and a frozen track has no length at all - its
-            // playhead never moves, so "as much as it can play" is undefined rather than infinite.
-            // With several bound, one fittable track is enough to offer the button: the fan-out
-            // skips the rest per target.
+            // No clip = nothing to fit, and a frozen track (Speed 0) has no length; one fittable track among
+            // several is enough to offer the button, the fan-out skips the rest.
             var anyFittable = false;
             for (var i = 0; i < _tracks.Count; i++)
                 if (TryGetClip(_tracks[i], out _) && _tracks[i].Speed != 0f) anyFittable = true;
@@ -406,14 +398,9 @@ namespace BH.Services.GameEditor.InspectorAudio
                 return true;
             });
         }
-        // THE LEVEL GROWS FIRST AND THE TRACKS FIT INTO IT AFTERWARDS, and that order is the whole
-        // mechanism: OpLevelAudioTrackSpanFit clips its own answer to the end of the level, so the
-        // same operation that shortens a track to what is left over (the button beside this one)
-        // lands on the clip's real length once the level is long enough to hold it. Undo runs the
-        // group backwards, which puts the tracks back before the level shrinks - also correct.
-        //
-        // It only ever GROWS. A level long enough already, with every track already covering its
-        // clip, commits nothing at all rather than leaving an undo step that undoes nothing.
+        // The level grows FIRST, tracks fit afterwards: OpLevelAudioTrackSpanFit clips to the level's end, so
+        // the order is the mechanism (undo runs backwards, also correct). Only GROWS: nothing to do commits
+        // nothing.
         private void OnSpanFitLevelClicked(ClickEvent evt)
         {
             if (_tracks.Count == 0 || !_gameData.ValidLevel) return;
@@ -454,11 +441,9 @@ namespace BH.Services.GameEditor.InspectorAudio
             builder.Commit();
         }
 
-        // The span this track would take if nothing clipped it - MaxFrameDuration stands in for the
-        // level's own end, which is the thing this button is about to move. False for a track with
-        // no clip to measure or a speed of zero, exactly as the plain fit refuses those. The clip's
-        // length comes back with it because the operation needs that number too, and reading the
-        // registry twice for one track is how the two could come to disagree.
+        // The span the track would take unclipped (MaxFrameDuration stands in for the level end this button
+        // moves). False without a clip or at speed 0; clipLength comes back so the registry is read once per
+        // track.
         private bool TryFullFit(LevelTrack track, out FrameSpan full, out float clipLength)
         {
             full = default;
@@ -591,11 +576,9 @@ namespace BH.Services.GameEditor.InspectorAudio
             _previewSource = null;
             SetPreviewIcon(false);
         }
-        // Reflects a source that finished playing on its own (AppAudioService already released
-        // it back to the pool) back onto the preview button - same reason LevelAudiosView/
-        // AudioSelectorView subscribe to Finished: without this, _previewSource stays non-null
-        // pointing at a released AudioSource, so the next click hits the Pause/Resume branch and
-        // calls Resume() on a released source instead of starting playback again.
+        // A source that finished on its own was already released to the pool: reset the preview button, or
+        // the next click would Resume() a released AudioSource instead of starting playback (as
+        // AudioSelectorView).
         private void OnAudioFinished(AudioSource source)
         {
             if (_previewSource != source) return;

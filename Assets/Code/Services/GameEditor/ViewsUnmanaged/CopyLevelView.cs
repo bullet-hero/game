@@ -23,19 +23,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         CopyAndOpen,
     }
 
-    // A LEVEL THE GAME SHIPS CANNOT BE EDITED, and this is what the editor offers instead of a
-    // refusal. Nothing here is destructive - the original is read, never touched - so none of the
-    // three answers is the red one, unlike its neighbour UnsavedChangesView.
-    //
-    // COPY-AND-OPEN IS THE PRIMARY ANSWER and is listed first: somebody who reached for a builtin
-    // level in the EDITOR wanted to edit it. Copy-only exists for the other case, filling a library
-    // without leaving the level currently open.
-    //
-    // Every label is filled from here rather than bound in the .uxml, hence `runtime-text` on all of
-    // them: the title names the level, so it cannot be a static binding.
-    //
-    // Its markup deliberately carries NO inline offsets, unlike `unsaved-changes` beside it - see
-    // EditorSettingsStyle.uss for why a percent inset is one aspect ratio's layout.
+    // A shipped level cannot be edited, so the editor offers a copy; nothing is destructive, so no answer is
+    // the red one. Copy-and-open is first. Labels are `runtime-text`; no inline offsets in the markup
+    // (EditorSettingsStyle.uss).
 
     /// <summary> Offers to copy a level that cannot be opened for editing. </summary>
     public class CopyLevelView : View

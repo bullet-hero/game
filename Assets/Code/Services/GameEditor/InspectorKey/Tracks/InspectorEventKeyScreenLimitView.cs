@@ -22,10 +22,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Hand-rolled leaf for GameEvents.ScreenLimits - ScreenLimitKey.ScreenLimit is polymorphic
-    /// (IScreenLimit: None/Fixed/Bounds), same "type dropdown + per-type panel" shape as
-    /// InspectorKeyColorView's Color4X4KeyType switch, just a genuinely new dropdown/panel pair
-    /// since IScreenLimit isn't one of the generic Composites/Values IValueView&lt;T&gt; types.
+    /// Leaf for GameEvents.ScreenLimits: a polymorphic IScreenLimit (None/Fixed/Bounds), so a type dropdown
+    /// plus a per-type panel, like InspectorKeyColorView's Color4X4KeyType switch.
     /// </summary>
     public class InspectorEventKeyScreenLimitView : IInspectorEventKeyTrackView
     {
@@ -192,11 +190,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _currentType = _typeChoices.Value.Value;
             UpdatePanels();
 
-            // Seed with the SDK's own ScreenAspect() defaults (same 16:9 a fresh ScreenAspect()
-            // would use) rather than leaving the fields at 0 - a 0 Width/Height would make
-            // ScreenAspect.IsValid() false and GetAspect() fall back to an all-covering 0 aspect,
-            // which is correct behavior for a genuinely broken aspect but not a sensible starting
-            // point right after switching the dropdown into Fixed/Bounds.
+            // Seeded with ScreenAspect()'s 16:9: a 0 Width/Height makes IsValid() false and GetAspect() fall
+            // back to an all-covering 0 aspect.
             switch (_currentType)
             {
                 case ScreenLimitType.Fixed:

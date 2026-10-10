@@ -7,11 +7,9 @@ using BH.SDK.Models.Audio;
 
 namespace BH.GameEditor.Operations.Audio
 {
-    // The audio twin of OpLevelPasteObjects, and it exists for the same reason its object
-    // counterpart does: OpLevelCreateAudioTrack builds a blank track and has no way to take one that
-    // already exists. What it does NOT need is that operation's lane search as the primary rule -
-    // a copy keeps the lane it was authored on, and only moves off it when that lane is already
-    // occupied where the copy lands, which is exactly what FindFreeAudioLayer already answers.
+    // Audio twin of OpLevelPasteObjects (OpLevelCreateAudioTrack builds a blank track, it cannot take an
+    // existing one). A copy keeps its authored lane and moves off it only when occupied where it lands
+    // (FindFreeAudioLayer).
 
     /// <summary>
     /// Inserts a copy of a clipboard's audio track, shifted by the requested number of frames.

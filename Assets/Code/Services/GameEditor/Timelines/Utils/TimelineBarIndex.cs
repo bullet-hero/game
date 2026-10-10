@@ -2,15 +2,9 @@ using System.Collections.Generic;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // Bar and beat NUMBERS are not in the grid, only the beats themselves are - a TimelineBeat knows
-    // it is a downbeat and nothing more - so counting them is a walk from the start of the list. That
-    // is cheap (a level's whole grid is hundreds to a few thousand beats) but it is not per-redraw
-    // cheap, and both the label drawer and the line drawer ask on every one, so it is cached against
-    // the source's own version - the same signal BeatGridDrawer already redraws on.
-    //
-    // ONE INDEX IS SHARED BY BOTH DRAWERS of a timeline, for the reason TimelineBeatBinding is shared:
-    // what is labelled and what is drawn under it must come out of one collection rather than two that
-    // agree by inspection.
+    // Bar/beat NUMBERS are a walk from the list start (a TimelineBeat only knows it is a downbeat), cached
+    // against the source's version. ONE index serves both drawers of a timeline, so what is labelled and
+    // what is drawn come from one collection (as TimelineBeatBinding).
 
     /// <summary> Bar/beat numbering over a timeline's beat grid, and the thinning a ruler needs. </summary>
     public sealed class TimelineBarIndex

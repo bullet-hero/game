@@ -7,18 +7,9 @@ using UnityEngine;
 
 namespace BH.Services.Editor.Build
 {
-    // The list of every BuildSpec in the project, and it is a SCAN rather than an asset listing
-    // them. That is not a convenience: an asset holding all twelve specs would be referenced by
-    // whatever referenced it, and Unity packs an asset because something reachable from a built
-    // scene points at it - so the registry itself would drag every spec, icon and link into every
-    // build, which is the exact thing this whole design exists to prevent. A scan lives in the
-    // Editor and reaches the player through nothing.
-    //
-    // WHICH specifications a build has is read from the SYMBOLS THAT BUILD WILL COMPILE WITH, not
-    // from `BuildSpecifications` - that type reports what the EDITOR was compiled with, which is the
-    // same thing only for as long as activating a Build Profile always recompiles Editor assemblies.
-    // Depending on that would make a mis-shipped store build the failure mode, so the symbols are
-    // read from the active profile and the player settings directly.
+    // Every BuildSpec in the project, found by SCAN: an asset listing them would drag every spec into every
+    // build. Which specs a build has is read from the SYMBOLS IT WILL COMPILE WITH (the active profile and
+    // player settings), not from BuildSpecifications, which lags a profile switch by one recompile.
 
     /// <summary> Finds the BuildSpec a given build must ship. </summary>
     public static class BuildSpecCatalog
@@ -62,10 +53,8 @@ namespace BH.Services.Editor.Build
             return GameDistributionChannel.Independent;
         }
 
-        // The platform comes from the BUILD TARGET rather than from BH_BUILD_<PLATFORM>, because
-        // the target is what Unity is actually about to build and cannot disagree with itself. The
-        // symbol still has to be set - per-platform CODE gates on it - but it is not what this
-        // trusts.
+        // The platform comes from the BUILD TARGET, which cannot disagree with itself; the symbol must
+        // still be set (per-platform CODE gates on it) but is not what this trusts.
 
         /// <summary> The platform a build target is. </summary>
         public static GamePlatform ResolvePlatform(BuildTarget target)
@@ -135,10 +124,8 @@ namespace BH.Services.Editor.Build
         public static string SpecAssetName(GamePlatform platform, GameDistributionChannel channel)
             => "Spec_" + PlatformSymbolName(platform) + "_" + ChannelSymbolName(channel);
 
-        // PUBLIC because the profile generator names its own assets from the same two methods.
-        // BUILD_CLIENT.md spells one name per platform and one per channel, and every artifact that
-        // carries them - a symbol, a spec asset, a build profile - has to agree letter for letter;
-        // a second table anywhere would be a second answer to a question that has one.
+        // Public because the profile generator names its assets from the same two methods: a symbol, a spec
+        // and a profile must agree letter for letter with BUILD_CLIENT.md.
 
         /// <summary> The name BUILD_CLIENT.md gives this platform - `WIN`, `ANDROID`. </summary>
         public static string PlatformSymbolName(GamePlatform platform)

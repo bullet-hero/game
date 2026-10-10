@@ -7,19 +7,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Elements
 {
-    // ONE TOGGLE PER DECLARED BIT, BUILT FROM THE ENUM ITSELF. Spelling the masks out in UXML would
-    // be forty-odd elements that have to stay in step with the enums by hand, and the four that
-    // exist today live on three different screens.
-    //
-    // NOT A [UxmlElement]: it is generic, so UXML could not instantiate it whatever it was declared
-    // as, and a host fills a plain empty container instead - the same arrangement
-    // ToggleImageButtonWrapper and ButtonMaskGroupWrapper take.
-    //
-    // WHAT THIS DOES NOT KNOW is as much the point as what it does. It never saves, never resets a
-    // session, never guards against its own pushes: the Controls panels need all three and keep them
-    // where they were (BaseControlsPanelView.Write), while the settings screen and the editor's mask
-    // window need none of them. A shared element that had absorbed those rules would have had to
-    // grow a flag per caller.
+    // ONE TOGGLE PER DECLARED BIT, built from the enum. NOT a [UxmlElement] (generic): a host fills a plain
+    // empty container. It never saves, resets a session or guards its own pushes; the Controls panels keep
+    // those (BaseControlsPanelView.Write), or it would grow a flag per caller.
 
     /// <summary> A flags enum as a column of toggles, optionally over a binary readout. </summary>
     public sealed class EnumMaskEditor<TFlags> : IDisposable where TFlags : struct, Enum

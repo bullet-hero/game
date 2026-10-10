@@ -9,14 +9,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // A builtin level has no DirectoryInfo, and the path from clicking its card to the scope swap
-    // reads that field twice without the compiler seeing either: ResourceUtils.CreateContext takes
-    // LevelDirectory.Name (reached from GameData.SetMeta, i.e. on the click itself) and
-    // LevelsCache.Clear takes LevelDirectory.FullName (reached from LevelsView.HideImpl).
-    //
-    // The second one is guarded today only by IsNotValid() one line above it - and making a level
-    // valid without a folder is exactly what removes that guard. So this fixture exists BEFORE the
-    // change rather than after it: both failures are runtime NREs on a path with no other test.
+    // A builtin level has no DirectoryInfo: CreateContext (Name) and LevelsCache.Clear (FullName) read it.
     public class FolderlessLevelPathTests
     {
         private static LevelMetaInfo FolderlessMeta()

@@ -6,10 +6,8 @@ using Unity.Mathematics;
 
 namespace BH.Core.Tests
 {
-    // Two invariants carry the whole bake. Welding is what makes the indexed form worth storing,
-    // and winding is what decides whether a triangle is drawn at all - the shape materials cull
-    // back faces, so a flipped triangle vanishes instead of erroring, which is the kind of bug that
-    // is only ever found by looking at the screen.
+    // Welding makes the indexed form worth storing; winding decides whether a triangle is drawn at all
+    // (the shape materials cull back faces, so a flipped triangle vanishes without an error).
 
     public class ShapeMeshUtilsTests
     {

@@ -8,14 +8,15 @@ layer-wide conventions. This file is folder-local.
 
 DI singletons doing IO, resource lifecycle, and prefab resolution (see "Central
   services" below).
+Rationale for the file-write path is `Docs/Architecture/FILE_IO.md`; for registries and the level-open
+flow, `Docs/Architecture/RESOURCES.md`.
 
 ## Services/Pools/
 
 `BaseIdPool<TId>` (abstract `Get`/`Return`/`CreateNew`) backing the in-game
   editor's "inframe" object ids (see "Inframe objects" below): `InframeObjectIdPool` (int-counter-
-  backed, negative range) and `InframeEffectIdPool` (Guid-backed - its own doc comment explains a
-  real bug it fixes, duplicate `Guid.Empty` collisions in `EffectInstancesGroup` on a second avatar
-  effect). Replaces the older single `LevelStateInframePool` class.
+  backed, negative range) and `InframeEffectIdPool` (Guid-backed - it must mint unique ids: duplicate
+  `Guid.Empty` collided in `EffectInstancesGroup` on a second avatar effect). Replaces the older single `LevelStateInframePool` class.
 
 ## Services/Loaders/
 
@@ -56,11 +57,11 @@ per-object keyframe data:
 
 `RegistryManager` is the DI-facing service wrapping all of them: `RegisterGameDefined`/
 `UnregisterGameDefined` handle `GameResources`' built-in presets (loaded once, live for the whole
-app session - see its own comment on why these bypass Addressables). `LoadUserDefined`/
+app session, bypassing Addressables). `LoadUserDefined`/
 `UnloadUserDefined` handle a level's full resource set on open/close. `AddUserTexture`/`RemoveUserTexture`
 (+ Font/Audio variants) are the **incremental single-resource** counterparts used when the in-game
 editor adds/removes one resource on an already-open level - callers must keep the level model's
-persisted `LevelResources` lists in sync themselves (see the doc comment above `LoadUserDefined`);
+persisted `LevelResources` lists in sync themselves (a failed load is skipped and the level stays open, so a declared id may have no registry entry; full flow in `Docs/Architecture/RESOURCES.md`);
 `ShapeInstancesGroup.AddTexture`/`RemoveTexture` is the matching incremental counterpart on the
 `LevelState` side (see `OpLevelAddTextureResource` in `GameEditor` for the full flow).
 

@@ -6,10 +6,8 @@ using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
-    // The one triangle type in the project. The SDK stores shapes INDEXED (vertices + indices) and
-    // has no triangle type of its own, so the soup only ever exists on this side, expanded on read
-    // by ShapeMeshUtils.ExpandTriangles - which is what keeps the vendored collision package seeing
-    // exactly the layout it always got.
+    // The one triangle type in the project: the SDK stores shapes INDEXED, so the soup exists only on this
+    // side, expanded on read by ShapeMeshUtils.ExpandTriangles (collision sees the layout it always got).
 
     /// <summary> One triangle of a shape, in the object's local rect space. </summary>
     [Serializable]

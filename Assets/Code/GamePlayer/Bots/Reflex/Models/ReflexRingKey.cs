@@ -3,13 +3,9 @@ using BH.GamePlayer.Bots.Reflex;
 
 namespace BH.GamePlayer.Bots.Reflex.Models
 {
-    // What the cached ring is an answer TO. Everything the lookahead could not notice by itself lives
-    // here, and the whole validity test is "does this key still describe the tick being asked about".
-    //
-    // Stride is SIGNED, and that one decision is the whole of reverse playback: the window follows the
-    // direction of time with no branch anywhere else. Stride 0 is not a degenerate stride, it is the
-    // frozen mode - the level is paused, every slot would hold the same frame, and building K copies
-    // of one grid is K times the work for none of the information. See ReflexMath.ResolveStride.
+    // What the cached ring is an answer TO; the validity test is "does this key still describe this tick".
+    // Stride is SIGNED, which is all of reverse playback. Stride 0 is the frozen mode (paused: every
+    // slot would be the same frame). See ReflexMath.ResolveStride.
 
     /// <summary>
     /// Identity of a cached lookahead ring: which frame it starts at, how it steps, and what it was
@@ -44,18 +40,9 @@ namespace BH.GamePlayer.Bots.Reflex.Models
         /// <summary> The level is paused: the head slot is the only slot there is. </summary>
         public bool IsFrozen => Stride == 0;
 
-        // WHOLE slots, and the remainder is deliberately ignored. The first version demanded that the
-        // playhead land exactly on a slot boundary and threw the ring away otherwise - which is fine
-        // at a stride of one frame and catastrophic at any other: at a stride of three the playhead
-        // misses the boundary on two ticks out of three, so the window was destroyed and re-anchored
-        // on two ticks out of three and never grew past a slot or two. The bot then had no lookahead
-        // at all (it read as "only sees what is already on screen"), never went warm, and therefore
-        // never dashed - while paying for a rebuild every tick.
-        //
-        // Ignoring the remainder is sound because the HEAD SLOT IS ALWAYS RE-RASTERIZED FROM THE LIVE
-        // FRAME (see ReflexLookahead.Advance): the anchor only decides which frames the FUTURE slots
-        // sample, and being up to a stride off on a half-second window is immaterial. What the ring
-        // must not do is silently sample the past, which is what the sign check below covers.
+        // WHOLE slots, the remainder deliberately ignored: demanding an exact slot boundary destroys the
+        // ring on most ticks at any stride but 1. The head slot is always re-rasterized from the live
+        // frame (ReflexLookahead.Advance); the sign check below stops sampling the past.
 
         /// <summary> How many whole slots the ring has to roll forward to cover
         /// <paramref name="frame"/>, or -1 if it cannot - the playhead moved against the direction of

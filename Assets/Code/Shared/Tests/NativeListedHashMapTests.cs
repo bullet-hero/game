@@ -464,10 +464,7 @@ namespace BH.Shared.Tests
             hashMap.Dispose();
         }
 
-        // WHAT Defragment DOES NOT DO. It compacts the sub-lists and leaves every byte the backing
-        // NativeLists reserved in place, which is right while the structure is in use and is a floor
-        // under the whole session at a lifetime boundary - the defect this covers is a LevelState
-        // that had held fifty thousand objects going on reserving for them after the level closed.
+        // Defragment compacts the sub-lists but keeps the reserved bytes; only TrimExcess releases them.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -533,11 +530,8 @@ namespace BH.Shared.Tests
             hashMap.Dispose();
         }
 
-        // THE CASE Remove's own auto-defragment HIDES. Past AutoDefragmentRatio a removal compacts
-        // through this class's Defragment, which rewrites the Map - so a trim after a mass removal
-        // finds nothing left to renumber. Below that ratio the dead sub-lists survive until the
-        // trim, and renumbering them without the Map is what threw IndexOutOfRange out of an
-        // editor overlay that outlived the level it was resolved against.
+        // Remove's auto-defragment hides this: below AutoDefragmentRatio the dead sub-lists survive until
+        // the trim, and renumbering them without the Map threw IndexOutOfRange.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -966,10 +960,7 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.Hard)]
         public void Defragment_LargeNumberOfKeys_EveryMappingRemainsCorrect()
         {
-            // Специально большое число ключей: старая O(n^2) реализация с линейным
-            // поиском ключа по индексу на каждой итерации давала функционально верный,
-            // но крайне медленный результат - здесь фиксируем именно КОРРЕКТНОСТЬ
-            // после перехода на обратный индекс index->key.
+            // Many keys, to pin correctness of the index->key reverse lookup.
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
             const int numKeys = 300;
 

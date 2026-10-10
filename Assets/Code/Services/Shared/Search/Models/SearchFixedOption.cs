@@ -1,26 +1,8 @@
 namespace BH.Services.Shared.Search.Models
 {
-    // A choice that is not a search result: always offered, never filtered, never competing for rank.
-    // "None", "No Parent", "Prefab Root", "Camera" - answers to the picker's question that do not name
-    // anything in a collection.
-    //
-    // One mechanism replaces three shapes the old pickers each invented separately: Shape, Texture and
-    // Audio drew a full-width "None" Button above their grid and hid it unless the caller passed
-    // allowNone; Prefab always built a "None" CELL as the grid's first item; Theme built a "Null" cell
-    // inside its game-defined section; Parent built three fixed Buttons, two of them mutually exclusive
-    // by whether Prefab Mode is open.
-    //
-    // It carries a PAYLOAD rather than a callback, and that is what keeps one exit path through the
-    // picker: choosing a fixed option and choosing a result both end in the same Pick, which hides the
-    // modal and then invokes the caller's callback exactly once. An option holding its own delegate
-    // would run outside that, and the ordering it skips is load-bearing - the callback commits an
-    // operation, which can reopen this very picker.
-    //
-    // WHICH options a picker offers stays the CALLER's decision, exactly as ShapeSelectorView's own
-    // header argued: Null is real authored data for a collider (decoration that is drawn and never hit)
-    // and illegal for a field that must reference a resource, and a picker cannot tell those apart. A
-    // provider may still contribute its own always-present ones - Prefab's and Theme's were never a
-    // caller's choice to begin with.
+    // A choice that is not a search result ("None", "No Parent", "Camera"): always offered, never ranked.
+    // It carries a PAYLOAD, not a callback: choosing one must end in the picker's single Pick, which hides
+    // the modal and then calls back once - the callback commits an operation that can reopen the picker.
 
     /// <summary> A choice offered above the results, filtered by nothing. </summary>
     public readonly struct SearchFixedOption

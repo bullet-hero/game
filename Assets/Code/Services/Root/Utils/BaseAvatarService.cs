@@ -14,20 +14,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Utils
 {
-    // The generic per-frame avatar plumbing, shared by the game screen and the in-editor preview. What
-    // changed with the control rewrite: movement and dash no longer come from KeybindingsService at all.
-    // A subclass asks GetInput(context) once per simulated frame and gets one AvatarInput - a cursor to
-    // chase or a direction to move in, plus whether a dash was requested - whatever device produced it.
-    //
-    // Dash used to be two InputAction subscriptions (Space and Shift) plus a third one for the on-screen
-    // button's "virtual space". It is now a flag on the sample, because every device binds its own dash:
-    // keys on a keyboard, buttons on a pad, a second finger on a phone, a screen button under a gyro.
-    // Space stays a keybinding in the EDITOR, where it means play/pause and not dash.
-    //
-    // The same settings drive the avatar wherever it lives - the game screen or the editor's preview.
-    // There is no per-screen control gate: the editor's own tooling (gizmo drags, timeline scrubbing,
-    // text fields) is driven by the editor's own input, and AllowInput plus UIFocusUtils already keep the
-    // two from fighting.
+    // Dash is a flag on the AvatarInput sample (every device binds its own), never a KeybindingsService
+    // action. The editor keeps Space as play/pause. No per-screen control gate: AllowInput plus UIFocusUtils
+    // suffice.
 
     public abstract class BaseAvatarService : IInitializable, IDisposable
     {
@@ -69,10 +58,8 @@ namespace BH.Services.Root.Utils
             Disposables.Dispose();
         }
 
-        // Two gates, not one, and the split is the point. AllowInput is narrowed by subclasses with
-        // questions about the HUMAN's hands - is a gizmo being dragged, is a text field focused - and
-        // none of those say anything about whether the level should go on being played. The bot
-        // answers to the simulation's own gate instead.
+        // Two gates: AllowInput answers about the human's hands (gizmo drag, text focus); the bot answers to
+        // the simulation's own gate.
 
         /// <summary> Is the level actually running? </summary>
         protected bool AllowSimulation => _playerService.AllowInput;
@@ -107,10 +94,8 @@ namespace BH.Services.Root.Utils
             return Controls.GetInput(avatarPosition, cursorRadius, inDamage);
         }
 
-        // THE SINGLE SUBSTITUTION POINT, AND A BOT MAY DECLINE IT. TryGetInput answering false is an
-        // ordinary outcome rather than an error - a bot that is chosen but not implemented, or one
-        // that has nothing to say about this level - and what it means is exactly what the line below
-        // does with it: the player keeps their own device, on this frame, with nothing else told.
+        // THE SINGLE SUBSTITUTION POINT. TryGetInput false is ordinary (bot unimplemented, or silent on this
+        // level): the player keeps their own device for this frame.
 
         /// <summary> This frame's input for one controller, from whichever SOURCE currently owns it -
         /// a bot, or the device the player is holding. </summary>

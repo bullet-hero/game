@@ -11,15 +11,9 @@ using BH.Shared.Utils;
 
 namespace BH.Core.Models.KeyStates
 {
-    // A PLAIN KEY IS STORED AS A DEGENERATE BAND - min and max both hold its one value - and that is
-    // what makes a track mixing the two kinds resolve with no special case at all: the blend lerps
-    // both edges unconditionally, and only the TYPE has to be picked between the two keys. Doing it
-    // the other way round (a value field plus two band fields) would leave three numbers of which one
-    // is always dead, and every reader deciding which.
-    //
-    // FloatKeyState cannot serve this. Its value1/value2/additional are already spoken for by the
-    // KIND of IFloat it holds (Value / RandomMinMax / RandomMinMaxStep), and an auto key carries TWO
-    // IFloats, either of which may itself be a random. Hence two whole FloatStates.
+    // A plain key is a degenerate band (min and max both hold the value), so a mixed track resolves with no
+    // special case. Not a FloatKeyState: its slots are spoken for by the IFloat kind and an auto key has TWO
+    // IFloats.
 
     /// <summary> One key of a text's font-size track: either a size to draw at, or a band to fit
     /// into, flattened for the jobs. </summary>

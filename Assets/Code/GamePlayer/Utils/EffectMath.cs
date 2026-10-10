@@ -26,11 +26,8 @@ namespace BH.GamePlayer.Utils
 #endif
     public static class EffectMath
     {
-        // A graph is not obliged to expose the properties this table describes - UniversalVFX does,
-        // any other asset need not, and writing into one that does not exist is an error per call
-        // per frame rather than a one-off. Asking at all is what makes an arbitrary VFX asset usable
-        // instead of only the two the game ships, which is the direction level-authored effects go.
-        // Ask through GetSupportedMask, not one property at a time - see the note there.
+        // A graph need not expose these properties (UniversalVFX does); writing into one that does not is an
+        // error per call per frame. Ask through GetSupportedMask, not one property at a time.
 
         /// <summary> Does the graph currently on this effect actually expose that property? </summary>
         public static bool HasEffect(this VisualEffect effect, int propertyIndex)
@@ -57,11 +54,8 @@ namespace BH.GamePlayer.Utils
             };
         }
 
-        // Whether a graph exposes a property is a property of the ASSET, not of the slot or the
-        // frame - it can only change when visualEffectAsset is assigned, and the game ships two
-        // assets. Asking per push meant one extra managed-to-native call per property per slot, and
-        // the answer was identical every time; asking once per asset and intersecting the masks
-        // removes every one of them from the per-frame path. EffectsProvider owns the cache.
+        // Exposure is a property of the ASSET, which changes only when visualEffectAsset is assigned, so it
+        // is asked once per asset and the masks are intersected. EffectsProvider owns the cache.
 
         /// <summary> Which of EffectGameStatic's properties this effect's current graph actually
         /// exposes under the declared type. Build once per asset - a missing bit is a table/graph
@@ -153,13 +147,9 @@ namespace BH.GamePlayer.Utils
                     effect.SetVector4(userProperty.ShaderID, value);
                     break;
                 }
-                // A texture RESETS rather than substitutes, and that is the difference from the curve
-                // and gradient cases below: leaving a stale GPU resource bound is not harmless here.
-                // The graph multiplies its base colour map into colour AND alpha, so a slot still
-                // holding the previous occupant's texture tints every colour authored on this
-                // effect. Resetting hands the slot back to the graph's own white map, which is
-                // exactly what "no texture" means. Naming that default on our side too (a white
-                // texture on GameResources) only created a second place for it to be wrong.
+                // A texture RESETS rather than substitutes: the graph multiplies its base colour map into
+                // colour AND alpha, so a stale texture tints every authored colour. Reset restores the
+                // graph's white map.
                 case EffectPropertyType.Texture:
                 {
                     var textureId = EffectProperties.GetData<TextureResourceId>(ref properties, propertyIndex);
@@ -169,17 +159,9 @@ namespace BH.GamePlayer.Utils
                         effect.ResetOverride(userProperty.ShaderID);
                     break;
                 }
-                // The mesh does NOT reset, and the asymmetry with the texture above is the whole
-                // point: the graph's own default IS the quad, so handing the slot back would draw a
-                // quad for an author who asked for nothing. A shape resolving to no mesh - Null, or
-                // an id this level never registered - draws nothing instead, the same verdict the
-                // object path reaches through MeshIds[i] == 0 (Core's ShapeMeshRegistry substitutes
-                // no quad either). The quad stays reachable as an ordinary authored value,
-                // ShapeId.Square.Fill, which is also this field's default.
-                //
-                // "Nothing" is a real mesh rather than null because SetMesh THROWS
-                // ArgumentNullException on null - see ShapeMeshRegistry.EmptyMesh for what it is and
-                // why it is shaped that way.
+                // The mesh does NOT reset: the graph's default IS the quad. No mesh draws nothing, as on the
+                // object path (the quad stays reachable as ShapeId.Square.Fill); SetMesh THROWS on null, so
+                // "nothing" is a real empty mesh.
                 case EffectPropertyType.Mesh:
                 {
                     var shapeId = EffectProperties.GetData<ShapeId>(ref properties, propertyIndex);
@@ -187,10 +169,8 @@ namespace BH.GamePlayer.Utils
                         meshes.TryGetMesh(shapeId, out var mesh) ? mesh : meshes.EmptyMesh);
                     break;
                 }
-                // A curve or a gradient is CONTENT keyed by EffectId, not per-slot data - it is the
-                // registry's object that goes in, no conversion and no pooling. A missing one is
-                // ordinary: the mask says the effect is of a curve type, and an effect whose curve
-                // failed to resolve simply leaves the graph's own default in place.
+                // A curve or gradient is CONTENT keyed by EffectId: the registry's object goes in as is. A
+                // missing one is ordinary and leaves the graph's own default in place.
                 case EffectPropertyType.Curve:
                 {
                     if (curves.TryGetCurve(effectId, propertyIndex, out var curve))
@@ -210,21 +190,10 @@ namespace BH.GamePlayer.Utils
             
             // Unsupported stuff, just don't have this types in UniversalVFX
             
-            // else if (userProperty.PropertyType == typeof(Matrix4x4))
-            // {
-                // var value = EffectProperties.GetData<Matrix4x4>(ref properties, propertyIndex);
-                // effect.SetMatrix4x4(userProperty.ShaderID, value);
-            // }
-            // else if (userProperty.PropertyType == typeof(SkinnedMeshRenderer))
-            // { effect.SetSkinnedMeshRenderer(userProperty.ShaderID, value); }
-            // else if (userProperty.PropertyType == typeof(GraphicsBuffer))
-            // { effect.SetGraphicsBuffer(userProperty.ShaderID, value); }
         }
 
-        // Curves and gradients used to be pooled AnimationCurve/Gradient instances materialized per
-        // slot out of unmanaged state, so a reset had to hand them back. They are the registry's own
-        // objects now, shared by every slot playing that effect and owned for as long as the effect
-        // is registered - there is nothing here to return.
+        // Curves and gradients are the registry's objects, shared by every slot playing that effect: there is
+        // nothing to return on reset.
 
         /// <summary> Drops one property's override. Pass false for a property the graph currently on
         /// this effect does not expose. </summary>
@@ -234,15 +203,9 @@ namespace BH.GamePlayer.Utils
             effect.ResetOverride(EffectGameStatic.UserProperties[propertyIndex].ShaderID);
         }
 
-        // An effect state carries no keyframes, so there is no keyframe frame to draw its random
-        // values at - and the playhead is NOT a substitute. These properties reach the graph only
-        // when the slot re-pushes them (an identity change or a moved StateVersion), so keying them
-        // on the current frame made the value that actually plays a property of WHICH FRAME the
-        // author happened to edit on: the same effect resolved differently after every edit, and the
-        // roll could not be reproduced by reproducing the layout, which is the whole contract (see
-        // Core's CLAUDE.md, "Determinism"). It is the same reason TextComposeJob keys its per-
-        // character draws at no frame either. Constant here, and deliberately not a parameter - a
-        // caller with a frame in hand would pass it.
+        // An effect state carries no keyframes, so its random values are drawn at no frame, and the playhead
+        // is NOT a substitute: the roll would then depend on which frame the author edited on. Same as
+        // TextComposeJob.
 
         /// <summary> The frame every effect property's random draw is addressed at, which is NO frame:
         /// FrameRules.NoFrame sits below every real one, so nothing on the timeline can collide with
@@ -278,23 +241,9 @@ namespace BH.GamePlayer.Utils
             properties.Core_ParticleTextureUV = state.textureResourceUV;
             properties.Core_ParticleShapeId = state.particleShapeId;
             
-            // .
-            // IsLocal picks WHICH graph the slot runs (EffectsProvider.GetAssetIndex - world and
-            // local are two separate assets), and the parameter of that name inside them is wired to
-            // nothing. Render feeds the `alive` attribute of a SetAttribute block in
-            // VFXBasicInitialize, so pushing false made every particle spawn dead while the
-            // constant-rate spawner went on spawning them: on an Adreno 618 that single
-            // SetBool(Render, false) was answered with a failed command submission and then ENOMEM,
-            // killing the app a few frames later. Drawing nothing is a state of the POOL SLOT, so
-            // EffectsProvider disables the slot instead of telling the graph about it - which also
-            // costs no spawn, no simulation and no draw, where the flag cost all three.
-            //
-            // Loop is still pushed, because unlike the other two it has nowhere else to live - a
-            // non-looping spawn is graph behaviour. It drives VFXSpawnerConstantRate's ACTIVATION
-            // slot, an even more invasive thing to switch per frame than an attribute, so a level
-            // authoring Loop = false is the next candidate for the same driver failure. Verify
-            // before trusting it, and if it reproduces the fix is in the asset: a Branch on the
-            // spawn rate rather than an activation link.
+            // IsLocal picks WHICH graph runs (world or local asset); a parameter of that name is wired to
+            // nothing. Render feeds `alive` (pushed false it killed an Adreno 618), so EffectsProvider
+            // disables the slot. Loop is still pushed: see EFFECTS_HISTORY.md, Open risks.
             
             // Render and IsLocal are NOT graph properties and must never enter the override mask
             properties.Mask.Set(EffectGameStatic.Index_Loop,
@@ -310,24 +259,9 @@ namespace BH.GamePlayer.Utils
             properties.Mask.Set(EffectGameStatic.Index_ParticleTextureUV,
                 properties.Core_ParticleTextureUV != EffectDefaults.Core_ParticleTextureUV_Default);
 
-            // Both defaults push nothing, like every value above them, and both therefore rest on
-            // the GRAPH's own default for that slot being the neutral one: a white base colour map
-            // (the graph multiplies it into colour AND alpha, so anything darker tints every colour
-            // authored on the effect) and the quad. A pool slot that previously played a textured
-            // effect does not leak into an untextured one - EffectsProvider.ResetOverrides drops
-            // exactly the bits that left the mask, which restores the graph's default rather than
-            // leaving the last value bound.
-            //
-            // That white map is a real asset - Assets/Art/VisualEffects/Bit.psd, a 1x1 opaque
-            // white texture both graphs point at and nothing in code names. Deleting or moving
-            // it without its .meta breaks every untextured effect at once and reports NOTHING:
-            // a dangling reference in a .vfx reads back as null, and a null texture slot is not
-            // an error. It sat under Assets/Art/Sprites/UI/ once and went down with that folder
-            // in a UI icon rework. GamePlayer.Tests' EffectGraphDefaultTextureTests catches it.
-            //
-            // Null is NOT the default here and is not silence either - it is the authored "draw no
-            // particles at all", so it leaves the mask set and SetEffect pushes a null mesh. Reading
-            // it as "unset" is what used to make the picker's None indistinguishable from the quad.
+            // Both defaults push nothing, resting on the graph's own neutral default (white base map, the
+            // quad). That map is Assets/Art/VisualEffects/Bit.psd, named by no code: moving it without its
+            // .meta silently breaks untextured effects (EffectGraphDefaultTextureTests).
             properties.Mask.Set(EffectGameStatic.Index_ParticleMesh,
                 properties.Core_ParticleShapeId != EffectRules.Core.ParticleShapeId_Default);
         }
@@ -555,10 +489,8 @@ namespace BH.GamePlayer.Utils
                 properties.Color_A != EffectDefaults.Color_A_Default);
             properties.Mask.Set(EffectGameStatic.Index_ColorB,
                 properties.Color_B != EffectDefaults.Color_B_Default);
-            // The bit is set from the TYPE, not from the content: the gradient itself no longer
-            // passes through here (it lives in CurvesGroup), and the type is the same
-            // answer - these are exactly the branches that carry one, and the SDK requires at least
-            // two stops, so a gradient type with no stops is invalid data rather than a live case.
+            // The bit is set from the TYPE, not the content: the gradient lives in CurvesGroup, and the SDK
+            // requires at least two stops, so a gradient type with no stops is invalid data.
             properties.Mask.Set(EffectGameStatic.Index_Gradient,
                 state.type is EffectColorType.GradientOverLife or EffectColorType.GradientBySpeed
                     or EffectColorType.GradientRandom);

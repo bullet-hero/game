@@ -6,15 +6,9 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // The beat-grid twin of TimelineMarkerMath, and it carries the same rule that file's header
-    // states: a marker - and now a beat - is a LEVEL frame, while a timeline may draw in some other
-    // space entirely. Local rebases into the bound thing's own span and DROPS what falls outside it,
-    // because a beat the selection cannot reach does not exist on that timeline; it is not merely
-    // scrolled off.
-    //
-    // Two consumers must stay in lockstep with each other, exactly as the marker pair does: what is
-    // DRAWN (a view's beat source) and what a drag SNAPS to (its CollectSnapFrames). Both go through
-    // here, so a division or a phase can only be applied in one place.
+    // The beat twin of TimelineMarkerMath: a beat is a LEVEL frame, and Local rebases into the bound span
+    // and DROPS what falls outside. What is DRAWN and what a drag SNAPS to both go through here, so a
+    // division or phase is applied once.
 
     /// <summary>
     /// Turns the level's beat segments into what one timeline can draw or snap to.

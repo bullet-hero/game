@@ -16,11 +16,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
     /// <summary>
-    /// Modal editor for one ResourceMeta record - the UGC attribution of a single user-defined
-    /// resource. Follows the Inspector/Contextual Open(current, onCommitted) shape, except that it
-    /// commits on Apply rather than on every field: a record is a set of fields that only makes
-    /// sense together, and one undo step per keystroke across nine fields would bury the rest of
-    /// the undo history.
+    /// Modal editor for one ResourceMeta record (UGC attribution of a resource). Commits on Apply, not per
+    /// field: a record only makes sense together, and nine fields' keystrokes would bury the undo history.
     /// </summary>
     public class ResourceMetaEditorView : View
     {

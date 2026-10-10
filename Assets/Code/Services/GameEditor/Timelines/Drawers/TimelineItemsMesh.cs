@@ -4,45 +4,24 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    // ONE ELEMENT PER CLIP IS A COST THAT GROWS WITH THE LEVEL, and past a few thousand clips it is
-    // the whole frame budget - paid in a paused editor with nothing moving, since a VisualElement
-    // costs style resolution, layout, a clipping context and its own draw range whether or not it
-    // changed. This element is the other half of the answer: everything too small to be read,
-    // hovered or grabbed is drawn here as a flat rectangle in ONE mesh, and only what the author can
-    // actually interact with keeps an element of its own (TimelineItemsDrawer.NeedsElement).
-    //
-    // What changes is the UNIT COST, not the count: both paths still walk whatever the viewport
-    // query returned. A clip here is four vertices written into a buffer and nothing else, where an
-    // element is a style resolution, a layout entry, a clipping context and a draw range that go on
-    // costing something every frame after the one that created them. The count only stops mattering
-    // because of what the count is multiplied by.
-    //
-    // What is given up, deliberately: rounded corners, borders, the :hover and :checked pseudo-
-    // classes, and the label. None of them mean anything at three pixels wide, and a SELECTED clip
-    // is always drawn as a real element, so selection never has to be expressed here.
+    // Clips too small to read, hover or grab are drawn here as flat quads in ONE mesh; what drops is the
+    // unit cost, not the count. It gives up corners, borders, :hover, :checked and the label; a SELECTED
+    // clip is always a real element (Drawers/CLAUDE.md, "Drawing a lot of clips").
 
-    /// <summary>
-    /// Draws timeline clips too small to own a VisualElement as flat rectangles in a single mesh.
-    /// Rebuilt per <see cref="TimelineItemsDrawer"/> draw: <see cref="BeginFrame"/>, one
-    /// <see cref="AddQuad"/> per clip, <see cref="EndFrame"/>.
-    /// </summary>
+    /// <summary> Draws clips too small for a VisualElement as flat rectangles in one mesh: BeginFrame, one
+    /// AddQuad per clip, EndFrame. </summary>
     public sealed class TimelineItemsMesh : VisualElement
     {
         /// <summary> USS class this element is styled by - see TimelineStyle.uss. </summary>
         public const string ClassName = "timeline-items-mesh";
 
-        // A custom USS property rather than a literal here, so a mesh-drawn clip and a real one are
-        // the same colour by construction. It resolves only while TimelineStyle.uss is attached to
-        // the panel this element lives in (EditorScreen.uxml references it for that reason, the same
-        // way FrameHierarchyStyle.uss is attached to both a row template and the screen); the field
-        // default below is what a panel without it falls back to, and is --color-background2's own
-        // shipped value.
+        // A custom USS property so a mesh clip and a real one share a colour; it resolves only while
+        // TimelineStyle.uss is attached to the panel (EditorScreen.uxml references it), else the field
+        // default (--color-background2's).
         private static readonly CustomStyleProperty<Color> FillProperty = new("--item-fill");
 
-        // MeshGenerationContext.Allocate is capped at 65535 vertices, i.e. 16383 quads, per call -
-        // the same cap AudioWaveformElement's header records for Painter2D. More than that is
-        // several allocations rather than a refusal, since what is drawn here is bounded by the
-        // viewport and not by the level.
+        // Allocate caps at 65535 vertices; more is several allocations, since what is drawn is bounded by
+        // the viewport and not by the level.
         private const int MaxQuadsPerAllocation = 16000;
 
         // A clip narrower than one pixel is either invisible or flickers as it crosses a pixel
@@ -86,10 +65,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             });
         }
 
-        // Unconditional rather than "did anything change": the drawer's Draw itself runs only when
-        // the view was marked dirty (a scroll, a zoom, an edit), so a paused editor with nothing
-        // happening repaints nothing, and comparing two thousand-rectangle lists to find that out
-        // would cost more than the repaint it saves.
+        // Unconditional: Draw runs only when the view was marked dirty, and diffing two thousand-rectangle
+        // lists would cost more than the repaint.
 
         /// <summary> Commits the rectangles added since <see cref="BeginFrame"/>. </summary>
         public void EndFrame() => MarkDirtyRepaint();

@@ -29,20 +29,9 @@ namespace BH.Services.Shared.ViewsUnmanaged
         public static readonly LevelDeleteAnswer Cancelled = new(false, false, false);
     }
 
-    // A MODAL OF ITS OWN RATHER THAN DangerousActionView, and the two toggles are the whole reason:
-    // that one answers yes or no, this one comes back with three facts. It takes the AskAsync shape
-    // CopyLevelView and UnsavedChangesView already use, since a caller here has to hold the level it
-    // is deleting across the answer anyway.
-    //
-    // IT IS ALSO THE ONLY DELETE WINDOW IN THE GAME. The editor's Dangerous Zone had a hand-rolled
-    // one declared inside LevelSettingsScreen.uxml, which meant the level currently open was deleted
-    // by a different question than every other level - and, being declared in one screen, it could
-    // never be opened from another. This one lives in the panel's overlay-host, so both browsers and
-    // the Dangerous Zone reach it.
-    //
-    // BOTH TOGGLES ARE CLEARED ON EVERY HIDE. Statistics and backups sit outside the level folder
-    // exactly so they survive it; a window that remembered the last answer would eventually take
-    // them without being asked again.
+    // Not DangerousActionView: this one comes back with three facts (AskAsync, like CopyLevelView). The ONLY
+    // delete window in the game (both browsers and the Dangerous Zone reach it via overlay-host). BOTH
+    // TOGGLES ARE CLEARED ON EVERY HIDE: statistics and backups sit outside the level folder to survive it.
 
     /// <summary> Confirms deleting one level, and asks what else goes with it. </summary>
     public class LevelDeleteView : View, IInitializable

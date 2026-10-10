@@ -13,33 +13,9 @@ using BH.SDK.Serialization.Serializers;
 
 namespace BH.Core.Editor.Builtin
 {
-    // MOVES A LEVEL FOLDER BETWEEN THE AUTHOR'S persistentData AND THE BUILD, both directions, and
-    // rewrites index.json as part of it. There is no Build button because there is nothing to build:
-    // a builtin level is an ordinary level folder that happens to live inside the build, so both
-    // directions are a copy plus validation. A separate Build would only ever be a button somebody
-    // has to remember to press after the one that mattered.
-    //
-    // ONLY metadata.* GOES THROUGH THE MODEL; everything else - level.*, the music, the images -
-    // is copied byte for byte. That split is what keeps a copy exact where it matters: a level
-    // document is never re-serialized here, so it cannot be normalised, reordered or lossily
-    // upgraded on its way into the build.
-    //
-    // THE FIELD THAT MOVES is LevelMeta.LevelId: Sync writes BuiltinLevelId into it, Restore writes
-    // SourceLevelId back. That is what "the ids swap roles" means.
-    //
-    // But metadata is read and written as a MODEL, so it is also NORMALISED to the current LevelMeta
-    // - a file written before a field existed comes back carrying that field's default (measured:
-    // volcano's own metadata gained "tags" and "duration", 616 bytes to 641). That is an upgrade
-    // rather than a loss, and it is idempotent, so a round trip is stable after the first Sync - but
-    // "one field changed and nothing else" is true of the SECOND Sync onward, not of the first.
-    // A test comparing against a file written by an older build must expect it.
-    //
-    // OVERWRITE IN PLACE, NEVER DELETE-THEN-RECREATE. A .meta is keyed by path, so overwriting a
-    // file's bytes keeps its GUID while recreating loses it. A resource genuinely gone from the
-    // level is removed through AssetDatabase, which takes its .meta with it.
-    //
-    // VALIDATE RATHER THAN PROCEED QUIETLY: every refusal below is a mistake that would otherwise
-    // ship silently and be found by a player.
+    // Moves a level folder between persistentData and the build, both directions, rewriting index.json.
+    // Only metadata.* goes through the model (normalised on the FIRST Sync); the rest is copied byte for
+    // byte, in place, never delete-then-recreate (.meta GUIDs). Why: Docs/Issues/BUILTIN_LEVELS_HISTORY.md
     public static class BuiltinLevelBaker
     {
         /// <summary> Where builtin levels live inside the project. </summary>

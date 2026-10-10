@@ -10,14 +10,8 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Tests
 {
-    // The pure halves of the control core: the screen-to-camera conversions every pointer-shaped driver
-    // shares, the on-screen layout the touch driver and its view both read, and what one frame of
-    // resolved input means for a dash.
-    //
-    // AvatarController's own chase/dash-clamp behaviour is NOT covered here, deliberately: it needs a
-    // live LevelPlayer (GameResources, a Volume, a Camera, real registries), which cannot be built in an
-    // EditMode test without a harness larger than the thing it tests. It stays on the manual checklist -
-    // "hold LMB, the avatar drives to the cursor and stops on it without jitter".
+    // The pure halves of the control core; AvatarController's chase and dash clamp need a LevelPlayer (manual
+    // checklist).
 
     /// <summary>
     /// ControlInputMath, OnScreenLayout and AvatarInput: the parts of the control core that need no
@@ -118,10 +112,8 @@ namespace BH.Services.Shared.Tests
 
         #region Relative cursor
 
-        // The whole point of Relative mode, pinned end to end: one pixel of mouse movement is one pixel
-        // worth of WORLD, measured against the rect the player is actually looking through. The two
-        // halves are written in different files (a driver normalizes, ControlService resolves), so a
-        // scale factor introduced in either one is invisible until they are composed like this.
+        // Relative mode end to end: one pixel of mouse movement is one pixel of WORLD (driver and service
+        // compose).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -262,10 +254,7 @@ namespace BH.Services.Shared.Tests
 
         #region The on-screen stick
 
-        // A dynamic origin is the finger's down point, so these are the numbers a thumb feels: the frame
-        // it lands the stick must read exactly zero, and the deflection must be the same for the same
-        // PIXEL travel whichever axis it is on - a stick that reached full deflection sooner sideways
-        // than upwards on a 16:9 phone is what measuring in fractions would produce.
+        // Stick travel is a PIXEL distance, so deflection is equal on both axes for equal travel.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

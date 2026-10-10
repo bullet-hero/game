@@ -69,6 +69,42 @@ enters/exits **Prefab Mode**: editing a `Prefab` template's content. Doesn't
   template's own time, and handing it over dropped created/pasted objects past the template's own
   `FrameDuration`.
 
+- **Reports made while a transition is in flight are dropped** (`_transitioning`): entering and
+  leaving both clear the selection, and that clear arrives at `ReportSelection` as an ordinary report -
+  erasing the very frame a pop is about to restore from. The restore itself hands over a COPY of the
+  frame's set, since it reports back through `ReportSelection` while the receiver enumerates, and one
+  emission per pop (carrying `IsActive`: a pop to another template is still a session) keeps the
+  timeline rebuilding at the new top. The selection is restored LAST, after the synchronous `ModeChanged`.
+- **A session ends with its level**, off `PlayerService.LevelDisposed` rather than
+  `EditorService.LevelOpened`: it fires while the old level is going away, so no surface rebuilds against
+  a dead template in between, and the dependency points toward a Root service where `EditorService`
+  would close a cycle through `EditorPanelsService`. Without it opening another level from inside the
+  editor left the breadcrumb naming a template of the previous one.
+- **`CanPack` refuses inside a template, on purpose**: a nested pack has to be reasoned against
+  `PrefabRules.MaxInheritanceLevel` and `HierarchyMath`'s depth budget first (it was merely unreachable
+  until Prefab Mode got a selection). `WouldExceedDepth` measures the deepest subtree from its own
+  parent plus the one level the placement adds - the sum `HierarchyMath.WouldExceedDepth` makes for a
+  reparenting. A pack also refuses a copy some other placement owns (its owner's next resync would
+  write it straight back), and a placement itself: wrapping one template in another adds nesting
+  around content that already has an editable template one click away.
+- **The flatten confirmation counts OBJECTS, and the whole chain whatever the switch says**: a
+  placement standing for two hundred copies and one standing for two read identically otherwise, and
+  the sentence is written before the author answers, so a number that moved as they ticked the box
+  would read as the cost of ticking it rather than the ceiling. The message is three localization keys,
+  not one format string - only the placement count has a singular, and another language's plural
+  agreement needs the count in a sentence of its own.
+
+## The Prefab timeline
+
+`PrefabTimelineView` is a data editor over the active template's own `Objects`, with **no live
+preview**: it registers no `TimeArrowDrawer` and does no `PlayData` sync (placements elsewhere still
+update live through `PrefabMaterializer.Resync`), and Prefab Mode does not know which placement it
+was entered through. Frames are template-local (`FrameUtils.ToLocalFrame`), a template's spans being
+stored that way, and its range is `Root.Span` rather than any placement's. `Layer` resolves through
+`LayerMath` over the active template, so a top-level object's effective layer is its own. Creating
+and moving objects uses the Level operations unchanged: `TargetScope` redirects them at
+`GameData.ActiveObjectScope`.
+
 ## The template's root
 
 `Prefab.Root` is a real object and Prefab Mode is where it is edited. **The template's timeline IS
@@ -168,7 +204,8 @@ short.
   because a session that opened on whatever was highlighted last would make the author find their
   object again in a scope they have never seen.
 - **A pack rebases layers onto the root the way it rebases spans onto its timeline.** The lowest
-  packed root lands on the root's own layer (zero) and the offset goes to the placement, so the
+  packed root lands on `FirstContentLayer` (one above the root's own zero: on zero it would read as being the
+  root), floored at `ValueRules.MinLayer` for a selection already sitting there, and the offset goes to the placement, so the
   template describes its content relative to itself and the effective draw order is preserved as the
   sum. A child is not rebased - its `Layer` is already a distance from its own parent.
 - "Select Parent" on a top-level template object highlights the root, through
@@ -201,12 +238,12 @@ resync, so an edit to one must record a `Modification` or be undone by the next 
   rewritten through the outer placement's own table into host ids before that table is dropped, and
   the copy becomes a genuine placement of its own template. A copy the outer table cannot name is
   flattened along with its chain instead - a half-rebased table is the one state neither answer
-  survives, and the SDK's `PrefabFlattenUtils` header carries the rest.
+  survives, and the SDK's `Docs/PREFAB_PLACEMENT.md` (Flatten) carries the rest.
   **The confirmation is not because flattening is destructive** - it deletes nothing, keeps the
   template and is one undo step - **but because it is invisible**: the level looks pixel-identical
   afterwards, so an accidental press is discovered much later, when a template edit stops reaching a
   placement that no longer exists. It goes through the app-wide `DangerousActionView`, which must
-  never be `AddChild`ed (see `EditorView`'s own header). A multi-selection is ONE confirmation and
+  never be `AddChild`ed (`Docs/Editor/EDITOR_VIEWS.md`, "Adoption of unmanaged views"). A multi-selection is ONE confirmation and
   one `ExecuteForEach` group, which is why the inspector button does not use `ExecuteForAll` like
   every other button on that view.
   **The question itself is localized** (`editor_prefab-flatten_confirm-one` / `-many` / `-body`) -
@@ -238,3 +275,52 @@ resync, so an edit to one must record a `Modification` or be undone by the next 
   its own keys, so the name above is the fallback rather than the rule. The new placement is selected as part of
   the same undo step (`ExecuteAndSelect`), because the objects the author had selected no longer
   exist.
+
+## `PrefabMaterializer` (Core)
+
+The edit-time engine behind placements: it writes real, permanent, positively-id'd copies of a template's
+objects into the hosting scope (a level, or another template when the placement is nested), minting ids
+from that scope's own `IObjectIdCounter`. Called only from `GameEditor` operations, never from
+`LevelStateBuilder`. A materialized child is an ordinary object to selection, hierarchy, timeline and
+`LevelState`. Since the copies stopped reaching the file, `PrefabVirtualizationUtils` (SDK) rebuilds them
+on every read: the materializer MINTS outer ids because that is when they are born; the expander only
+reads them from `placement.ObjectIds` and refuses rather than inventing one.
+
+- **Three refusals, each "materialize nothing"** (visibly wrong and easy to act on, not subtly wrong):
+  - `RefuseTooDeep` - a template's internal depth stacks on the placement's, and past
+    `LevelRules.MaxObjectDepth` the runtime composes an object against a mid-chain ancestor: drawn in the
+    wrong place with nothing thrown. Reparenting is the other edit that deepens a chain.
+  - `RefuseCycle` - the backstop under `OpLevelObjectPrefabId`'s edge check. A paste, a duplicate and a
+    library import carry a placement into a template without assigning it, so the edge check never sees
+    them; materializing one inside a template that transitively contains it would be an infinite subtree.
+    A level-hosted placement can never be in a cycle (`WouldCreateCycle`'s null host).
+  - `RefuseNoIds` - the whole placement is reserved from the host counter (`ObjectIdBudget`) before the
+    first copy is written, so a half-minted subtree cannot happen.
+- **Resync** is a pure function of the template's current content, so an operation's own Undo reverts
+  every placement for free. Too deep after an edit tears the copies down (leaving them would render a
+  subtree the runtime cannot compose); out of ids leaves the placement STALE (still plays, nothing
+  structurally wrong). A resync mints only for inner objects the placement has never seen, so the id
+  count is known up front.
+- A Modification keyed to a removed inner object is deleted too, or it stays dead weight in
+  `placement.Modifications`. Removing a stale outer id tolerates a missing `LevelState` entry (load order,
+  an earlier partial failure).
+- **Genuine placements only.** A scope can hold `PrefabObject` entries that are materialized CHILDREN of
+  another placement (a nested placement flattens into the outer copy); their `ObjectIds` point into the
+  INNER template's scope and must never be resynced as independent. Test: the id appears as a VALUE in
+  another placement's `ObjectIds` in the same scope. The owner scan is linear and hot (`ModificationRecorder`
+  per edit, the inspector per object, field and lane); operations use it because they mutate while they
+  run, read-only UI passes use a `PlacementOwnerIndex` (`LevelEditor.GetPlacementOwners`).
+- **Frames.** A template's spans are LOCAL to its timeline; materialization resolves them against the
+  placement's span start with `ToGlobalFrame` (start + local - `MinFrame`), NOT `Shifted`: adding them
+  outright counts the origin twice and puts every copy one frame late. Only the start moves. The
+  placement offset is subtracted here and the placement's own instance origin moved by the same number
+  in `LevelStateBuilder` - one statement in two places (`PREFAB_VIRTUALIZATION_HISTORY.md`).
+- **Parenting.** An inner object with unset parent OR `ObjectId.PrefabRoot` parents to the placement
+  (`PrefabRoot` is a reference to `Prefab.Root`, which the placement materializes AS). An explicit inner
+  parent is remapped through the placement's `ObjectIds`; a dangling one stays unremapped, an authoring
+  error for the rules to flag, not fixed up here.
+- `ApplyModifications` runs LAST, so a direct edit on a materialized child (a Modification recorded by
+  `EditObjectOperation.RecordModification`) keeps winning over the next full-replace resync.
+- Cycle detection walks to the FORMAT's bound, not `ResourceSettings.PrefabsMaxInheritanceLevel`: that
+  setting lets a device nest less deeply when materializing, but a cycle is a property of the file and a
+  lower device bound would stop seeing cycles every other consumer still has.

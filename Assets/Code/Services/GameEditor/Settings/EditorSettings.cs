@@ -15,34 +15,17 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Settings
 {
-    // Twenty-one fields that used to sit here are now the AUTHOR's, in UserSettings.GameEditor -
-    // the pan/zoom gesture, the long-press pair, the timeline's grab zones and loop toggles, the
-    // collider overlay opacities, the gizmo handle scale, the inspector's commit debounce, the
-    // rotation display unit and the clamp reporting. What is left is tuning: numbers whose wrong
-    // value makes the editor WRONG rather than uncomfortable, plus every asset reference. See
-    // docs/issues/EDITOR_SETTINGS_HISTORY.md for the test each field was put to.
-    //
-    // The hundred that remain are grouped rather than flat, and the grouping is [Serializable]
-    // classes rather than [Header] attributes, which is the difference between an inspector hint
-    // and a structure: a group can be collapsed, passed to one consumer whole, and read at a glance
-    // in the YAML. Every group is nested INSIDE this class on purpose - `EditorSettings.CurvesGroup`
-    // can never collide with `Core.Models.Groups.CurvesGroup`, and a group only ever means anything
-    // in the context of this asset anyway.
-    //
-    // Nesting changes the serialization PATH of every field it moves, so `EditorSettings.asset` was
-    // rewritten field by field when this landed rather than re-authored: several of its values differ
-    // from the defaults here, and every asset reference is a GUID no default could supply.
+    // Tuning only: numbers whose wrong value makes the editor WRONG, plus every asset reference. Author
+    // preferences live in UserSettings.GameEditor. Groups are nested [Serializable] classes, not [Header]s,
+    // and inside this class so they cannot collide with Core's groups. Docs/Editor/EDITOR_VIEWS.md.
 
     [CreateAssetMenu(menuName = "Game/ServicesEditor/" + nameof(EditorSettings),
         fileName = nameof(EditorSettings))]
     public class EditorSettings : ScriptableObject
     {
-        // A field added to an existing ScriptableObject reads back as 0 out of serialized data that
-        // predates it - the trap a *Drawer.Config carries, and here it would mean a picker showing one
-        // row and an index collecting one entry per frame. So a non-positive value falls back to the
-        // code default rather than being clamped up to some arbitrary floor: 0 means "this asset was
-        // written before the field existed", not "the author chose zero", and the number the author
-        // would have chosen is the default sitting right here.
+        // A field added to an existing ScriptableObject reads back as 0 from older data, so a non-positive
+        // value falls back to the code default instead of being clamped to some arbitrary floor: 0 means
+        // "written before the field existed", not "the author chose zero".
 
         /// <summary> What a search picker keeps and how it builds its index. </summary>
         // Implements ISearchLimits so the search engine - which lives in Services.Shared now,
@@ -51,11 +34,9 @@ namespace BH.Services.GameEditor.Settings
         [Serializable]
         public class SearchGroup : ISearchLimits
         {
-            // Sized by the biggest COLLECTION a picker shows rather than by what reads well in a
-            // list: the shape catalogue alone is 497 entries, and a cap under it silently hides the
-            // tail of a library whose whole point is being browsable. The list layout virtualises,
-            // so the cost of the number is the grid's - cells there are pooled across openings, and
-            // only the first opening of the shape picker builds them.
+            // Sized by the biggest COLLECTION a picker shows, not by what reads well: the shape catalogue
+            // alone is 497 entries and a cap under it silently hides the tail. The list layout virtualises;
+            // grid cells are pooled across openings.
             [SerializeField] private int _maxResults = DefaultMaxResults;
 
             private const int DefaultMaxResults = 600;
@@ -75,34 +56,9 @@ namespace BH.Services.GameEditor.Settings
         [Serializable]
         public class PanelsGroup
         {
-            // A project constant, not a preference, and that is a decision rather than an oversight:
-            // typing a percentage into a settings screen is a worse answer than dragging a splitter,
-            // so these belong to whichever feature grows one. See EDITOR_SETTINGS_HISTORY.md.
-            //
-            // The swipe handles are that feature, and what they made of these numbers is a FLOOR
-            // rather than a fixed width: a panel opens at its authored width, a swipe may widen it
-            // up to Max, and nothing may leave it narrower. The dragged width lives for the session
-            // only - it is never written back here, since these are authored numbers and a settings
-            // asset is not a place to record what a hand did.
-            //
-            // A panel may REST closed or anywhere in [Min, Max], and nowhere else. MIN IS THE
-            // PANEL'S ORDINARY WIDTH: each of these three is the narrowest its own layout survives,
-            // and under it a panel breaks its content rather than getting smaller. So Min DUPLICATES
-            // the width on purpose - both numbers are authored here, where an author can see and
-            // move them together, rather than one of them being implied by the other in code. The
-            // `flex-grow` values in EditorScreen.uxml are a reference for whoever opens that file,
-            // never the real ones: these are.
-            //
-            // What lies under Min is therefore not a narrower panel but the band between closed and
-            // open, which a swipe crosses freely and cannot be left in: a release inside it goes to
-            // whichever end is nearer, so one gesture still shuts a panel and one that got most of
-            // the way opens it fully. It is also exactly the stretch the handle's arrow turns
-            // through (PanelSwipeMath.Rotation), which is what makes a half-turned arrow mean "a
-            // gesture is happening" and nothing else.
-            //
-            // The left panel is the one with no headroom, deliberately: its width is what the rest
-            // of the editor was laid out against, so its Max equals its Min and it is only ever
-            // opened or closed.
+            // A project constant, not a preference: panel widths belong to the swipe handles. Min is the
+            // panel's ordinary width (the narrowest its layout survives), Max the most a swipe may widen it.
+            // The dragged width is session-only. The left panel has Max == Min. Docs/Editor/EDITOR_VIEWS.md.
             [SerializeField] private float _leftWidthPercent = 25f;
             public float LeftWidthPercent => _leftWidthPercent;
 
@@ -130,10 +86,8 @@ namespace BH.Services.GameEditor.Settings
             /// <summary> Narrowest resting height / authored height / drag ceiling of the bottom panel. </summary>
             public PanelRange Bottom => Resolve(_bottomMinPercent, _bottomHeightPercent, _bottomMaxPercent);
 
-            // Duplicated numbers can be edited apart, so the reading of them is ordered rather than
-            // trusting: a Max under the width would leave no legal open width at all and a Min over
-            // it would open the panel somewhere its own release forbids, and both degrade to "no
-            // headroom" instead - the answer the left panel gives on purpose anyway.
+            // Duplicated numbers can be edited apart, so reading them is ordered: a Max under the width or a
+            // Min over it degrades to "no headroom", the answer the left panel gives on purpose.
             private static PanelRange Resolve(float min, float width, float max)
                 => new(math.min(min, width), width, math.max(max, width));
         }
@@ -242,12 +196,9 @@ namespace BH.Services.GameEditor.Settings
             public VisualTreeAsset FrameKeyView => _frameKeyView;
         }
 
-        // VECTORIMAGE, NOT Texture2D, AND THAT IS THE WHOLE ICON SET'S SHAPE RATHER THAN A DETAIL
-        // OF THIS CLASS. Every picture the UI draws is an .svg now, so an icon costs geometry
-        // instead of pixels and stays sharp at whatever size the panel scales it to. A raster field
-        // here would be the one thing forcing a handful of them back through the importer as
-        // textures - and Vector Graphics hands those back READABLE, which UI Toolkit's dynamic
-        // atlas refuses to pack, so the raster half could not even batch with the rest.
+        // VectorImage, not Texture2D: every picture the UI draws is an .svg. A raster field would force
+        // textures through the importer, and Vector Graphics hands those back READABLE, which UI Toolkit's
+        // dynamic atlas refuses to pack.
 
         /// <summary> The pictures a toolbar button or a hierarchy row draws itself with. </summary>
         [Serializable]
@@ -279,11 +230,9 @@ namespace BH.Services.GameEditor.Settings
             [SerializeField] private VectorImage[] _frameHierarchyElements = new VectorImage[4];
             public VectorImage[] FrameHierarchyElements => _frameHierarchyElements;
 
-            // FrameHierarchyType - IMPORTANT: bumped from 10 to 11 (added PrefabObject) - an ALREADY
-            // SERIALIZED EditorSettings.asset keeps its old 10-element array until the author
-            // manually resizes it to 11 in the Inspector and assigns a logo for the new PrefabObject
-            // slot, or FrameHierarchyView throws IndexOutOfRangeException the moment a PrefabObject
-            // placement appears in a level.
+            // FrameHierarchyType: an ALREADY SERIALIZED asset keeps its old array length, so a new enum
+            // member must be matched by resizing it and assigning a logo, or FrameHierarchyView throws
+            // IndexOutOfRangeException when that type appears in a level.
             [SerializeField] private VectorImage[] _objectTypeLogos = new VectorImage[11];
             public VectorImage[] ObjectTypeLogos => _objectTypeLogos;
         }
@@ -304,18 +253,9 @@ namespace BH.Services.GameEditor.Settings
             [SerializeField] private BaseTimelineView.Config _config = BaseTimelineView.Config.Default;
             public BaseTimelineView.Config Config => _config;
 
-            // EDGE AUTOSCROLL, the three numbers behind "drag a clip to the edge and the view
-            // follows". Plain fields on this class rather than members of a *Drawer.Config
-            // struct, for the reason SnapThresholdPx's own note gives: a struct has no field
-            // initializers, so a member added to one reads back as 0 out of every asset that
-            // was serialized before it - which here would be an autoscroll that silently does
-            // nothing. A field on a [Serializable] CLASS keeps its initializer when the YAML
-            // has no key for it.
-            //
-            // The band is sized for a FINGER, not a cursor: it is the same trade the long-press
-            // pair and the edge handle make, and an author who overshoots it simply scrolls
-            // faster. The delay is what stops an ordinary drag that ends near the edge from
-            // running away; a marquee passes zero for it, the box being cheap to redraw.
+            // Edge autoscroll while a clip is dragged to the edge. Plain fields, not a *Drawer.Config struct:
+            // a struct member added later reads 0 from older assets and the autoscroll silently does nothing.
+            // Sized for a FINGER; the delay stops a drag ending near the edge from running away.
 
             [SerializeField] private float _edgeScrollBandPx = 48f;
 
@@ -332,11 +272,9 @@ namespace BH.Services.GameEditor.Settings
             /// <summary> How long a dragged item has to be held in the band before it engages. </summary>
             public float EdgeScrollDelaySeconds => _edgeScrollDelaySeconds;
 
-            // LevelTimelineView's Layer-range floor/ceiling shown before real level data arrives (and
-            // the floor/ceiling real data still expands to fit, see LevelTimelineView.
-            // RebuildFromLevelState) - separate from Config.defaultMinLane/defaultMaxLane (that
-            // struct's own generic scratch bounds, still used as-is by other lane-based timelines
-            // like EventsConfig, whose lanes aren't Layer values at all).
+            // LevelTimelineView's Layer-range floor and ceiling before real level data arrives (real data
+            // still expands them, see LevelTimelineView.RebuildFromLevelState). Separate from
+            // Config.defaultMinLane/defaultMaxLane, which other lane-based timelines use as-is.
             [SerializeField] private int _defaultMinLayer;
             public int DefaultMinLayer => _defaultMinLayer;
 
@@ -363,10 +301,8 @@ namespace BH.Services.GameEditor.Settings
             [SerializeField] private TimeArrowDrawer.Config _timeArrow = TimeArrowDrawer.Config.Default;
             public TimeArrowDrawer.Config TimeArrow => _timeArrow;
 
-            // Shared by the Level/Audio/Local timelines - a marker is level-global, so it looks the
-            // same wherever it is drawn. A WHOLE new Config field (unlike a field added inside an
-            // existing one) is absent from an already-serialized asset, so Unity keeps this
-            // initializer - nothing has to be set by hand for the drawer to work.
+            // Shared by the Level/Audio/Local timelines: a marker is level-global. A WHOLE new Config field
+            // is absent from an old asset, so Unity keeps this initializer and nothing has to be set by hand.
             [SerializeField] private MarkersDrawer.Config _markers = MarkersDrawer.Config.Default;
             public MarkersDrawer.Config Markers => _markers;
 
@@ -375,12 +311,9 @@ namespace BH.Services.GameEditor.Settings
             [SerializeField] private BeatGridDrawer.Config _beatGrid = BeatGridDrawer.Config.Default;
             public BeatGridDrawer.Config BeatGrid => _beatGrid;
 
-            // THE LOOK ONLY - every timeline asks for it WithGrid(its own pixelsPerFrame, its own
-            // laneHeight), since a box drawn on a different grid from the clips it catches is worse
-            // than no box (the Local tab's own history, above, is what that looks like). A WHOLE new
-            // Config field is absent from the already-serialized asset, so Unity keeps this
-            // initializer - which is the only reason a colour here is not read back as transparent
-            // black.
+            // The look only: every timeline asks for WithGrid(its own pixelsPerFrame, laneHeight), since a
+            // box on a different grid from the clips it catches is worse than none. Initializer kept by Unity
+            // for a WHOLE new Config field, or the colour would read back as transparent black.
             [SerializeField] private TimelineMarqueeDrawer.Config _marquee = TimelineMarqueeDrawer.Config.Default;
             public TimelineMarqueeDrawer.Config Marquee => _marquee;
 
@@ -390,16 +323,12 @@ namespace BH.Services.GameEditor.Settings
             [SerializeField] private Color _prefabItemTintColor = new(0.55f, 0.35f, 0.85f, 0.85f);
             public Color PrefabItemTintColor => _prefabItemTintColor;
 
-            // The snap radius and the clip's edge grab zone were the last two plain fields down here,
-            // deliberately outside the *Drawer.Config structs so that adding one could not read back
-            // as zero out of an existing asset. Both are the author's now
-            // (UserSettings.GameEditor.Timeline), which answers the same worry a different way: a
-            // JSON key that is absent leaves the constructor's default in place rather than a zero.
+            // The snap radius and the clip's edge grab zone are the author's
+            // (UserSettings.GameEditor.Timeline): an absent JSON key leaves the constructor's default instead
+            // of a zero.
 
-            // Taller than this group's own laneHeight (24f) so a waveform has room to read -
-            // AudioTimelineView builds its own copy of every laneHeight-bearing Config
-            // (Config/Items/LaneLines/LaneText) from this single value, so scroll content sizing and
-            // every drawer stay in agreement.
+            // Taller than laneHeight (24f) so a waveform reads; AudioTimelineView builds its own copy of
+            // every laneHeight-bearing Config (Config/Items/LaneLines/LaneText) from this one value.
             [SerializeField] private float _audioLaneHeight = 64f;
             public float AudioLaneHeight => _audioLaneHeight;
 
@@ -407,13 +336,9 @@ namespace BH.Services.GameEditor.Settings
             [SerializeField] private Color _audioWaveformColor = new(0.85f, 0.9f, 1f, 0.5f);
             public Color AudioWaveformColor => _audioWaveformColor;
 
-            // ITS OWN BaseTimelineView.Config, for the reason EventsConfig gives about its own - and
-            // this one was missing, which is what made the Local tab unreadable. ConfigData.laneHeight
-            // is what SIZES the scroll content, while the three drawer configs below are what DRAW the
-            // lanes, so a Local tab reading the shared Config (24) while its drawers said 16 had every
-            // row drawn at two thirds of the space reserved for it - and the lane label's font, which
-            // is derived from the lane height (LaneTextDrawer.FontHeightRatio), came out at ten pixels
-            // against Events' sixteen. One number per timeline is what keeps those three in agreement.
+            // Its own BaseTimelineView.Config: laneHeight SIZES the scroll content while the drawer configs
+            // DRAW the lanes; a mismatch shrinks rows and the lane label font
+            // (LaneTextDrawer.FontHeightRatio).
             [SerializeField]
             private BaseTimelineView.Config _localConfig = new(0.001f, 16f, 0.04f, 0.01f, 10f, 20f, 26f);
 
@@ -434,20 +359,16 @@ namespace BH.Services.GameEditor.Settings
 
             public LaneLinesDrawer.Config LocalLaneLines => _localLaneLines;
 
-            // Own BaseTimelineView.Config (not the shared Config above) so ConfigData.laneHeight
-            // always matches the drawer configs below - EventsTimelineView has far more lanes
-            // (every GameEvents/CameraEvents/PostProcessingEvents/PlayerEvents track, plus one
-            // group-header/spacer lane per group) than Global/Local, so a smaller laneHeight keeps
-            // the whole set reasonably scannable.
+            // Own BaseTimelineView.Config so ConfigData.laneHeight matches the drawer configs below. Events
+            // has far more lanes (one per event track plus group headers), so a smaller laneHeight keeps it
+            // scannable.
             [SerializeField]
             private BaseTimelineView.Config _eventsConfig = new(0.001f, 16f, 0.04f, 0.01f, 10f, 20f, 18f);
 
             public BaseTimelineView.Config EventsConfig => _eventsConfig;
 
-            // allowVerticalDrag: false - lanes here are level-global tracks (CameraPosition/Marker/
-            // Bloom/...), not something a keyframe can be dragged between, so dragging a point only
-            // ever changes Frame (via the OpXxx family in LevelKeyOperationTypes, same idea as
-            // LocalItems for object-bound tracks).
+            // allowVerticalDrag: false - lanes are level-global tracks that a key cannot move between, so a
+            // drag only changes Frame (the OpXxx family in LevelKeyOperationTypes).
             [SerializeField]
             private TimelineItemsDrawer.Config _eventsItems = new(null, 20f, 18f, 200f, 64, false, true);
 
@@ -472,11 +393,9 @@ namespace BH.Services.GameEditor.Settings
         [Serializable]
         public class InspectorGroup
         {
-            // Widest interval a BoundedFieldRow still draws a slider for. Above it the row is a
-            // number field alone: at +-10000 (Position) one pixel of slider travel is tens of units,
-            // so the control stops being an imprecise editor and becomes a wrong one. The default
-            // lets Layer (+-1000, i.e. span 2000) and Framerate (1..1000) keep a slider while
-            // Position and the generic +-1e6 range do not - move it and that boundary moves with it.
+            // Widest interval a BoundedFieldRow still draws a slider for: at +-10000 one pixel of slider is
+            // tens of units, a wrong editor. The default keeps Layer and Framerate sliders, drops Position
+            // and the generic +-1e6 range; moving it moves that boundary.
             [SerializeField] private float _maxSliderSpan = 2000f;
             public float MaxSliderSpan => _maxSliderSpan;
         }
@@ -524,18 +443,9 @@ namespace BH.Services.GameEditor.Settings
 
             public int GridMaxLinesPerAxis => _gridMaxLinesPerAxis;
 
-            // The collider overlays' two fill OPACITIES are the author's own and live in
-            // UserSettings.GameEditor.Selection. Their HUE never was authored anywhere: a hitbox
-            // reads as one thing regardless of taste, so it stays a constant in ColliderOverlayMath.
-            // What is left here is the cap below, which is a contract rather than a preference.
-            //
-            // The number is bounded by ResourceSettings.InframeCapacity (512), not by taste: that is
-            // the per-frame reserve PlayerService.EnsureLevelCapacity adds for every inframe object
-            // the editor draws, and it is shared with the marching-ants dashes, the gizmo handles and
-            // the grid. Overflowing it drops objects out of the frame index space silently
-            // (BuildIdsJob), which is the one outcome a collider view must never produce. Half the
-            // reserve leaves the other overlays theirs; raising this means raising InframeCapacity
-            // with it.
+            // Only the cap is here (a contract); the fill opacities are the author's. Bounded by
+            // ResourceSettings.InframeCapacity, shared with the marching ants, gizmos and grid: overflow
+            // drops objects silently (BuildIdsJob). Raise both together.
 
             /// <summary> Colliders the global view draws before it switches itself off - the same
             /// call GridMaxLinesPerAxis makes, and for the same reason: silently drawing some of
@@ -547,13 +457,8 @@ namespace BH.Services.GameEditor.Settings
             public int ColliderViewMaxObjects
                 => _colliderViewMaxObjects > 0 ? _colliderViewMaxObjects : DefaultColliderViewMaxObjects;
 
-            // Both numbers are ON-SCREEN ones, stated at CameraDragViewportSettings.DefaultSize:
-            // InframeSelectionService multiplies them by the camera's zoom and divides the selected
-            // object's own scale back out, so what they describe is a width in the viewport rather
-            // than a width in the level (see that service's own header). They are also bigger than
-            // the ones they replaced for exactly that reason - the old value had to stay thin enough
-            // not to swallow an object the author had zoomed in on, a compromise a screen-anchored
-            // weight no longer has to make.
+            // Both are ON-SCREEN widths at CameraDragViewportSettings.DefaultSize: InframeSelectionService
+            // scales them by the zoom and divides the object's scale out, so they are viewport widths.
 
             /// <summary> Selection border weight, ~1/125 of the viewport height at the default zoom. </summary>
             [SerializeField] private float _inframeSelectionLineThickness = 0.08f;
@@ -689,11 +594,8 @@ namespace BH.Services.GameEditor.Settings
             public GizmosInputService.HitTestConfig HitTestConfig => _hitTestConfig;
         }
 
-        // A REFERENCE, not a copy of the table: where a licence can be read is its own asset
-        // (`LicenseInfoSettings`, in the GameEditor layer beside the view that shows it), and this
-        // is only how the screens that build a licence field reach it. Kept at the root rather than
-        // in a group because it is another ASSET, not a bag of numbers - and kept on this asset at
-        // all rather than registered in the scope because every consumer already takes this one.
+        // A REFERENCE to the licence table, which is its own asset (`LicenseInfoSettings`): a separate ASSET
+        // not a group, kept on this asset because every consumer of a licence field already takes it.
         [SerializeField] private LicenseInfoSettings _licenseInfo;
         public LicenseInfoSettings LicenseInfo => _licenseInfo;
 

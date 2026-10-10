@@ -19,10 +19,8 @@ namespace BH.Services.Shared.Keybindings
         All = Global | Menu | Game | Editor,
     }
 
-    // Press and Hold are not two flavours of the same thing, and the difference decides both how a
-    // binding matches (ShortcutBinding's two Matches methods) and whether two bindings conflict at
-    // all. A Hold consumes nothing: two held shortcuts may share a modifier, and one may share it
-    // with a pressed shortcut, because holding Ctrl is not an event anybody claims.
+    // Press vs Hold decides both matching (ShortcutBinding.Matches) and conflicts: see
+    // Docs/Architecture/KEYBINDINGS.md
 
     /// <summary> Whether a shortcut fires on a press or answers "is it down right now". </summary>
     public enum ShortcutKind : byte
@@ -46,10 +44,7 @@ namespace BH.Services.Shared.Keybindings
         /// carries no entry - which is why it stays here rather than moving into the table whole.</summary>
         public readonly string Label;
 
-        // BUILT FROM THE ID, which no scanner can follow: `Audit Orphan Entries` lists all 37 of
-        // these as unreferenced, and that is accepted rather than fixed. The alternative is 37 more
-        // literals kept in step with 37 ids by hand, and the id is already the thing that names a
-        // shortcut. The eight CATEGORY keys are literals for the opposite reason - see Category.
+        // Built from the id, so the key scanner cannot see it: the orphan audit lists these as unreferenced.
 
         /// <summary>Its localization key, in the settings screen's own grammar.</summary>
         public readonly string LabelKey;
@@ -73,24 +68,13 @@ namespace BH.Services.Shared.Keybindings
         }
     }
 
-    // The shipped defaults, and the only place that knows a shortcut exists at all. It is code
-    // rather than an asset for the reason InputPlatformRules states in its own header: the very
-    // first settings file is built before any asset could have loaded, and an asset that failed to
-    // load would leave the player with no shortcuts and no way to say so.
-    //
-    // A settings file stores only what DIFFERS from this, which is what makes improving a default
-    // reach everyone who never rebound it - and what makes "reset" a removal rather than a write.
-    // Adding an entry here is therefore always safe; renaming an existing id is not, since every
-    // settings.json carrying that id silently stops applying.
+    // Code, not an asset. Renaming an id silently drops every settings.json override of it.
+    // Why defaults live here: Docs/Architecture/KEYBINDINGS.md
 
     /// <summary> Every shortcut the game ships, its default binding, and where it applies. </summary>
     public static class ShortcutCatalog
     {
-        // A CATEGORY CARRIES ITS KEY AS A LITERAL, and a row's does not. ShortcutEntry.LabelKey is
-        // BUILT from the id, which makes it invisible to LocalizationKeyAudit - the price paid once,
-        // for 37 rows, because an id is the only thing that can name them. There is no such excuse
-        // for eight headers, and a literal is what lets `Audit Keys` fail the build on a header
-        // whose text was never written.
+        // Category keys stay LITERALS, unlike the id-built row labels, so the key audit can see them.
         public static class Category
         {
             public const string Playback = "Playback";
@@ -149,10 +133,7 @@ namespace BH.Services.Shared.Keybindings
             Press(ShortcutId.EditorDelete, Category.Selection, "Delete Selection", "delete"),
             // Held, so it may share Ctrl with the timeline's pan modifier - see ShortcutKind.
             Hold(ShortcutId.EditorMultiSelect, Category.Selection, "Multi-Select Modifier", "ctrl"),
-            // Ctrl+Shift+A is where every drawing tool puts "deselect all", so it costs nothing to
-            // learn. Escape was the other candidate and is not available: it is an InputAction on
-            // the Cancel usage rather than a catalog entry (see KEYBINDINGS.md), the editor already
-            // spends it on the settings screen, and a timeline marquee spends it again.
+            // Escape is unavailable for this: it is an InputAction on the Cancel usage (KEYBINDINGS.md).
             Press(ShortcutId.EditorDeselect, Category.Selection, "Deselect All", "ctrl+shift+a"),
             // Beside Ctrl+E, which folds a selection - the same finger, and both are "get me out of
             // this level of detail". Ctrl+E itself is taken, hence the Shift.
@@ -171,36 +152,19 @@ namespace BH.Services.Shared.Keybindings
             Press(ShortcutId.EditorToggleBottomPanel, Category.View, "Toggle Bottom Panel", "ctrl+down_arrow"),
             Press(ShortcutId.EditorToggleViewportTools, Category.View, "Toggle Viewport Tools", "ctrl+up_arrow"),
 
-            // HELD RATHER THAN TOGGLED, and that is the whole feature: the author wants to see the
-            // level with nothing in front of it for a second, not to enter a mode they then have to
-            // leave. Backquote because it is the one key no panel, field or timeline wants, and it
-            // is where every engine puts "get out of the way".
-            //
-            // A bare key with no modifier, so it must never fire while a text field has focus -
-            // EditorPreviewModeService is what refuses it there, since a polled shortcut has no
-            // focus scope of its own (see ShortcutId's note on the arrow family).
+            // Hold, not a toggle: a bare key, so EditorPreviewModeService refuses it while a text field has
+            // focus (a polled shortcut has no focus scope of its own).
             Hold(ShortcutId.EditorPreview, Category.View, "Preview (hold)", "backquote"),
 
-            // Z X C V B N, ONE BLOCK ON THE KEYBOARD MATCHING ONE BLOCK ON THE TOOLBAR, left to
-            // right: fold, magnet, Selection, Marquee, Scissors, Edges - and that mapping is the
-            // whole rule, which is why it outranks the V/N/C set non-linear editors use for
-            // pointer/trim/razor. The order is by how often a tool is pressed, so the two an author
-            // lives in (Selection, Marquee) sit under the strongest fingers.
-            //
-            // A TIMELINE WITH FEWER TOOLS DROPS THEM FROM THE RIGHT - Local has Z X C V and no
-            // B or N - so the block never gains a hole and no letter means a different tool
-            // depending on which tab is up. A press the active tab cannot honour does NOTHING
-            // rather than falling back onto Selection; see TimelineToolShortcuts.
+            // Z X C V B N mirror the toolbar block left to right; a tab with fewer tools drops from the
+            // RIGHT, and a press it cannot honour does nothing (TimelineToolShortcuts). KEYBINDINGS.md
             Press(ShortcutId.EditorExpansionCycle, Category.Timeline, "Tool: Cycle Folding", "z"),
             Press(ShortcutId.EditorToolSnap, Category.Timeline, "Tool: Snapping", "x"),
             Press(ShortcutId.EditorToolSelection, Category.Timeline, "Tool: Selection", "c"),
             Press(ShortcutId.EditorToolMarquee, Category.Timeline, "Tool: Marquee", "v"),
             Press(ShortcutId.EditorToolScissors, Category.Timeline, "Tool: Scissors", "b"),
             Press(ShortcutId.EditorToolEdges, Category.Timeline, "Tool: Edges", "n"),
-            // Ctrl+E rather than a bare letter: folding acts on the SELECTION, which means it is
-            // pressed while the author is somewhere in the inspector or the hierarchy as often as
-            // on the timeline itself, and every bare key in this category is already a tool or the
-            // tap. E for expand, and nothing else here wants it.
+            // Ctrl+E, not a bare letter: it acts on the SELECTION and is pressed from the inspector too.
             Press(ShortcutId.EditorFold, Category.Timeline, "Fold Selection in Timeline", "ctrl+e"),
 
             // Q W E R T over the tab strip, left to right - see ShortcutId's own note for why the
@@ -211,12 +175,7 @@ namespace BH.Services.Shared.Keybindings
             Press(ShortcutId.EditorTabTimelineEvents, Category.Timeline, "Tab: Events Timeline", "r"),
             Press(ShortcutId.EditorTabTimelinePrefab, Category.Timeline, "Tab: Prefab Timeline", "t"),
 
-            // SHIPPED UNBOUND, and that is a default rather than an omission: the tap wants a bare
-            // key (it is pressed in time with the music, so a modifier would be held through the
-            // whole run) and the home row went to the tabs. The Beat Grid window below is where
-            // tapping is actually done and carries a button for it, so the gesture is not lost - and
-            // an author who wants the key back binds one, which is the whole point of the catalog
-            // being defaults rather than constants.
+            // Shipped UNBOUND on purpose: the tap wants a bare key and the home row went to the tabs.
             Press(ShortcutId.EditorBeatTap, Category.Timeline, "Tap Tempo", ""),
             // The surface the tap belongs to, and now the only way to it from the keyboard.
             Press(ShortcutId.EditorBeatWindow, Category.Timeline, "Beat Grid Window", "shift+t"),
@@ -234,16 +193,10 @@ namespace BH.Services.Shared.Keybindings
             // Last in the strip, first on the keyboard - see ShortcutId for why the digit is zero.
             Press(ShortcutId.GizmoHidden, Category.Gizmos, "Gizmo: Hidden", "digit0"),
 
-            // F11 BECAUSE EVERY OTHER WINDOW ON THE DESKTOP USES IT, and nothing in this game
-            // competes for it - it is the one shortcut a player arrives already knowing. Global,
-            // so it answers on every screen; whether it does anything at all is the consumer's
-            // question, and the answer is "on desktop", where a window exists to be resized.
+            // Global: the one shortcut about the window rather than a screen; desktop-only in the consumer.
             Global(ShortcutId.ToggleFullscreen, Category.Window, "Toggle Fullscreen", "f11"),
 
-            // CTRL+S BECAUSE IT IS WHAT SAVE IS EVERYWHERE, and the editor already owns it for the
-            // level - so this one lives in the menu's and the game's contexts only. Settings opened
-            // over the editor keep saving the level on Ctrl+S; settings are written on every change
-            // anyway, so the shortcut is a "make sure", not the only way a change lands.
+            // Menu and Game only: the editor owns Ctrl+S for the level.
             new(ShortcutId.SettingsSave, Category.Window, "Save Settings",
                 ShortcutContext.Menu | ShortcutContext.Game, ShortcutKind.Press, "ctrl+s"),
 

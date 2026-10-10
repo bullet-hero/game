@@ -51,6 +51,10 @@ holding only the two groups that loop touches.
 seconds before. Linear but not free - 280k removals across the fourteen maps a `RectObject` occupies,
 under the Editor's collection safety checks, plus one `NativeListedHashMap.Defragment` per map per
 30% of keys retired. The budget is 1000 ms so a slower machine does not read as a regression.
+Before the fix teardown was quadratic (the interval tree answers a removal by scanning every interval):
+2000 objects took 252 ms and 8000 took 4088 ms. The test uses an ABSOLUTE budget, not a ratio: at a linear
+cost both ends of a ratio sit in the noise, while the quadratic path misses the budget by two orders of
+magnitude.
 
 **This changes nothing about #-2's memory story**: 216 ms of teardown is not where 22 GB went during
 a corpus RUN. It does remove one source of unload-time garbage from the picture.

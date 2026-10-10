@@ -34,31 +34,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // THE WHOLE BEAT-GRID WORKFLOW, in one place, because it used to be in four and none of them
-    // showed the whole of it: a tapper and a segment list in the left panel, the segment's own
-    // fields plus a SECOND tapper in the right inspector, the segments themselves on a lane of the
-    // Events timeline, and the snap toggles on four timelines. The two tappers drew on one shared
-    // history and were never on screen together, so which of them a given moment allowed - and that
-    // they were the same taps at all - was not discoverable from anywhere.
-    //
-    // IT IS FULL SCREEN, AND THAT IS WHAT LIFTS THE CONSTRAINT THE LEFT PANEL WAS BUILT AROUND.
-    // That panel argued the tapper could not be a modal at all: tapping means watching the playhead
-    // with nothing selected, and the result must not be hidden behind a window that has to be
-    // dismissed before it can be looked at. Every one of those things is INSIDE this window now -
-    // the playhead, the waveform, the grid, the segments and a live readout of the take in progress -
-    // so there is nothing left behind it to look at. The level goes on playing while it is open: the
-    // picture is covered, the sound is not, and rhythm work needs the second one. Pausing on open
-    // would break tapping outright, since taps taken on a stopped clock all land on one frame and
-    // describe no tempo at all.
-    //
-    // ONE TAPPER, BOTH DESTINATIONS. "Create from taps" and "Apply to selected" sit side by side and
-    // BeatCommitPolicy decides which are live, so the choice the two panels hid is now the visible
-    // shape of the thing.
-    //
-    // The Events timeline's beat lane STAYS. This window is not the only way to edit a segment, and
-    // it should not be: nudging one clip while looking at the camera keys it lines up with is what
-    // that lane is for. Both surfaces drive the same OpLevelBeat* operations, so an edit made on
-    // either is one entry in history and the other simply shows it.
+    // The whole beat-grid workflow in one full-screen window; the level keeps playing while it is open
+    // (Timelines/CLAUDE.md "The Beat window"). The Events timeline's beat lane stays: both drive the same
+    // OpLevelBeat* operations.
 
     /// <summary> The level's beat grid: tap a tempo, see what it implies, commit it, and correct the
     /// segments it produced - without leaving the window. </summary>
@@ -169,10 +147,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _offset = Root.Q<FloatField>("beat-offset");
             _perBar = Root.Q<IntegerField>("beat-per-bar");
 
-            // The same lifetime editor every other span uses, so Start/End/Duration behave here
-            // exactly as they do on an object or an audio track. Without the anchors (a segment has
-            // no parent to follow) and without an override slot: a beat segment is level data, never
-            // part of a prefab, so there is nothing to override per instance.
+            // The same lifetime editor as every span, without anchors (a segment has no parent) and without
+            // an override slot (level data, never prefab).
             _span = new FrameSpanView(settings.Templates.FrameSpanView,
                 gameData.Settings.GameEditor.Interface.DirtyFieldDelay, showAnchors: false)
             {
@@ -252,10 +228,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.ShowImpl();
 
-            // T is a WINDOW gesture, not a global one: taps taken with nothing on screen to show
-            // them - no count, no tempo, no undo - were the old panel's real defect, and the key
-            // firing from anywhere is what made that state reachable. The guard itself stays in
-            // BeatTapService, which is where the focused-text-field check belongs.
+            // T is a WINDOW gesture, not a global one: taps with nothing on screen to show them were the old
+            // panel's defect. The focused-text-field guard stays in BeatTapService.
             _tap.IsCapturing = true;
 
             _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
@@ -271,10 +245,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             FocusSelected();
         }
 
-        // A window that stays closed for most of a session. Its strip lives on the scheduler, which
-        // pauses while detached and resumes on attach - BaseTimelineView's visibility latch already
-        // handles "reattached without having been seen hidden", and its two out-of-scheduler guards
-        // check the panel (IsOnScreen). Docs/Plans/UI_PANEL_COST_PLAN.md sets the conditions.
+        // Closed most of a session: the strip lives on the scheduler, which pauses while detached;
+        // BaseTimelineView's latch handles reattach and its guards check IsOnScreen
+        // (Docs/Plans/UI_PANEL_COST_PLAN.md).
         protected override bool DetachWhenHidden => true;
 
         protected override void HideImpl()
@@ -339,10 +312,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RefreshButtons();
         }
 
-        // WHAT THE TAPS ALREADY IMPLY, before anything is committed - the readout and the ghost grid
-        // on the strip. BeatTapMath has always returned the tempo, the phase and the mean error;
-        // none of it was shown, so the only way to learn what a take was worth was to commit it,
-        // look, undo, and tap again.
+        // What the taps already imply, before anything is committed: the readout and the ghost grid show
+        // BeatTapMath's tempo, phase and mean error.
         private void RefreshPreview()
         {
             var count = _tap.TapCount;
@@ -438,10 +409,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         // ==================== Create / clear ====================
 
-        // A segment created from the playhead runs to whatever is free ahead of it - a fixed default
-        // length would land inside a neighbour half the time. The playhead sitting INSIDE an existing
-        // segment is the ordinary case once a level has a few, so it starts at the first free frame
-        // past whatever covers the playhead, and says where that turned out to be.
+        // A created segment runs to whatever is free ahead (a fixed length would hit a neighbour): it starts
+        // at the first free frame past any segment covering the playhead.
         private void CreateAtPlayhead()
         {
             if (!_gameData.ValidLevel) return;
@@ -593,10 +562,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _apply.text = _text.Get("editor_beat-window_retempo");
             _apply.tooltip = _text.Get("editor_beat-window_retempo-tooltip");
 
-            // The fields go with them. LevelEditor.IsLocked already refuses every operation
-            // while the history is being walked, but a field that accepts a number and then
-            // silently drops it is worse than one that will not take it - the same call the
-            // three docked panels make by disabling themselves wholesale.
+            // The fields go too: IsLocked refuses operations, but a field that takes a number and drops it is
+            // worse than one that will not take it.
             _fields.SetEnabled(!_readOnly.IsReadOnly);
         }
 

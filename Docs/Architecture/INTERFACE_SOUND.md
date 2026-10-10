@@ -73,6 +73,33 @@ the design record; the shape in short:
   `UserSettings.Audio.UI` and `Audio.EditorUI`. An editor preview of a level's
   audio resource plays under `Audio.Game` instead: it is the level's content, not the interface.
   Master stays `AudioListener.volume`, so a source's own volume is the CATEGORY alone.
+- **Details the code keeps one line of.**
+  - `AppAudioService` builds its preset map from `GameResources` in its constructor, not from
+    `RegistryManager.Audios`: that registry is filled by `PlayerService.InitGame`, after two awaits, so a
+    boot-time sound would find it empty. The one scene holds the `AudioListener`, so no
+    `DontDestroyOnLoad`. A silent role is asked BEFORE the throttle so it never consumes a window; on
+    teardown a pooled source may already be destroyed (Play mode unloads in no fixed order), so the Unity
+    null check lives in `Dispose` alone - in `Release` it would hide a real leak.
+  - `AudioChannel` decides only which slider attenuates; Master is absent because it is
+    `AudioListener.volume`. `UiSound` is a closed list of roles (the `--radius-*` call again): the two
+    Kenney sets fill only as many dry, short clicks, ticks, glass and one glitch as the list has rungs;
+    the sweeping and musical families (bong, pluck, question, scratch, scroll, maximize/minimize) are
+    unused on purpose, since a character is what an interface sound must not have. An id is a number a
+    level file can also hold; `AudioResourceScriptable` has no setter and `Core.Tests`'
+    `GamePresetCatalog` freezes all 121, so adding a role means picking an id, never renumbering.
+  - `UiSoundClassifier` is a chain, not a dictionary, because classes compose (`.btn-icon1` +
+    `.btn-icon--close`) and the specific answer is tested first. The ancestor walk is bounded: the panel
+    root is an ancestor of everything and would report empty space as a button. A disabled element is
+    silent through `enabledInHierarchy`, not `enabledSelf` - the event still reaches the enabled
+    ancestors, the router listens on the root, and `BusyButtonView` greys whole rows. A TabView header
+    is matched by Unity's own `unity-tab__header` class: it lives in the `TabView`, so no project class
+    can be put on it.
+  - `UiSoundThrottle` is per role, not global, and a correctness guard rather than polish: identical
+    clips started inside one frame (key repeat, a gamepad submit beside the pointer's click, a history
+    jump applying one operation per frame) add up in phase and clip. A click must never swallow the
+    error after it, since their order carries the meaning. `UiSoundScale` is two members because
+    `OrientationContext` asks who owns the FRAME and a level is a third answer there, while here a
+    level answers exactly as the menu does; `Shell` is the zero member.
 - **Volume is PULLED at the moment of playing, never pushed** - unlike everything `AudioApplier`
   writes, a one-shot has no state to keep. It also makes the sliders live, the push path being
   debounced behind the `settings.json` write.

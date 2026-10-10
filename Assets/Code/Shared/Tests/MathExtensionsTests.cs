@@ -5,11 +5,8 @@ using UnityEngine;
 
 namespace BH.Shared.Tests
 {
-    // MathExtensions.cs is a huge, purely mechanical grid of To<Type>() conversions across every
-    // numeric vector type combination. Testing every single source/target pair would be hundreds
-    // of near-identical cases for near-zero risk reduction, so this covers one representative
-    // source type per family (int/uint/long/ulong/float/double/Vector) for each target, plus the
-    // truncation/wraparound edge cases that are actually easy to get subtly wrong.
+    // One representative source type per family for each target, plus the truncation/wraparound edges;
+    // every pair of the mechanical conversion grid would be hundreds of near-identical cases.
     public class MathExtensionsTests
     {
         // ==================== ToInt2/3/4 ====================

@@ -7,23 +7,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    // A FACE, NOT A CONTROL. The dropdown stays exactly what it was - the one element its binding code
-    // reads and writes, the one its localized label and tooltip are bound to - and this only hides
-    // its popup input and draws the same choices as a row of segments in that slot. A press sets the
-    // dropdown's INDEX, which raises the dropdown's own ChangeEvent, so every binder in the project
-    // (SettingsValues, LocalizedEnumDropdown, the Controls panels) goes on working without knowing
-    // this exists.
-    //
-    // For an enum of two to four short members: every option visible at once is one press instead
-    // of two, and a player reads the whole range without opening anything. A longer list (texture
-    // size, window mode) stays a dropdown - seven segments do not fit a phone's row.
-    //
-    // WHAT IT CANNOT HEAR is a push: SetValueWithoutNotify moves the dropdown silently, and a choices
-    // list rebuilt on a language change raises nothing either. So the owner calls Refresh after every
-    // push - SettingsView does it wherever it pushes - rather than this polling the dropdown.
-    //
-    // The popup would still open from inside the field: a pointer or a submit on a segment bubbles
-    // up to the DropdownField, whose own handlers open its menu. Both are stopped at the group.
+    // A FACE, NOT A CONTROL: the dropdown stays the one element binders read and write; a press sets its
+    // INDEX, so its ChangeEvent reaches them. For 2-4 short members. It cannot hear a push: the owner calls
+    // Refresh after every push. Pointer and Submit are stopped at the group.
 
     /// <summary> Draws a short DropdownField's choices as a segmented row in place of its popup. </summary>
     public sealed class SegmentedDropdown : IDisposable
@@ -58,21 +44,9 @@ namespace BH.Services.Shared.UI
             Refresh();
         }
 
-        // A LANGUAGE CHANGE RENAMES THE SEGMENTS, IT DOES NOT REBUILD THEM. Clearing the group and
-        // adding fresh buttons leaves a ToggleButtonGroup with no selection, and one that may not be
-        // empty (allowEmptySelection = false) selects its FIRST button on its own and reports it as
-        // a change - which OnPicked read as a press and wrote into the dropdown. Every segmented
-        // setting jumped to its first member on a language switch that way; the menu background
-        // (first member None, default Bot) is where it was visible. A rebuild is still needed when
-        // the NUMBER of choices moves, so that path is fenced too: _rebuilding for an event raised
-        // inside it, and the stale check in OnPicked for one the dispatcher queued until after.
-        //
-        // AND THE GROUP MAY BE EMPTY, which removes the mechanism rather than fencing it. The rename
-        // and the two fences above held, yet the setting kept landing on None on a phone: as long as
-        // allowEmptySelection is false, Unity selects button 0 by itself whenever the group finds
-        // itself empty, and every path that reaches that state is one more fence to get right. With
-        // it true, nothing but a press ever selects a segment. The cost is that a press on the lit
-        // segment now CLEARS it, which OnPicked answers by lighting the dropdown's index again.
+        // A language change RENAMES the segments, never rebuilds them: a rebuilt group with
+        // allowEmptySelection false selects button 0 itself and reports a change. The group MAY BE EMPTY, so
+        // only a press selects; a press on the lit segment clears it and OnPicked relights.
 
         /// <summary> Re-reads the dropdown's choices and selection. Call after every push. </summary>
         public void Refresh()

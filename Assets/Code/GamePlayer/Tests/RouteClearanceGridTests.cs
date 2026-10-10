@@ -242,10 +242,8 @@ namespace BH.GamePlayer.Tests
 
         #region What is not a wall
 
-        // THE CAMERA IS NOT A WALL. Both read as negative clearance and only FirstHit tells them apart -
-        // blocking on the clearance alone would wall the bot in behind a moving camera on every side
-        // and pin it to the cell it stands in. Section 9.9 made this distinction once already, for the
-        // straight-line check the route replaced.
+        // THE CAMERA IS NOT A WALL: blocking on clearance alone would wall the bot in behind a moving camera;
+        // only FirstHit tells them apart.
 
         /// <summary> A cell the border is about to sweep is routed through freely. </summary>
         [Test]

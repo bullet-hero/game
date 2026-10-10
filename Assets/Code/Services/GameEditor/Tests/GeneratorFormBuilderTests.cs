@@ -9,16 +9,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // What is actually being pinned here is the promise the whole generator system rests on: a
-    // generator writes no UI, so the form has to come out right from the type + hints alone. Field
-    // ORDER specifically is worth a test of its own - Type.GetFields() ordering is unspecified by
-    // the CLI, so a regression here is invisible until some unrelated recompile reshuffles a form.
-    //
-    // Only the parts reachable without a live UI Toolkit panel are exercised: the selector views
-    // (texture/theme/prefab/...) and the registries behind the texture/collider previews are passed
-    // as null, which is safe because the selectors are only touched inside a picker button's click
-    // handler and the previews degrade to empty, and the Composites/Values editors need real
-    // VisualTreeAssets that an EditMode test has no way to supply.
+    // Pins that a generator writes no UI: the form comes out of the type and hints, field ORDER included
+    // (GetFields order is unspecified). Selectors are null (click handlers only); value editors need real
+    // VisualTreeAssets.
     public class GeneratorFormBuilderTests
     {
         private enum SampleMode
@@ -81,10 +74,8 @@ namespace BH.Services.GameEditor.Tests
         public void SetUp()
         {
             _settings = ScriptableObject.CreateInstance<EditorSettings>();
-            // A real GameData rather than null: the builder reads the author's own commit
-            // debounce off UserSettings now, and a default-constructed GameData is exactly the
-            // shipped defaults. Every other collaborator stays null - none is reached by a
-            // field-to-editor mapping.
+            // A real GameData (the builder reads the commit debounce off UserSettings); every other
+            // collaborator is null.
             _builder = new GeneratorFormBuilder(_settings, null, null, new GameData(), null, null, null, null,
                 new FakeLocalizedText());
         }
@@ -191,12 +182,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(DisplayStyle.Flex, container[3].style.display.value, "Outline shown in Second mode");
         }
 
-        // Every editor writes through GeneratorForm.Write rather than calling FieldInfo.SetValue
-        // itself, which is what makes the write path testable at all: UI Toolkit only dispatches
-        // ChangeEvent when a control is attached to a panel, so setting `toggle.value` here would
-        // silently update the control and never reach the parameters object. Testing Write directly
-        // covers the conversion and the commit; that a control is subscribed to it is the trivial
-        // half, and Build_MapsFieldTypesToTheirEditors already proves the controls exist.
+        // Editors write through GeneratorForm.Write: setting `toggle.value` without a panel never reaches the
+        // parameters.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

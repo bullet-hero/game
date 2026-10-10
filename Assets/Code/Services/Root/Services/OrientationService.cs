@@ -13,32 +13,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // ACTUATION AND MEASUREMENT ARE TWO DIFFERENT JOBS, and this service does both without letting
-    // them meet. On a phone it TELLS the device which axis to hold; everywhere it MEASURES the frame
-    // it was given and marks the panel `portrait` or `landscape` so every screen can lay itself out
-    // for it. Neither follows from the other: a phone locked to Horizontal never measures portrait,
-    // and a PC window dragged narrow measures portrait with nothing actuated at all. That is what
-    // makes one system serve a phone and a resized desktop window at once - a monitor behaves like a
-    // phone whose orientation is changed from the outside, and the game only reports it.
-    //
-    // IT IS THE SIBLING OF SafeAreaService and takes its roots the same way, through
-    // Register/Unregister rather than by holding ScreenPanel - which is also what keeps it
-    // constructible in an EditMode test with no panel in existence.
-    //
-    // WHERE IT DELIBERATELY DIFFERS FROM THAT SERVICE IS THE GATE ON EVERY WRITE. SafeAreaService
-    // re-applies every frame because writing a margin is free and catching a layout event at the
-    // right moment is not. Writing Screen.orientation or an autorotate flag is NOT free: on Android
-    // each write can force a configuration change, a surface recreation and - through
-    // OverlayUIPanelService's own size check - a rebuild of the UI render texture. So the resolved
-    // lock is computed every frame and written only when it moved. The class flip is gated for a
-    // different reason: it is a full restyle plus a relayout of the panel.
-    //
-    // BOOT IS THE FIRST TICK, not an IInitializable and not a hook in SettingsApplier, and that is a
-    // deliberate difference from AntiAliasingApplier. Anti-aliasing has to be event-driven because
-    // URP rebuilds its render targets on every sample-count write, so something has to own the
-    // moment. An orientation is cheap to COMPUTE and is compared before it is WRITTEN - and polling
-    // is the only thing that catches the two inputs which raise no settings event at all: which
-    // screen is live, and which level is loaded.
+    // Actuation (phone: tell the device an axis) and measurement (everywhere: mark the panel portrait or
+    // landscape) never meet; writes are gated and boot is the first tick, by design.
+    // Why: Docs/Architecture/SCREEN_ORIENTATION.md. Sibling of SafeAreaService, same Register/Unregister.
 
     /// <summary>
     /// Resolves and applies the screen's orientation - the axis lock a phone is told to take, and
@@ -52,10 +29,7 @@ namespace BH.Services.Root.Services
         /// <summary> On the panel root while the frame is wider than it is tall. </summary>
         public const string LandscapeClass = "landscape";
 
-        // One line per change, carrying every input the answer was computed from. "Nothing rotated"
-        // has four causes that look identical on screen - a plain Game view rather than the Device
-        // Simulator, a desktop platform kind, a level overriding the setting, or a context still on
-        // Shell - and the line says which one it is.
+        // One line per change with every input: "nothing rotated" has four look-alike causes.
         private const bool LogChanges = true;
 
         private readonly GameData _data;
@@ -225,14 +199,8 @@ namespace BH.Services.Root.Services
             }
         }
 
-        // HORIZONTAL IS AN AXIS, NOT A SIDE, and the four-flag quartet is the only way to say that.
-        // Screen.orientation = ScreenOrientation.LandscapeLeft would pin the phone to one handedness,
-        // so a player holding it the other way plays upside down with no way to fix it - and "turn
-        // the phone over and keep playing" is the whole feature. AutoRotation constrained by the
-        // permitted set says the axis and leaves both sides of it open.
-        //
-        // Enable before disable, always: the permitted set must never be momentarily empty, because
-        // entering AutoRotation with nothing permitted leaves the device where it is with no way back.
+        // An AXIS, never a side (LandscapeLeft would pin a handedness): the autorotate quartet.
+        // Enable before disable - the permitted set must never be empty. See SCREEN_ORIENTATION.md
         private static void ApplyLock(ScreenOrientationLock value)
         {
             switch (value)

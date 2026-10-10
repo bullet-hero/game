@@ -6,18 +6,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // Turns one packed row value into the text a Label shows. Pure, and with no Unity UI in it, so
-    // the whole readout is testable in EditMode - a VisualElement is not.
-    //
-    // IT APPENDS INTO A CALLER-OWNED StringBuilder AND NEVER RETURNS A STRING. This runs for every
-    // row of every selected object on every simulated frame, and a returned string would be an
-    // allocation per row per frame whether or not anything changed. The caller compares the builder
-    // against what the Label already holds and calls ToString only on a real difference - which,
-    // at three decimals, is a small fraction of frames.
-    //
-    // THE ANGLE UNIT ARRIVES AS A FACTOR AND A SUFFIX rather than as a settings object, because
-    // AngleUnits is the one place in the project that knows the display unit exists and this must
-    // not become a second one.
+    // Turns one packed row value into Label text; pure, so EditMode can test it. It APPENDS into a caller-
+    // owned StringBuilder and never returns a string (per row per frame): the caller calls ToString only on a
+    // real difference. The angle unit arrives as a factor and a suffix (AngleUnits owns the display unit).
 
     /// <summary> Spells a resolved value, honouring a per-component mixed mask. </summary>
     public static class ResolvedValueFormat

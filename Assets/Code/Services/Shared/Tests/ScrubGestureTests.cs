@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Tests
 {
-    // The four strokes an author actually makes on a numeric field inside a scrolling panel, plus
-    // the two that only look like edge cases: the diagonal tie, and the finger that starts down and
-    // curves sideways. Both used to be the difference between editing a value and losing your place
-    // on a panel taller than the screen.
+    // The four real strokes plus the diagonal tie and the finger that starts down and curves sideways.
     public class ScrubGestureTests
     {
         private static readonly Vector2 Origin = new(100f, 100f);

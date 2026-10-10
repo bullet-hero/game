@@ -36,26 +36,9 @@ namespace BH.GamePlayer
         {
         }
 
-        // The subset of Build that answers "where is everything solid" and nothing else. It exists for
-        // the bot's lookahead, which builds a SECOND frame every few ticks and reads only three things
-        // out of it - which ids are alive, where the camera is, and each object's composed transform,
-        // collider and active mask.
-        //
-        // What it skips and what that costs: the theme (so FrameTheme is stale and every colour
-        // BuildInstancesJob resolves is wrong - unread, since nothing here draws), the audio pass,
-        // the background colour and the whole post-processing pass. Nothing skipped feeds a global
-        // transform or a collider id, which is the entire contract.
-        //
-        // THE PLAYER TRACKS ARE OPTIONAL AND DEFAULT TO OFF, which is the reflex bot's case: it reads
-        // the avatar's radius off the LIVE frame, since it plans for the tick it is in. A whole-level
-        // bake cannot - the level's own Player tracks resize the avatar, slow it down, hide it and
-        // take control away at frames the bake will never live through - and FramePlayerData is
-        // constructed as PlayerFrameData.Default, so skipping the job does not read as missing data.
-        // It reads as a level where the player is always visible, always steering and always size 1,
-        // which is a plausible lie and therefore the worst kind.
-        //
-        // It is additive and removable: Build is untouched, and deleting this method costs the bot
-        // some speed and nothing else. Anything that RENDERS a frame must call Build.
+        // The subset of Build that answers "where is everything solid" (ids, camera, composed
+        // transform, collider, active mask). Skips theme, audio, background and post-processing, so
+        // colours are stale. Player tracks are opt-in: see "withPlayer" in Bots/CLAUDE.md.
 
         /// <summary>
         /// Builds only the geometry of a frame - ids, camera, transforms, colliders, and optionally

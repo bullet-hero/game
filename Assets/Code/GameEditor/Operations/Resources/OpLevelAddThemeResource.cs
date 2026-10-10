@@ -16,10 +16,8 @@ namespace BH.GameEditor.Operations.Resources
         public void Init(ThemeData theme) => _theme = theme;
         public override void Reset() => _theme = null;
 
-        // A ThemeRef colour is opaque only if it is opaque in EVERY reachable theme, so adding one
-        // more theme can turn objects the author never selected transparent. Only level.Game is
-        // walked: a Prefab template's own objects have no LevelState entry, their materialized
-        // copies live here (see ShapeVerdictResync).
+        // A ThemeRef colour is opaque only if opaque in EVERY theme, so a new theme can turn objects the
+        // author never selected transparent. Only level.Game is walked (see ShapeVerdictResync).
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             level.Resources.Themes.Add(_theme.ThemeId, _theme);

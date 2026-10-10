@@ -32,32 +32,8 @@ namespace BH.Services.GameEditor.Services
     }
 
     /// <summary>
-    /// Draws the actual hitbox of every selected object as a translucent fill - the answer to "where
-    /// is this thing's collider", which nothing in the editor could show before. The selection border
-    /// draws the object's RECT; a collider is a different shape on a different id (ColliderId), and
-    /// the two are allowed to disagree completely.
-    ///
-    /// Three things about it are decisions rather than details.
-    ///
-    /// An object with no collider gets no overlay AT ALL, and that absence is the feature: "nothing
-    /// is drawn here" is how an author learns a bullet is decoration. Same for an inactive one -
-    /// Active gates collision as well as drawing, so an inert hitbox must not read as a live one.
-    ///
-    /// The overlay is a ROOT object carrying the target's own composed transform, not a child
-    /// parented to it. Parenting would run RectTransform2D.Apply a second time and fold the target's
-    /// size and anchors in twice; the composed transform is already exactly what the collision jobs
-    /// test against (see CollisionUtils.LocalToGlobal), so passing it through unchanged is what makes
-    /// the fill land on the hitbox rather than near it.
-    ///
-    /// It is a BaseInframeService, so it keeps drawing while playback is paused - like the selection
-    /// border and the gizmo handles, and unlike anything that only makes sense while running.
-    ///
-    /// It is OFF by default (GameEditorSettings.Selection.PreviewColliderOnSelect), which is the opposite call
-    /// to every other overlay here: this one covers the object the author has just picked and is
-    /// about to work on, so most of the time it is in the way rather than informative. The setting is
-    /// a preference rather than a session toggle for the reason GridSize is one - it describes how
-    /// the author works, not what the viewport is showing right now - and the global collider view
-    /// (ColliderViewModeService) is the session-shaped answer to the same question.
+    /// The hitbox of every selected object as a translucent fill, drawn while paused. No collider or inactive
+    /// means no overlay: the absence is the feature. Off by default (Docs/Editor/VIEWPORT_OVERLAYS.md).
     /// </summary>
     public class SelectionColliderOverlayService : BaseInframeService
     {
@@ -94,11 +70,9 @@ namespace BH.Services.GameEditor.Services
         // EditorPreviewModeService for why it is a teardown rather than a draw flag.
         protected override bool Hidden => _preview.OverlaysHidden;
 
-        // Deselection is handled immediately while creation waits for the next Update, for the reason
-        // InframeSelectionService documents at length: Delete deselects and destroys the object
-        // synchronously from an input callback, and an overlay destroyed on our own next tick would
-        // still be part of the LevelState this frame is built from - visible for one frame after the
-        // object it belongs to is gone.
+        // Deselection is immediate, creation waits for the next Update (as InframeSelectionService): Delete
+        // destroys the object synchronously, and an overlay destroyed on our next tick would draw one frame
+        // past its object.
         protected override void Create(ref LevelState levelState)
         {
             _selection.OnRemove.Subscribe(OnDeselected).AddTo(_disposables);

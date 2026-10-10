@@ -134,7 +134,9 @@ table, so a field added there is named here by itself; every helper tolerates mi
 ## `Base/` - operation base classes (read before adding a new `OpXxx`)
 
 Pick the narrowest base that fits; only fall back to a bare `LevelEditorOperation` subclass when
-none of these match (see "Direct `LevelEditorOperation`" below).
+none of these match (see "Direct `LevelEditorOperation`" below). The mechanics that fail silently when
+changed (keyframe state shifts, level-global mirrors, prefab pack/split, resource undo, how operations are
+tested) are in `Docs/Architecture/LEVEL_OPERATIONS.md`.
 
 - **`LevelEditorOperation`** - the abstract root. `Redo`/`Undo` take `(Level, LevelMeta, ref
   LevelState)`; `Reset()` is the pool-release hook (must null/zero every field so a pooled instance
@@ -186,8 +188,8 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   **A Text seeds a FONT size as well**, an `AutoFontSizeKey` over the whole band - a rect says where
   glyphs lay out, not how big they are, and an empty track falls back to `TextRules.FontSize_Fallback`
   whatever the block measures. Auto rather than plain so the text keeps fitting when the rect is
-  resized; `OpKeyTextFontSize` still adds a PLAIN key on an empty track, which is a different
-  question (see its own comment).
+  resized; `OpKeyTextFontSize` still adds a PLAIN key on an empty track - on a non-empty one it
+  copies the nearest key WHOLE, kind included, so a key added inside an auto-sized stretch stays auto.
   **A NEW OBJECT WITH A PARENT SPANS IT, ANCHORED AT BOTH ENDS**, and the playhead does not come
   into it: "create this under what I have selected" is one decision, and an object starting wherever
   the clock was parked lands in the middle of its parent and has to be dragged out to both edges
@@ -210,9 +212,9 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   `FindInsertIndex`, `FindNearest`), keeping the SDK's `List<TKeyframe>` and the native
   `NativeListedHashMap<ObjectId, TKeyState>` group in lockstep, the Move-onto-occupied-frame no-op
   (`MoveSkipped`) - live here once; leaves implement only 4 abstract accessors
-  (`GetKeyframes`/`GetGroup`/`ToState`/`BuildNewKeyframe`). **Read the class-level XML doc comment
-  on `InsertState`** before touching it - it explains why a naive `group.SetSlice`/`SetRange` here
-  silently corrupts trailing entries (this bit a real bug once).
+  (`GetKeyframes`/`GetGroup`/`ToState`/`BuildNewKeyframe`). **Never write
+  `InsertState`'s shifted result back with `group.SetSlice`/`SetRange`**: `SetRange` APPENDS its span,
+  doubling the sublist's length and leaving a garbage tail (`Docs/Architecture/LEVEL_OPERATIONS.md`).
 - **`KeyframeValueOperation<TObject, TKeyframe, TKeyState>`** - in-place edit of an *existing*
   keyframe's payload/ease (Frame never changes - that's `KeyframeOperation`'s Move). Deliberately a
   separate hierarchy from `KeyframeOperation` even though it duplicates the tiny sorted-search
@@ -309,8 +311,9 @@ custom state bookkeeping the bases don't model:
   reasons about alpha, and geometry contributes none.
 - `OpLevelObjectPrefabId` - none of null→X / X→Y / X→null is a plain field swap: it calls
   `PrefabMaterializer.MaterializePlacement`/`DestroyPlacement` to build/tear down the placement's
-  materialized subtree, so it can't be an `EditObjectOperation<PrefabId, PrefabObject>` (see its own
-  file-header comment).
+  materialized subtree, so it can't be an `EditObjectOperation<PrefabId, PrefabObject>`. It is also the ONE place
+  a prefab edge is added, so it refuses a cycle (`WouldCreateCycle`: a template placing itself
+  materializes nothing) as a no-op Redo, consistent under Undo.
 - `OpLevelObjectMove` - drag-gesture op: shifts the whole `Span` and `Layer` together in one undo
   step (three separate `EditObjectOperation`s would need three undo presses to revert one drag).
   The shifted span is stored as authored, unfitted - dragging a child past its parent's edge hides
@@ -399,5 +402,5 @@ custom state bookkeeping the bases don't model:
   performs the actual (async-triggered-elsewhere, but already-completed-by-the-time-this-runs)
   registration; Undo only removes the persisted-list entry, it does **not** reload memory on a
   subsequent Redo - a redo-after-undo relies on the level's "Reimport" flow to actually get the
-  resource back into `RegistryManager`. Read the comment block in `OpLevelAddTextureResource`
-  before changing this family.
+  resource back into `RegistryManager`. The asymmetry (and why the texture-image fields leave the
+  reimport to the caller) is in `Docs/Architecture/LEVEL_OPERATIONS.md`; read it before changing this family.

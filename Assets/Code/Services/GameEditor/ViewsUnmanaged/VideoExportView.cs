@@ -23,28 +23,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // THE EXPORT IS REFUSED UNTIL ffmpeg IS USABLE, and the window says so in its first card, in one
-    // colour: green ready, amber too old, coral not found or would not run. Every parameter below is
-    // disabled until then; the author's way out is in the same card - point at an ffmpeg, go back to
-    // searching, check again, or open the install page.
-    //
-    // EVERY TEXT IS SET FROM CODE (runtime-text), never bound by id in the markup: the keys are new,
-    // and a markup binding needs the numeric id the string table assigns on import. Re-set on
-    // LanguageChanged. Every row carries its own `?`, authored in the markup with a literal key.
-    //
-    // WHILE AN EXPORT RUNS the parameters are HIDDEN and the preview takes the window, sized to what
-    // is left so nothing scrolls. The window cannot be closed: Escape and the backdrop do nothing, Stop
-    // is the way out. The preview is the capture's own resolved texture while frames are being drawn;
-    // before that (preparing, the warm bot's route) the preview says what is happening instead.
-    //
-    // TWO TIMELINES UNDER IT, frames and sound, because they advance independently: the sound is
-    // recorded on GamePlayer's real-time audio clock, beside the frames or after them. The sound row
-    // exists only for a run that records one.
-    //
-    // THE LAST FRAME IS FROZEN, not dropped. The moment rendering ends, the capture's texture is
-    // copied into the window's own (_frozen) - the service reports the next stage BEFORE it releases
-    // the capture, and a background pointing at a released render texture draws white. It stays,
-    // shrunk under the parameters, with the result line coloured by outcome, until the next run.
+    // Refused until ffmpeg is usable (first card: green ready, amber too old, coral missing). While an export
+    // runs the parameters hide and only Stop closes the window; frames and sound have two timelines. The LAST
+    // FRAME is frozen into _frozen: the capture is released right after the stage report.
 
     /// <summary> The Export Video window: ffmpeg status, parameters, destination, progress. </summary>
     public sealed class VideoExportView : View

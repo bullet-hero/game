@@ -3,13 +3,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // The one place that decides how each ResolvedValueKind sits inside the shared float4x4. Three
-    // consumers need to agree about it - the catalog packs the defaults, the view packs what it
-    // read out of the frame, the formatter unpacks it to spell it - and a packing rule restated in
-    // three files is the defect this exists to prevent.
-    //
-    // Columns are used from c0 up, so a kind reading only c0 leaves the rest at zero and every
-    // comparison of two packed values stays a plain float4x4 equality.
+    // The one place deciding how each ResolvedValueKind sits in the shared float4x4 (the catalog packs
+    // defaults, the view packs the frame's values, the formatter unpacks). Columns fill from c0 up, so unused
+    // ones stay zero and two packed values compare by plain float4x4 equality.
 
     /// <summary> Packs and unpacks a row's value into the shared float4x4 carrier. </summary>
     public static class ResolvedValuePack

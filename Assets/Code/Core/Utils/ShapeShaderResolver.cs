@@ -16,24 +16,8 @@ namespace BH.Core.Utils
     /// </summary>
     public static class ShapeShaderResolver
     {
-        // The contract is one sentence: Auto NEVER changes how a level looks. An object goes opaque
-        // only when every alpha it can possibly resolve to is exactly 1, and anything this function
-        // cannot prove is treated as transparent. Being wrong towards transparent costs performance;
-        // being wrong towards opaque silently makes an authored fade solid, which is a content bug the
-        // author has no way to explain.
-        //
-        // Almost everything is decidable without running a frame: a literal colour carries its own
-        // alpha, a RandomMinMax carries both ends, and even a ThemeRef is decidable because the themes
-        // are authored data too - the slot's alpha is checked across EVERY theme the level can switch
-        // to, not just the active one. The single genuinely undecidable input is the texture's own
-        // alpha, which is why textureOpaque comes in from outside.
-        //
-        // Two conditions are easy to miss and both would break the contract:
-        //   - a non-empty UV track. _BaseMap_ST is fully overridden per instance by
-        //     FrameMath.GetGlobalUV, so a UV keyframe lets the shape sample anywhere in the atlas,
-        //     including a neighbouring cell's transparent padding.
-        //   - an empty colour track is OPAQUE, not unknown. Empty keyframe collections are valid data
-        //     project-wide and mean "use defaults", and the default colour's alpha is 1.
+        // Auto NEVER changes how a level looks: opaque only when every alpha provably resolves to 1, anything
+        // unproven is transparent. Contract in full: Core/CLAUDE.md, "ShaderType is authored".
 
         /// <summary> Resolves the authored ShaderType into the opaque/transparent decision. </summary>
         public static bool ResolveOpaque(ShapeObject shapeObject, bool textureOpaque,
@@ -82,10 +66,9 @@ namespace BH.Core.Utils
 
                 case ColorType.RandomMinMax:
                 case ColorType.RandomLerp:
-                    // Both ends, because any draw between them is possible and only a range that is
-                    // opaque at both ends is opaque for every roll. The uniform form draws from the
-                    // same two ends - sharing one roll narrows WHICH colours can come out, never
-                    // which alphas - so the two answer this identically.
+                    // Both ends: only a range opaque at both is opaque for every roll. The uniform (Lerp)
+                    // form draws from the same two ends - it narrows WHICH colours come out, never which
+                    // alphas.
                     return IsOpaque(value1.w) && IsOpaque(value2.w);
 
                 case ColorType.ThemeRef:

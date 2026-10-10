@@ -24,31 +24,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Levels
 {
-    // ONE BROWSER, TWO HOSTS. The menu had one and the editor had a near-identical copy - same
-    // element names, same LevelPreview template, same `search` field whose handler was a Debug.Log
-    // in BOTH of them. This is that browser, once, in the assembly they both already reference; what
-    // is left to each host is the only thing that actually differed, which is what choosing a row
-    // DOES (play it, or open it for editing).
-    //
-    // IT REUSES THE SEARCH STACK'S PUBLIC SURFACE rather than its pipeline, and the distinction is
-    // deliberate. SearchCell draws the rows, SearchMatcher ranks them and SearchHighlight marks the
-    // matched characters - so a level row looks and sorts exactly like a shape or a prefab row does.
-    // What it does NOT do is go through SearchService and SearchIndexService: that index is built
-    // around the CONTENTS of one level being edited, its domains are that level's collections, and
-    // registering levels as a twelfth domain would put every level on disk into the editor's command
-    // palette. The engine's value here is its vocabulary, not its plumbing.
-    //
-    // SOURCES ARE CHIPS BUILT FROM THE SOURCES THAT EXIST, not from an enum. Which of them a build
-    // has is decided by its BuildSpec, so a closed set would have to name every store this game ever
-    // ships to. Everything else a list can be narrowed by lives in the Filters window
-    // (LevelFiltersView), and the whole state - query, order, sources and filters - is a LevelFilter
-    // the host hands in, so it outlives this view.
-    //
-    // THE LAYOUT TOGGLE IS THE ONE CONTROL THE EDITOR'S SEARCH DOES NOT HAVE, and levels are the one
-    // domain that earns it: a cover is worth seeing, and so is a description, and no single cell
-    // shape shows both well. Which one a screen OPENS on is a setting per host (the menu's defaults to
-    // the grid, where the cover leads; the editor's to the list), applied by ApplyDefaultLayout; the
-    // toggle switches it for the session.
+    // ONE BROWSER, TWO HOSTS; a host decides only what choosing a row DOES. It reuses the search stack's
+    // vocabulary (SearchCell, SearchMatcher, SearchHighlight), NOT SearchService (one edited level's
+    // domains). The state is a LevelFilter the host hands in. Docs/Architecture/LEVEL_BROWSER.md
 
     /// <summary>
     /// The level browser: a search field, source chips, a Filters window, and the results as either a
@@ -56,15 +34,9 @@ namespace BH.Services.Shared.Levels
     /// </summary>
     public sealed class LevelBrowserView : IDisposable
     {
-        // THREE MARKS, AND EACH IS A PICTURE RATHER THAN A WORD OR A CHARACTER. A mark rather than
-        // a word because the cell is 180px wide in grid layout and because none of the three needs
-        // translating; a picture rather than a glyph because the two that used to be glyphs were a
-        // padlock emoji and a check mark, drawn by whatever font the platform resolves for them -
-        // which is a different weight on every device, and colour emoji on some of them.
-        //
-        // The classes are named here and drawn in LevelBrowserStyle.uss: SearchCell takes a USS
-        // class and never learns what any of them look like, which is what keeps the shared cell
-        // free of this browser's own iconography.
+        // THREE MARKS, each a PICTURE: the cell is 180px wide, none needs translating, and a glyph (padlock
+        // emoji, check) draws in whatever font the platform resolves. Drawn in LevelBrowserStyle.uss, named
+        // here.
 
         /// <summary> Metadata is never encrypted, so a protected level's card is complete either
         /// way - this only says which one will ask for something. </summary>
@@ -75,18 +47,12 @@ namespace BH.Services.Shared.Levels
         // finishing it.
         private const string ClearedIconClass = "browser-facet--cleared";
 
-        // AND A LEVEL A BOT FINISHED IS A THIRD ANSWER, not the same one. The game's whole promise
-        // about bots is that one cannot cheat - it produces the same AvatarInput a player does - so
-        // a bot clear is a real clear and the card says the level was finished. What it does not do
-        // is claim the player finished it. See LevelProgressBadge.ClearedUnassisted for what is
-        // actually being read, and for the one case it can get wrong.
+        // A bot clear is a THIRD answer: bots produce the same AvatarInput a player does, so the level was
+        // finished, but not by the player (LevelProgressBadge.ClearedUnassisted).
         private const string BotClearedIconClass = "browser-facet--bot";
 
-        // EVERY SOURCE HAS A GROUND OF ITS OWN, in both hosts. It used to be one read-only tint the
-        // editor alone asked for; the source is the fact behind it (a builtin or a Workshop level is
-        // exactly what opens as a copy there), and on the menu it is still worth reading at a glance
-        // where a card came from. The source id completes the class, so a source with no rule in
-        // LevelBrowserStyle.uss - the player's own - keeps the plain plate.
+        // Every source has a ground of its own in both hosts; the source id completes the class, and a source
+        // with no rule in LevelBrowserStyle.uss keeps the plain plate.
 
         /// <summary> Prefix of the per-source tint class; the source id completes it. </summary>
         private const string SourceCellClassPrefix = "browser-cell--source-";
@@ -156,26 +122,17 @@ namespace BH.Services.Shared.Levels
         private readonly float _longPressDelay;
         private readonly float _longPressMoveThreshold;
 
-        // A HOLD DOES NOT CONSUME THE PRESS - LongPressGesture's own header says so, and in the
-        // hierarchy that is the point. Here it is not: the click that follows would open the very
-        // level whose menu just appeared. So the hold marks the next click as spent, and a fresh
-        // pointer-down clears the mark, which is what keeps a hold that wandered off the card from
-        // swallowing somebody else's click later.
+        // A hold does NOT consume the press (LongPressGesture), and here the click would open the level whose
+        // menu just appeared: the hold marks the next click as spent, a fresh pointer-down clears the mark.
         private bool _swallowNextClick;
 
-        // Answered by the HOST, because what makes a level deletable is not the same question in the
-        // two of them: the menu asks only whether the level is writable, the editor also refuses the
-        // level it currently has open. Absent means nothing is deletable, which is the safe default
-        // for a host that forgot to say.
+        // Answered by the HOST (menu: writable; editor: also not the open level). Absent = nothing deletable.
         private Func<LevelMetaInfo, bool> _canDelete;
 
         private SearchCellLayout _layout = SearchCellLayout.Grid;
 
-        // ONE REBUILD PER FRAME, HOWEVER MANY ASKED. A scan publishes its levels one at a time, the
-        // cover pass repaints once per cover, and the statistics prefetch announces every level it
-        // read - three streams of one event per level, each of which used to re-filter, re-sort and
-        // rebind the whole list. Refresh only records what to draw from; the scheduler item is the
-        // dirty flag, and the list it reads is the host's live one.
+        // ONE REBUILD PER FRAME however many asked: the scan, the cover pass and the statistics prefetch each
+        // raise one event per level. Refresh only records; the scheduler item is the dirty flag.
         private IReadOnlyList<LevelMetaInfo> _levels;
         private IVisualElementScheduledItem _rebuild;
         private IVisualElementScheduledItem _searchDebounce;
@@ -186,11 +143,8 @@ namespace BH.Services.Shared.Levels
         private Func<LevelMetaInfo, string> _sourceOf;
         private Func<LevelMetaInfo, LevelSourceConfidence> _confidenceOf;
 
-        // OPTIONAL, AND THE ABSENCE OF IT IS THE FEATURE. Both the menu and the editor host this one
-        // browser; only the menu hands it a progress source. With none, no badge is drawn and no
-        // statistics file is opened at all - which is what "the editor lists levels without loading
-        // anything about them" means in practice, expressed as a call that is not made rather than
-        // as a flag somebody has to remember to set.
+        // OPTIONAL, and its absence is the feature: only the menu hands over a progress source; with none, no
+        // badge is drawn and no statistics file is opened.
         private ILevelProgressSource _progress;
 
         /// <summary> One listed level, with everything the comparator and the cell read resolved once
@@ -223,12 +177,9 @@ namespace BH.Services.Shared.Levels
             _longPressDelay = longPressDelay;
             _longPressMoveThreshold = longPressMoveThreshold;
 
-            // THE ELEMENT THAT CARRIES `browser`, NOT THE ONE HANDED IN. Both hosts instance the
-            // template with `<ui:Instance>`, so what a host resolves by name is the TemplateContainer
-            // and the browser proper is its child. Writing `browser--grid` onto the container left
-            // the inner element's authored `browser--list` in place, and both then matched the
-            // content-container rule at the same specificity - so the LATER rule in the sheet won
-            // and the grid was laid out as a column no matter which way the toggle was pointing.
+            // THE ELEMENT THAT CARRIES `browser`, not the one handed in: <ui:Instance> gives a
+            // TemplateContainer and the browser is its child. `browser--grid` on the container left the inner
+            // `browser--list`, and the later rule won.
             _root = root.Q<VisualElement>(className: "browser") ?? root;
             _text = text;
             _localization = localization;
@@ -269,10 +220,8 @@ namespace BH.Services.Shared.Levels
         /// Without one, nothing is deletable. </summary>
         public void SetDeletePolicy(Func<LevelMetaInfo, bool> canDelete) => _canDelete = canDelete;
 
-        // The menu belongs to the PANEL, not to this view, so it outlives the screen that opened it -
-        // which is exactly what makes this necessary: leaving one standing would drop a menu of level
-        // actions over whatever comes next. Every host calls it when it hides. The Filters window is
-        // the panel's too, and goes for the same reason.
+        // The menu belongs to the PANEL and outlives the screen: every host calls this when it hides. The
+        // Filters window is the panel's too.
 
         /// <summary> Closes the card menu and the Filters window if either is open. </summary>
         public void CloseMenu()
@@ -330,10 +279,8 @@ namespace BH.Services.Shared.Levels
             BuildSourceChips(sourceIds);
             RefreshBar(0, 0);
 
-            // Every label this view writes itself - the source chips, the sort button, the bar, and
-            // the cells' source tag, confidence word and resolved level name - was read once from the
-            // table, so a language switch has to rewrite them; the uxml's bound strings follow on
-            // their own.
+            // Labels this view writes itself were read once from the table, so a language switch rewrites
+            // them; the uxml's bound strings follow on their own.
             _text.LanguageChanged.Subscribe(_ => OnLanguageChanged()).AddTo(disposables);
 
             return disposables;
@@ -437,12 +384,9 @@ namespace BH.Services.Shared.Levels
                 _maxKnownSeconds = Math.Max(_maxKnownSeconds, (int)Math.Ceiling(duration));
         }
 
-        // THREE FIELDS, RANKED IN THAT ORDER: the title, then an author, then a tag. Each is matched
-        // with the SAME matcher, so "vrtkr" finds "vertoker" in a name exactly as it would in a title
-        // - a second, weaker rule for the second field would make the same query behave differently
-        // depending on where it hit. The tier is what keeps a weaker field below a stronger one, and
-        // the score still ranks hits within a tier. The highlight lands on the title only, since that
-        // is the only string a cell draws the match into.
+        // THREE FIELDS, RANKED title, author, tag: the SAME matcher for all (one rule), the tier keeps a
+        // weaker field below a stronger one, the score ranks within a tier. The highlight lands on the title
+        // only.
         private bool TryMatchQuery(in LevelMetaInfo info, string title, out SearchMatch match, out int tier)
         {
             tier = TierTitle;
@@ -558,10 +502,8 @@ namespace BH.Services.Shared.Levels
 
             cell.SetTag(DescribeSource(info));
 
-            // LENGTH AND RATING SHARE THE TYPE SLOT, in that order: both are one short token, both
-            // answer "what am I about to start", and a cell 180px wide in grid layout has room for
-            // one line of them rather than two. Either may be absent - an unrated level, or one
-            // whose metadata predates the duration field - and the separator goes with it.
+            // LENGTH AND RATING SHARE THE TYPE SLOT (one short token each; a 180px cell has room for one
+            // line). Either may be absent, and the separator goes with it.
             var rating = info.Meta.LevelAgeRating;
             cell.SetType(Join(FormatDuration(info.Meta.LevelDuration),
                 rating == AgeRating.Unrated ? null : LicensingDisplayUtils.GetAgeRatingLabel(rating)));
@@ -569,10 +511,8 @@ namespace BH.Services.Shared.Levels
             cell.SetBadge(DescribeConfidence(info));
             cell.SetBadgeIcon(info.LevelProtected ? LockedIconClass : null);
 
-            // The action slot, which this browser has never used otherwise - the lock already owns
-            // the badge, and a percentage belongs on the far side of the row rather than stacked
-            // with it. A level nobody has played draws nothing at all, since a row of zeroes reads
-            // as a level that was played badly rather than as one never opened.
+            // The action slot (the lock owns the badge): a level nobody played draws nothing, since zeroes
+            // read as played badly.
             ApplyProgress(cell, info);
 
             cell.Preview.SetImage(info.Logo);
@@ -590,33 +530,23 @@ namespace BH.Services.Shared.Levels
             cell.Preview.SetImage(null);
         }
 
-        // ON AND OFF ARE BOTH MARKED, rather than only the muted half. The shared `.search-filter`
-        // class is authored at opacity 0.55 - it looks switched off on its own - so a chip that is
-        // actually on has to say so, and the two classes together mean the state can never be read
-        // off the absence of a mark.
+        // BOTH states are marked: the shared `.search-filter` is authored at opacity 0.55 and looks off by
+        // itself.
         private static void ApplyChipState(Button chip, bool on)
         {
             chip.EnableInClassList("browser-filter--on", on);
             chip.EnableInClassList("browser-filter--off", !on);
         }
 
-        // THE BADGE SLOT, WHICH THIS BROWSER HAS NEVER USED. The lock owns the badge ICON and the
-        // source name owns the tag, so a level can carry all three at once without any of them
-        // moving - and because the grid and list arrangements differ by a USS class rather than by
-        // which elements exist, marking it here marks it in both.
-        //
-        // A CONFIRMED LEVEL DRAWS NOTHING, which is every level from every source but one: a mark on
-        // the ordinary case is noise, and the two states worth a word are both exceptional.
+        // THE BADGE SLOT: the lock owns the ICON, the source owns the tag, so all three coexist; grid and
+        // list differ by a USS class only. A confirmed level draws nothing (the ordinary case is noise).
 
         /// <summary> The word a level carries when it is not ordinary: made by a newer build, or from a
         /// source that could not vouch for it. Null - drawing nothing - for everything else. </summary>
         private string DescribeConfidence(in LevelMetaInfo info)
         {
-            // FIRST, AND AHEAD OF EVERY CONFIDENCE STATE, because it is the only one that changes
-            // what OPENING the level does rather than where it came from. It is answered off the
-            // metadata alone - the browser never touches level.json - which is the whole point of
-            // the claim living in that file: without it this word could only appear after a
-            // thirteen-megabyte read that has already failed.
+            // FIRST, ahead of every confidence state: it alone changes what OPENING does. Answered off the
+            // metadata, never level.json, or the word would appear only after a read that already failed.
             if (info.NewerThanThisBuild) return _text.GetOr(NewerVersionKey, "Newer version");
 
             switch (_confidenceOf?.Invoke(info) ?? LevelSourceConfidence.Confirmed)
@@ -693,10 +623,8 @@ namespace BH.Services.Shared.Levels
 
                 cell.RegisterCallback<ClickEvent>(e => OnCellClicked(index, e));
 
-                // ONE PAIR PER POOLED CELL, registered here and never per bind - a cell is rebound on
-                // every keystroke, and gestures added per bind would pile up on it for the session.
-                // Both open the same menu, which is the rule the editor already settled on: a hold
-                // works on every pointer, and a right click is the fast way in on a desktop.
+                // ONE PAIR PER POOLED CELL, registered here never per bind (a cell is rebound per keystroke).
+                // Both open the same menu: a hold on every pointer, a right click on a desktop.
                 if (_menu != null)
                 {
                     _cellGestures.Add(new LongPressGesture(cell, _longPressDelay,
@@ -730,14 +658,9 @@ namespace BH.Services.Shared.Levels
                 return;
             }
 
-            // Left button only. The secondary press has its own gesture, and a right click that also
-            // opened the level would race the menu it just asked for.
-            //
-            // A NEGATIVE BUTTON IS NOT A MOUSE BUTTON AT ALL, and it is the one this had to learn
-            // about: `UINavigationService` turns a gamepad's submit into a `ClickEvent`, and an
-            // event built rather than dispatched from a device carries `button = -1` (the setter is
-            // `internal`, so it cannot be filled in). Testing for "not left" rejected it and a pad
-            // could focus a level card but never open it.
+            // Left button only (the secondary press has its own gesture). A NEGATIVE BUTTON IS NOT A MOUSE
+            // BUTTON: UINavigationService builds the pad's submit ClickEvent with button = -1 (internal
+            // setter), and testing "not left" rejected it - a pad could focus a card but never open it.
             if (e.button > 0) return;
 
             Choose(index);
@@ -768,19 +691,9 @@ namespace BH.Services.Shared.Levels
             _chosen.OnNext(_results[index]);
         }
 
-        // ONE LINE, ON THE WAY TO THE SCREEN AND NOWHERE ELSE. A name and a description are the
-        // author's own text and may carry newlines and tabs; `white-space: nowrap` stops UI Toolkit
-        // from WRAPPING a line but still honours a break that is really in the string, so a
-        // three-line description made a three-line row, the list grew by however much the author
-        // typed, and the ellipsis never appeared because nothing had overflowed horizontally.
-        //
-        // LENGTH-PRESERVING, one character in for one out, which is a requirement rather than a
-        // detail: SearchMatcher scored the ORIGINAL string and SearchHighlight marks the matched
-        // characters by index into it, so collapsing runs of whitespace here would move the marks
-        // onto the wrong letters. Nothing is trimmed by count either - the cell's width decides how
-        // much shows, and says so with an ellipsis; the level screen shows the text as written.
-        //
-        // Allocates only when there is something to flatten, which for most levels is never.
+        // ONE LINE: nowrap still honours a real break in the string, so a 3-line description made a 3-line
+        // row. LENGTH-PRESERVING (one char in, one out): SearchHighlight marks by index into the string
+        // SearchMatcher scored. Allocates only when there is something to flatten.
 
         /// <summary> The same string with every line break and tab turned into a space, so a cell
         /// draws it on one line. </summary>
@@ -801,22 +714,9 @@ namespace BH.Services.Shared.Levels
             return buffer == null ? text : new string(buffer);
         }
 
-        // HOW LONG THE LEVEL RUNS, as the clock a player reads rather than as a bucket they have to
-        // learn. Three coarse buckets used to be a FILTER here and are gone: "short" and "long" are
-        // relative to a library nobody has the same copy of, and the number itself is both shorter
-        // to read and exact. The Filters window takes two absolute bounds for the same reason.
-        //
-        // FLOORED, never rounded: a level of 119.9 seconds reads 1:59, and showing 2:00 for a level
-        // that ends before it would be wrong in the one direction a player notices. Hours appear
-        // only when there are any.
-        //
-        // THE UPPER BOUND IS NOT DEFENSIVE TIDYING, it is the difference between "unknown" and a
-        // negative clock. A float past int.MaxValue lands on int.MinValue when cast, and the two
-        // divisions then print "-35791394:-08" - which is what a builtin level's metadata showed
-        // after a field was removed from LevelMeta and its blob read one member out of step. Junk
-        // reads as "no length" like every other unknown here, because a wrong number is the one
-        // thing a card must not state confidently. The bound is LevelFilterMath's, so the filter and
-        // the card agree on which lengths exist.
+        // The clock a player reads, FLOORED never rounded (119.9 s reads 1:59). No buckets: short and long
+        // are relative to a library nobody shares, and the number is exact. The upper bound is
+        // LevelFilterMath's: past int.MaxValue the cast prints "-35791394:-08", so junk reads as no length.
 
         /// <summary> A level's length as m:ss, or h:mm:ss past an hour. Null when unknown. </summary>
         public static string FormatDuration(float seconds)
@@ -858,31 +758,17 @@ namespace BH.Services.Shared.Levels
         /// view does not hold the level list itself - the cache that owns it does. </summary>
         public event Action RefreshRequested;
 
-        // TWO EVENTS, AND THE DIFFERENCE IS WHAT THEY COST. RefreshRequested is a redraw of levels
-        // already in hand; this one sends the host back to its level sources, which walks folders and
-        // reads a metadata file per level. Folding them together would rescan the disk while somebody
+        // TWO EVENTS: RefreshRequested redraws levels in hand; this one sends the host back to its sources (a
+        // folder walk and a metadata read per level). Folding them together would rescan while somebody
         // types.
 
         /// <summary> Raised by the Scan again button. The host owns what a rescan means - the cache
         /// it has to drop first, and the sources it walks - so this view only asks for one. </summary>
         public event Action RescanRequested;
 
-        // ORDERING IS ONE COMPARATOR RATHER THAN FIVE SORTS, because every order but Relevance
-        // still has to break its own ties, and the title is what breaks all of them - so the
-        // fallback is written once. Relevance ranks by where the query hit first (title, author,
-        // tag - see TryMatchQuery), then by score, then by title, which makes an empty query
-        // alphabetical for free.
-        //
-        // THE SCORE IS IGNORED BY THE OTHER FOUR ON PURPOSE. A player who asked for the longest
-        // levels wants that list, not that list nudged around by how well each name matched what
-        // they typed - the query is a filter at that point, not a ranking. That is the whole cost
-        // of Recent being the default (see LevelSort): an empty field opens on the levels last
-        // worked on, and a typed one narrows that list instead of re-ranking it.
-        //
-        // REVERSED TURNS THE ORDER'S OWN KEY AROUND AND NOTHING ELSE. Relevance has no direction to
-        // turn, a level of unknown length stays last whichever way lengths run (the player asked
-        // about lengths, and those levels have none), and the title tie-break keeps reading A to Z.
-        // Every key is read from the row, resolved once per rebuild.
+        // ONE COMPARATOR, the title breaks every tie. Relevance ranks by first-hit field, score, title; the
+        // other four IGNORE the score (the query only filters there, the cost of Recent being the default).
+        // REVERSED turns the order's own key only: unknown length stays last, the tie-break stays A to Z.
         private int Compare(Row a, Row b)
         {
             var direction = _filter.Reversed ? -1 : 1;
@@ -945,19 +831,14 @@ namespace BH.Services.Shared.Levels
             AddSortItem(LevelSort.Duration);
             if (_progress != null) AddSortItem(LevelSort.Progress);
 
-            // The BOTTOM-LEFT of the button, so the menu drops out of the control that opened
-            // it rather than landing under the pointer - this one is opened by a click, not by
-            // the long press a card uses, and a menu that appears somewhere else reads as a
-            // different control answering.
+            // The BOTTOM-LEFT of the button: opened by a click, so it drops out of the control, not under the
+            // pointer.
             var bounds = _sortButton.worldBound;
             var anchor = new float2(bounds.xMin, bounds.yMax);
             _menu.Open(new ContextMenuAnchor(anchor, anchor), _menuItems);
         }
 
-        // The CURRENT order is disabled rather than marked, which is what a menu of mutually
-        // exclusive choices can say with the machinery this project already has: ContextMenuItem
-        // carries no checked state, and inventing a glyph for one is what the marks above just
-        // stopped doing.
+        // The CURRENT order is disabled, not marked: ContextMenuItem has no checked state.
         private void AddSortItem(LevelSort sort)
             => _menuItems.Add(ContextMenuItem.Of(SortLabel(sort), () => SetSort(sort), _filter.Sort != sort));
 
@@ -979,10 +860,8 @@ namespace BH.Services.Shared.Levels
             RefreshRequested?.Invoke();
         }
 
-        // The button says which order is live, so the menu does not have to. A picture alone would
-        // leave "sorted by what" answerable only by opening the menu. The direction button beside it
-        // shows its arrow the other way round while reversed, and greys out for Best match, which has
-        // no direction.
+        // The button says which order is live; the direction button flips its arrow while reversed and greys
+        // out for Best match.
         private void RefreshSortButton()
         {
             if (_sortButton != null)
@@ -1044,10 +923,9 @@ namespace BH.Services.Shared.Levels
             return total;
         }
 
-        // THE BAR SAYS HOW MUCH IS HIDDEN, which a filter living in a window has to: the count of
-        // window groups that are narrowing the list rides on the Filters button, "shown of total"
-        // sits after the sources, and Reset appears only while there is something to reset. The empty
-        // line says which kind of empty it is - nothing on disk, or nothing let through.
+        // THE BAR SAYS HOW MUCH IS HIDDEN: the active-groups count rides on Filters, "shown of total" follows
+        // the sources, Reset appears only while something is on; the empty line says nothing-on-disk vs
+        // nothing-let-through.
         private void RefreshBar(int shown, int total)
         {
             var active = _filter.ActiveCount(_progress != null);
@@ -1108,29 +986,16 @@ namespace BH.Services.Shared.Levels
             RefreshRequested?.Invoke();
         }
 
-        // A chip per source that actually exists, and none at all when there is only one - the same
-        // rule SearchFilterBar keeps, and the reason a single-source build shows no filter row rather
-        // than one chip that can only be on.
-        //
-        // EVERY SOURCE STARTS ON. It used to be the player's own alone, on the grounds that opening
-        // on everything mixes the levels somebody made with the ones the game shipped - true, and
-        // the wrong trade: a level that is present and not listed reads as a level that is GONE, and
-        // the chip explaining why is the one thing a player looking for a missing level does not
-        // think to press. Narrowing to one source is the press now, which is the direction that
-        // fails safely - a list too long says what it holds, a list too short says nothing.
-        //
-        // WHAT WAS MUTED IS KEPT across screens, since the filter outlives this view - pruned to the
-        // sources this build actually has, and dropped entirely if that would leave nothing listed.
+        // A chip per source that exists, none for a single one (SearchFilterBar's rule). EVERY SOURCE STARTS
+        // ON: a level present and not listed reads as GONE. What was muted is KEPT across screens, pruned to
+        // this build's sources, dropped if that would list nothing.
         private void BuildSourceChips(IReadOnlyList<string> sourceIds)
         {
             _sourceChips.Clear();
             _sourceButtons.Clear();
 
-            // SHOWN FOR ONE SOURCE TOO, unlike the editor's own filter bars. Their rule - hide a
-            // group of fewer than two chips - is right for a filter that only ever narrows a list
-            // somebody is already looking at. Here the chip is also the ANSWER to "where do these
-            // levels come from", and a build that ships levels has two sources whether or not both
-            // are switched on, so hiding the row left the browser unable to say what it was showing.
+            // SHOWN FOR ONE SOURCE TOO, unlike the editor's filter bars: here the chip also answers "where do
+            // these levels come from".
             if (sourceIds == null || sourceIds.Count == 0)
             {
                 // A browser with no sources lists nothing and can say nothing about what it lists,

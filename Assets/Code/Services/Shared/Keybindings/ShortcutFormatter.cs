@@ -5,17 +5,8 @@ using UnityEngine.InputSystem;
 
 namespace BH.Services.Shared.Keybindings
 {
-    // What a shortcut is CALLED on screen, as opposed to what it is stored as. The two are different
-    // strings on purpose: the stored form has to be canonical, diffable and stable across builds,
-    // while this one has to read the way the key is printed on the keycap in front of the player.
-    //
-    // ASCII only, and no arrow glyphs. The project's UI fonts are its own, level authors substitute
-    // them, and a missing glyph renders as a box in exactly the place a player looks to find out
-    // which key to press.
-    //
-    // Nothing here is localized yet, and the shape is what makes that possible later without moving
-    // call sites: every display name resolves through one method, so a table lookup can replace the
-    // switch when the string table has entries for it.
+    // Display form, not the stored one. ASCII only, no arrow glyphs (a missing font glyph renders as a
+    // box where the player looks for the key). Not localized yet: all names resolve through one method.
 
     /// <summary> Renders a binding the way it is printed on a key, for menus and command palettes. </summary>
     public static class ShortcutFormatter

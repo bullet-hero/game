@@ -2,19 +2,8 @@ using UnityEngine;
 
 namespace BH.Services.Editor.Launch
 {
-    // WHY AN ASSET AND NOT THE EDITOR'S OWN COMMAND LINE: `Environment.GetCommandLineArgs()` in the
-    // Editor describes UNITY - the project path, whatever the IDE or the Hub appended - and none of
-    // it was typed with this game in mind. It also could not be changed without restarting the
-    // Editor, which is exactly the loop this exists to remove: an author edits one line, presses
-    // Play, and the game boots as though it had been launched that way.
-    //
-    // It is an ASSET rather than an EditorPref because a launch line is content an author reads,
-    // compares and keeps several of - a spare one for the editor, one for a level they are testing -
-    // and a pref is invisible, per-machine and impossible to look at. Being an asset also means the
-    // toggle is right beside the line it disables.
-    //
-    // NONE OF IT REACHES A BUILD: this type lives in `Services.Editor`, an Editor-only assembly, and
-    // a player reads the process's real command line and nothing else.
+    // An asset rather than the Editor's command line (which describes UNITY) or an EditorPref (invisible,
+    // per-machine): a launch line is content an author keeps several of. Editor-only; no build sees it.
 
     /// <summary> The command line Play mode pretends the game was launched with. </summary>
     [CreateAssetMenu(menuName = "Game/Editor/" + nameof(LaunchArgsScriptable),

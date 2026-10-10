@@ -83,3 +83,65 @@ They are two because giving and taking back are different acts.
 
 Three plain `.java` files in `Assets/Plugins/Android/`, compiled by Gradle with no `.aar` to build.
 `Assets/Code/Specifics/CLAUDE.md` carries the assembly-level detail.
+
+## Details the code keeps one line of
+
+- **`INativeStorage` speaks only `string`, `Stream` and `IContentStore`.** Nothing about SAF, content
+  uris, document providers or JNI reaches `Services.Shared`, which keeps the Android stack out of the
+  builds that never run it. `NativeStorageProvider` is the inverted dependency, the shape
+  `SteamWorkshopSourceProvider` has: `Specifics.Android` compiles only under `UNITY_ANDROID`, so this
+  side owns a delegate whose default is "there is no native storage" and that side installs itself on
+  startup. `IsAvailable` asks the implementation, because the assembly also compiles in the Editor under
+  the Android target, where there is no JVM. The pickers are async and the IO is not: a picker starts an
+  Activity and answers frames later on the main thread, while the IO runs inside
+  `UniTask.RunOnThreadPool`, once per file. An implementor owes main-thread marshalling on the first
+  group and thread attachment on the second.
+- **`PickedLocation` is a string, not a type**, because `LevelLocation.BaseLocation` and
+  `ResourceKey.UriType` already carry the same "path or uri" convention and a third spelling would be a
+  third thing to keep in step, and because it must survive a `TextField` (`BaseLevelResourceView` lets
+  the author type a location). The test is a REAL scheme - a letter, then letters/digits/`+`/`-`/`.`,
+  at least TWO characters, then a colon - since two characters is what excludes every drive letter.
+  The `//` is not part of it: `jar:file:///...` is how `StreamingAssetsLevelSource` reads an APK, and
+  looking for `://` finds the second colon there and misfiles a uri as a path.
+- **`PickedLocationStores` replaced four literals in `LevelArchiveService`** (two `new FileStream`, one
+  `new DirectoryContentStore`, one `Directory.Exists`), each a silent no-op on a uri. A real path
+  always takes the desktop branch even on Android (a build may pick up a path from its own
+  `persistentDataPath`), decided on the string alone.
+- **`FileSystemService`'s consent flag gates the pickers only**: `CanPickFile` and friends stay true
+  either way, since declining is this attempt rather than the feature and a greyed button would be a
+  permanent answer to a one-off question. The save picker is the only one that names a file that does
+  not exist yet, so it takes a default name; its extension is passed WITHOUT the dot like `OpenFile`'s,
+  while SAF wants it ON the name.
+- **`SafContentStore` is rooted by construction.** It holds one TREE uri and is addressed only by
+  relative paths through `ContentPath.Require`; a document uri is resolved by walking the tree one
+  segment at a time, so a name cannot name a sibling of the root however it is spelled - structurally
+  stronger than the directory store's string comparison. It lives outside the SDK because it needs
+  `Application.temporaryCachePath` and a JVM. Resolution is cached per store and per session (every uri
+  lookup is an IPC round trip, and a two-hundred-file archive would re-walk its chain two hundred
+  times); a store is built for one export or import and thrown away. `create` applies to FOLDERS as
+  well as the file, as `DirectoryContentStore.OpenWriteAsync` does. A write commits exactly once
+  (`MemoryContentStore.CommittingStream` carries the same guard), since `Dispose` can run twice.
+- **`ISafNative` mirrors `BHStorage.java` one for one** and has no `AndroidJavaObject` in a signature,
+  so the store is tested against `FakeSafNative` (children addressed by NAME within a folder, opaque
+  uris, names no store path can hold). Bytes move through a FILE because a Java `InputStream` cannot
+  become a .NET `Stream` without marshalling every read across JNI. `SafNative` attaches pool threads
+  and never detaches (re-attaching per call churns, detaching a thread the runtime owns crashes the
+  JVM on shutdown); a cancelled picker and every failure answer null, which keeps each caller's one
+  existing null branch; it reads `UnityPlayer.currentActivity` because the file cannot be
+  desktop-compiled and that accessor is the long-stable one. `IsAvailable` is also an Editor check.
+- **A picker callback arrives on Android's UI thread.** `SafCallbackHelper` (one lazy, kept
+  `DontDestroyOnLoad` object, a plain `Action` queue under a lock - one modal picker at a time) hops it
+  onto the main thread; `SafPickCallback` resolves the helper in its CONSTRUCTOR, never in `OnPicked`,
+  since creating a `GameObject` off the main thread takes the app down, and `[Preserve]` on `OnPicked`
+  is load-bearing (IL2CPP strips it and the proxy answers `NoSuchMethodError`).
+  `AndroidStorageInstaller` resets its static on `SubsystemRegistration` or every picker after the
+  first hangs on a destroyed helper.
+- **`SafMimeTypes` is our table, not Android's `MimeTypeMap`**: that map is the device's, differs
+  between OEM builds and answers null for ordinary extensions, whereupon the provider appends a second
+  extension (`level.json.txt`). `application/octet-stream` is the fallback and providers leave a name
+  alone under it; the table only answers what to tell a provider at creation, never how to read.
+- **`AndroidNativeStorage` owns the temp root** (the OS cache, clearable at will; staged files are in
+  flight for one stream). A document picked for READING gets no persisted grant - `ACTION_OPEN_DOCUMENT`
+  lasts until restart and the bytes are copied within the same gesture; only a folder is worth
+  remembering. It duplicates two staging helpers the store has privately, since they serve a single
+  picked document that belongs to no store.

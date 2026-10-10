@@ -4,13 +4,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // The length metadata.json carries is a COUNT of frames converted to seconds, and the two
-    // functions that could do that differ by exactly one frame: a 600-frame level at 60 fps lasts
-    // ten seconds, while frame->time would answer 9.983 - the instant its last frame begins. The
-    // browser prints this number, so the off-by-one is visible on every card.
-    //
-    // The mirror that keeps memory and the file agreeing is LevelDurationSyncService, which cannot
-    // be reached without a scope; what is pinned here is the derivation both it and the save call.
+    // metadata.json length is a frame COUNT in seconds (600 frames at 60 fps is 10 s, not frame->time's
+    // 9.983).
 
     /// <summary> The level length denormalised into LevelMeta: a frame COUNT, not a frame's time. </summary>
     public class LevelDurationDenormaliseTests

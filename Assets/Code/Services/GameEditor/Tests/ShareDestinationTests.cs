@@ -24,10 +24,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // WHICH DESTINATION TAKES WHICH SUBJECT, and the one destination that has to invent a container: a single
-    // resource shared as an archive is a collection of one, built in memory with its closure. Availability is
-    // a build/device capability and is not reachable here; Supports is, and it needs none of the services a
-    // destination is otherwise constructed with.
+    // Which destination takes which subject; a single resource shared as an archive is a collection of one,
+    // built in memory.
     public class ShareDestinationTests
     {
         private static readonly byte[] TextureBytes = Encoding.UTF8.GetBytes("not really a png");

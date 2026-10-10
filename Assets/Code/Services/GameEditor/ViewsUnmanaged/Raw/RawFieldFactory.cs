@@ -6,20 +6,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
 {
-    // Every row owns all three controls from the moment it is created, and a bind only decides which
-    // of them is displayed. Building the right control per bind was the obvious first shape and the
-    // wrong one: a ListView recycles its elements, so a control created on demand is rebuilt on every
-    // scroll and on every switch in or out of Edit Mode - visible as the row flickering and as a
-    // focused field losing focus the instant the mode changed. Three controls per POOLED element is a
-    // fixed, small cost paid once.
-    //
-    // Four shapes get a real control because a real control is genuinely better for them; everything
-    // else is edited as the JSON the file already holds, which is what keeps this from growing a
-    // per-type branch it would forever be behind on (see RawValueCodec's own header).
-    //
-    // Text-shaped fields are `isDelayed`, the same call FloatValueView makes: a half-typed JSON
-    // document is not a value, and committing on every keystroke would write garbage on the way to
-    // something valid. Toggles and dropdowns commit instantly - there is no half-typed bool.
+    // Every row owns all three controls and a bind only chooses which shows (a ListView recycles; building
+    // per bind flickers and drops focus on a mode change). Four shapes get a real control, the rest is JSON
+    // (RawValueCodec). Text fields are `isDelayed`: a half-typed document is not a value.
 
     /// <summary> The three editing controls a Raw row carries, and the rule picking between them. </summary>
     public static class RawFieldFactory

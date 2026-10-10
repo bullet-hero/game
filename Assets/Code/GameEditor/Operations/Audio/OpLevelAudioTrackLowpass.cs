@@ -7,12 +7,8 @@ using BH.SDK.Models.AudioEffects;
 namespace BH.GameEditor.Operations.Audio
 {
     /// <summary>
-    /// One operation for the whole Lowpass group (all its fields commit together), same
-    /// granularity EffectObject's Shape/Angle/Scale/Color groups use - not one op per sub-field
-    /// like Config/Core/Forces. State-side Undo cache reuses the Level-side GetValue's cached
-    /// value instead of reconstructing an AudioLowpass back out of AudioLowpassState (Level and
-    /// LevelState are always kept in sync together, so there's nothing new to read there) - same
-    /// convention OpLevelObjectSpan's GetValue(ref LevelState) uses.
+    /// One operation for the whole Lowpass group (its fields commit together), like EffectObject's
+    /// Shape/Angle groups; the state-side Undo cache reuses the Level-side GetValue's value.
     /// </summary>
     public class OpLevelAudioTrackLowpass : AudioTrackFieldOperation<AudioLowpass>
     {

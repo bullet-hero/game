@@ -5,14 +5,8 @@ using NUnit.Framework;
 
 namespace BH.Specifics.Shared.Tests
 {
-    // The two halves of finding a Steam client without asking it. Both are the fallback route - the
-    // query and `AppInstallDir` come first - but they are also the ONLY part of that route that can
-    // be tested at all, which is why they were written as pure functions over strings rather than as
-    // code that reads the environment for itself.
-    //
-    // Every path here is built with `Path.Combine` off a rooted prefix rather than written as a
-    // Windows or POSIX literal: these run on one machine and describe three platforms, and a literal
-    // would pass for the wrong reason on the host and fail everywhere else.
+    // Pure functions over strings so the fallback route is testable. Paths use `Path.Combine` off a rooted
+    // prefix, not a Windows or POSIX literal, or the test passes for the wrong reason on the host.
 
     /// <summary> Where the Steam client is looked for when it cannot be asked. </summary>
     public class SteamWorkshopDiscoveryTests

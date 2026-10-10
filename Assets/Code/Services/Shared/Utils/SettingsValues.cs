@@ -30,11 +30,8 @@ namespace BH.Services.Shared.Utils
         public readonly FloatField General_ResourceWebTimeout;
         public readonly DropdownField General_Language;
 
-        // "System" plus whatever locales the project SHIPS, asked of the table rather than listed
-        // here. The list used to be fourteen BCP-47 codes against two locale assets, so twelve of
-        // the choices were a language the player could select and never see. What a LEVEL may carry
-        // is a different question and still unrestricted - any code resolves, falling back rather
-        // than being rejected.
+        // "System" plus the locales the project SHIPS, asked of the table. What a LEVEL may carry is a
+        // different question: any code resolves, falling back.
         private const string SystemLanguageChoice = "System";
 
         /// <summary>The localized "follow the device" row, captioned with the locale on screen
@@ -43,10 +40,8 @@ namespace BH.Services.Shared.Utils
 
         private const string NativeResolutionKey = "settings_graphics_resolution_native";
 
-        // Resolved once and kept, because it is also the SENTINEL: an empty stored language means
-        // "follow the device", and the row standing for it is matched by this exact string. A
-        // language change re-resolves it and rebuilds both lists (RefreshLocalizedChoices), which is
-        // the one moment the two could disagree.
+        // Resolved once and kept: it is also the SENTINEL (an empty stored language = follow the device),
+        // matched by this exact string; RefreshLocalizedChoices re-resolves it and rebuilds both lists.
         private string _systemLanguageChoice = SystemLanguageChoice;
 
         /// <summary> The code behind each row of <see cref="General_Language"/>, index for index;
@@ -66,11 +61,8 @@ namespace BH.Services.Shared.Utils
         public readonly Slider Audio_EditorUI;
         public readonly Slider Audio_EditorGame;
 
-        // THE FOUR AUDIO SLIDERS ARE THE ONLY ONES THAT SHOW A NUMBER, and it is a Label this class
-        // writes rather than UI Toolkit's own `show-input-field`. That field formats with a plain
-        // ToString, so a level of 0.5 draws as "0.5" and 0.75 as "0.75" - the digits stop lining up
-        // under each other, which is exactly what the number was added to fix. Two decimals, always,
-        // invariant culture: the same form the launch options' speed slider already reads in.
+        // THE FOUR AUDIO SLIDERS show a number through a Label written here, not `show-input-field`: its
+        // plain ToString draws 0.5 and 0.75 with digits that do not line up. Two decimals, invariant culture.
         private readonly Label Audio_Volume_Value;
         private readonly Label Audio_Game_Value;
         private readonly Label Audio_UI_Value;
@@ -190,10 +182,9 @@ namespace BH.Services.Shared.Utils
         private readonly LocalizedEnumDropdown<ExpansionMode> GameEditor_TimelineExpansion_Choices;
         public readonly Toggle GameEditor_ToolResetOnTabChange;
 
-        // THE ONE CONTROL ON THIS SCREEN THAT IS NOT A FIELD, and it breaks the triad in exactly one
-        // way: Register and Pull have nothing to do for it. EnumMaskEditor subscribes its own toggles
-        // when it is built, and its write callback has already written the model by the time anything
-        // else here would read it back.
+        // THE ONE CONTROL THAT IS NOT A FIELD: Register and Pull have nothing to do. EnumMaskEditor
+        // subscribes its own toggles, and its write callback has written the model before anything here reads
+        // it back.
         public readonly EnumMaskEditor<ObjectTypeMask> GameEditor_ExpansionMask;
         public readonly Toggle GameEditor_PreviewColliderOnSelect;
         public readonly Toggle GameEditor_PickInvisibleAABB;
@@ -276,13 +267,9 @@ namespace BH.Services.Shared.Utils
 
             Graphics_FramerateTarget = root.Q<DropdownField>("graphics-framerate-target");
 
-            // The two dropdowns here whose choices are WORDS. MSAA's samples (x2/x4/x8) and the
-            // serialization modes (Json/Blob) are identifiers rather than words - translating them
-            // would be inventing a second name for something the file format already names, so
-            // their choices stay authored in the markup.
-            //
-            // Nothing else changes: the wrapper only rewrites `choices` and keeps the index across a
-            // language change, and every reader here already works in INDEXES rather than in text.
+            // Only dropdowns whose choices are WORDS are translated; MSAA samples and Json/Blob are
+            // identifiers the file format names, so they stay in markup. The wrapper keeps the index, and
+            // readers work in INDEXES.
             Graphics_FramerateTarget_Choices =
                 new LocalizedEnumDropdown<FramerateTarget>(Graphics_FramerateTarget, text);
             Graphics_FixedFramerate = root.Q<IntegerField>("graphics-fixed-framerate");
@@ -305,12 +292,8 @@ namespace BH.Services.Shared.Utils
             Graphics_AntiAliasing_Msaa = root.Q<DropdownField>("graphics-antialiasing-msaa");
             Graphics_AntiAliasing_Hdr = root.Q<Toggle>("graphics-antialiasing-hdr");
 
-            // Every one of these five states its order explicitly (SettingsEnumOrders) rather than
-            // letting LocalizedEnumDropdown fall back to Enum.GetValues, which sorts by the member's
-            // NUMBER - and a number here is what a settings file stores, so a rung appended to
-            // TextureSizeLimit lands wherever it was appended rather than where it belongs on the
-            // ladder. Supplying an order is also what makes an index stop equalling a member's value,
-            // which is why all five read through Value and write through SetValueWithoutNotify.
+            // These five state their order (SettingsEnumOrders), so an index no longer equals a member's
+            // number: they read through Value and write through SetValueWithoutNotify.
             Graphics_CollidersMode_Active = root.Q<Toggle>("graphics-colliders-mode-active");
             Graphics_CollidersMode_UseAlpha = root.Q<Toggle>("graphics-colliders-mode-use-alpha");
             Graphics_CollidersMode_Color = new ColorWheelView(
@@ -742,11 +725,9 @@ namespace BH.Services.Shared.Utils
             _disposables.Clear();
         }
 
-        // Empty code <-> "System": stored empty means "follow the device", and showing a blank
-        // dropdown row for it would read as a broken setting rather than as a choice.
-        // A row is a CAPTION ("Русский (ru)", see LanguageLabels) and the code behind it lives in
-        // _languageCodes at the same index - a caption is prose, and parsing it back is what would
-        // break the day a runtime names a culture differently.
+        // Empty code <-> "System": stored empty means follow the device, and a blank row would read as
+        // broken. A row is a CAPTION and its code lives in _languageCodes at the same index (parsing a
+        // caption back breaks).
         private List<string> BuildLanguageChoices()
         {
             _languageCodes.Clear();
@@ -790,10 +771,8 @@ namespace BH.Services.Shared.Utils
                 ? SystemLanguageChoice
                 : LanguageLabels.System(_text.GetOr(SystemLanguageKey, SystemLanguageChoice), _text.CurrentLanguage);
 
-        // The language dropdown is the one control that re-labels ITSELF: picking Russian in it is
-        // what makes its own first row read «Системный». The list is rebuilt rather than repainted
-        // because a DropdownField's value IS one of its choices - writing the row without rewriting
-        // the list would leave a value the list does not contain.
+        // The language dropdown re-labels ITSELF: the list is rebuilt, because a DropdownField's value IS one
+        // of its choices.
         private void RefreshLocalizedChoices()
         {
             if (_text == null) return;
@@ -855,17 +834,9 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.General.Language = CodeOfChoice(e.newValue);
             _onAnyChanged.OnNext(Unit.Default);
         }
-        // THE "IT CHANGES ON LOADING" BUG IS FIXED, and this note is what is left of it. Filling a
-        // control writes its value, a registered callback reads that as the player having chosen it,
-        // and the model got the widget's own default written over it. Two things closed it and both
-        // have to stay: SettingsView calls Push() BEFORE Register(), so the first fill notifies
-        // nobody, and every enum row goes through LocalizedEnumDropdown, whose push writes the text
-        // with SetValueWithoutNotify and whose value is read back by INDEX rather than by text.
-        //
-        // Re-opening the screen pushes again, this time with callbacks live - which is harmless
-        // rather than fixed by luck: UI Toolkit skips the event when the value did not move, and on
-        // the one path where it did move (something changed the model behind the screen) the
-        // callback writes back exactly what it just read.
+        // FILLING A CONTROL WRITES ITS VALUE and a live callback reads that as a choice. Both closers must
+        // stay: Push() runs BEFORE Register(), and enum rows push via SetValueWithoutNotify and read back by
+        // INDEX. A re-push with callbacks live is harmless: an unmoved value raises no event.
 
         private void Interface_OpenMenuOnLose_Changed(ChangeEvent<bool> e)
         {
@@ -915,13 +886,9 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
-        // Written even on a platform that ignores it: the control is DISABLED there rather than
-        // hidden, so this handler cannot fire, and the stored value stays whatever the same
-        // settings file was given on a phone.
-        // Shows a value the MODEL DOES NOT HOLD, which is why it is a method of its own rather than
-        // part of Push: on a platform that cannot be told which way to be held, the row reports the
-        // window's measured shape instead of the stored setting, and the stored setting must survive
-        // being displaced - it is what the same settings file will mean on a phone.
+        // Written even on a platform that ignores it: the control is DISABLED there, not hidden. It shows a
+        // value the MODEL DOES NOT HOLD (the window's measured shape), so it is not part of Push: the stored
+        // setting must survive for the same file on a phone.
         /// <summary> Displays an orientation without writing it. </summary>
         public void ShowScreenOrientation(ScreenOrientationLock value)
             => Interface_ScreenOrientation_Choices.SetValueWithoutNotify(value);
@@ -1060,22 +1027,9 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
-        // A ROW THAT CANNOT DO ANYTHING GOES DEAD, and the indent under its parent (SettingsStyle.uss'
-        // `.settings-child`) is the same statement made in layout: `Fixed Framerate` is a number the
-        // engine never reads unless the target above it says Fixed, the twelve post-processing
-        // effects are not consulted while post-processing is off, and a bot's debug draws describe a
-        // bot that is not steering. Offering them anyway is how a player concludes a setting is
-        // broken.
-        //
-        // READ FROM THE MODEL, not from the controls, and re-evaluated WHOLE on every change rather
-        // than per row: a reset writes the whole model at once and half of these controls are pushed
-        // with SetValueWithoutNotify, so a gate hanging off its parent's own callback would miss
-        // exactly the paths that move several of them. It is called from Push() and from every
-        // change (SettingsView), which is the same discipline PushFramerateEnabled already keeps.
-        //
-        // What is NOT here: the framerate rows under vsync, and the orientation/display rows on the
-        // wrong platform. Both are gated on something outside UserSettings - an engine rule and the
-        // device - and both live in SettingsView with the reasoning that goes with them.
+        // A ROW THAT CANNOT DO ANYTHING GOES DEAD (the indent is `.settings-child`): a live useless row reads
+        // as a broken setting. READ FROM THE MODEL, re-evaluated WHOLE on every change: a reset writes the
+        // model at once and half the controls push silently. Rows gated outside UserSettings: SettingsView.
         public void PushEnabled()
         {
             var graphics = _gameData.Settings.Graphics;
@@ -1149,10 +1103,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_Selection_ColliderOpacity.SetEnabled(editor.Selection.PreviewColliderOnSelect);
         }
 
-        // All three at once from the SLIDERS rather than one from the event that fired: a reset or a
-        // settings file loaded under the open screen moves every one of them and raises no event at
-        // all, so a readout following its own callback would go stale exactly there. Reading the
-        // slider rather than the model is what keeps it honest while a drag is in flight.
+        // All three at once from the SLIDERS: a reset or a loaded file raises no event, so following the
+        // callback goes stale; the slider rather than the model stays honest mid-drag.
         private void PushAudioReadouts()
         {
             Audio_Volume_Value.text = Audio_Volume.value.ToString("0.00", CultureInfo.InvariantCulture);
@@ -1196,10 +1148,8 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
-        // These five are read when a level's resources LOAD, so nothing applies them here the way
-        // AntiAliasingApplier applies its own - the next level (or the next Reimport in the editor)
-        // is when they take effect. That is stated in each field's tooltip rather than enforced by
-        // reloading every open texture behind the player's back.
+        // Read when a level's resources LOAD, so nothing applies them here: they take effect on the next
+        // level or Reimport (each tooltip says so).
 
         private void Graphics_CollidersMode_Active_Changed(ChangeEvent<bool> e)
         {
@@ -1595,10 +1545,8 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
-        // Written through unchanged, negative included: this is the one field here whose sign is a
-        // MEANING rather than a range error, and clamping it to zero the way an ordinary capacity
-        // would be clamped is exactly how "let the device decide" turns into "no limit anywhere".
-        // Core's HistoryBudgetPlanner is what reads it, once, when an editor session opens.
+        // Written through unchanged, negative included: the sign is a MEANING (let the device decide) and
+        // clamping to zero makes it "no limit". Core's HistoryBudgetPlanner reads it once per editor session.
         private void GameEditor_Savings_HistoryObjects_Changed(ChangeEvent<int> e)
         {
             _gameData.Settings.GameEditor.Savings.HistoryObjects = e.newValue;
@@ -1802,11 +1750,9 @@ namespace BH.Services.Shared.Utils
         }
 
 
-        // ONE ROW, for the one thing that changes this model from OUTSIDE this screen: F11
-        // (FullscreenToggleService). A full Push() would be wrong here rather than merely
-        // wasteful - it walks every control on the screen, including a text field the player may
-        // be typing into at that moment - and the dropdown is written with SetValueWithoutNotify,
-        // so this cannot be read back as the player having chosen anything.
+        // ONE ROW, for what changes this model from OUTSIDE (F11, FullscreenToggleService): a full Push()
+        // would walk every control, including a text field being typed in. SetValueWithoutNotify avoids a
+        // false choice.
         public void PushWindowMode()
         {
             Graphics_WindowMode_Choices.SetValueWithoutNotify(

@@ -14,15 +14,9 @@ using BH.Services.Shared;
 
 namespace BH.Services.GameEditor.Services
 {
-    // PrefabFlattenService's mirror image, and it exists for the same reason that one does: four
-    // surfaces offer packing - the inspector button, the hierarchy's row menu, the viewport menu and
-    // the command palette - and only one of them may decide what it means. The views own the
-    // gesture; this owns what may be packed, what the template is called, and the operation.
-    //
-    // There is NO confirmation here, unlike flattening. Flattening is invisible - the level looks
-    // pixel-identical while a link the author cannot see is gone - whereas a pack replaces the
-    // selection with one placement that says so in the hierarchy, the inspector and the timeline. It
-    // is one undo step either way; only the flatten needs the author to have meant it.
+    // PrefabFlattenService's mirror: four surfaces, one decider of what may be packed, the template's name
+    // and the operation. No confirmation, unlike flatten: a pack announces itself in the hierarchy, the
+    // inspector and the timeline.
 
     /// <summary>
     /// The one place a selection becomes a prefab template: what may be packed, what it is named,
@@ -51,30 +45,15 @@ namespace BH.Services.GameEditor.Services
             _logger = logger;
         }
 
-        // A copy some other placement owns is refused rather than silently redirected to its owner:
-        // the author pointed at one object and would get a different, larger edit, and packing the
-        // copy itself would leave the level with both it and the pack, since the owner's next resync
-        // writes it straight back. Same refusal PrefabFlattenService.CanFlatten makes, for the same
-        // reason - and the operation drops such an object again when it is reached as a CHILD of a
-        // packable root, which no surface can see.
-        //
-        // A PLACEMENT ITSELF IS REFUSED TOO, which its materialized children already were. Wrapping
-        // one template in another is legal in the format and is never what the gesture meant: the
-        // author pointed at something that IS a prefab, and "make a prefab of it" adds a level of
-        // nesting around content that already has an editable template one click away. What the
-        // surfaces offer on such an object instead is the way IN - see
-        // PrefabModeService.TryResolveOpenTarget, which answers for the placement and for its
-        // children with the one placement either of them belongs to.
+        // A copy some other placement owns is refused (as CanFlatten): its owner's resync would write it
+        // back. A PLACEMENT is refused too (wrapping adds nesting around content with an editable template):
+        // see PrefabModeService.TryResolveOpenTarget.
 
         /// <summary> Whether this object is one the author may pack. </summary>
         public bool CanPack(ObjectId id)
         {
-            // REFUSED INSIDE A TEMPLATE, and deliberately so rather than by accident. This was
-            // unreachable only because the selection was always empty there; it became reachable the
-            // moment Prefab Mode got one. Packing a sub-selection of a template into a nested
-            // template is a real feature, but it has to be reasoned against PrefabRules
-            // .MaxInheritanceLevel and HierarchyMath's depth budget first, so it is not one this
-            // side effect gets to introduce.
+            // Refused inside a template, on purpose: a nested pack must first be reasoned against
+            // PrefabRules.MaxInheritanceLevel and HierarchyMath's depth budget.
             if (_gameData.ActivePrefabId != null) return false;
 
             var scope = ActiveScope;
@@ -145,10 +124,8 @@ namespace BH.Services.GameEditor.Services
                     : null);
         }
 
-        // The placement adds one level above every root it swallows, so the chain that breaches the
-        // cap is the deepest subtree in the selection, measured from its own parent - the same sum
-        // HierarchyMath.WouldExceedDepth makes for a reparenting, which is what a pack is to
-        // everything below it.
+        // The placement adds one level above every root it swallows: the deepest subtree, measured from its
+        // own parent, as HierarchyMath.WouldExceedDepth sums a reparenting.
         private bool WouldExceedDepth(IReadOnlyList<ObjectId> ids)
         {
             var scope = ActiveScope;

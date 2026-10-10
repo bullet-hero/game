@@ -7,16 +7,8 @@ using UnityEditor.Build.Reporting;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE SPEC FIELD IS EMPTY ON PURPOSE and nothing on screen says so, which is what these pin.
-    // `BuildSpecSceneProcessor` writes the field on the temporary scene copy at build time and the
-    // Editor resolves its own answer from the active build target, so an author never sees the field
-    // and never fills it in - and the two ways that arrangement breaks are both invisible. A scene
-    // that no longer carries the field (renamed, or the scope moved out of the build) produces a
-    // player with no spec at all; a value committed into the scene produces a build shipping another
-    // channel's links, which is the exact bug the resolver was written to end.
-    //
-    // They read the SCENE FILE as text rather than opening it: opening a scene in an EditMode test
-    // unloads whatever the author has open, and the question here is what is on disk anyway.
+    // The scene's spec field is EMPTY on purpose (BuildSpecSceneProcessor fills it); read as text, not
+    // opened.
 
     /// <summary> The build's only route to a <see cref="BH.Services.Shared.Build.BuildSpec"/> still exists. </summary>
     public class BuildSpecAssignmentTests

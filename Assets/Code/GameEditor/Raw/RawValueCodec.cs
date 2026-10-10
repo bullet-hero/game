@@ -6,20 +6,9 @@ using Newtonsoft.Json.Linq;
 
 namespace BH.GameEditor.Raw
 {
-    // Every value in the format is reachable as text, and that is the whole trick that keeps Raw from
-    // needing a "type -> editor" table it would forever be behind on: the four shapes a control can
-    // meaningfully offer (bool, number, string, enum) get one, and EVERYTHING else round-trips through
-    // the SDK's own JsonSerializer - the same converters, the same wire form the file holds. A struct
-    // nobody wrote a control for, a polymorphic IFloat, an id wrapper: all of them are already
-    // serializable by construction, or they could not be saved.
-    //
-    // Editing a polymorphic value's VARIANT falls out of this for free. The custom converters write
-    // [typeEnum, payload], so swapping RandomMinMax for a plain Value is editing the number at the
-    // head of that array - no variant picker, no per-family switch on this side.
-    //
-    // Nothing here clamps, rounds or rule-checks. A parse failure is the only refusal in the whole of
-    // Raw, and it is refused because there is physically no value to write, not because the value is
-    // wrong - see this feature's own note on why Raw judges nothing.
+    // Four shapes get a control (bool, number, string, enum); EVERYTHING else round-trips through the SDK's
+    // own JsonSerializer, so a polymorphic variant is the type number at the head of [typeEnum, payload].
+    // Nothing clamps or rule-checks: a parse failure is the only refusal.
 
     /// <summary> Which control a Raw leaf is edited with. </summary>
     public enum RawEditorKind : byte
@@ -155,10 +144,8 @@ namespace BH.GameEditor.Raw
             }
         }
 
-        // Through SurrogateUtils like every other cut in this project: a preview ending between the
-        // halves of an astral character shows a replacement box where the ellipsis should start.
-        // Nothing is written from here - this is a row's summary text - so the damage is cosmetic,
-        // which is exactly why it would never be reported.
+        // Cut through SurrogateUtils: a preview ending between the halves of an astral character shows a
+        // replacement box. Cosmetic only (a row summary).
 
         private static string Truncate(string text, int maxLength)
         {

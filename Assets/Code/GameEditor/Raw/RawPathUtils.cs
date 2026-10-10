@@ -1,17 +1,8 @@
 namespace BH.GameEditor.Raw
 {
-    // One grammar for addressing a slot: dots between members, square brackets around a list index
-    // or a dictionary key, and [JsonProperty] names rather than C# ones.
-    //
-    // IT USED TO BE SHARED WITH THE SDK'S ModificationKey.Path, and keeping the two identical was
-    // what let a path shown in Raw be pasted into a prefab override and back. That address is a
-    // numeric ModificationFields id now (Docs/Issues/MODIFICATION_FIELD_IDS_HISTORY.md), so this
-    // grammar answers to nothing outside this folder - which is worth knowing in both directions: it
-    // may change freely, and nothing elsewhere will report it if it does.
-    //
-    // Two roots share one namespace, so each path starts with its own root segment ("level"/"meta").
-    // Without it a field of Level and a field of LevelMeta could collide on the same string, and the
-    // set of changed paths would light up the override dot in the wrong tree.
+    // Grammar: dots between members, brackets around a list index or dictionary key, [JsonProperty] names. It
+    // answers to nothing outside this folder, so nothing elsewhere reports a change. Each path starts with
+    // its root segment ("level"/"meta"): the two roots share one namespace and fields could collide.
 
     /// <summary> Builds the dotted/indexed address of a Raw node. </summary>
     public static class RawPathUtils

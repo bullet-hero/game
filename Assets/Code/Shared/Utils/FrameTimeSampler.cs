@@ -27,19 +27,13 @@ namespace BH.Shared.Utils
         }
     }
 
-    // A time window rather than a fixed sample count, because the question being asked is "how did the
-    // last second go" and a fixed count answers a different one at every framerate - 120 samples is a
-    // second at 120 fps and four seconds at 30, exactly where a stutter most needs to still be visible.
-    //
-    // Add stays O(1) and Resolve is O(window), which is the cheap direction: samples arrive every frame
-    // and the result is read a few times a second. Resolve also rewrites the running sum with its own
-    // exact one - the incremental sum only survives between two reads, so accumulated float drift can
-    // never outlive one refresh interval.
+    // A time window, not a sample count: a fixed count is a different span at every framerate.
+    // Add is O(1), Resolve O(window) and rewrites the running sum exactly, so float drift never
+    // outlives one refresh interval.
 
     /// <summary>
-    /// Rolling window of frame times over a fixed duration, backed by one preallocated ring buffer -
-    /// nothing here allocates after construction, so a diagnostics readout cannot show up in the
-    /// numbers it is measuring.
+    /// Rolling window of frame times over a fixed duration, on one preallocated ring buffer: nothing
+    /// allocates after construction, so the readout cannot show up in the numbers it measures.
     /// </summary>
     public class FrameTimeSampler
     {

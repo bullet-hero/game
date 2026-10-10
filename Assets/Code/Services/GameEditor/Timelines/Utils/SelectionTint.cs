@@ -2,31 +2,9 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // HOW A TINTED TIMELINE ITEM SHOWS THAT IT IS SELECTED, and it exists because the ordinary way
-    // cannot work here. Every item's authored colour is written as an INLINE style
-    // (TimelineItemsDrawer's tint pass), and an inline declaration beats every USS rule there is -
-    // so `.timeline-point:checked`, which is what marks a selected point everywhere else, is
-    // painted over by the very colour that makes the item recognizable. The Beat lane hit this
-    // first and answered it by not tinting at all; a marker cannot, since its colour IS its
-    // identity in that lane.
-    //
-    // So the tint itself carries the selection: selected, the item draws its own colour inverted.
-    // That reads as "the same item, switched" rather than as a different item, and it needs no
-    // border, no second element and no z-order.
-    //
-    // A PLAIN INVERSION IS NOT ENOUGH, and the failure is silent: mid grey inverts to mid grey, so
-    // a marker authored at 0.5 would go on looking exactly as it did - which is the defect this
-    // whole file exists to fix, reproduced for one band of colours. Anything that close to the
-    // middle is therefore sent to the far end of the ramp instead, away from where it started. The
-    // band is deliberately narrow: outside it a plain inversion is both truer to the authored
-    // colour and further from it than any rule could be.
-    //
-    // THE RESULT IS ALWAYS OPAQUE, because a timeline item is. Alpha used to be carried through
-    // from the authored colour on the grounds that a marker made faint was meant to be faint; it
-    // is not carried any more, since TimelineItemsDrawer.ResolveTint now draws every item at full
-    // opacity before this is ever reached. Transparency on a lane holding a thousand overlapping
-    // clips is not a colour anyone authored, and TimelineOcclusion depends on a covering item
-    // actually hiding the one underneath.
+    // A tinted item shows selection by drawing its own colour INVERTED (an inline tint beats `:checked`). A
+    // plain inversion fails silently near mid grey, so a narrow band there goes to the far end. Always
+    // opaque, as ResolveTint draws every item (TimelineOcclusion needs a covering item to hide the rest).
 
     /// <summary> The colour a selected timeline item draws in, given the one it was authored with. </summary>
     public static class SelectionTint
@@ -52,10 +30,8 @@ namespace BH.Services.GameEditor.Timelines.Utils
 
             if (Mathf.Abs(luma - 0.5f) < FlatBand)
             {
-                // Away from where it started, so the switch is visible in both directions: a hair
-                // above the middle goes black, a hair below goes white. Exactly at the middle the
-                // tie is broken towards white, which is the more legible of the two over this
-                // project's own dark timeline.
+                // Away from where it started: a hair above the middle goes black, below goes white, and the
+                // exact middle goes white (more legible on the dark timeline).
                 var value = luma > 0.5f ? 0f : 1f;
                 return new Color(value, value, value, 1f);
             }

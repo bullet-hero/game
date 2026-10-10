@@ -11,33 +11,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Shared
 {
-    // Every keyboard shortcut in the game, in one service, resolved from UserSettings.Keybindings on
-    // top of ShortcutCatalog's shipped defaults. It replaced a wrapper over the project-wide
-    // InputActionAsset, and three things about that replacement are decisions rather than mechanics:
-    //
-    // POLLING, NOT ACTIONS. InputActionRebindingExtensions.ApplyBindingOverride can change a
-    // binding's path but cannot turn a single binding into a OneModifier/TwoModifiers composite - so
-    // "let the player put a modifier on Beat Tap" is impossible for as long as a shortcut is an
-    // InputAction. Matching Keyboard.current ourselves removes the question, and it is the shape
-    // ControlBindings already has for the gameplay side.
-    //
-    // EXACT MODIFIERS ON A PRESS, SUBSET ON A HOLD. Ctrl+Shift+P must not also fire whatever sits on
-    // Ctrl+P, and a bare T must not fire while Ctrl is down - exactness is what removes any need for
-    // a longest-match tie-break, since at most one binding can match a frame. A held modifier
-    // refines a gesture that is already happening (Ctrl+wheel pans whether or not Shift is also
-    // down), so it compares as a subset. See ShortcutBinding.
-    //
-    // UNIRX, NOT HAND-ROLLED SUBSCRIBE METHODS. The service this replaced returned a disposable that
-    // removed the handler from an internal CompositeDisposable and never actually detached it - so
-    // every Show() of a modal added another live Escape handler and Hide()'s Dispose() did nothing.
-    // A Subject's Subscribe returns a real unsubscribe by construction, which is the only reason
-    // that bug class cannot come back.
-    //
-    // One thing deliberately stays an InputAction, because Keyboard.current cannot express it: Cancel
-    // is bound to the */{Cancel} USAGE and therefore resolves per device (Esc, a pad's East button, an
-    // XR menu button). It is not in the rebindable catalog - "rebind Back" is not a request anyone
-    // makes. Interact (the avatar's manual blink) used to be the second, and is gone: its pad button
-    // is a dash now, like every pad button but Start and Select.
+    // Every shortcut, resolved from UserSettings.Keybindings over ShortcutCatalog defaults. POLLED, not
+    // InputActions; EXACT modifiers on a press, SUBSET on a hold; UniRx Subjects, not hand-rolled subscribe
+    // methods. Cancel stays an InputAction. Why: Docs/Architecture/KEYBINDINGS.md
 
     /// <summary>
     /// Resolves the player's shortcuts and dispatches them: a UniRx stream per shortcut id, a
@@ -102,14 +78,9 @@ namespace BH.Services.Shared
         /// instead of dispatching it. </summary>
         public bool IsCapturing => _capturing;
 
-        // THE SCREEN CHANGES, THE SERVICE DOES NOT. This is app-wide (one panel, one dispatcher), so
-        // "which screen is up" is state rather than a constructor argument: `RootChildService` sets
-        // it as its screen loads and puts it back to Global as that screen unloads. Global is the
-        // resting state on purpose - between two screens no screen-specific shortcut may fire.
-        //
-        // Subscriptions are NOT touched here. A screen's views subscribe in their own Initialize and
-        // release in their own Dispose, and a stream nobody is left subscribed to costs nothing; what
-        // the context decides is only which entries are polled.
+        // THE SCREEN CHANGES, THE SERVICE DOES NOT: RootChildService sets the context as its screen loads and
+        // resets it to Global as it unloads (between screens no screen shortcut may fire). Subscriptions are
+        // untouched; the context decides only which entries are polled.
 
         /// <summary> Points the dispatcher at a screen. </summary>
         public void SetContext(ShortcutContext context)
@@ -222,23 +193,9 @@ namespace BH.Services.Shared
         // typing into a search field used to close the screen out from under the author. Two-stage
         // instead - the first press gives the field up, the second closes.
 
-        // CANCEL HAS TWO KINDS OF SUBSCRIBER, and collapsing them into one broadcast is what let a
-        // single press close two things at once. A WINDOW is something Back closes - a screen, a
-        // modal, a tool window - and only the TOPMOST one may answer: the level screen and the
-        // credits modal drawn over it are both subscribed while that modal is open, and a broadcast
-        // closed the modal and the screen underneath it in the same press. An OBSERVER merely
-        // watches the press go by - the interface sound, the editor's escape hatch, multi-select -
-        // and every one of those still runs.
-        //
-        // ManagedMode.Window hid the defect rather than avoiding it: a window-mode view puts the
-        // screen below it into `display: none`, whose HideImpl disposes that screen's subscription.
-        // Every View-mode modal in the game - and there are several - was closing its host with it.
-        //
-        // THE FOCUS GUARD IS ASKED ONCE PER PRESS RATHER THAN ONCE PER SUBSCRIBER, which is a fix
-        // and not a tidy-up: each subscription used to ask it, so the first handler released the
-        // focused field and returned, and the second found nothing focused any more and closed the
-        // screen. Escape out of a search field therefore closed the screen exactly as it had before
-        // the guard was written.
+        // CANCEL HAS TWO KINDS OF SUBSCRIBER: a WINDOW (screen, modal, tool window) answers only when
+        // TOPMOST, an OBSERVER (sound, escape hatch, multi-select) always runs. The focus guard is asked ONCE
+        // PER PRESS, or the second subscriber closes the screen after the first released the field.
 
         /// <summary> Escape, a pad's Back button, an XR menu button - whatever this device calls
         /// "go back". Not rebindable, and deliberately not in the catalog. Every observer sees every
@@ -261,10 +218,8 @@ namespace BH.Services.Shared
         {
             if (handler == null) throw new ArgumentNullException(nameof(handler));
 
-            // Registered whether or not the action resolved. A missing `Cancel` means nothing ever
-            // dispatches, which is already the whole of the consequence; refusing the subscription
-            // as well made the two cases differ in a second, invisible way - `HasCancelWindow` would
-            // answer false with a modal open - and put the dispatch out of reach of any test.
+            // Registered whether or not the action resolved, or HasCancelWindow answers false with a modal
+            // open and dispatch is out of any test's reach.
             handlers.Add(handler);
             return Disposable.Create(() => handlers.Remove(handler));
         }
@@ -330,27 +285,13 @@ namespace BH.Services.Shared
             DispatchPress(id => IsPressed(keyboard, id, held));
         }
 
-        // SPLIT OFF TICK SO THE GUARD BELOW CAN BE TESTED WITHOUT A KEYBOARD. Everything above this
-        // line is the engine's - a device, its per-frame edges, a modifier read - and none of it can
-        // be produced in EditMode without the Input System's own test framework and a reference to
-        // it. What is worth pinning is not "does f11 arrive" but "what happens when a handler
-        // changes the world mid-dispatch", and that needs a predicate, not a device.
+        // SPLIT OFF TICK so the guard below is testable without a keyboard: what is worth pinning is a
+        // handler changing the world mid-dispatch.
         internal void DispatchPress(Func<string, bool> isPressed)
         {
-            // A HANDLER MAY REBUILD THIS LIST WHILE IT IS BEING WALKED, and everything about that is
-            // legitimate: a shortcut that writes a setting raises OnSettingsChanged, one that opens
-            // another screen has its RootChildService push a ShortcutContext, and both end in
-            // Rebuild - which Clears the very list this foreach holds an enumerator over. F11 is the
-            // shipped example (FullscreenToggleService writes UserSettings.Graphics.Display), and it
-            // threw `Collection was modified` out of Tick on every press, once per frame, taking the
-            // whole keyboard down with it - nothing after the throw dispatches, including the Escape
-            // that would close the error window it raises.
-            //
-            // A SNAPSHOT WOULD BE THE WRONG FIX rather than a costlier one: the entries after the
-            // rebuild belong to the state that no longer exists - the old screen's context, the old
-            // bindings - so firing them is exactly what must not happen. Stopping is the correct
-            // answer, and it costs at most one dropped shortcut in the frame where another one
-            // changed the world underneath it.
+            // A HANDLER MAY REBUILD THIS LIST WHILE IT IS WALKED (F11 writes Display, a screen swap pushes a
+            // context). A SNAPSHOT WOULD BE THE WRONG FIX: later entries belong to a state that no longer
+            // exists, so STOP, at the cost of one dropped shortcut.
             var revision = _revision;
 
             foreach (var entry in _pressEntries)

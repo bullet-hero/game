@@ -19,10 +19,8 @@ namespace BH.Services.Game
     public class GameScope : RootChildLifetimeScope
     {
 
-        // The level being played decides which way the phone is held, falling back to the player's
-        // own setting where the level stated no preference. The pause menu and the result window are
-        // drawn inside this scope and therefore keep the level's orientation, which is right:
-        // rotating the phone because a modal opened would be worse than any layout problem it has.
+        // The level decides the orientation, falling back to the player's setting. The pause menu and the
+        // result window keep it: rotating the phone because a modal opened would be worse.
         protected override OrientationContext OrientationContext => OrientationContext.Level;
 
         protected override void ConfigureChild(IContainerBuilder builder, ViewLayer layer)

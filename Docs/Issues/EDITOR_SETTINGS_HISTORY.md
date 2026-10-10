@@ -56,7 +56,7 @@ values here?* Everything below answered yes.
   constant. Typing a percentage into a settings screen is a worse answer than dragging a splitter,
   and the splitter is the feature that should own them when it exists.
 - **The render scale** (`LevelPlayerSettings`) stays a per-device build constant, as
-  `SettingsApplier`'s own header already argued.
+  `Docs/Architecture/WINDOW_AND_DISPLAY.md` argues (`DisplayApplier` is its one writer).
 - **Every asset reference** in `EditorSettings` - templates, icons, logos. Composition, not settings.
 - **The timeline drawers' `Config`s** - dozens of layout numbers whose wrong value is a broken
   screen rather than a preference.

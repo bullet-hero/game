@@ -3,14 +3,8 @@ using NUnit.Framework;
 
 namespace BH.Shared.Tests
 {
-    // WHAT CAN BE PINNED HERE AND WHAT CANNOT. A profiler marker's timings are the profiler's own
-    // business and there is no supported way to read a marker back in an EditMode test - so these
-    // pin the CONTRACT rather than the measurement: a scope may be opened and closed on every path,
-    // nesting balances, and nothing here throws or allocates its way into a caller's hot loop.
-    //
-    // The tests run in the Editor, where `UNITY_EDITOR` satisfies the gate on its own, so what they
-    // exercise is the LIVE implementation - the one that really opens ProfilerMarker scopes. The
-    // disabled form has no behaviour to test beyond compiling, which the release build proves.
+    // Pins the contract, not the timings (no supported marker readback in EditMode): open and close on
+    // every path, nesting balances. UNITY_EDITOR satisfies the gate, so this is the live implementation.
     [TestFixture]
     public class ProfileScopeTests
     {

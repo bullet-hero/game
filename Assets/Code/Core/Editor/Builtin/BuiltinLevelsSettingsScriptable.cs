@@ -8,14 +8,8 @@ using UnityEngine;
 
 namespace BH.Core.Editor.Builtin
 {
-    // WHICH LEVELS THE GAME SHIPS, as an asset rather than as a folder listing - the same shape
-    // ShapeGeneratorSettingsScriptable takes, and for the same reason: an Editor-only object inside a
-    // runtime layer, because the thing it drives (a level folder) is this layer's own data.
-    //
-    // It is a LIST OF DECISIONS, not a mirror of what is on disk. A folder under
-    // Assets/StreamingAssets/levels/ that no entry claims is left entirely alone, and an entry with
-    // Include off keeps its folder while dropping out of index.json - which is what makes it possible
-    // to hold a level back from a build without deleting the work.
+    // A LIST OF DECISIONS, not a mirror of the disk; Editor-only inside a runtime layer.
+    // Why: Docs/Architecture/SHAPE_GENERATION.md
     [CreateAssetMenu(menuName = "Game/Levels/" + nameof(BuiltinLevelsSettingsScriptable),
         fileName = nameof(BuiltinLevelsSettingsScriptable))]
     public class BuiltinLevelsSettingsScriptable : ScriptableObject

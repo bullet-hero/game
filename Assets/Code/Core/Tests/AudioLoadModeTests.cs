@@ -6,14 +6,8 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // Two decisions that used to be one unconditional line, and the month they were one is what
-    // these pin. A clip kept compressed answers no GetData and seeks to the nearest packet, so an
-    // editor loading one has no waveform and no accurate scrub; a game decoding one on a phone pays
-    // ~90 MB a track and a ~385 ms main-thread spike. Neither failure says anything at the time.
-    //
-    // The extension list is the other half: three formats are supported and the rest are refused,
-    // which is a decision rather than what the engine happens to manage, so it is worth a test that
-    // fails the moment somebody adds a fourth line to the switch.
+    // Pins the compressed-vs-decoded load decision (no waveform/scrub vs ~90 MB per track) and the
+    // three supported extensions: a fourth switch line must fail here.
     public class AudioLoadModeTests
     {
         [Test]

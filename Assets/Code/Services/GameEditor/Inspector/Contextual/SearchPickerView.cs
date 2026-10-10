@@ -18,27 +18,9 @@ using BH.Services.Root.Services;
 
 namespace BH.Services.GameEditor.Inspector.Contextual
 {
-    // The one modal that replaced nine. What each of those did - a header, a grid or list of cells, a
-    // border on the current value, a fixed "None"/"No Parent" choice or two, Cancel and Close, one
-    // callback fired at most once - is here exactly once, and what varied between them is now a
-    // provider (which entries exist, what a cell looks like) plus a SearchPickerRequest (what this
-    // opening is called and what it currently holds).
-    //
-    // It is STILL A PICKER, not the palette wearing a lock. The differences are deliberate: the
-    // current value is marked, fixed options lead the results, choosing a row hands a payload back to
-    // the caller instead of navigating the editor, and the domain chip cannot be removed.
-    //
-    // Results are a FLAT ranked list rather than the game-defined / user-defined sections the old
-    // grids drew: once a query can reorder the list by relevance, a section that splits the best two
-    // matches apart is working against the search. An untouched picker still opens in the order those
-    // sections used to draw, because each provider numbers both of its tiers with one running
-    // SearchEntry.Order - see SearchService.IsBetter. What those sections were FOR is answered by the
-    // Game/Level chips instead: the author narrows to one tier and the ranking inside it is untouched,
-    // which a section header can never do.
-    //
-    // The one domain with a filter of its own is Shape, and it is here rather than in the palette for
-    // the same reason: 497 built-in shapes is the only collection in the project big enough that
-    // typing a name is not always the fastest way to the one being looked for.
+    // The one modal behind every resource pick. It is a picker, not the palette: the current value is marked,
+    // fixed options lead, a row hands a payload back, and the domain chip cannot be removed. Flat ranked
+    // results, not sections: Docs/Editor/INSPECTOR.md, "SearchPickerView".
 
     /// <summary> The generic "pick one value" modal, locked to one domain by its caller. </summary>
     public class SearchPickerView : View
@@ -66,10 +48,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         /// <summary>The row element the grid's cells sit in - see SearchStyle.uss.</summary>
         public const string GridRowUssClassName = "search-grid-row";
 
-        // 186 = `.search-cell--grid`'s own 180px width plus the 3px margin `.search-cell` carries on
-        // both sides (SearchStyle.uss). It is written out here for the same reason that sheet writes
-        // out the preview's 158: the alternative is measuring a cell that does not exist yet. Move it
-        // with the width, never on its own.
+        // 186 = `.search-cell--grid` 180px + the 3px margin on both sides (SearchStyle.uss); written out
+        // because the cell does not exist yet when it is measured. Move it with the width, never on its own.
         private const float GridCellWidth = 186f;
 
         // The grid's itemsSource: one entry per ROW, holding the index its first cell draws. A row is
@@ -129,19 +109,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _grid.itemsSource = _gridRows;
             _grid.selectionType = SelectionType.None;
 
-            // How many cells fit is a function of the width, and the width is unknown until the panel
-            // has been laid out - which first happens AFTER Open has already built the rows, since the
-            // modal is display:none until Show. So the rows are resolved again on every geometry
-            // change; RebuildGrid is a no-op for the column count it already has.
+            // The width is unknown until the first layout, which comes AFTER Open built the rows (the modal
+            // is display:none until Show), so rows are resolved again on every geometry change.
             _grid.RegisterCallback<GeometryChangedEvent>(_ => OnGridResized());
 
             _filtersRow.Add(_filters);
             _filtersRow.Add(_shapeFacets);
 
-            // The chip is declared in the UXML and the two bars are added here, so it starts as the
-            // row's FIRST child - and the row is laid out left to right with the chip parked right by
-            // `margin-left: auto`, which absorbs the free space to the LEFT of whatever carries it.
-            // First in the order, that would push the bars right along with it.
+            // First in the row, the chip's `margin-left: auto` would push the bars right with it, so it goes
+            // to the front after they are added.
             _chip.BringToFront();
 
             _filters.Changed += () => Refresh(_search.value).Forget();
@@ -200,11 +176,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
         protected override bool DetachWhenHidden => true;
 
-        // Everything the opening carried is dropped here rather than on the next Open: a request left
-        // behind holds the caller's callback, and a stale callback fired later would commit an edit
-        // against a field the author has since navigated away from.
-        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
-        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        // Everything the opening carried is dropped here: a stale callback fired later would commit against a
+        // field the author left. Escape closes it while shown (KeybindingsService.SubscribeCancelWindow).
         protected override void ShowImpl()
         {
             base.ShowImpl();
@@ -267,11 +240,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             Show();
         }
 
-        // WHICH FILTERS A PICKER OFFERS IS A PROPERTY OF ITS DOMAIN, decided here rather than by the
-        // caller: a parent picker and an audio picker are opened by unrelated views that have no
-        // business knowing which tags an object carries. Every axis is reset on each opening, since
-        // the shape and the collider field open the same picker one after the other and a filter
-        // carried over from the previous one reads as an empty catalogue with no cause on screen.
+        // Which filters a picker offers is the DOMAIN's property, and every axis is reset on each opening:
+        // the shape and collider fields open this same picker in turn and a carried filter reads as an empty
+        // catalogue.
         private void ConfigureFilters(SearchDomain domain)
         {
             // Objects are the one domain with tags anything sets. Resources have none - the tags that
@@ -287,14 +258,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _filters.Configure(SearchContentKindMask.None, tags, _provider.OfferedOrigins);
             _filters.Reset();
 
-            // THE PARENT PICKER OPENS ON WHAT IS ON SCREEN, every opening rather than as a
-            // remembered choice. An object is almost always parented to something visible at the
-            // playhead, and the unfiltered list is every object a level holds - the one it wants is
-            // in there somewhere. Applied after Reset for the reason SearchFilterBar.Require
-            // records; the chip is still a chip, so one press gives the whole level back.
-            // Level scope only: ObjectSearchProvider answers the tag off the simulated frame and a
-            // template is not simulated, so requiring it inside Prefab Mode would open the picker
-            // onto nothing at all.
+            // The parent picker opens on what is on screen, every opening. Applied after Reset; the chip
+            // still gives the whole level back. Level scope only: a template is not simulated, so it would
+            // open empty.
             if (domain == SearchDomain.Object && _gameData.ActivePrefabId == null)
                 _filters.Require(SearchTag.InFrame);
 
@@ -332,11 +298,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             if (_provider.Domain == SearchDomain.Shape)
                 query = query.WithShapeFacets(_shapeFacets.Filter);
 
-            // THE TRAILING REDRAW IS A FALLBACK, not a second pass. QueryAsync re-collects after the
-            // last domain reports, over the same index and the same query - so a partial that has
-            // already fired drew exactly what that re-collection produces, and drawing it again is
-            // the whole grid rebuilt for nothing. It costs nothing on a virtualised list and 497
-            // cells on the shape grid, which is where the picker's opening hitch was.
+            // The trailing redraw is a fallback: QueryAsync re-collects over the same index and query, so a
+            // partial already drew this. Drawing again rebuilt all 497 shape cells for nothing.
             var drawn = false;
 
             await _searchService.QueryAsync(query, _results, () =>
@@ -386,12 +349,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             RebuildFixedRow();
         }
 
-        // The pinned row is the LIST layout's answer only. A ListView owns every child it draws and
-        // builds them from its own itemsSource, so there is no way to hand it a row it did not
-        // virtualise - the options have to sit outside it. The grid is a ListView too now, but it is
-        // virtualised by the ROW rather than by the cell, so its options simply lead the one index
-        // space its rows are cut out of (see RebuildGrid): "None" belongs among the things it is an
-        // alternative to, not on a shelf above them where it reads as a second control.
+        // The pinned row is the LIST layout's answer only: a ListView owns every child it draws. The grid's
+        // options lead its one index space instead (RebuildGrid).
         private void RebuildFixedRow()
         {
             var pinned = _provider.Layout == SearchCellLayout.List;
@@ -416,17 +375,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             }
         }
 
-        // THE GRID IS VIRTUALIZED BY THE ROW, and the row exists only because a ListView cannot wrap.
-        // It used to be a ScrollView holding one cell per entry, all of them laid out and all of them
-        // drawing: the shape domain is 497 cells, each carrying a Painter2D preview, which is 6798
-        // triangles of Fill+Stroke generated for a viewport that holds about a dozen of them. Wrapping
-        // is therefore done here - how many cells fit is arithmetic on the viewport's width - and the
-        // ListView virtualizes the rows the ordinary way.
-        //
-        // ONE index space, options first, exactly as before: a pooled cell is bound by its POSITION,
-        // so its click handler resolves `userData` at the moment of the click rather than closing over
-        // an index it was created with. Which is also why nothing caches the option count - it changes
-        // with the opening, not with the pool.
+        // The grid is virtualized by the ROW (a ListView cannot wrap): 497 Painter2D cells in a ScrollView
+        // were 6798 triangles for a dozen visible. One index space, options first; a pooled cell is bound by
+        // position, so its click resolves `userData` at click time and nothing caches the option count.
         private void RebuildGrid()
         {
             var total = _options.Count + _results.Count;
@@ -448,10 +399,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             else _grid.RefreshItems();
         }
 
-        // Measured off the ListView's own viewport rather than off the ListView, so the vertical
-        // scrollbar is already subtracted and a row never overflows into a horizontal one. Before the
-        // first layout pass every width here is 0 or NaN and the answer is one column - the geometry
-        // callback below re-resolves it the moment the panel is shown.
+        // Measured off the ListView's own viewport (scrollbar already subtracted). Before the first layout
+        // the width is 0 or NaN and the answer is one column; the geometry callback re-resolves it.
         private int ResolveGridColumns()
         {
             _gridScroll ??= _grid.Q<ScrollView>();
@@ -584,10 +533,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             Pick(_results[index].Entry.Payload);
         }
 
-        // Hide BEFORE invoking, and read the callback out first: the callback commits an operation,
-        // which can reopen this very picker (a generator form rebuilding its rows), and a Hide running
-        // after that would close the new opening instead of the old one. Every picker this replaced
-        // had the same three lines for the same reason.
+        // Hide BEFORE invoking, callback read out first: it commits an operation that can reopen this picker
+        // (a generator form rebuilding rows), and a later Hide would close the new opening instead.
         private void Pick(SearchPayload payload)
         {
             var callback = _request.OnPicked;
@@ -595,13 +542,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             callback?.Invoke(payload);
         }
 
-        // Creating is the CALLER's - only it knows which service mints the thing and under what
-        // name - and picking stays this view's, so the new value leaves through the same Pick every
-        // other choice does. That is what keeps the ordering Pick documents: hide first, then invoke
-        // once, even though the callback here commits on top of an operation that has just run.
-        //
-        // The index the results came from is already stale by then and deliberately not refreshed:
-        // the modal is closing, and the newly created id is the one thing the author was after.
+        // Creating is the CALLER's; picking stays this view's, so a created value leaves through the same
+        // Pick (hide first, invoke once). The results index is stale by then and deliberately not refreshed.
         private void CreateAndPick()
         {
             if (!_open || !_request.CanCreate) return;

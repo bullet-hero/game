@@ -19,15 +19,9 @@ using BH.Services.Shared.Audio;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // The one domain with something to DO to an entry short of picking it: previewing the clip. That
-    // is what SearchCell.Action exists for, and the reason it is generic rather than an audio branch
-    // in the picker.
-    //
-    // Playback is keyed by AudioResourceId, NOT by the row element it was started from. The old
-    // picker built one row per clip and never recycled them, so a Dictionary<VisualElement, ...> was
-    // safe; the generic list virtualises, so the row a clip was started from is handed to a different
-    // clip while it is still playing. Keying by id also means scrolling away and back finds the same
-    // clip still playing, which is what an author would expect and what the old one could not do.
+    // The one domain with something to DO short of picking: previewing a clip (SearchCell.Action). Playback
+    // is keyed by AudioResourceId, NOT the row element: the list virtualises, so a row is handed to another
+    // clip while one plays.
 
     /// <summary> Built-in audio presets and the level's own clips. </summary>
     public class AudioSearchProvider : BaseSearchProvider, ISearchRepaintSource, System.IDisposable
@@ -46,11 +40,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         // remembered the source would report the wrong row as playing.
         private readonly Dictionary<int, (AudioSource Source, AudioClip Clip)> _playing = new();
 
-        // Which pack each BUILT-IN preset belongs to, as the group's localization key. Built once
-        // and holding a key rather than the resolved text, because the picker outlives a language
-        // change while the index it draws from does not rebuild on one - the text is resolved per
-        // bind instead. A level's own clips are absent from it by construction: they belong to no
-        // pack, and their row keeps showing its id.
+        // Each BUILT-IN preset's pack as a localization KEY, resolved per bind: the picker outlives a
+        // language change and the index does not rebuild. A level's own clips have none.
         private readonly Dictionary<int, string> _presetGroupKeys = new();
 
         private readonly System.IDisposable _finishedSubscription;
@@ -78,10 +69,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             _editorSettings = editorSettings;
             _navigation = navigation;
 
-            // A clip that runs to its end is released back to the pool without anything here being
-            // pressed, so the icon would otherwise stay on "playing" until the row was rebound for an
-            // unrelated reason. Fires for an explicit Stop too, which is harmless - the entry is gone
-            // either way and the repaint reads the same state.
+            // A clip running to its end is released without a press here: this repaints the icon (an explicit
+            // Stop fires it too).
             _finishedSubscription = _editorAudio.Finished.Subscribe(OnPreviewFinished);
         }
 
@@ -143,10 +132,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
             var id = entry.Payload.AsAudioResourceId();
 
-            // The pack's name beats the raw id on the one tier that HAS a pack: two dozen clicks and
-            // rollovers read as two Kenney sets rather than as one list, and the number they were
-            // numbered in says nothing an author acts on. A preset whose group asset is unassigned
-            // keeps the id, which is also what every level clip shows.
+            // The pack's name beats the raw id on the one tier that has a pack; a preset with no group asset
+            // keeps the id.
             if (_presetGroupKeys.TryGetValue(id.value, out var groupKey)
                 && !string.IsNullOrEmpty(groupKey))
                 cell.SetSubtitle(Text.Get(groupKey));

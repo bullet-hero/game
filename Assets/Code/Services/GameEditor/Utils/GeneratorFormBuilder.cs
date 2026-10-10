@@ -30,24 +30,9 @@ using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // The whole point of the generator system: no UI is written per generator. A parameters class is
-    // plain public fields, and this turns those fields into a form by reflection - which editor to
-    // show comes from the field's own TYPE, and everything a type can't express (order, ranges,
-    // units, visibility) comes from the generator's GeneratorHints. Adding a generator adds a class
-    // and nothing else.
-    //
-    // Field order comes from Hints.Order, never from GetFields(): the CLI does not specify that
-    // ordering, so a form built on it can silently reshuffle itself after a recompile. Fields
-    // missing from Order are appended in reflection order rather than dropped - a generator that
-    // forgot one still gets a usable form (and the SDK's own test fails on it).
-    //
-    // Rows are then GROUPED by Hints.SectionOf, sections in the order they first appear in Order
-    // (Main before Additional for every shipped generator), and each group gets a header row. A
-    // form with a single section gets no header - one header over everything is noise, and it keeps
-    // a parameterless/unsectioned generator's form exactly as flat as it was.
-    //
-    // An unrecognised field type produces a disabled placeholder row instead of throwing. A
-    // generator with one odd field must still be usable through its other fields.
+    // No UI is written per generator: public fields become a form by reflection (editor from the field TYPE,
+    // order and ranges from GeneratorHints). Order is Hints.Order, never GetFields() (unspecified); missing
+    // fields append, an unknown type gets a disabled row, a lone section gets no header.
 
     /// <summary> Builds a live editing form for a generator's parameters object. </summary>
     public class GeneratorFormBuilder
@@ -204,17 +189,9 @@ namespace BH.Services.GameEditor.Utils
             return row;
         }
 
-        // COLOUR IS THE ONLY THING SEPARATING THE TWO GROUPS, and it had to become something: a
-        // generator's form is a column of caption-over-editor pairs, a dozen of them, and two bold
-        // headers in the middle of it were the whole of the structure - so the block read as one
-        // list and the author had to count rows back to the last header to know which half they were
-        // in. Every caption now carries its section's hue, header included, so the group is readable
-        // from any row in it.
-        //
-        // THE CLASS IS ON THE LABEL, NOT ON A WRAPPER, and the section is the class rather than an
-        // inline colour, so the palette stays in EditorStyle.uss with the rest of the screen's.
-        // A section this table does not know falls back to Additional's, which is exactly where
-        // GeneratorHints.SectionOf puts a field nobody assigned (GeneratorSections.Default).
+        // Colour separates the sections: every caption, header included, carries its section's hue. The class
+        // is on the LABEL and the palette stays in EditorStyle.uss; an unknown section falls back to
+        // Additional's (GeneratorSections.Default).
 
         /// <summary> The USS class one section's captions wear. </summary>
         private static string SectionClass(string sectionKey)
@@ -544,11 +521,9 @@ namespace BH.Services.GameEditor.Utils
             return view;
         }
 
-        // Texture and collider are the two ids nobody can read as a number: the same picker button
-        // the other ids get, plus the preview the Inspector already shows next to them
-        // (InspectorShapeView) - a picked shape has to be recognisable without opening the picker
-        // again. Everything here degrades to the bare button when the registries aren't available,
-        // which is what makes the builder constructible in an EditMode test.
+        // Texture and collider ids get the picker button plus the preview the Inspector shows
+        // (InspectorShapeView). Without registries it degrades to the bare button, which keeps the builder
+        // EditMode-constructible.
         private VisualElement CreateTextureEditor(FieldInfo field, GeneratorForm form, TextureResourceId value)
         {
             var container = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
@@ -631,11 +606,8 @@ namespace BH.Services.GameEditor.Utils
             preview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, _gameData, id));
         }
 
-        // Every picked reference is shown by NAME, with its id only where nothing names it - the same
-        // rule the Inspector's own rows follow, and the same resolver behind both
-        // (ReferenceNameService). The service is allowed to be absent, which is what makes this
-        // builder constructible without registries in an EditMode test; the id fallbacks below are
-        // what it would have produced anyway.
+        // A picked reference is shown by NAME, its id only where nothing names it, via ReferenceNameService
+        // (the Inspector's rule). The service may be absent, which keeps the builder EditMode-constructible.
         private string Label(TextureResourceId id) => _names?.Name(id) ?? IdLabel(id.value);
         private string Label(FontResourceId id) => _names?.Name(id) ?? IdLabel(id.value);
         private string Label(AudioResourceId id) => _names?.Name(id) ?? IdLabel(id.value);
@@ -674,10 +646,8 @@ namespace BH.Services.GameEditor.Utils
 
         private const int PreviewSize = 40;
 
-        // .dropdown1 (shared Style.uss) sets `align-self: center` plus an 8px margin, so a dropdown
-        // shrink-wraps its current text instead of filling its row - the reason every hand-written
-        // dropdown in the project's UXML overrides `width: 100%; margin: 0`. A code-built one has to
-        // do the same, or it comes out narrow and clipped no matter what the row does.
+        // .dropdown1 (Style.uss) sets `align-self: center` and an 8px margin, so a dropdown shrink-wraps its
+        // text; a code-built one must override `width: 100%; margin: 0` like every hand-written one.
         private static void StretchDropdown(DropdownField dropdown)
         {
             dropdown.style.alignSelf = Align.Stretch;
@@ -741,12 +711,8 @@ namespace BH.Services.GameEditor.Utils
             return runner;
         }
 
-        // Every editor writes through here rather than calling FieldInfo.SetValue itself. Two
-        // reasons: one place converts what a UI control hands over (a dropdown gives a string, not
-        // an enum) into what the field takes, and a caller with no UI - a test, a preset loader, a
-        // future scripting surface - can drive the same path. UI Toolkit only dispatches
-        // ChangeEvent when a control is attached to a panel, so an event-only write path would be
-        // untestable outside a live editor by construction.
+        // Every editor writes through here: one place converts what a control hands over (a dropdown gives a
+        // string) and a UI-less caller can drive it. UI Toolkit raises ChangeEvent only on a live panel.
 
         /// <summary> Writes one parameter field and commits. The value is converted to the field's
         /// type where the UI hands over something looser; an unconvertible value is ignored rather
@@ -766,15 +732,9 @@ namespace BH.Services.GameEditor.Utils
             return false;
         }
 
-        // Clamping lives here, at the one write path, rather than in each editor: the plain number
-        // fields could clamp themselves (and do, so the control also SHOWS the clamp), but a
-        // Composites/Values editor hands over a whole IFloat/IVector2 and has no idea what the
-        // generator considers legal. Without this, typing 1e9 into a Size field produces objects the
-        // format's own rules reject - and the control would keep showing the number it wrote.
-        //
-        // Only the literal Value variants are clamped. A RandomMinMax/RandomRect carries bounds of
-        // its own, and rewriting an author's random range into a clamp is a different (and worse)
-        // behaviour than refusing the one number they typed.
+        // Clamping lives at the one write path: a Composites/Values editor hands over a whole IFloat and
+        // knows nothing of the generator's limits. Only literal Value variants are clamped; a Random* variant
+        // carries its own bounds.
         private object Clamp(string fieldName, object value)
         {
             if (!_generator.Hints.TryGetRange(fieldName, out var range)) return value;

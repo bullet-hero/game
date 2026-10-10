@@ -14,10 +14,8 @@ namespace BH.GameEditor.Tests
 {
     public class KeyframeOperationTests
     {
-        // Exposes KeyframeOperation<,,>'s protected static sorted-list helpers directly - they
-        // only operate on List<TKeyframe>, no LevelState/native collections needed to test them.
-        // The 4 abstract members are never exercised by these tests (only Insert/RemoveState -
-        // which DO touch LevelState - would need them), so minimal/unused stand-ins suffice.
+        // Exposes KeyframeOperation<,,>'s protected sorted-list helpers (List only, no LevelState); the
+        // abstract members are unused stand-ins.
         private class TestOp : KeyframeOperation<RectObject, PosKey, Float2KeyState>
         {
             public static int TestFindIndexByFrame(List<PosKey> list, int frame) => FindIndexByFrame(list, frame);

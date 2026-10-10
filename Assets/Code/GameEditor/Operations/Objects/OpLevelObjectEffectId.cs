@@ -6,10 +6,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // Custom LevelEditorOperation (not EditObjectOperation<EffectId, EffectObject>) because
-    // applying the new EffectId also needs to update the runtime EffectInstance's own cached
-    // EffectId (levelState.EffectInstances.Instances[objectId]) in lockstep with the model's own
-    // EffectId field - see ApplyState below. Same shape as OpLevelObjectColliderId.
+    // Custom (not EditObjectOperation): the runtime EffectInstance caches its own EffectId
+    // (EffectInstances.Instances[objectId]), updated in lockstep with the model field. Like
+    // OpLevelObjectColliderId.
     public class OpLevelObjectEffectId : LevelEditorOperation, IObjectTargetedOperation
     {
         public override string OperationNameKey => "op_level_object_effect_id";

@@ -4,17 +4,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // Every case here builds a DETACHED tree - no panel, no layout pass, no editor window. That is
-    // possible because the two facts `NavigationScan` reads answer correctly on a detached element:
-    // an inline `style.display` resolves through `resolvedStyle` with nothing attached, and
-    // `enabledInHierarchy` is computed from the chain rather than from a layout. Both were measured
-    // before this fixture was written, and both are what the engine's own `NavigateFocusRing.IsActive`
-    // tests - so a tree this fixture calls navigable is one the ring would agree about.
-    //
-    // What is NOT here, deliberately: anything about `NavigateFocusRing` itself, about a
-    // `NavigationMoveEvent` arriving from a pad, or about `Focus()` landing. That type is `internal`,
-    // the event needs a live panel, and a device needs a device - the same honest limit
-    // `Specifics.Steam` records about itself.
+    // Detached trees: the two facts NavigationScan reads answer correctly with no panel.
+    // Docs/TESTING-LOCKS.md
 
     /// <summary> That the tree walks behind gamepad navigation pick the right layer and the right
     /// first target. </summary>

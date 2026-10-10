@@ -39,10 +39,7 @@ namespace BH.Services.Root.Services
         public void Fatal(string text) => Log(text, Type.Fatal);
         public void Trace(string text) => Log(text, Type.Trace);
 
-        // The localized half, and the reason an entry keeps a KEY rather than resolved text: the
-        // console holds a session's worth of lines, and changing the language has to move all of
-        // them. Resolving at log time freezes each line in whatever language it was written in,
-        // which reads as the console being half broken rather than as a language having changed.
+        // An entry keeps a KEY, not resolved text: a language change must move the whole console.
 
         /// <summary> Logs a line the console resolves at RENDER time, so it follows the language. </summary>
         public void InfoKey(string key, params object[] args) => LogKey(key, Type.Info, args);
@@ -67,10 +64,7 @@ namespace BH.Services.Root.Services
             _onLogged.OnNext(entry);
         }
 
-        // A SESSION'S WORTH OF LINES IS WHAT THE BUFFER ALREADY HOLDS - UserLoggerSettings.Capacity
-        // is 1024 - and both readers take it from here: the editor's console tab walks it newest
-        // first, ErrorReportService embeds the newest MaxReportEntries of it into a crash report.
-        // Nothing else has to change for a surface that shows more of them; only that number does.
+        // Both readers (the editor console, ErrorReportService) take the buffer from here.
 
         public ReverseEnumerator GetEnumerator() => new(_entries, _settings, _text);
         public ReverseEnumerator GetEnumerator(DateTime startLimit) => new(_entries, _settings, _text, startLimit);
@@ -120,10 +114,8 @@ namespace BH.Services.Root.Services
                 return Args is { Length: > 0 } ? text.Get(Key, Args) : text.Get(Key);
             }
 
-            // THE UNITY CONSOLE AND THE LOG FILE ARE ALWAYS ENGLISH. They are read by whoever fixes
-            // the game, and a player's report in Russian or Chinese is a line nobody can grep for. The
-            // key's English entry is formatted positionally; a template that needs Smart Format's
-            // richer syntax falls back to the language on screen rather than losing the line.
+            // The Unity console and the log file are ALWAYS English (greppable); a template Smart Format
+            // cannot take falls back to the on-screen language rather than losing the line.
 
             /// <summary> The line's text in English, for the Unity console and the log file. </summary>
             public string ResolveEnglish(ILocalizedText text)
@@ -243,16 +235,8 @@ namespace BH.Services.Root.Services
                 _index = -1;
             }
 
-            // THE OFFSET IS `_index + 1`, AND `^_index` WAS THE BUG. `^k` on a collection carrying a
-            // Count resolves to `Count - k`, so `^0` addresses one PAST the newest entry - the very
-            // first MoveNext read out of range, on an empty buffer and a full one alike. It went
-            // unnoticed because nothing enumerates a logger today: both surfaces subscribe to
-            // OnLogged instead, and the crash report keeps a buffer of its own. In a player the
-            // bounds assert is compiled out, so it would have read a neighbouring slot rather than
-            // throwing - a console showing one wrong line, and no way to tell.
-            //
-            // The bounds check also has to come BEFORE the index: asking the buffer for an element
-            // and only then deciding whether it exists is the same defect written the other way up.
+            // Offset is _index + 1: ^k on a collection with a Count is Count - k, so ^_index read one past
+            // the newest. Bounds check BEFORE the index (a player build has no bounds assert).
 
             public bool MoveNext()
             {

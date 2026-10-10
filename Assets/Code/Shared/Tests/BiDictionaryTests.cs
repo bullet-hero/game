@@ -5,16 +5,8 @@ using NUnit.Framework;
 
 namespace BH.Shared.Tests
 {
-    // A 1:1 MAP IS TWO DICTIONARIES THAT MUST NEVER DISAGREE, and every method here is a chance for
-    // them to. The type's whole promise is that a lookup by either side answers the same pair, so
-    // the failure worth guarding is not "Add threw" but "Add half-succeeded": a first side written
-    // while the second was refused leaves a key that maps to a value that maps back to nothing, and
-    // nothing downstream can tell that from a legitimate entry.
-    //
-    // So every test below asserts BOTH directions after the operation, not just the one the method
-    // is named after - which is also why the strictness matters: `Add` throws on a duplicate on
-    // EITHER side, because a bidirectional map has two ways to already contain something and only
-    // one of them is the one a caller is thinking about.
+    // Every test asserts BOTH directions: the failure is a half-succeeded Add, and Add throws on a
+    // duplicate on either side.
 
     /// <summary> BiDictionary: both directions stay in step through every add, remove and refusal. </summary>
     public class BiDictionaryTests

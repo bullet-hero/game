@@ -9,16 +9,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // WHAT THIS EXISTS TO PREVENT HAS ALREADY HAPPENED TWICE. IVector4 and IInt were full members of
-    // the SDK's polymorphic value system with no editor at all - Vector4Rect.MinW and MaxW could be
-    // written by a generator or an importer and then never read back by any author, and nothing in
-    // the project said so. A missing view is silent by construction: the inspector falls through to
-    // a placeholder, the value survives every round trip, and the only symptom is a field nobody can
-    // reach.
-    //
-    // So the roster is checked against the interfaces themselves, by reflection, rather than against
-    // a list someone has to remember to extend. Adding a value interface to the SDK fails this test
-    // until its editor and its template exist.
+    // The IValue* roster is checked against the SDK interfaces by reflection: a missing editor is silent
+    // (Docs/Editor/INSPECTOR.md). A new value interface fails this until its editor and template exist.
 
     /// <summary> Every polymorphic value interface in the SDK has a view template registered on
     /// EditorSettings. </summary>

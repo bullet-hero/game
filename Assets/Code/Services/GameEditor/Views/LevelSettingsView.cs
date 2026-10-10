@@ -79,16 +79,8 @@ namespace BH.Services.GameEditor.Views
         private readonly LevelBackupsView _backupsView;
         private readonly ResourceDeleteConfirmView _resourceDeleteView;
 
-        // THE FOUR DEVICE-WIDE LIBRARIES, refreshed when this screen comes up. Each browser modal
-        // already fetches on its own Show, which is what made the miss invisible: the list was
-        // current the moment it was opened and stale everywhere else, so a shape saved from another
-        // level - or a file dropped into `resources/` between two sessions of this screen - was
-        // absent from every count and every picker until the browser itself was opened once.
-        //
-        // ONE RUNNER PER SERVICE rather than one for all four: a Fetch clears its own list and
-        // appends to it across awaits, so two overlapping runs against the same service interleave
-        // into duplicates. A runner cancels the run it already has before starting another, which is
-        // exactly the guard that needs to be per-service.
+        // One AsyncRunner per library service: a Fetch clears and appends across awaits, so overlapping
+        // runs duplicate. Each browser also fetches on its own Show; this keeps the counts current.
         private readonly AsyncRunner _shapeLibraryFetch;
         private readonly AsyncRunner _themeLibraryFetch;
         private readonly AsyncRunner _effectLibraryFetch;
@@ -300,13 +292,8 @@ namespace BH.Services.GameEditor.Views
             _prefabsView.EditRequested.Subscribe(OnEditPrefabRequested).AddTo(_disposables);
         }
 
-        // THE ONE ELEMENT THAT HAS TO GO GREY IS `buttons`, and it is one element because everything
-        // that writes from this screen is inside it: every tab button, Save, Open Level Folder, Raw
-        // and Dangerous Zone. `bottom-container` is deliberately left alone - Close has to keep
-        // working, and Save/Quit down there already grey themselves off the busy slot a jump holds.
-        //
-        // The open tab's own content is NOT disabled: the History tab is the one the author is
-        // looking at while a jump runs, and its Cancel button is the way out of it.
+        // `buttons` is the one element to grey: every writer is inside it. bottom-container stays live
+        // (Close), and the open tab stays enabled so the History tab's Cancel remains reachable.
         private void ApplyReadOnly(bool readOnly)
         {
             Root.Q<VisualElement>("buttons")?.Q<ScrollView>()?.SetEnabled(!readOnly);
@@ -342,10 +329,8 @@ namespace BH.Services.GameEditor.Views
 
         private IDisposable _cancelDisposable;
 
-        // 571 authored elements plus everything the resource lists and the history tab build at
-        // runtime, closed for most of a session - see Docs/Plans/UI_PANEL_COST_PLAN.md. LevelHistoryView
-        // lives in here and keeps a `RefreshTimes` scheduled item: while this screen is detached that
-        // item stops, and it resumes when the screen comes back, which is the whole of what it does.
+        // Detached while hidden (a large tree, Docs/Plans/UI_PANEL_COST_PLAN.md); LevelHistoryView's
+        // RefreshTimes item pauses with it and resumes when the screen returns.
         protected override bool DetachWhenHidden => true;
 
         // One of EditorRoot.uxml's three base screens, and the modals beside them are only above them
@@ -375,10 +360,8 @@ namespace BH.Services.GameEditor.Views
             CancelLibraryFetches();
         }
 
-        // Fire and forget, like every other fetch of these four: a library that cannot be read logs
-        // its own line and leaves the list as it was, and the screen has nothing useful to do about
-        // it either way. Not gated on the busy slot - these read `resources/`, never the level's own
-        // folder, which is the same reasoning AutosaveService's header spells out for backups.
+        // Fire and forget: a failed read logs its own line. Not gated on the busy slot - these read
+        // `resources/`, never the level's folder (AutosaveService).
         private void RefreshLibraries()
         {
             _shapeLibraryFetch.CallAsync();
@@ -405,10 +388,8 @@ namespace BH.Services.GameEditor.Views
             Hide();
         }
 
-        // QUIT USED TO SAVE SILENTLY. Leaving for the menu is not a save, and an author who meant to
-        // walk away from an experiment had it written to disk for them; the same press with the
-        // opposite intent had no way to say so. It asks now, with all three answers - unlike Play,
-        // Discard here really does throw the edits away and nothing re-reads them later.
+        // Quit asks with all three answers: leaving is not a save, and unlike Play, Discard here really
+        // throws the edits away.
         private async void Quit(ClickEvent evt)
         {
             if (!await _unsavedChanges.ConfirmReplaceAsync(default)) return;
@@ -423,14 +404,8 @@ namespace BH.Services.GameEditor.Views
             await _editor.Save();
         }
 
-        // A LEVEL NEED NOT HAVE A FOLDER, and that is legal data rather than an error state: a
-        // level the game ships is read through URIs and carries a NULL LevelDirectory (Core's
-        // LevelMetaInfo spells the contract out). The two lines this replaced threw on exactly that
-        // - AssertMeta raises a NullReferenceException of its own, and `.FullName` on a null
-        // directory raises the real one - and a throw inside a ClickEvent callback is swallowed by
-        // UI Toolkit into "the button does nothing", which is the one failure mode a convenience
-        // button must not have. The answer is the same one PathUtils.OpenFolder already gives for a
-        // folder that is not there: one log line and nothing else.
+        // A level need not have a folder (a shipped one has a NULL LevelDirectory): log one line and
+        // stop. A throw inside a ClickEvent callback is swallowed into "the button does nothing".
 
         /// <summary> The open level's own folder, or null when it has none. </summary>
         private DirectoryInfo LevelFolder =>

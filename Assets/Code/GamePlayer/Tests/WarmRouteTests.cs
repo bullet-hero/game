@@ -4,21 +4,9 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // WHAT THE FOLLOWER ASKS THE ROUTE, EVERY FRAME OF EVERY PLAYTHROUGH. Three properties here are
-    // not conveniences:
-    //
-    //   CLAMPING PAST EITHER END. Before the first waypoint nothing has started moving; past the last
-    //   there is nothing left to dodge. Standing on the nearest planned point is right in both cases,
-    //   and it is what removes a special case from the driver.
-    //
-    //   INTERPOLATING BETWEEN TWO POINTS. The plan says where to be at the ENDS of a slot, and the
-    //   straight line between them is the only reading of it the avatar can walk - a target that
-    //   jumped a whole slot would have it sprinting and stopping dead, several times a second. A
-    //   DASHED leg is the exception: the dash is scaled to the distance the cursor asks for, so a
-    //   paced target is refused as a dash outright and the aim is the leg's far end throughout.
-    //
-    //   THE DASH FLAG LEAVING a waypoint rather than arriving at one. It is what makes the lookup
-    //   stateless: the frame-to-waypoint division already lands on the point a frame is leaving.
+    // What the follower asks the route every frame: CLAMPING past either end (stand on the nearest point),
+    // INTERPOLATING between waypoints (the straight line the avatar can walk), and the DASH FLAG leaving a
+    // waypoint (stateless lookup). A DASHED leg aims at its far end.
 
     /// <summary> <see cref="WarmRoute"/> - the product of a bake, as the follower reads it. </summary>
     [TestFixture]

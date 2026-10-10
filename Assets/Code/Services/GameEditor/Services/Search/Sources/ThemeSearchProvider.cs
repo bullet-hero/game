@@ -15,21 +15,9 @@ using BH.Core.Models;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // Themes are collected from the RUNTIME matrices (LevelState.Themes.Matrices), not from the
-    // level's resource list, because that is the set the renderer actually resolves against - a theme
-    // exists as far as the game is concerned when it has a matrix. The name is a separate,
-    // best-effort lookup: a theme can exist without a resolvable name, and a past bug gated existence
-    // on the name lookup, which made every game-defined theme read as "not found". Don't reintroduce
-    // that coupling (see ThemeDisplayUtils).
-    //
-    // "Null" is offered unconditionally, as it was: ThemeSelectorView built it as the first cell of
-    // its game-defined section rather than behind an allowNone flag.
-    //
-    // A THEME CARRIES NO SUBTITLE, unlike every other resource domain, and the reason is the id's
-    // TYPE: a ThemeId is a Guid, so the line would be 36 characters inside a 158px grid cell - cut to
-    // "0123..." before it identifies anything, while taking the room the name and the origin badge
-    // need. The other domains put an int there, which fits whole. Nothing is lost: a theme whose name
-    // does not resolve falls back to that same id as its TITLE, which is the line the cell shows.
+    // Collected from the RUNTIME matrices (LevelState.Themes.Matrices), the set the renderer resolves
+    // against. The name is a best-effort lookup, never a gate on existence (ThemeDisplayUtils). "Null" is
+    // unconditional. No subtitle: a Guid id is cut to nothing in a grid cell; the id is the TITLE fallback.
 
     /// <summary> Every theme the open level resolves - game-defined and level-authored alike. </summary>
     public class ThemeSearchProvider : BaseSearchProvider
@@ -61,11 +49,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         {
             if (!_gameData.LevelState.Initialized) return;
 
-            // TWO PASSES over one collection, and that is the point: Matrices is the runtime map, so
-            // the game's own themes and the level's own sit mixed in it, while the picker has always
-            // drawn the built-in ones first. With no origin tier left in the ranking, the only place
-            // that order can live is Order - so the "not authored in this level" pass runs first and
-            // numbers itself, and the level's own continue the same counter.
+            // TWO PASSES over one collection: Matrices mixes game and level themes, the picker draws built-in
+            // first, and with no origin tier in the ranking that order lives in Order.
             var order = 0;
 
             CollectTier(output, levelAuthored: false, ref order);

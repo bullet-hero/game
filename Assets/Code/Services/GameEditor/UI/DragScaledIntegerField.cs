@@ -4,23 +4,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.UI
 {
-    // UI TOOLKIT'S OWN DRAG MATH IS WRONG FOR A SMALL RANGE, and it cannot be configured: an
-    // IntegerField's label dragger asks UIUtils.CalculateIntDragSensitivity for a step per point,
-    // and that answer bottoms out at 1 for every value small enough to matter - so Layer, whose
-    // whole authored range is a few dozen numbers wide in practice, moved one whole draw-order band
-    // per pixel of travel and could not be landed on a chosen number at all.
-    //
-    // WHY IT RE-IMPLEMENTS THE INTERFACE RATHER THAN OVERRIDING A METHOD: the delta is applied by
-    // IntegerField's own private input element, which nothing derived can reach. FieldMouseDragger
-    // holds its target as an IValueField<int>, so re-declaring that interface here re-maps it onto
-    // these members - the dragger calls this file instead, on a mouse and on a finger alike (see
-    // ScrubTarget's header: the dragger turned out to be pointer-driven).
-    //
-    // THE REMAINDER IS WHAT MAKES A SCALE BELOW 1 WORK AT ALL. Unity rounds each move's step
-    // independently, so scaling the delta would round a slow drag's every move to zero and a fast
-    // one's to two. The travel is accumulated in points instead and the value is derived from the
-    // TOTAL, which also makes the drag reversible: walking the pointer back lands on the number it
-    // started from rather than on wherever the rounding drifted to.
+    // The stock label drag steps by UIUtils.CalculateIntDragSensitivity, which bottoms out at 1 for small
+    // ranges, so this re-declares IValueField<int> for FieldMouseDragger and accumulates travel in points.
+    // Why and how: Docs/Editor/EDITOR_VIEWS.md "Scrub fields".
 
     /// <summary> An IntegerField whose label drag covers <see cref="DragScale"/> of the usual
     /// distance per point - for a field whose whole range is narrower than a screen. </summary>

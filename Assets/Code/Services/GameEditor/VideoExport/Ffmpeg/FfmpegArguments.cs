@@ -6,30 +6,9 @@ using BH.Services.GameEditor.VideoExport.Models;
 
 namespace BH.Services.GameEditor.VideoExport.Ffmpeg
 {
-    // EVERY FRAME ARRIVES AS RAW RGBA, BOTTOM-UP, on stdin: a GPU readback's first row is the
-    // image's bottom one, hence the `vflip` at the head of every filter chain.
-    //
-    // THE COLOUR PATH IS PASS-THROUGH (Gamma project, see Docs/Issues/COLOR_SPACE_HISTORY.md): the
-    // bytes are the authored colours already, so the one conversion that happens - RGB to YUV - is
-    // pinned to BT.709 in the filter AND tagged on the stream. Untagged, a player guesses BT.601 for
-    // anything at or below 576 lines and every red shifts.
-    //
-    // A FORMAT IS A CONTAINER PLUS A CODEC, and the window offers them as two choices. Underneath it
-    // stays one flat table of definitions with stable ids - the id is what local.json remembers, and
-    // the first seven are the ids the first build wrote. Four kinds, and each takes a different path:
-    //   Video     - pass 1 pipes the frames into a video-only temp file, pass 2 muxes it with the WAV
-    //               and copies the video untouched (no WAV: the temp file is moved into place);
-    //   Animated  - GIF, animated WebP, APNG: no sound. WebP and APNG encode straight from the pipe;
-    //               GIF goes through a lossless temp file and a palette, because one global palette
-    //               computed over the whole clip is what keeps a GIF from shimmering, and computing it
-    //               in the same pass would buffer every raw frame in memory;
-    //   Sequence  - numbered images in a folder, the WAV copied beside them as audio.wav;
-    //   AudioOnly - nothing is rendered at all: the WAV is converted into the chosen audio format.
-    //
-    // QUALITY PER ENCODER FAMILY, not per preset - an x264 CRF means nothing to NVENC. Two places the
-    // plan's table was corrected while writing this, both recorded in the plan: NVENC's `-cq 0` means
-    // "automatic", not lossless, so Lossless there is `-tune lossless`; and SVT-AV1 has no lossless
-    // mode at all, so its Lossless is High.
+    // Frames arrive as raw RGBA bottom-up on stdin, hence `vflip`. The colour path is pass-through, so RGB to
+    // YUV is pinned to BT.709 in the filter AND tagged on the stream. Formats, kinds, quality per encoder
+    // family: Docs/Architecture/VIDEO_EXPORT.md.
 
     /// <summary> ffmpeg command lines for an export: the format table, encoder choice, and every
     /// pass. Pure - nothing here runs a process. </summary>
@@ -405,10 +384,8 @@ namespace BH.Services.GameEditor.VideoExport.Ffmpeg
             var q = (int)quality;
             var lossless = quality == VideoQuality.Lossless;
 
-            // AV1 ON NVENC IS ITS OWN CASE, measured 2026-10-03 on ffmpeg 8.0: `-rc vbr -cq N -b:v 0`
-            // produced a stream the libaom decoder rejects frame by frame ("No sequence header") in
-            // every container, and `-tune lossless` is refused by the GPU outright. Constant QP decodes
-            // cleanly; Lossless is High, as on SVT-AV1.
+            // AV1 on NVENC is its own case (ffmpeg 8.0): `-rc vbr -cq N -b:v 0` gives a stream libaom rejects
+            // and `-tune lossless` is refused by the GPU. Constant QP decodes cleanly; Lossless is High.
             if (encoder == "av1_nvenc")
             {
                 var i = Math.Min(q, (int)VideoQuality.High);

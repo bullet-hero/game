@@ -15,10 +15,8 @@ namespace BH.Services.GameEditor.VideoExport.Ffmpeg
         }
     }
 
-    // ONE WAY TO RUN ffmpeg TO COMPLETION, so that "a started process is always killed and disposed
-    // on every exit path" (the plan's error-handling requirement) is true in one place rather than in
-    // every caller. Every outcome that is not an exit code becomes FfmpegProcessException; nothing
-    // here returns with a child still alive.
+    // The one way to run ffmpeg to completion: a started process is killed and disposed on every exit path,
+    // and every outcome that is not an exit code becomes FfmpegProcessException.
 
     /// <summary> Runs ffmpeg to its exit, blocking the calling thread - never call it on the main one. </summary>
     public static class FfmpegProcess

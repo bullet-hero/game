@@ -9,10 +9,8 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
-    // The containment half of the frame standard: a child plays inside its parent object, a root
-    // plays wherever it likes. Nothing here writes to a model - Fit answers "clipped by this one
-    // parent", TryResolve answers "clipped by the whole chain", and RectObject.Span keeps whatever
-    // the author put there either way.
+    // Containment: a child plays inside its parent, a root plays wherever it likes. Nothing here writes a
+    // model: Fit = clipped by one parent, TryResolve = by the whole chain; RectObject.Span stays authored.
 
     public class FrameSpanFitMathTests
     {
@@ -304,10 +302,8 @@ namespace BH.Core.Tests
             Assert.IsFalse(FrameSpanFitMath.IsInside(FrameSpan.FromBounds(30, 41), parent));
         }
 
-        // RESOLVE-ON-READ, THE EDITOR'S HALF. Fit answers what a child PLAYS as; this answers what an
-        // author is SHOWN, and the two differ on an unanchored edge hanging outside its parent -
-        // legal authored data the inspector and the Local timeline both have to keep showing as
-        // typed. Both surfaces call this one method, which is the point of it existing.
+        // Resolve-on-read, the EDITOR's half: what an author is SHOWN differs from what Fit PLAYS on an
+        // unanchored edge outside its parent. The inspector and the Local timeline share this one method.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

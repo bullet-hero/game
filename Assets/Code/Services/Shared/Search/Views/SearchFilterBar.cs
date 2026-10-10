@@ -6,31 +6,9 @@ using BH.Shared.Localization;
 
 namespace BH.Services.Shared.Search.Views
 {
-    // Three filter groups, and they are three because they answer three different questions rather
-    // than because they looked tidy split up. They sit in the order those questions are asked:
-    //
-    // - KIND ("what am I looking for") is a plain two-state toggle per chip. Every kind starts ON, so
-    //   an author narrows by switching things OFF, which is how they think about a list they can
-    //   already see - "not the effects" rather than "rects and shapes and texts and prefabs".
-    // - ORIGIN ("whose is it") is the same two-state toggle, for the same reason: a picker opens on
-    //   both tiers and the author narrows to one of them.
-    // - TAGS ("what state is it in") are three-state: OFF, REQUIRE, EXCLUDE. Two would make "hide what
-    //   is inactive" unreachable, and that is the more common of the two questions.
-    //
-    // THE CHIPS ARE BUILT PER OPENING, not in the constructor, and that is what replaced the old
-    // SetDomainsVisible: a surface says which chips its question even has (Configure), instead of the
-    // bar drawing every chip it knows while each surface hides what does not apply. A tag no provider
-    // ever sets is then simply not offered anywhere - a filter that can only ever return nothing
-    // teaches the author that the search is broken.
-    //
-    // A DOMAIN GROUP USED TO LIVE HERE and is gone with the prefixes it wrote: which half of the
-    // editor is being searched is now which button opened the palette.
-    //
-    // THE ORIGIN GROUP HIDES ITSELF BELOW TWO CHIPS, which is what lets every picker ask for it
-    // without every picker showing it: a prefab is always the level's and an ease always the game's,
-    // so one chip there would be a control that can only ever empty the list - the same rule that
-    // keeps a tag no provider sets off every surface, and the same call a Selection-only timeline
-    // makes when it draws no tool buttons at all.
+    // Three groups, three questions: KIND (2-state, all ON, narrow by switching OFF), ORIGIN (same), TAGS
+    // (3-state off/require/exclude, or "hide what is inactive" is unreachable). Chips are built PER OPENING
+    // (Configure) so an unanswerable tag is offered nowhere; the origin group hides itself below two chips.
 
     /// <summary> Content-kind and tag filters as one row of buttons, built per opening. </summary>
     public class SearchFilterBar : VisualElement
@@ -104,11 +82,7 @@ namespace BH.Services.Shared.Search.Views
             SearchOrigin.Level,
         };
 
-        // Only tags a provider actually sets. Unused, HasOverrides, Opaque and Transparent are
-        // declared facts nothing answers yet, and a chip for one is a button that empties the list.
-        // The ORDER, and only the order. A tag's caption is its own enum key, exactly like the kind
-        // and origin chips beside it - spelling one here as well is what left this row half English
-        // while its neighbours translated.
+        // Only tags a provider sets. ORDER only: a caption is the tag's own enum key, like the kind chips.
         private static readonly SearchTag[] TagOrder =
         {
             SearchTag.InFrame,
@@ -341,10 +315,7 @@ namespace BH.Services.Shared.Search.Views
             Changed?.Invoke();
         }
 
-        // Set AFTER Reset, never instead of it: Reset is what clears the previous opening, and a
-        // default that survives it would be indistinguishable from a chip the author left on.
-        // Silently ignores a tag this opening does not offer - the caller asks by domain, the bar
-        // knows which chips it built.
+        // Set AFTER Reset (a default surviving it reads as a chip left on); ignores a tag this opening lacks.
 
         /// <summary> Puts one tag chip into REQUIRE without raising <see cref="Changed"/> - the
         /// surface is about to run its first query anyway. </summary>

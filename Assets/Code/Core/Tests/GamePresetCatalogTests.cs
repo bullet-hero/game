@@ -6,22 +6,9 @@ using UnityEditor;
 
 namespace BH.Core.Tests
 {
-    // WHAT THESE LOCK IS A NUMBER, not an asset. A positive AudioResourceId or FontResourceId is
-    // written into level files and resolved against THIS build, so the id and the asset behind it
-    // have to stay married for the life of the format - see GamePresetCatalog's own header, and the
-    // SDK's Docs/IDENTIFIERS.md under "Stability" for why this class of id is the only one that can
-    // drift at all.
-    //
-    // FOUR WAYS IT CAN BREAK, and each is a separate test because they fail for different reasons:
-    // the id moves (a renumbering), the asset stops being listed in GameResources (it ships but
-    // nothing registers it, or the reverse), the reference inside it goes null (a deleted clip), or
-    // the licence ranges stop covering it (a preset added without extending the range that credits
-    // its pack). The first is what actually happened to the shape library; the last is an
-    // attribution error rather than a gameplay one, which is why it is asserted just as hard.
-    //
-    // The assets are found by TYPE rather than by folder, so moving Assets/Settings/Audio/Presets/
-    // somewhere else does not quietly empty the suite - a folder path that matches nothing looks
-    // exactly like a family with no presets.
+    // Locks the id-to-asset marriage: four separate failures (id moves, asset not listed in GameResources,
+    // null reference, licence range not covering it). Assets are found by TYPE, so moving the folder cannot
+    // quietly empty the suite. See GamePresetCatalog and the SDK's Docs/IDENTIFIERS.md ("Stability").
 
     /// <summary> The game-defined audio and font presets still say what the frozen catalogue says. </summary>
     [TestFixture]
@@ -96,10 +83,7 @@ namespace BH.Core.Tests
             }
         }
 
-        // Uniqueness is asserted on the ASSETS rather than on the catalogue, because two assets
-        // claiming one id is the failure mode a hand-maintained table has and a generator did not:
-        // the ToDictionary above would throw on it with a message about a duplicate key, which says
-        // nothing about which two assets collided.
+        // Uniqueness is asserted on the ASSETS: ToDictionary's duplicate-key message does not name the two.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

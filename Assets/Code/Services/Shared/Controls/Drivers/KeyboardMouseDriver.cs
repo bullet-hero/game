@@ -8,30 +8,9 @@ using UnityEngine.InputSystem;
 
 namespace BH.Services.Shared.Controls.Drivers
 {
-    // Keyboard and mouse as one device, because they are never used apart: WASD is this device's
-    // Direction mode and the mouse is its other two, and a player switching between them has not
-    // switched device.
-    //
-    // BOTH cursor modes hold a button by default (RequireHold), and it is the same setting for both.
-    // Steering permanently is the more obvious design and the worse one: the mouse is also how a player
-    // reaches the pause button and every menu, so a permanent follow means the avatar chases the cursor
-    // across the HUD. Holding makes "steer" an explicit act, and clearing the setting is one click for
-    // players who want the other behaviour.
-    //
-    // Relative mode is Absolute with the mouse's MOVEMENT instead of its position: the player pushes the
-    // in-world cursor around with the OS one, and the OS one stays visible and free. It deliberately does
-    // NOT capture or hide the system cursor - a captured pointer cannot reach the pause button or any
-    // menu, and hiding it makes a windowed player lose their mouse to the desktop. The cost is real and
-    // accepted: the OS pointer stops at the screen edge and stops moving, so the in-world cursor stops
-    // with it until the mouse comes back.
-    //
-    // That movement is measured as the difference between two POSITIONS, not read off Mouse.delta, and
-    // the distinction is the whole contract of the mode: delta is the raw device movement, while the OS
-    // shapes what the pointer actually does with it (acceleration, pointer speed, per-monitor DPI). Using
-    // delta makes the in-world cursor and the arrow the player is watching drift apart at exactly the
-    // rate those settings say, which is neither 1:1 nor anything a Sensitivity number can correct. A
-    // position difference is by definition what the arrow did. It is only safe because nothing captures
-    // the cursor any more - a locked pointer reports no position change at all.
+    // One device: WASD is Direction, the mouse the other two. Both cursor modes hold a button by default.
+    // Relative is a difference of two POSITIONS, never Mouse.delta (the OS shapes the arrow), and never
+    // captures or hides the OS cursor. CONTROLS_HISTORY.md section 15
 
     /// <summary>
     /// Mouse and keyboard: mouse position, mouse delta, or WASD.
@@ -57,10 +36,8 @@ namespace BH.Services.Shared.Controls.Drivers
         // not a case worth a special state.
         public bool IsPresent => Keyboard.current != null || Mouse.current != null;
 
-        // Reads the shared InputSystem action asset directly rather than through KeybindingsService: this
-        // driver is a root-lifetime singleton and that service is registered per screen scope, so holding
-        // one instance of it would outlive the scope that owns it. Both resolve the same static asset
-        // underneath, so the binding is identical either way.
+        // Reads the shared action asset directly: this driver is root-lifetime, KeybindingsService was
+        // per-scope.
         public KeyboardMouseDriver()
         {
             _moveAction = InputSystem.actions != null ? InputSystem.actions.FindAction("Move") : null;
@@ -158,27 +135,14 @@ namespace BH.Services.Shared.Controls.Drivers
             return ControlSample.FromDirection(direction, dash);
         }
 
-        // Asked rather than stored, because the answer belongs to the screen currently up and this driver
-        // outlives every one of them: a level editor takes the authored button for its own pointer work
-        // and hands steering another (see ControlService.OverrideHoldButton). The double click is the same
-        // button, or double-clicking to dash would land on a button that no longer steers.
+        // Asked, not stored: the screen up owns the answer (ControlService.OverrideHoldButton). Double click
+        // too.
         private static MouseButton HoldButton(KeyboardMouseControlsSettings settings,
             in ControlContextData context) => context.HoldButtonOverride ?? settings.HoldButton;
 
-        // The one binding that makes the mouse a complete controller: the left button steers and this
-        // one dashes, so a player needs no second hand at all. Read for EVERY mode rather than only
-        // for the two cursor ones - a WASD player with a hand on the mouse is still entitled to it,
-        // and the mouse is this device either way.
-        //
-        // A PURELY IN-GAME BINDING, and HoldButtonOverride is how that is known here. A screen that
-        // moved steering onto another button did so because it owns the mouse - the level editor's
-        // secondary button steers the preview avatar and opens the row menus - so a dash there would
-        // fire on presses meant for something else entirely. The driver has no notion of which screen
-        // is up and must not grow one; the override is already that fact, stated by the screen itself.
-        //
-        // Gated on the UI exactly like steering is, and for the same reason: a click that lands on the
-        // pause button belongs to that button, and dashing on it would spend a dash the player never
-        // asked for. The gate needs the pointer, which is why it is not folded into ControlBindings.
+        // The mouse alone is a complete controller. Read in EVERY mode, UI-gated like steering, and in-game
+        // only: HoldButtonOverride (the editor owns the mouse) is how this driver knows. CONTROLS_HISTORY.md
+        // section 15
         private static bool ReadButtonDash(KeyboardMouseControlsSettings settings, Mouse mouse,
             in ControlContextData context)
         {
@@ -202,17 +166,8 @@ namespace BH.Services.Shared.Controls.Drivers
             return isDouble;
         }
 
-        // Two conditions, both about whether the player is asking to steer at all. The hold is whichever
-        // button steers on this screen (see HoldButton); the UI check is the one nothing else can make -
-        // a press that lands on a button belongs to that button, and without this the click that opens
-        // the pause menu also drags the avatar onto the pause button.
-        //
-        // With a hold, the UI is asked ONCE, on the press, and the answer holds until release. Asking it
-        // every frame made a held drag that crossed the pause button drop steering and show the arrow
-        // for as long as the pointer sat on it - mid-level, with the avatar parked. A press that began
-        // on the game stays a steer wherever it goes; one that began on the UI stays the UI's, even
-        // once it is dragged off onto the game. Without a hold there is no press to ask at, so it
-        // stays per frame.
+        // The UI is asked ONCE, on the press, and the answer holds until release; with no hold it stays per
+        // frame.
         private bool IsSteering(KeyboardMouseControlsSettings settings, Mouse mouse,
             in ControlContextData context, float2 position)
         {

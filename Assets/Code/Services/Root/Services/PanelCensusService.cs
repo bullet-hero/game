@@ -10,21 +10,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // THE WHOLE TYPE IS BEHIND THE GATE, which is what makes "profiling costs a player nothing" true
-    // by construction rather than by measurement: in a release build this file is empty, RootScope
-    // never registers it, and there is no service to tick. The same reason `Specifics.Steam` compiles
-    // out of a non-Steam build instead of checking a flag.
-    //
-    // WHY THIS EXISTS AT ALL. UI Toolkit's per-frame panel walk visits every element in the tree,
-    // hidden subtrees included, and it happens INSIDE the engine - no marker this project can place
-    // wraps it, so the Profiler shows the cost under `UpdatePanels` with nothing to attribute it to.
-    // The size of the tree is what explains that number, and counting is the only way to get it.
-    // Measured by hand before this existed: 18 318 elements on the editor screen, 18 211 of them in
-    // closed windows, worth 4.6 ms of main thread. Docs/Plans/UI_PANEL_COST_PLAN.md is the record.
-    //
-    // THE FLAG GATES THE WALK, NOT THE LABEL - the rule InterfaceSettings already states for the
-    // overlay's level block, and it matters more here: this walk is O(elements) over a tree that
-    // routinely holds eighteen thousand of them. Off, nothing is counted.
+    // The whole type is behind the gate: a release build compiles it out and RootScope never registers it.
+    // Counts elements because the engine's own panel walk has no marker. The flag gates the WALK, not the
+    // label. Measurements: Docs/PROFILING.md.
 
     /// <summary> Counts what the UI Toolkit panel holds, slowly, while the overlay asks for it. </summary>
     public class PanelCensusService : ITickable

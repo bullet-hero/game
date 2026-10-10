@@ -11,21 +11,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
 {
-    // "CONSUMED ONCE EACH" IS THE WHOLE POINT OF THIS SERVICE, and it is the half that cannot be
-    // seen by reading the call site. `--game --level x` has to play that level on launch and then
-    // leave the player alone: a request that is not spent fires again every time the player walks
-    // back into the browser it landed them in, so the menu becomes unusable - Back replays the
-    // level, forever, and nothing about the code at either end looks wrong.
-    //
-    // THE OTHER HALF IS THE OPPOSITE MISTAKE. A browser calls `TryTakeLevel` on EVERY scan update -
-    // the list grows one level at a time - so a target that has not been found YET must leave the
-    // request standing. Spending it on the first miss means a level named on the command line
-    // simply never opens whenever it happens to be scanned second.
-    //
-    // Both are checkable here because `LaunchArgsResolver.EditorArgs` is an installable delegate:
-    // the Editor never reads the process's own command line (it describes Unity, not this game), so
-    // a test installs its own answer and the service parses it exactly as a launch would. Restoring
-    // it in TearDown is not politeness - the field is static and outlives the fixture.
+    // A request is consumed once, yet a target not found YET (the browser scans incrementally) stays pending.
+    // EditorArgs is a static delegate, so TearDown must restore it.
 
     /// <summary> LaunchArgsService: a request is spent on a match and only on a match, and each is
     /// spent exactly once. </summary>

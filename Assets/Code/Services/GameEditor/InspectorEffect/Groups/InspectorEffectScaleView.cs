@@ -30,15 +30,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
-    /// EffectData.Scale group - EffectScaleType dropdown (Value/CurvesOverLife/
-    /// CurvesBySpeed/RandomUniform/RandomPerComponent) swaps which generic slot fields are shown,
-    /// mirroring EffectScaleState's own Show* mapping. Note scaleA is a reused slot: it means
-    /// "Scale" for Value, "Speed Range" for CurvesBySpeed, and "Scale A" for the two Random
-    /// variants - see EffectScaleState's own constructor for the same reuse. CurveX/CurveY each
-    /// open the shared modal CurveEditorView (Inspector/Contextual/) rather than embedding a
-    /// curve editor inline in the foldout. Bound by EffectId (resolved to EffectData via
-    /// Level.Resources.Effects) rather than EffectObject - see InspectorEffectView (tab root)
-    /// for the Bind/Unbind lifecycle this is driven by.
+    /// EffectData.Scale group: EffectScaleType dropdown swaps the slot fields; scaleA is a REUSED slot.
+    /// CurveX and CurveY open CurveEditorView. Bound by EffectId, see InspectorEffectView.
     /// </summary>
     public class InspectorEffectScaleView : IDisposable
     {
@@ -148,11 +141,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _foldout.style.display = DisplayStyle.None;
         }
 
-        // Same 2-child row shape InspectorEffectAngleView's single curve row uses (summary label +
-        // Edit button) - an earlier 3-child version (a fixed-width "Curve X"/"Curve Y" Label
-        // plus the summary plus the button) squeezed the summary label too narrow on the right
-        // panel's default width and clipped its "N key(s)" text; the X/Y distinction is folded
-        // into the summary text itself instead (see RefreshCurveSummaries).
+        // Two-child row like InspectorEffectAngleView's: a third fixed-width Curve X/Y label squeezes the
+        // summary at the right panel's default width, so the X/Y distinction lives in the summary text.
         private static (VisualElement row, Label summary) CreateCurveRow(Action onEditClicked,
             VisualElement parent, ILocalizedText loc)
         {
@@ -249,10 +239,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private static bool ShowScaleA(EffectScaleType type) => type is EffectScaleType.Value or EffectScaleType.CurvesBySpeed or EffectScaleType.RandomUniform or EffectScaleType.RandomPerComponent;
         private static bool ShowScaleB(EffectScaleType type) => type is EffectScaleType.RandomUniform or EffectScaleType.RandomPerComponent;
 
-        // The A slot is REUSED - it is the scale under Value and the two Random types, and the
-        // speed window under CurvesBySpeed - so its label, its hint and its default all move with
-        // the type. All three are written here, in one place, so they cannot disagree about which
-        // field the row currently is.
+        // The A slot is REUSED (scale under Value and Random, speed window under CurvesBySpeed): label, hint
+        // and default move with the type and are all written here so they cannot disagree.
         private void UpdateLabels()
         {
             _scaleALabel.text = _loc.Get(_currentType switch
@@ -318,10 +306,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             ExecuteOrApply<OpLevelObjectEffectScale>((operation, effectId) => operation.Init(effectId, state.ToIEffectScale(_curveX, _curveY)));
         }
 
-        // Every reset writes into the cached slot and re-commits the WHOLE group, because that is
-        // the only granularity this family has - OpLevelObjectEffectScale carries an IEffectScale,
-        // not a field of one. So a field reset and the group reset differ in how much they change,
-        // never in how they get there, and both are one undo step by construction.
+        // Every reset re-commits the WHOLE group (OpLevelObjectEffectScale carries an IEffectScale, not a
+        // field), so field and group resets are both one undo step.
 
         private void ResetCurveX()
         {
@@ -352,10 +338,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             Commit();
         }
 
-        // The type goes back too, which is what makes this the group's reset rather than "all of
-        // its fields": EffectRules.Scale.Type_Default is as much a part of what the SDK ships as
-        // any number below it. It is written BEFORE DefaultScaleA is asked, since that answer
-        // depends on it.
+        // The type goes back too (that makes it the group's reset), written BEFORE DefaultScaleA is asked.
         private void ResetGroup()
         {
             if (!IsBind) return;
@@ -385,14 +368,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private static IVector2 DefaultScaleB() =>
             new Vector2Value(EffectRules.Scale.B_X_Default, EffectRules.Scale.B_Y_Default);
 
-        // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
-        // objects: OpLevelObjectEffectXxx is keyed by EffectId and already reaches every
-        // EffectObject pointing at it, so five selected objects sharing one preset must produce ONE
-        // operation - five would be five identical writes and five children in the undo step for
-        // one logical edit.
-        //
-        // Draft mode is unchanged and deliberately single-target: the resource editor edits one
-        // copy before Save, and there is no selection behind it at all.
+        // One operation per DISTINCT EffectId in one undo step: OpLevelObjectEffectXxx already reaches every
+        // EffectObject on the preset. Draft mode stays single-target (the resource editor edits one copy).
         private void ExecuteOrApply<TOperation>(Action<TOperation, EffectId> init)
             where TOperation : LevelEditorOperation, IEffectResourceOperation
         {

@@ -7,10 +7,8 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // AudioLayer is a flat absolute lane with a hard [MinAudioLayer, MaxAudioLayer] range, unlike
-    // RectObject.Layer (parent-relative and effectively unbounded, see CreateObjectOperationTests) -
-    // so the two halves of FindFreeAudioLayer are what needs pinning: the empty-lane pass behaving
-    // exactly like FindFirstFreeLayer, and the "everything is taken" fallback never leaving the range.
+    // AudioLayer is a flat lane in [MinAudioLayer, MaxAudioLayer], unlike RectObject.Layer: pins the
+    // empty-lane pass (as FindFirstFreeLayer) and the full fallback staying in range.
     public class CreateAudioTrackTests
     {
         private const int LaneCount = AudioRules.MaxAudioLayer - AudioRules.MinAudioLayer + 1;

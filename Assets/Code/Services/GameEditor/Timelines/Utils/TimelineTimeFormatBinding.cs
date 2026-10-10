@@ -14,11 +14,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
         int Framerate { get; }
     }
 
-    // A LIVE READ, not a copy taken in a constructor, and that is the one thing to keep about this
-    // type: every other number a drawer's Config holds is authored on the EditorSettings asset and
-    // cannot move while the editor runs, so the views read them once. This one is a player setting
-    // and a level property, both of which change with the screen already open - the drawers redraw
-    // on GameData.OnSettingsChanged and would otherwise redraw into a stale answer.
+    // A LIVE READ, not a copy: other Config numbers are authored on the asset and cannot move while the
+    // editor runs, but this is a player setting and a level property, and the drawers redraw on
+    // GameData.OnSettingsChanged.
 
     /// <summary> One timeline's view of the author's time format and the level's framerate. </summary>
     public sealed class TimelineTimeFormatBinding : ITimelineTimeFormatSource

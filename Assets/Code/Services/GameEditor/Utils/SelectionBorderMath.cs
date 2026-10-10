@@ -3,22 +3,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // The four strips are the object's OWN CHILDREN, so everything here is expressed in the parent's
-    // local units and RectTransform2D.Apply multiplies it by the parent's scale on its way to the
-    // screen. That is the whole reason a world-space weight has to be DIVIDED by that scale here:
-    // the same authored number then reaches the screen at the same width no matter how the selected
-    // object is scaled. Per axis, not uniformly - a non-uniform scale stretches the two axes by
-    // different factors, and both strips are axis-aligned (rotation 0, see LineChildrenData
-    // .BuildSpan's own header for why they must stay that way).
-    //
-    // Only the WEIGHT is divided out. `size` is not: the border exists to describe the object's
-    // rect, so its endpoints stay exactly that rect's bounds.
-    //
-    // `center` exists because one caller does NOT describe the object's rect: an effect is outlined
-    // by the box its particles are in, and that box is wherever they drifted to rather than centred
-    // on the object. Zero for everything else, which is where the strips have always sat - a child's
-    // local origin composes onto its parent's own CENTRE (RectTransform2D.Apply), not onto its
-    // position.
+    // The four strips are the object's OWN CHILDREN, so a world-space WEIGHT is divided by the parent's scale
+    // per axis (strips are axis-aligned, LineChildrenData.BuildSpan); `size` is not. `center` exists for an
+    // effect, outlined by its particles' box. Docs/Editor/EDITOR_VIEWS.md.
 
     /// <summary> Pure math for the marching-ants border InframeSelectionService draws around a
     /// selected object: the four strips' endpoints, and each one's own thickness/dash step in the
@@ -33,17 +20,9 @@ namespace BH.Services.GameEditor.Utils
         /// a zero would send every local length to infinity. </summary>
         public const float MinScale = 1e-4f;
 
-        // Zooming IN shrinks the world-space dash step (that is the point - it is a constant number
-        // of PIXELS), so an object far larger than the viewport would otherwise be cut into a dash
-        // per screen-width-worth of it, unboundedly: at the minimum zoom the same border costs tens
-        // of times the dashes it does at the default one, and every one of them is a real inframe
-        // object out of ResourceSettings.InframeCapacity. The cap trades dash SIZE for dash COUNT -
-        // the far end of the strip is off screen anyway, so a stretched dash there is invisible,
-        // while the alternative is the whole editor's inframe reserve going to one selection.
-        //
-        // Sized off what can be SEEN, not off the reserve: a strip spanning the full width of a
-        // 4K viewport at the authored step is on the order of a hundred dashes, so anything at or
-        // above that is never reached by a border the author is actually looking at.
+        // Zooming IN shrinks the world-space dash step (constant PIXELS), so a huge object would be cut into
+        // unbounded dashes, each a real inframe object (ResourceSettings.InframeCapacity). The cap trades
+        // dash SIZE for COUNT, sized off what can be SEEN (~a hundred dashes across a 4K viewport).
 
         /// <summary> Dashes one edge is cut into before its step starts stretching instead. </summary>
         public const int MaxDashesPerStrip = 128;
@@ -56,18 +35,9 @@ namespace BH.Services.GameEditor.Utils
             public readonly float Thickness;
             public readonly float StepLength;
 
-            // WHICH OF THE TWO COLOURS THIS EDGE STARTS ON, and it exists for the degenerate rect.
-            // Opposite edges run from the same end and therefore carry identical patterns (see
-            // CollectStrips), which is exactly right while the two are far apart and exactly wrong
-            // when they are not: a rect of zero height puts its top and bottom strips one thickness
-            // apart, the two patterns land on top of each other, and the border reads as a row of
-            // solid blocks instead of as marching ants - each colour drawn twice over itself.
-            // Starting one of each pair on the other colour makes those overlaps alternate again.
-            //
-            // It does NOT reintroduce what CollectStrips' own note is about: that shape came from
-            // walking the outline in a circle, which turns each edge's pattern 90 degrees and leaves
-            // a rotational symmetry with no mirror. Inverting a colour pair leaves the mirror a
-            // mirror - the start points are untouched.
+            // Which colour an edge starts on, for the degenerate rect: opposite edges carry identical
+            // patterns, so a zero-height rect overlaps top and bottom into solid blocks. Inverting one of
+            // each pair restores the alternation and keeps the mirror (the start points are untouched).
 
             /// <summary> Whether this edge's dashes start on ColorB rather than ColorA. </summary>
             public readonly bool Inverted;
@@ -107,32 +77,20 @@ namespace BH.Services.GameEditor.Utils
             var step = ToLocal(scale, worldStep);
 
             var half = size * 0.5f;
-            // `outer` pushes the two HORIZONTAL edges a full perpendicular-strip thickness past the
-            // object's corner, so they close the corners instead of leaving square notches. `mid`
-            // offsets each edge's centerline (perpendicular to its own direction) by half its own
-            // thickness, so the whole border sits OUTSIDE the object's bounds instead of straddling
-            // it and covering its content.
+            // `outer` pushes the horizontal edges one strip thickness past the corner to close it; `mid`
+            // offsets each centerline by half its thickness so the border sits OUTSIDE the bounds and covers
+            // no content.
             var outer = half + thickness;
             var mid = half + thickness * 0.5f;
 
-            // ONE STRIP PER CORNER, NOT TWO. Every edge used to run the full `outer` span of its own
-            // axis, which meant BOTH the horizontal and the vertical strip covered each corner - two
-            // dashed patterns stacked in the same four squares, each one cutting into the other
-            // wherever their dashes disagreed, so the corners came out visibly unequal and which of
-            // them looked eaten changed as the pattern crawled. The horizontals keep the corners
-            // (they are the ones that overrun) and the verticals stop at the object's own half
-            // height, where the horizontals' inner faces are.
+            // One strip per corner: the horizontals keep the corners (they overrun), the verticals stop at
+            // the object's own half height, so two dash patterns are never stacked in the same four squares.
             var stepX = ClampStep(outer.x * 2f, step.x);
             var stepY = ClampStep(half.y * 2f, step.y);
 
-            // ALL FOUR RUN LEFT-TO-RIGHT AND BOTTOM-TO-TOP, never around the perimeter, and that is
-            // not a tidiness choice. Dashes are cut from a strip's own PointA (see DashLayout), so
-            // walking the outline in a circle made each edge's pattern the previous one turned 90
-            // degrees - a four-fold rotational symmetry with no mirror in it, which at the zoom where
-            // an edge holds one or two dashes reads as a swastika rather than as a border. Opposite
-            // edges starting from the same end makes their patterns identical instead, which is a
-            // mirror and cannot produce that shape at any dash count.
-            // One of each OPPOSITE PAIR is inverted - bottom/top and right/left - see Strip.Inverted.
+            // All four run left-to-right and bottom-to-top, never around the perimeter: dashes are cut from a
+            // strip's PointA (DashLayout) and a circular walk gives a four-fold symmetry with no mirror. One
+            // of each opposite pair is inverted: Strip.Inverted.
             buffer.Add(new Strip(center + new float2(-outer.x, -mid.y), center + new float2(outer.x, -mid.y), thickness.y, stepX)); // bottom
             buffer.Add(new Strip(center + new float2(mid.x, -half.y), center + new float2(mid.x, half.y), thickness.x, stepY)); // right
             buffer.Add(new Strip(center + new float2(-outer.x, mid.y), center + new float2(outer.x, mid.y), thickness.y, stepX, inverted: true)); // top

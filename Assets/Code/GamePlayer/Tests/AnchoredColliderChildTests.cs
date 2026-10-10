@@ -13,16 +13,9 @@ using UnityEditor;
 
 namespace BH.GamePlayer.Tests
 {
-    // The usual way to author a shockwave, and the one shape in this project whose hitbox is
-    // authored by a SECOND object: a parent that draws a ring and carries no
-    // collider, plus a child that carries the collider, draws nothing (ShapeId Null) and owns no
-    // size of its own - it takes the parent's through anchors (0,0)-(1,1) over a zero size. Every
-    // step of that is legal authored data, and every step is a place the hitbox can quietly end up
-    // somewhere other than where the ring is drawn.
-    //
-    // Driven end to end on the REAL preset geometry, because the two halves of a shape entry are
-    // read by different subsystems (mesh by the renderer and by the collider preview, triangles by
-    // collision) and only the second one decides whether the player is hit.
+    // A shockwave: a parent draws the ring, a child carries the collider, draws nothing and takes the
+    // parent's size through anchors (0,0)-(1,1) over a zero size. Driven on the REAL preset geometry: only
+    // the triangles decide a hit.
 
     public class AnchoredColliderChildTests
     {

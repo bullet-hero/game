@@ -235,10 +235,8 @@ namespace BH.GameEditor.Tests
 
         #region TryRemove and Insert
 
-        // Deleting a resource deletes its record, so the pair below is what keeps that reversible:
-        // TryRemove hands back everything nothing else can reconstruct, and Insert puts it at the
-        // index it held rather than at the end - list order decides which featured record a level
-        // card credits (ResourceCreditUtils).
+        // TryRemove hands back what nothing else can rebuild and Insert restores the index (list order
+        // decides the credited featured record).
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

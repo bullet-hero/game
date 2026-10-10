@@ -4,11 +4,8 @@ using BH.Services.GameEditor.Models;
 
 namespace BH.Services.GameEditor.Utils
 {
-    /// <summary>
-    /// Value-edit counterpart of LevelKeyOperationTypes - maps a KeyTrack to its in-place Op*Value
-    /// Type for OperationPool.Get(Type), for the same 27 level-global tracks. Every returned Type
-    /// implements ILevelKeyframeValueOperation, not ILevelKeyframeOperation.
-    /// </summary>
+    /// <summary> Value-edit counterpart of LevelKeyOperationTypes (in-place Op*Value) for the same level-
+    /// global tracks. Every returned Type implements ILevelKeyframeValueOperation. </summary>
     public static class LevelKeyValueOperationTypes
     {
         public static Type GetValue(KeyTrack track) => track switch

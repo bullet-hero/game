@@ -15,32 +15,18 @@ namespace BH.Core.Utils
     {
         public const string FilePathPrefix = "file://";
 
-        // UnityWebRequest needs a real scheme for a local file. Windows tolerates a bare drive path,
-        // Android does not - a bare "/storage/..." fails the request outright, which is what made
-        // every level-local audio file load on PC and silently fail on phones. Every filesystem read
-        // in this project goes through here rather than concatenating the prefix at the call site,
-        // since the paths that already carry a scheme (Android's StreamingAssets is a jar: URI) must
-        // pass through untouched - prefixing one produces "file://jar:file://..." and fails too.
+        // A real scheme is needed for a local file (a bare "/storage/..." fails on Android). Every filesystem
+        // read goes through here; a path that already has a scheme (a jar: URI) passes untouched, else
+        // "file://jar:file://".
         public static string ToFileUri(string path)
         {
             if (string.IsNullOrEmpty(path)) return path;
             return path.Contains("://") ? path : FilePathPrefix + path;
         }
 
-        // A level lives at a BASE LOCATION, and on Android that base is a jar: URI rather than a
-        // path - so joining a resource onto it cannot go through Path.Combine. Three separate
-        // reasons, and only the first is about separators:
-        //
-        // - Path.Combine DISCARDS its left argument when the right one is rooted, so an authored
-        //   uri of "/music.mp3" silently resolves outside the level folder. Refused here.
-        // - On Windows it joins with a backslash, which is not legal in a URI path, and ToFileUri
-        //   passes a string that already carries a scheme through untouched - so the backslash
-        //   would reach UnityWebRequest verbatim.
-        // - It cannot be preceded by PathUtils.GetPath either: prefixing persistentDataPath onto
-        //   an absolute base is dropped (rooted), while prefixing it onto a jar: base is NOT, and
-        //   the result is "/data/.../jar:file:///...". That asymmetry fails on Android alone.
-        //
-        // A refusal returns null, which every caller already treats as a missing resource.
+        // Not Path.Combine: it DISCARDS the left side for a rooted right one, joins with a backslash on
+        // Windows and cannot follow PathUtils.GetPath on a jar: base. A refusal returns null (a missing
+        // resource). Reasons in full: Docs/Architecture/RESOURCES.md
 
         /// <summary> Joins a resource uri onto a level base that may be a path or a URI. </summary>
         public static string CombineUri(string basePath, string relative)
@@ -91,23 +77,9 @@ namespace BH.Core.Utils
             return new ResourceContext(levelDirectory?.FullName, textureSettings, audio);
         }
         
-        // Every audio request in the project is built here rather than at the two call sites, so the
-        // two loaders cannot disagree about it - but WHICH mode is AudioLoadPlanner's answer, not
-        // this method's. It used to be decided here, unconditionally compressed, and that is what
-        // took the editor's waveform and its scrubbing away without a word.
-        //
-        // DownloadHandlerAudioClip defaults to DecompressOnLoad: the whole file is decoded to PCM on
-        // the MAIN thread the moment the request completes (it shows up as SoundManager.LoadFMODSound -
-        // Unity's own audio backend, nothing to do with the FMOD Studio integration), and the PCM then
-        // sits in memory. An 8.6 MB Vorbis track measured ~316 ms of that spike and roughly 90 MB
-        // resident, and a 4.2 MB MP3 measured 385 ms against 4 ms on a device. CompressedInMemory
-        // keeps the compressed bytes instead and lets the audio thread decode as it plays: no spike,
-        // an order of magnitude less memory - which matters most on the mobile targets - and the cost
-        // moves to READING the samples and to seeking, which is precisely where the editor lives:
-        // AudioClip.GetData answers nothing at all, and a seek lands on the nearest packet.
-        // Streaming would be cheaper again on memory and is deliberately NOT used: a streamed clip
-        // cannot be played by two sources at once, and seeking it is the most expensive of the three,
-        // which is the wrong trade for an editor whose timeline is scrubbed by hand.
+        // Every audio request is built here; WHICH mode is AudioLoadPlanner's answer. The default decodes the
+        // whole file to PCM on the MAIN thread; CompressedInMemory moves the cost to reading and seeking (the
+        // editor). Streaming is deliberately not used. Numbers and the reason: Docs/Architecture/RESOURCES.md
 
         /// <summary> Builds an audio request under the mode the caller's context resolved to. </summary>
         public static UnityWebRequest CreateAudioClipRequest(string uri, AudioType audioType,
@@ -119,17 +91,9 @@ namespace BH.Core.Utils
             return request;
         }
 
-        // THE LIST IS CLOSED, AND THAT IS A DECISION RATHER THAN WHAT THE ENGINE HAPPENS TO DO.
-        // Three formats are supported - MP3, WAV and OGG Vorbis - and everything else is refused,
-        // including the alternative extensions of those same three: .mp2 is a different codec
-        // entirely, and .wave/.oga name formats already listed and are simply not offered. Every
-        // file picker in the project already filters to exactly "wav,mp3,ogg" and SafMimeTypes knows
-        // exactly those three, so this closes the one door left open - a level file naming a track
-        // by hand.
-        //
-        // Supporting a format is not a line in a switch: it is a decoder, a corpus of awkward real
-        // files and a platform matrix, and the tracker, console and AAC entries that used to be here
-        // had none of the three behind them.
+        // The list is CLOSED by decision: MP3, WAV and OGG Vorbis, matching every file picker and
+        // SafMimeTypes. Supporting a format is a decoder, a corpus of awkward files and a platform matrix,
+        // not a switch line.
 
         /// <summary> The AudioType a filename's extension names, or UNKNOWN for anything outside the
         /// three supported formats. </summary>
@@ -206,11 +170,8 @@ namespace BH.Core.Utils
                         Object.Destroy(font);
                     break;
                 }
-                // ResourceType, NOT ResourceUriType - a different enum and therefore a separate
-                // decision from ResourceManager's two. Nothing authored reaches here, since the
-                // type is chosen by the caller rather than read out of a level; an unknown value is
-                // a bug in this project. It still must not throw, because this runs during teardown
-                // and an exception would strand every resource after it.
+                // ResourceType, not ResourceUriType. Nothing authored reaches here, so unknown is a bug, yet
+                // it must not throw: this runs during teardown and would strand every resource after it.
                 default:
                 {
                     BHLogger.LogWarning($"Can't destroy resource with unknown type {(byte)descriptor.Type}",

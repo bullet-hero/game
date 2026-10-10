@@ -4,15 +4,7 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Tests
 {
-    // WHICH WAY THE AVATAR FACES, AND THE BOT THAT PROVED IT WAS READ OFF THE WRONG NUMBER. The warm
-    // bot steers by TARGET and lands on its target every frame, so AvatarMovement.Step reports the
-    // ROUTE's own speed rather than a walking one - and the travelling look, which is rightly gated
-    // on that speed, was also deciding the heading. A route slower than a fifth of walking speed
-    // therefore drew the avatar facing an idle quarter-turn while it slid along its plan: it walked
-    // sideways, all run, with nothing functionally wrong.
-    //
-    // The rest of UpdateAvatar is not covered here for the reason AvatarSpeedTests already records
-    // (it needs a live LevelPlayer); this is the decision split off from it.
+    // Facing follows the drive direction, not the travelled speed: the warm bot once walked sideways.
 
     /// <summary>
     /// <see cref="AvatarController.ResolveHeading"/>: the heading follows the direction the avatar
@@ -54,10 +46,7 @@ namespace BH.Services.Shared.Tests
                 AvatarController.ResolveHeading(creeping, Up, Idle, false), Tolerance);
         }
 
-        // A ZERO DIRECTION IS "NO ANSWER", NOT "FACE +X". atan2(0, 0) is 0, so reading the angle off
-        // the direction unconditionally swung the avatar to the right on every arrival - and
-        // TravelHoldTime keeps the travelling branch alive for a tenth of a second after the last
-        // moving frame, which is exactly when a chase arrives.
+        // A zero direction is "no answer", not "face +X" (atan2(0, 0) is 0).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

@@ -24,13 +24,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Hand-rolled leaf for GameEvents.Markers - Marker is IFrame only (no Ease, HasEase false),
-    /// and never makes it into LevelState at all (see OpGameKeyMarker/OpGameKeyMarkerValue's own
-    /// doc comments) so this reads/writes level.Game.Events.Markers directly, not via a TKeyState
-    /// group. Marker.Color is a concrete ColorValue (not the polymorphic IColor most other Color
-    /// fields use), so this edits it via a standalone ColorWheelView (same wheel Color4ValueView
-    /// wraps) instead of the full Color4ValueView composite - same "concrete field, no type
-    /// dropdown" reasoning as InspectorKeyUVView's Vector2Fields.
+    /// Leaf for GameEvents.Markers (IFrame only, never in LevelState): reads level.Game.Events.Markers
+    /// directly and edits the concrete Marker.Color with a standalone ColorWheelView.
     /// </summary>
     public class InspectorEventKeyMarkerView : IInspectorEventKeyTrackView
     {

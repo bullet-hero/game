@@ -5,49 +5,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // A TabView's header strip has a FIXED width and a growing number of tabs, and the editor's own
-    // strips also carry a row of tool buttons laid over the right end of that same band (the five
-    // timeline tabs each author a `#timeline-buttons` block, absolutely positioned at `bottom: 100%`
-    // over the header). Nothing arbitrated between the two: the tabs were laid out across the whole
-    // width and the buttons simply painted on top of whichever ones reached that far.
-    //
-    // Two decisions, and keeping them apart is the point.
-    //
-    // THE BUTTONS WIN. They are reserved out of the strip as a right margin, measured off the
-    // overlay itself rather than written down as a number - the block holds a different count of
-    // buttons per tab, and `--size-editor-tool-strip` moves. Only the ACTIVE tab is laid out at all
-    // (every other `Tab` is `display: none`), so whichever overlay reports a geometry is the one
-    // covering the header right now, which is what makes one measurement enough.
-    //
-    // THE TABS SCROLL, and this adds a SECOND way of doing it rather than replacing the first. UI
-    // Toolkit's own answer is a pair of RepeatButtons that step the strip along
-    // (`unity-tab-view__next-button`); this wraps the header container in a real ScrollView, which
-    // gives the strip the drag this project's every other list already has. `Style.uss` used to say
-    // it hid the pair and could not: `TabView.UpdateButtons` writes their `display` INLINE whenever
-    // the strip overflows, which beats every USS rule, so the arrows are always there on a strip
-    // this narrow. They are styled rather than fought (see the tabview block in `Style.uss`), and
-    // Unity's own scrolling is not fought either - the transform the pair animates and the
-    // ScrollView's own offset are two independent things and neither undoes the other.
-    //
-    // AND THE STRIP HAS TO BE ABLE TO OVERFLOW AT ALL, which the move above quietly took away. A
-    // ScrollView stretches its content container to the viewport's width, so the header container
-    // landed in a box with a definite width and its tab headers - flex-shrink 1, like every element
-    // in UI Toolkit - squeezed themselves into it instead. Nothing overflowed, so nothing scrolled,
-    // and TabView.UpdateButtons never showed its own arrows either, since it decides on the same
-    // overflow: the timeline's last tab (Prefab) was squashed away on a small window with no way to
-    // reach it, which is one cause reading as two defects. Style.uss' `.tab-header-scroll` rules pin
-    // the container and every header at flex-shrink 0, which is what turns a squeeze back into an
-    // overflow.
-    //
-    // COMPACTING COMES BEFORE SCROLLING, and it is the half that actually answers the timeline
-    // strip: five tabs without captions are five icons, some 300 points, which fits in any window
-    // this editor opens in - so the arrows become the answer to a case that no longer happens
-    // rather than the everyday way to reach a tab. It is opt-in per strip because it is not always
-    // available: a tab with no icon compacts to a blank button, so a strip has to ASK for it and
-    // then prove every tab in it carries one.
-    //
-    // The header container is REPARENTED rather than rebuilt, since TabView holds the reference and
-    // adds every tab header to it; Dispose puts it back.
+    // A TabView header has a FIXED width and the editor's strips carry a `#timeline-buttons` overlay: THE
+    // BUTTONS WIN (a right margin measured off the overlay), THE TABS SCROLL (a ScrollView, content pinned
+    // flex-shrink 0), COMPACTING COMES FIRST. Reasoning: Docs/Editor/EDITOR_VIEWS.md.
 
     /// <summary> Makes one TabView's header strip scroll horizontally, and holds the right end of
     /// it clear of whatever the active tab lays over that band. </summary>
@@ -187,10 +147,8 @@ namespace BH.Services.GameEditor.Utils
             ApplyTooltips();
         }
 
-        // A caption has to stay reachable once it stops being drawn, and a Tab authors no tooltip of
-        // its own that would do it - a `tooltip` attribute in UXML lands on the tab's CONTENT, not
-        // on the button in the strip. Read off Tab.label at the moment it is applied, so it carries
-        // whatever the localized binding has last written there.
+        // A caption must stay reachable once not drawn, and a UXML `tooltip` on a Tab lands on its CONTENT,
+        // not the strip button: read off Tab.label when applied, so it carries the localized text.
         private void ApplyTooltips()
         {
             foreach (var tab in _compactable)

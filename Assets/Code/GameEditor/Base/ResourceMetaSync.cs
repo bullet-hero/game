@@ -8,33 +8,9 @@ using BH.SDK.Utils;
 
 namespace BH.GameEditor.Base
 {
-    // Keeps LevelMeta.ResourcesMeta in step with the level's own resource dictionaries when a
-    // resource is imported. A record is created at import rather than left for the author to add
-    // later because that is the only moment the content hash can be taken at all - the bytes are in
-    // hand exactly once, and nothing downstream can recover them from a resource that later moved,
-    // was re-encoded or disappeared behind a dead URL.
-    //
-    // The record it creates is deliberately empty apart from its identity and hash: license
-    // NoSpecified, no authors, no url. That is an honest description of what is known one click
-    // after a file picker, and a publish profile refuses it until the author fills it in - which is
-    // the intended pressure, not an oversight.
-    //
-    // REMOVAL IS THE MIRROR IMAGE: deleting a resource deletes its record. It used to leave the
-    // record standing, on the argument that licensing is typed by hand and a misclick should not
-    // cost an hour of it - but what that bought was a credit shown for something the level no longer
-    // contains, on a screen that cannot tell. LevelLicensesView is opened from the level card, where
-    // metadata.json is the only file in hand; cross-checking it against the resources would mean
-    // opening level.json, which is the one thing the meta/level split exists to prevent. So the
-    // record has to be right when it is written, because nothing downstream can correct it.
-    //
-    // The misclick argument survives as UNDO rather than as a surviving record. Every delete is an
-    // operation, and each one caches the record it dropped together with its INDEX, so an undo puts
-    // it back where it was rather than at the end - list order is load-bearing, since
-    // ResourceCreditUtils credits the first featured record in it.
-    //
-    // PublishRule.ResourceMetaOrphaned stays, and still has work to do: a level can arrive already
-    // holding records for resources it does not have - imported, hand-edited, or written by a build
-    // older than this rule.
+    // Keeps LevelMeta.ResourcesMeta in step with the resource dictionaries: a record is created at import
+    // (the only moment its content hash can be taken). Removal deletes it too; Undo restores it at its INDEX.
+    // Docs/Architecture/LEVEL_OPERATIONS.md
 
     /// <summary> Creating, updating and dropping a resource's licensing record alongside it. </summary>
     public static class ResourceMetaSync
@@ -199,11 +175,8 @@ namespace BH.GameEditor.Base
             return false;
         }
 
-        // The index is CLAMPED rather than trusted, because an undo does not run against the list it
-        // was taken from: a grouped delete drops several records, and whatever the author did in
-        // between may have added or removed more. A clamp puts the record as close to where it
-        // belonged as the list still allows, which is what list order is worth here - an exact
-        // position that throws would be worse than a near one that does not.
+        // The index is CLAMPED, not trusted: an undo may run against a list changed since (grouped deletes,
+        // later edits); a near position beats a throw.
 
         /// <summary> Undo of <see cref="TryRemove"/> - puts a dropped record back at its index. </summary>
         public static void Insert(LevelMeta meta, int index, ResourceMeta record)

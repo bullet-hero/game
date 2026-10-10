@@ -7,20 +7,9 @@ using Newtonsoft.Json;
 
 namespace BH.GameEditor.Raw
 {
-    // The Raw tree is built out of [JsonProperty] members and nothing else, which is the one decision
-    // the rest of this feature hangs off: what Raw shows IS what the file holds, so a field added to
-    // the SDK appears here with no code written on this side, and a field that never reaches the disk
-    // never appears at all.
-    //
-    // Member order is sorted by C# name rather than left as GetProperties() hands it over. Reflection
-    // does not contract that order - GeneratorFormBuilder already documents the same trap on
-    // GetFields(), where a form silently reshuffled itself after an unrelated recompile - and a tree
-    // whose rows move between sessions is unreadable.
-    //
-    // Expansion is CHUNKED and synchronous, and deliberately not async here: this assembly is
-    // engine-agnostic and testable precisely because it does no scheduling. The caller loops
-    // ExpandChunk and yields between calls (Services.GameEditor's RawView), so the yielding policy
-    // lives with the thing that owns a frame.
+    // Built from [JsonProperty] members only, so Raw shows what the file holds. Members are sorted by C# name
+    // (GetProperties order is not contracted). Expansion is CHUNKED and synchronous: the caller (RawView)
+    // loops ExpandChunk and yields, so the scheduling policy lives with the thing that owns a frame.
 
     /// <summary> Builds Raw nodes on demand out of a level model's [JsonProperty] members. </summary>
     public sealed class RawTreeBuilder

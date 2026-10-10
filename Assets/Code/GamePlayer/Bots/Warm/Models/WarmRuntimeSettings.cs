@@ -2,13 +2,8 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Warm.Models
 {
-    // The bake's tunables flattened into one blittable value, exactly as ReflexRuntimeSettings is and
-    // for the same reason: a job cannot hold a ScriptableObject.
-    //
-    // THE STRIDE IS NOT IN HERE. It is not authored - it is RESOLVED against the level's own length
-    // and the memory cap, so it lives on WarmBakePlan beside the numbers it was derived from. Putting
-    // it here would make it look like something an author picks, and hide the fact that a long level
-    // silently gets a coarser plan than a short one.
+    // The bake's tunables flattened into one blittable value, as ReflexRuntimeSettings is: a job cannot
+    // hold a ScriptableObject. The stride is NOT here: it is resolved (WarmBakePlan), not authored.
 
     /// <summary>
     /// The warm bot's tunables in the form its bake consumes - see <see cref="WarmBotSettings"/> for

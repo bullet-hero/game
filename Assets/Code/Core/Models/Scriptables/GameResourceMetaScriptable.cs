@@ -7,22 +7,9 @@ using UnityEngine;
 
 namespace BH.Core.Models.Scriptables
 {
-    // Licensing for the resources shipped WITH the game, the counterpart of what LevelMeta
-    // .ResourcesMeta does for a level's own (user-defined) resources. It deliberately does not reuse
-    // ResourceMeta: that model is capped to the user-defined id range by rule, is serialized into
-    // every level file, and is authored by players - none of which is true here. These are project
-    // assets, edited by the game's author, never written to disk by the game.
-    //
-    // One asset per LICENSE, not per resource, and coverage is stated as id RANGES. A third-party
-    // pack is licensed as a pack: one Kenney set covers dozens of clips under one CC0 grant, and the
-    // texture presets are indices into a single atlas with no per-index asset to hang a record on.
-    // A single font still gets its own asset - there the license really is per resource.
-    //
-    // Which resource family an asset applies to is decided by WHICH ARRAY of GameResources holds it
-    // (TextureMetas/AudioMetas/FontMetas), not by a field here - so an asset cannot claim one family
-    // while sitting in another's list. The Guid-keyed families (colliders, themes, effects) have no
-    // list at all: they are the game's own authored numbers and colors, carrying the game's own
-    // license, with no third party to credit.
+    // Licensing for resources shipped WITH the game (not ResourceMeta: capped to the user range, in level
+    // files). One asset per LICENSE, coverage as id RANGES; the family is decided by WHICH GameResources
+    // array holds it.
 
     /// <summary> Where one set of the game's built-in resources came from and under what terms. </summary>
     [CreateAssetMenu(menuName = "Game/Presets/" + nameof(GameResourceMetaScriptable),

@@ -44,6 +44,33 @@ Those records carry what they measured; reproducing a run means reintroducing th
   single-dash switches. `Specifics.Android`'s `AndroidLaunchArgsInstaller` reads it through
   `LaunchArgsResolver.PlatformArgs`; a failure to read it is logged and the boot goes on with no
   arguments.
+- **We own `--` and nothing else.** Unity's switches are single-dashed (`-screen-width`, `-batchmode`)
+  and a launcher appends bare tokens of its own, starting with the executable's path, on an ordinary
+  launch - so a foreign token is skipped in SILENCE (reporting them would fill the log of the builds
+  players run) while an unrecognized `--` token IS reported, since nobody else could have meant it.
+- **Nothing in the parser can stop the boot**: every refusal drops that one argument and the game
+  launches normally (the discipline `KeybindingsService` keeps for a key name nothing recognizes). A
+  command line is typed by hand, pasted from a forum or written into a Steam launch option years ago;
+  a game refusing to start over it cannot be fixed without the screen it refuses to open.
+- **Every run option is nullable**, so "said nothing" and "said 3 lives" differ; only the first is
+  filled from `LevelPlayerInfo.Default`, which is what Play does untouched. What was ignored travels in
+  `LaunchArgs` as a list of lines: the host decides where they go, not the static parser.
+- **`--autosave` takes a VALUE** where `--checkpoints`/`--no-checkpoints` is a flag pair: a run option
+  overrides a visible control, so naming it means turning it on, while autosave overrides a saved
+  setting, and forcing it on for one launch is as ordinary as forcing it off. A bare `--settings` is a
+  complete request, so an absent value is silent there and only an unrecognized one is reported.
+- **`--level` is one string and two kinds of answer.** A target that parses as a Guid is a `LevelId`
+  and nothing else - the id survives renames, and falling back to the folder would let a folder named
+  like an id answer for another level. Matching on TITLE was rejected (localized, duplicated, edited:
+  "first one found" would open the wrong level). The folder comparison is ordinal-ignore-case on every
+  platform: it matches typed text against a scan result, so the worst a Linux mismatch does is match
+  a listed folder, while case-sensitive would refuse a path pasted from a file manager.
+- **`LaunchScreen.NotSpecified` is zero and a real answer**: it is both "no opinion" and where every
+  refused launch lands (two screen flags, `--game` with nothing to play). `--settings` boots what
+  `--menu` boots and the menu opens it, so Back lands on the start menu.
+- **`LaunchArgsResolver` has two seams**: the Editor's (override asset, never the process line, which
+  describes Unity and would need an Editor restart per try) and `PlatformArgs` (Android's intent
+  extra, appended to the process line, same shape as `NativeStorageProvider`).
 
 ## In the Unity Editor
 

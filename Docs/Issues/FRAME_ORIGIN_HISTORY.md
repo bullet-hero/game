@@ -216,3 +216,26 @@ worth knowing before comparing anything to a measurement taken earlier:
   autosaves recorded before the change do not replay against a renumbered level.
 - **Statistics files** key `DeathsByCheckpoint` on a checkpoint frame and store `BestFrame`; existing
   ones read back mis-keyed and one frame low.
+
+## `FrameUtils` inside Burst: diagnose and clamp, never throw
+
+`FrameRules.Assert*` THROWS, which is right in a managed operation, a converter or a validator: the
+exception reaches `ErrorReportService` and the author gets a report screen with something to send.
+`FrameUtils` helpers inline into Burst jobs instead, where the same throw takes down the whole batch
+mid-frame rather than one object, and in a Burst player build takes the process with it. So every
+`FrameUtils` entry point diagnoses and clamps - wrong-at-worst and bounded, the trade
+`BuildInstancesParentingJob` makes for an over-deep parent chain.
+
+- `UnityEngine.Assertions.Assert` is `[Conditional("UNITY_ASSERTIONS")]`: in a Release player the check
+  and its arguments are gone and the clamp is all that survives (one `math.max`).
+- The assert messages MUST stay literals: an interpolated one is rebuilt per object per frame and keeps
+  the caller from Burst-compiling at all.
+- **`ToLocalFrameClamped` is the render path's twin of `ToLocalFrame`, not a duplicate.** A resolved span
+  can begin before the authored one when its START IS ANCHORED: `FrameSpanFitMath.Fit` puts the edge on
+  the parent's, `Ids.Frame2Id` takes that resolved span, and the instance's `startFrame` stays authored
+  because keyframes are stored local to it. Such an object is legitimately drawn on frames before its
+  authored start (two BG tiles anchored on both edges, authored start 19 under a parent starting at 1,
+  threw "Frame must be at least 1" on frames 1..18 on load). Clamping holds the first keyframe, which is
+  what an anchor means. A local frame below the first is LEGAL there and passes in silence; through
+  `ToLocalFrame` it is a defect and is reported. Losing that split makes every anchored object log an
+  assertion on every frame it is drawn early.

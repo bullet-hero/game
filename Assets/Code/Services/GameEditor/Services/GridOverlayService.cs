@@ -18,43 +18,8 @@ using UnityEngine;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Draws the editor's viewport grid: one inframe line object per visible grid line, rebuilt from
-    /// the camera's own rect every tick. A BaseInframeService like the selection border and the
-    /// gizmo handles, so it keeps drawing while playback is paused - and, like them, it is made of
-    /// ordinary render objects rather than of anything Unity Editor gizmos could provide.
-    ///
-    /// Five things about it are decisions rather than details:
-    ///
-    /// The grid is INFINITE and only its intersection with the viewport exists as objects
-    /// (Utils/GridMath). Line count therefore tracks the SCREEN, not the level: panning across ten
-    /// thousand cells allocates nothing after the first frame, because every line's world position
-    /// is recomputed from its index each tick and the object list only grows when the visible count
-    /// does. Past EditorSettings.World.GridMaxLinesPerAxis a level of the grid switches itself off
-    /// instead of being thinned - see GridMath's own header.
-    ///
-    /// The CELL follows the zoom by whole decades, and two of them are drawn at once - the coarse
-    /// level whole, the fine one at however far it has faded in (GridMath.ResolveLevels). So there
-    /// are four runs of objects here rather than two, and the two levels resolve INDEPENDENTLY
-    /// against the line cap: a viewport holding no coarse line at all is an ordinary state at a
-    /// large authored cell size, and dropping a perfectly readable fine level with it would be a
-    /// bug. Only both failing draws nothing.
-    ///
-    /// A fine line whose index is a multiple of ten sits exactly where a coarse one does, and is
-    /// SKIPPED - two lines in one place blend the colour twice, and that tenth line then reads as
-    /// brighter than the rest. The skip is conditional on the coarse level actually being drawn, or
-    /// the same reasoning would punch a hole every ten cells.
-    ///
-    /// The HUE is never authored: it is the inverse of the camera background the level is showing on
-    /// the current frame (LevelFrameState.FrameBackground, the same value EditorCameraService paints
-    /// the camera with), so a grid drawn over a level that animates its background follows it rather
-    /// than disappearing into it. Only the opacity is the author's (GameEditorSettings.Grid.Opacity),
-    /// and the background's own alpha never takes part - see ResolveColor.
-    ///
-    /// Lines sit on ONE shared layer (ValueRules.MinLayerGrid), unlike every other overlay here,
-    /// which spends a LayerPolicy slot per piece. Those need distinct layers because their pieces
-    /// overlap in different colours and the draw order between them is visible; a grid's lines are
-    /// one colour, so the only place ordering could show is a crossing, where both answers look
-    /// identical.
+    /// The viewport grid: one inframe line object per visible line, rebuilt from the camera rect every tick,
+    /// drawn while paused. Decisions: Docs/Editor/VIEWPORT_OVERLAYS.md, "The viewport grid".
     /// </summary>
     public class GridOverlayService : BaseInframeService
     {
@@ -66,10 +31,8 @@ namespace BH.Services.GameEditor.Services
         private readonly LevelStateBuilder _builder;
         private readonly Camera _camera;
 
-        // Lines of constant X and of constant Y, kept as separate runs rather than one: the two axes
-        // resolve their own counts, and a shared list would have to renumber the second half every
-        // time the first one changed length. The two decades are kept apart for the same reason -
-        // each resolves its own count, and either one of them can be the only one drawn.
+        // X lines, Y lines and the two decades are separate runs: each resolves its own count, a shared list
+        // would renumber.
         private readonly List<ObjectId> _coarseVertical = new(64);
         private readonly List<ObjectId> _coarseHorizontal = new(64);
         private readonly List<ObjectId> _fineVertical = new(64);
@@ -218,10 +181,8 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        // The background's OWN alpha is deliberately dropped rather than multiplied in: a level
-        // that fades its background out would otherwise fade the grid out with it, and a guide that
-        // vanishes while the content it guides is still on screen is worse than no guide. Only the
-        // three colour channels are read; the alpha is the author's own setting, whole.
+        // The background's OWN alpha is dropped: a level fading its background out must not fade the guide.
+        // Only RGB is read.
 
         /// <summary> The inverse of what the camera is painting this frame, at the author's own
         /// opacity. A background animated by the level takes the grid's hue with it. </summary>

@@ -6,13 +6,8 @@ using BH.SDK.Services.Shapes;
 
 namespace BH.Core.Editor.Shapes
 {
-    // 497 CONSTANTS ARE NOT PASTED BY HAND. The window this replaces printed two lines for the
-    // author to copy into the SDK every time a shape was added, which worked at one shape a month
-    // and is not a procedure at all for a generated catalogue - and a constant that disagrees with
-    // the geometry it names is the exact failure the whole packed-id design exists to prevent.
-    //
-    // The file is emitted, reviewed as a diff and committed by the author (Rule 2: only the author
-    // commits, and Rule 4: the SDK is its own repository). Nothing here touches git.
+    // The ShapeId constants are emitted, never pasted by hand; the author reviews the diff and commits.
+    // Why: Docs/Architecture/SHAPE_GENERATION.md
 
     /// <summary> Builds the text of ShapeId.g.cs from the shape catalogue. </summary>
     public static class ShapeIdCodeEmitter

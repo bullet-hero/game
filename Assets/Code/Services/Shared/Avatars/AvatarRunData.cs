@@ -16,10 +16,7 @@ namespace BH.Services.Shared.Avatars
 
         public float backgroundSquish;
 
-        // AN EYE CLOSES BY SQUASHING ITSELF, so these two carry what four eyelid amounts used to -
-        // see EyeOpennessMath for why the lids are gone. The vertical scale doubles as the eye's
-        // openness and is what fades its text out with it: the text is the eye's pupil (emoji are
-        // coming), and a pupil floating over a shut eye is exactly what the lids used to cover.
+        // An eye closes by SQUASHING itself (EyeOpennessMath); its vertical scale also fades its text out.
         [Header("Eyes")] public float2 eyesPosition;
         public float eyesAngle;
         public float2 eyesScale;
@@ -53,19 +50,11 @@ namespace BH.Services.Shared.Avatars
         [Space] public bool renderDamageEffect;
         public float2 damageEffectPosition;
 
-        // COLOURS RATHER THAN A SKIN REFERENCE, because all three of these change per frame and the
-        // skin does not: the hitbox ring dims a segment per life spent and rides the opacity
-        // setting, and both sweeps fade as they travel. AvatarData.SetSkin writes the colours that
-        // are CONSTANT for a run; these are the ones that are not.
-        //
-        // Segment POSITIONS are absent on purpose - they are HitboxRingMath.SegmentPosition of the
-        // index and the count, and twenty float2s of cached rim would be twenty numbers that can
-        // disagree with the radius they are supposed to be on.
+        // Colours, not a skin reference: these three change per frame. SetSkin writes the constant ones.
+        // Segment positions are absent on purpose: they are HitboxRingMath.SegmentPosition of index and
+        // count.
 
-        // WHOLENESS IS THE SHELL, NOT THE HEALTH. It is DERIVED from health (AvatarController eases
-        // it towards the life fraction) rather than equal to it, because the shell has to animate:
-        // a body that lost a quarter of itself between two frames reads as a glitch, and the way
-        // back reads as nothing at all unless it takes its time.
+        // Wholeness is the SHELL, derived from health (the controller eases it) so that it can animate.
         [Header("Body")] public float wholeness;
         public uint shatterSeed;
         public bool shatterEffect;

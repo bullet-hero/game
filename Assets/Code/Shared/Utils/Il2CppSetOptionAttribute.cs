@@ -1,22 +1,8 @@
 using System;
 
-// THIS TYPE IS DELIBERATELY NOT IN THE BH NAMESPACE, AND THAT IS THE WHOLE POINT OF IT. il2cpp
-// resolves the attribute by its full metadata name and by nothing else - it never references an
-// assembly of Unity's own - so a project-owned copy under the exact name works, which is why Unity
-// ships the source rather than a reference at <Editor>/Data/il2cpp/Il2CppSetOptionAttribute.cs.
-//
-// The copy is REQUIRED rather than a convenience: UnityEngine.CoreModule carries the same type and
-// declares it `internal`, so user code cannot see it. It is declared `public` here because Core,
-// GamePlayer and every Services assembly consume it through Shared; if a future Unity version makes
-// its own copy public, this one collides (CS0433) and the fix is to delete this file, not to rename
-// anything. An assembly that cannot reference Shared - BH.SDK, which is `noEngineReferences` - needs
-// its own `internal` copy instead, or the two public names become ambiguous in whoever sees both.
-//
-// THE TYPE IS COMPILED UNCONDITIONALLY AND EVERY USE OF IT SITS BEHIND `BH_NO_CHECKS`, which the
-// Release build profiles define and nothing else does - the same arrangement `BH_USE_BURST` has, for
-// the same reason: a Debug build of the same pair is how a Release-only crash is reproduced, and the
-// checks have to come back without a source change. Gating the declaration too would only mean the
-// symbol could not be turned on by hand for one session.
+// Deliberately NOT in the BH namespace: il2cpp resolves the attribute by full metadata name only.
+// Required, since UnityEngine.CoreModule's copy is internal; if Unity makes it public this collides
+// (CS0433) - delete this file. Compiled unconditionally; uses sit behind BH_NO_CHECKS (IL2CPP_CHECKS.md).
 
 // ReSharper disable once CheckNamespace
 namespace Unity.IL2CPP.CompilerServices
@@ -27,16 +13,14 @@ namespace Unity.IL2CPP.CompilerServices
     public enum Option
     {
         /// <summary>
-        /// Code generation for null checks, on by default. Disabling it prevents
-        /// NullReferenceException from being thrown; dereferencing null then usually crashes, and
-        /// not always at the point the check would have sat.
+        /// Code generation for null checks, on by default. Disabling it prevents the
+        /// NullReferenceException; dereferencing null then usually crashes.
         /// </summary>
         NullChecks = 1,
 
         /// <summary>
-        /// Code generation for array bounds checks, on by default. Disabling it prevents
-        /// IndexOutOfRangeException from being thrown and allows reads and writes outside a managed
-        /// array with no runtime check at all.
+        /// Code generation for array bounds checks, on by default. Disabling it prevents the
+        /// IndexOutOfRangeException and allows unchecked reads and writes.
         /// </summary>
         ArrayBoundsChecks = 2,
 

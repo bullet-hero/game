@@ -4,19 +4,9 @@ using UnityEngine.Scripting;
 
 namespace BH.Specifics.Android
 {
-    // THE C# SIDE OF `BHStorageReceiver`. An `AndroidJavaProxy` is the only way a Java interface can
-    // be implemented in managed code, and it is how a picker's answer comes back at all - there is
-    // no polling API for an Activity result.
-    //
-    // `[Preserve]` ON THE CALLBACK IS LOAD-BEARING. Nothing in managed code calls `OnPicked`, so
-    // IL2CPP's stripper removes it and the proxy answers a `NoSuchMethodError` at the exact moment
-    // the player has finished choosing a folder - which reads as the picker doing nothing.
-    //
-    // THE HELPER IS RESOLVED BY THE CONSTRUCTOR, NEVER BY `OnPicked`, and that is not a style
-    // choice: `OnPicked` runs on Android's UI thread, and `SafCallbackHelper.Instance` creates a
-    // `GameObject` on first use - which is illegal off Unity's main thread and takes the whole app
-    // down. The constructor runs on the main thread, just before the picker is started, so by the
-    // time Java can call back the helper already exists.
+    // The C# side of BHStorageReceiver. `[Preserve]` on OnPicked is load-bearing (IL2CPP strips it, then
+    // NoSuchMethodError). The helper is resolved by the CONSTRUCTOR, never by OnPicked: that runs on
+    // Android's UI thread, where creating a GameObject takes the app down.
 
     /// <summary> Receives one picker's answer from Java. </summary>
     [Preserve]

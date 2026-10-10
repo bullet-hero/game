@@ -6,12 +6,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    /// <summary>
-    /// TextsGroup, whose whole reason for a version stamp is letting the player's per-frame text
-    /// slots skip a copy - so the cases that matter are the ones where a naive comparison would say
-    /// "unchanged" about something that changed, and the ones where a content hash must say
-    /// "unchanged" about something that did not.
-    /// </summary>
+    /// <summary> The version stamp lets the per-frame text slots skip a copy: a naive comparison must not say
+    /// "unchanged" about a change, and a content hash must say it about a non-change. </summary>
     public class TextsGroupTests
     {
         private const int Capacity = 8;

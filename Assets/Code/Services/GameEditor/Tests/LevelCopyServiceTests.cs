@@ -23,10 +23,7 @@ using UnityEngine.TestTools;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // WHAT A COPY MUST GET RIGHT, and both halves are things a player would find rather than a
-    // compiler: a copy that kept the original's LevelId would file its runs into the original's
-    // stats/<levelId>.json, and a copy is editable - so somebody could strip a shipped level bare,
-    // clear it in seconds, and have it counted against the level the game ships.
+    // A copy must not keep the original's LevelId, or its runs would be filed into the original's stats file.
     public class LevelCopyServiceTests
     {
         private DirectoryInfo _sourceFolder;
@@ -180,10 +177,8 @@ namespace BH.Services.GameEditor.Tests
             copy.MetaInfo.LevelDirectory.Delete(recursive: true);
         }
 
-        // THE LEVEL THAT IS OPEN IS COPIED FROM MEMORY, which is what the Dangerous Zone's own Copy
-        // buttons do - so the resource list that decides which files travel is the one the author is
-        // editing rather than the one on disk, and the model handed in comes back out untouched,
-        // since the editor goes on writing into that one.
+        // The open level is copied from MEMORY (as the Dangerous Zone does) and the model handed in is left
+        // untouched.
         [UnityTest]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

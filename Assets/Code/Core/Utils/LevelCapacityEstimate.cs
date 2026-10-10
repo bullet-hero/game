@@ -4,21 +4,9 @@ using BH.SDK.Models.Objects;
 
 namespace BH.Core.Utils
 {
-    // WHAT A LEVEL WILL COST, MEASURED BEFORE A SINGLE OBJECT IS ADDED. The build sweep appends one
-    // object at a time, so without this every collection it writes into grows by doubling - eight
-    // reallocations and eight copies each on a level the size of the corpus's heaviest, plus a
-    // rehash of every object-keyed map at each step. The model is already in memory and already
-    // enumerable, so the whole estimate is one pass over it and the numbers are EXACT rather than
-    // guessed: NativeFlattenedList reserves max(count, ElementCapacity) per sub-list, which is what
-    // the sums below compute.
-    //
-    // NOT A LIMIT AND NOT A CONTRACT. Reserving too little only restores the old behaviour for the
-    // remainder, and the groups never shrink to it - an estimate that is wrong costs a reallocation,
-    // never a correctness problem. That is why nothing here validates against LevelRules.
-    //
-    // The interval indices (IdsGroup's Frame2Id/Audio2Id) are absent because NativeIntervalIndex is
-    // vendored and exposes no capacity at all - they are the one part of a load that still grows the
-    // old way.
+    // One pass over the model measures what a level will occupy EXACTLY (NativeFlattenedList reserves
+    // max(count, ElementCapacity) per sub-list), so the build does not grow every collection by doubling.
+    // Not a limit: too little only restores the growth. Interval indices are absent (no capacity API).
 
     /// <summary> What one level's objects will occupy, measured off the model in a single pass. </summary>
     public readonly struct LevelCapacityEstimate

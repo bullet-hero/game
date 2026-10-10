@@ -13,17 +13,8 @@ using UnityEngine;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// SelectionService is SCOPE-RELATIVE: SelectedIds holds ids of GameData.ActiveObjectScope, which
-    /// is the level outside Prefab Mode and the open template inside it. It used to be a no-op inside
-    /// a template, which is what made multi-selection impossible there - the guard moved to the
-    /// consumers that resolve a selected id against LevelState/LevelFrameState rather than
-    /// disappearing, since an ObjectId is unique only within its own scope.
-    ///
-    /// Everything here is constructed with nulls for the dependencies a test cannot build
-    /// (LevelPlayer, PlayerService, LevelEditor, EditorInputCameraView - see
-    /// MultiSelectModeServiceTests for the same pattern and its reason) and Initialize is never
-    /// called, since that is where those are subscribed. What is left reachable is exactly the part
-    /// this change is about.
+    /// SelectionService is SCOPE-RELATIVE (the open template inside Prefab Mode). Dependencies a test cannot
+    /// build are null and Initialize is never called, as in MultiSelectModeServiceTests.
     /// </summary>
     [TestFixture]
     public class PrefabModeSelectionTests
@@ -89,11 +80,8 @@ namespace BH.Services.GameEditor.Tests
             selection.Dispose();
         }
 
-        // THE REGRESSION THIS FIXTURE EXISTS TO HOLD DOWN. ObjectId.PrefabRoot is -3, so IsValid()
-        // - "an id the level can mint" - answers false for it, and the plain IsValid() guard Select
-        // used to carry dropped every attempt to select the template's root: the Prefab timeline's
-        // root row, the inspector's "select the root" button, arrow navigation and
-        // PrefabModeService.OpenAndHighlight all called Select and nothing happened.
+        // ObjectId.PrefabRoot (-3) is not IsValid() ("an id the level can mint"), and the plain guard dropped
+        // every select of it.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -130,10 +118,8 @@ namespace BH.Services.GameEditor.Tests
             selection.Dispose();
         }
 
-        // What the widened guard must still refuse. Camera and LocalPlayer are level-runtime objects
-        // with no authored content behind them, the inframe ids are further out still, and Null is
-        // not an address at all - letting any of them in would put a row nothing can resolve into
-        // every panel that splits the selection against a scope.
+        // The widened guard still refuses Camera, LocalPlayer, inframe ids and Null: nothing resolves them in
+        // a scope.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -173,10 +159,8 @@ namespace BH.Services.GameEditor.Tests
             selection.Dispose();
         }
 
-        // THE ONE GUARD LEFT, and it is not about isolation: a world click resolves against
-        // LevelFrameState through PickAll, which answers with LEVEL ids, and a template has no
-        // standalone materialization in the viewport to pick from. It returns before touching the
-        // player at all, which is why this is callable here with a null one.
+        // The one guard left: a world click picks LEVEL ids, which a template has no viewport materialization
+        // for.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

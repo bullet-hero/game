@@ -7,27 +7,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
-    // The geometry both floating text surfaces need, and neither may own alone. A hint tooltip and a
-    // control tooltip differ in where their TEXT comes from - a localization key resolved through
-    // HintService, or the `tooltip` the element already carries - and in nothing else: both open
-    // beside a rect somebody pointed at, both have to stay on screen, and both are placed from code.
-    //
-    // It is a base class rather than a second copy of HintTooltipView because the placement here is
-    // four separate decisions that took a round of measurement each, and a copy would lose one of
-    // them the first time the other was edited:
-    //
-    //   - It opens at the anchor IMMEDIATELY and corrects itself on the first geometry pass. Waiting
-    //     for a measured size would cost a visible frame of the popup sitting at the origin.
-    //   - AnchoredPopupLayoutMath FLIPS it at a screen edge rather than sliding it back inside, so a
-    //     popup opened from a control in the bottom-right corner never lands under the cursor.
-    //   - The anchor is the SNAPSHOT the caller took, never re-derived. The editor keeps running
-    //     under an open popup (the level plays, the camera moves, timelines scroll), so asking
-    //     "where is that control now" would place the text somewhere the author never pointed.
-    //   - The shared math flips around a POINT, which is all a context menu opened at a press needs.
-    //     This anchors to a RECT, so a vertical flip lands the popup's bottom edge on the anchor's
-    //     bottom edge - covering the very control that was asked about. Lifting it by the anchor's
-    //     own height is the difference, and it belongs here rather than in the math: only a caller
-    //     with a rect has anything to be clear of.
+    // Placement shared by both tooltips: opens at the anchor at once and corrects on the first geometry pass;
+    // the anchor is the caller's SNAPSHOT (the editor keeps running under a popup). AnchoredPopupLayoutMath
+    // flips around a POINT, so a vertical flip is lifted by the anchor's own height (it is a RECT).
 
     /// <summary> A floating text surface placed beside the rect that asked for it. </summary>
     // IInitializable because RegisterViewUnmanaged does not register a view AS a View - nothing runs

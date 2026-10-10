@@ -5,15 +5,8 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Tests
 {
-    // ONE COMPUTATION, TWO READERS: the touch driver decides what a finger landed on and the view
-    // draws what the finger should land on, both out of GetRect. So the invariant worth testing is
-    // not any single number but that the two can never disagree - hence the Contains sweep, which is
-    // the "a button you can see but cannot press" defect written as an assertion.
-    //
-    // The landscape rects below are HARD-CODED rather than recomputed from the formula, and that is
-    // the point of them. Sizing moved from the screen's height to its short axis so the controls stop
-    // ballooning in portrait; the claim that came with it is that the change costs exactly nothing
-    // above 1:1, and a test that re-derived the expected value from the same code could not tell.
+    // The touch driver and the view cannot disagree (Contains sweep); landscape rects are HARD-CODED on
+    // purpose.
 
     public class OnScreenLayoutTests
     {

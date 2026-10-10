@@ -7,15 +7,8 @@ using BH.Shared.Localization;
 
 namespace BH.Core.Utils
 {
-    // NAMING A COPY, and the whole difficulty is that a level's name is not a string: LevelMeta
-    // .LevelName is an IString, either one value or one value PER LANGUAGE. A copy has to suffix
-    // each of those in its own language, or a player running the game in English turns a Russian
-    // name into "Моё имя (copy)" - the name is the level's, not the reader's.
-    //
-    // THE KEYS ARE WHOLE-NAME TEMPLATES, not suffixes, and that is not cosmetic. A value of
-    // " (copy)" begins with a space, and it would travel the public YAML -> the string table ->
-    // back, through translators' editors; nothing along that route promises to preserve a leading space. Inside
-    // "{0} (copy)" the space is interior and cannot be trimmed by anything.
+    // LevelName is an IString, one value per language: each is suffixed in ITS language. The keys are
+    // whole-name templates ("{0} (copy)"), not suffixes: a leading space does not survive YAML -> table.
     public static class LevelCopyNaming
     {
         /// <summary> "{0} (copy)" - the whole name, not the suffix. </summary>
@@ -51,10 +44,8 @@ namespace BH.Core.Utils
             };
         }
 
-        // FIRST FREE NUMBER, the same shape LevelBackupService.ResolveFreeBaseName uses for its
-        // files - but over NAMES rather than paths, so a collision is a nuisance rather than a
-        // failure. Which is why the scan gives up rather than minting a guid: two levels may share
-        // a name, and a name is not what finds a level.
+        // First free number, like LevelBackupService.ResolveFreeBaseName but over NAMES: a clash is a
+        // nuisance, not a failure, so the scan gives up rather than minting a guid.
 
         /// <summary> The first copy number whose name nobody is using yet. </summary>
         public static int ResolveFreeNumber(string sourceName, ILocalizedText text,
@@ -94,10 +85,8 @@ namespace BH.Core.Utils
         // is the shape both entries have.
         private static string Fallback(int number) => number > 1 ? "{0} (copy {1})" : "{0} (copy)";
 
-        // THE SOURCE NAME IS TRIMMED, NOT THE RESULT. StringLanguage.Value carries
-        // [RuleStringMax(MaxGameString)], so a name already at the limit would produce a copy that
-        // fails validation - but cutting the COMPOSED string could also slice a surrogate pair in
-        // half and leave half a character at the end. Trimming the input leaves the suffix intact.
+        // The SOURCE name is trimmed, not the result: StringLanguage.Value is capped (MaxGameString) and
+        // cutting the composed string could slice a surrogate pair.
         public static string Format(string template, string sourceName, int number)
         {
             var name = sourceName ?? string.Empty;

@@ -10,23 +10,9 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // TWENTY-FIVE ONE-LINE FACTORIES THAT ALL LOOK THE SAME, WHICH IS EXACTLY WHY ONE OF THEM CAN BE
-    // WRONG. Every member of this class is `new() { Value = ... }` for a different URP material
-    // property component, written as five near-identical blocks of four overloads. The mistake the
-    // shape invites is a copy-paste one - CreateColorTR built from a block that still says ColorTL,
-    // or a four-float overload whose arguments went into the float4 in the wrong order - and neither
-    // is a compile error, neither throws, and both show up as a gradient corner holding a
-    // neighbour's colour in some level, some day.
-    //
-    // A SWEEP RATHER THAN 25 CASES, and the invariant that makes it possible is that these factories
-    // promise nothing of their own: the value goes in and the value comes out. So the float4
-    // overload is the definition, and every other overload of the same name has to agree with it on
-    // the same input. That covers argument order, the Color -> float4 conversion and the
-    // Vector4 -> float4 one without restating any of them.
-    //
-    // The RETURN TYPE is checked per method name too, since "CreateColorTR returns a
-    // URPMaterialPropertyColorTL" is the copy-paste this class is most exposed to and the one the
-    // value comparison alone would not notice.
+    // A sweep, not 25 cases: the float4 overload is the definition and every other overload (and the
+    // return type, per method name) must agree with it. Catches copy-paste such as CreateColorTR built
+    // from ColorTL.
 
     /// <summary> ComponentUtils' factories: every overload of a name agrees with that name's float4
     /// overload, and each name builds the component it is named after. </summary>

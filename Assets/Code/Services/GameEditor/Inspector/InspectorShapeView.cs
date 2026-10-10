@@ -65,13 +65,9 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _collisionId;
         private readonly ShapePreviewCanvas _collisionPreview;
 
-        // Remembers the last enabled ShapeId while collision is toggled off, so re-enabling
-        // restores it instead of always falling back to Null. Reset on every (re)bind since a
-        // freshly bound object's disabled ShapeId doesn't carry any prior "was enabled" value.
-        // Unlike the old int-based ShapeId, there's no compile-time-stable "default shape" id to
-        // fall back to anymore (game-defined shapes each get their own author-assigned Guid) - an
-        // object enabling collision with nothing cached still needs an explicit pick via the
-        // collider selector.
+        // The last enabled ShapeId while collision is off, reset on every bind. There is no stable default
+        // shape id (game-defined shapes carry author-assigned guids), so enabling with nothing cached needs a
+        // pick.
         private ShapeId _cachedColliderId = ShapeId.Null;
 
         // The auto-bind mode is a PREFERENCE rather than anything about the bound object, so
@@ -186,10 +182,8 @@ namespace BH.Services.GameEditor.Inspector
             {
                 var uv = entry.UV; // (scale.x, scale.y, offset.z, offset.w) - see TextureRegistry.Register
 
-                // Every game-defined texture preset shares the SAME atlas Texture (see
-                // RegistryManager.RegisterGameDefined) and only differs by `uv` - re-assigning the
-                // identical Texture reference doesn't reliably repaint the Image's UV-mapped mesh,
-                // so force a real "changed" transition by clearing it first.
+                // Game-defined textures share ONE atlas Texture and differ only by uv: re-assigning the same
+                // reference does not repaint the Image, so it is cleared first.
                 _texturePreview.image = null;
                 _texturePreview.image = entry.Texture;
                 _texturePreview.uv = new Rect(uv.z, uv.w, uv.x, uv.y);
@@ -204,10 +198,8 @@ namespace BH.Services.GameEditor.Inspector
                 ? ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ShapeId)
                 : null);
 
-            // The collision toggle has three readings once several objects are bound: all on, all
-            // off, and a genuine split - the last one gets the disabled icon plus the mixed class,
-            // since there is no third icon and inventing one would be a design decision this row
-            // has no business making.
+            // Three readings with several objects: all on, all off, split. The split gets the disabled icon
+            // plus the mixed class; a third icon would be a design decision this row does not own.
             var collisionOn = MixedValue.TryGetCommon(objects, o => o.ColliderId.IsEnabled(), out var anyCollision)
                 ? anyCollision
                 : false;
@@ -238,11 +230,8 @@ namespace BH.Services.GameEditor.Inspector
             _shaderTypeOverride.Refresh(ObjectIds);
         }
 
-        // Read back from the SAME native map the render path reads (ShapeInstances.Shaders), never
-        // re-derived here. This row exists to answer "what did Auto decide?", and a second copy of
-        // that decision could disagree with the pixels - which is the exact confusion it is meant to
-        // remove. An object with no entry is one Prefab Mode is showing from a template, which has
-        // no LevelState of its own; there is nothing to report rather than something to guess.
+        // Read back from the SAME native map the renderer reads (ShapeInstances.Shaders), never re-derived.
+        // An object with no entry is shown from a template, which has no LevelState: nothing to report.
         private string DescribeResolvedShader() => DescribeResolvedShader(Object);
 
         private string DescribeResolvedShader(ShapeObject obj)
@@ -296,10 +285,8 @@ namespace BH.Services.GameEditor.Inspector
             });
         }
 
-        // With several objects bound the toggle follows the REPRESENTATIVE's state, so one click
-        // means one thing for the whole selection rather than flipping each object independently -
-        // "switch collision off" has to be able to reach every object, including the ones that were
-        // already off, or a second click would be needed to finish the job.
+        // With several objects the toggle follows the REPRESENTATIVE, so one click means one thing for the
+        // whole selection and "off" also reaches the objects that were already off.
         private void OnCollisionActiveClicked(ClickEvent evt)
         {
             var disabling = Object.ColliderId.IsEnabled();
@@ -402,11 +389,8 @@ namespace BH.Services.GameEditor.Inspector
                         !Object.ShapeId.IsEnabled(), "editor_search-option_no-shape"),
                 }));
         }
-        // The one picker handler that builds its own group rather than going through
-        // ExecuteForAll: with auto-bind on, a pick writes TWO kinds of operation, and the pair
-        // has to be one undo step - undoing half of it would leave a hitbox nobody authored.
-        // The mode reads the picked value and the preference and nothing else: the collision
-        // toggle beside this row is not consulted, so a collider that was Null is switched on.
+        // The one picker handler with its own group: with auto-bind a pick writes TWO operation types, one
+        // undo step. The mode reads the picked value and the preference only, not the collision toggle.
         private void OnShapePicked(ShapeId shapeId)
         {
             if (_libraryPicks.NeedsImport(shapeId))

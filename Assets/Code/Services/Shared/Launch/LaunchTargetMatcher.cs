@@ -2,14 +2,9 @@ using System;
 
 namespace BH.Services.Shared.Launch
 {
-    // ONE STRING, TWO KINDS OF ANSWER, AND NO GUESSING BETWEEN THEM. A LevelId is what the format
-    // calls a level and is the only name that survives renaming and moving the folder; a folder is
-    // what a person can actually see and type. A target that parses as a Guid is therefore an id
-    // and NOTHING else - falling back to the location for it would let a level whose folder happens
-    // to be named like an id answer for a completely different level.
-    //
-    // Matching a level's TITLE was rejected: titles are localized, duplicated and edited, so the
-    // "first one found" rule every list here uses would silently open the wrong level.
+    // One string, two kinds of answer, no guessing between them: a target that parses as a Guid is an id and
+    // NOTHING else (a folder named like an id would answer for another level). Titles are rejected:
+    // localized, duplicated, edited.
 
     /// <summary> Whether a level is the one `--level &lt;target&gt;` named. </summary>
     public static class LaunchTargetMatcher
@@ -26,11 +21,8 @@ namespace BH.Services.Shared.Launch
 
             if (string.IsNullOrEmpty(baseLocation)) return false;
 
-            // ORDINAL-IGNORE-CASE ON EVERY PLATFORM, including the ones with case-sensitive file
-            // systems. This compares what the player TYPED against what a scan already found, so
-            // the worst a Linux mismatch can do is match a folder that is on the list anyway -
-            // while a case-sensitive comparison would refuse a path pasted out of a file manager
-            // that spells a drive or a folder differently.
+            // Ordinal-ignore-case on every platform: it compares typed text against what a scan found, and
+            // case-sensitive would refuse a path pasted from a file manager.
             return string.Equals(Normalize(baseLocation), Normalize(target),
                 StringComparison.OrdinalIgnoreCase);
         }

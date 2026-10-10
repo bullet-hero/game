@@ -5,29 +5,9 @@ using BH.SDK.Rules;
 
 namespace BH.Services.Shared.Statistics
 {
-    // ONE RUN, ACCUMULATED. Deliberately pure C#: no UnityEngine, no VContainer, no UniRx, and no
-    // clock of its own - every number is handed in by the caller. That is what makes the three
-    // traps this subsystem is built around testable at all, since the service wiring them up lives
-    // in Services.Game, whose only test assembly is the PlayMode bot corpus.
-    //
-    // THE THREE TRAPS, and how the shape of this type answers each:
-    //
-    // (1) LevelStopped fires on a RESTART as well as on a real ending, because all three restart
-    //     paths go through Stop(). So this type never infers an outcome - Close takes it as an
-    //     argument, and deciding it is the caller's job (it defers by a frame and lets an incoming
-    //     LevelStarted say "that was a restart").
-    //
-    // (2) A death does NOT end a run under the default settings: the level rewinds to its last
-    //     checkpoint, GameCycleService.Start() hands the lives back, and play continues. So deaths
-    //     are counted as they happen rather than derived from the ending, progress is a MAXIMUM so
-    //     a rewind cannot lower it, and lives are read at Close rather than accumulated.
-    //
-    // (3) An Editor-to-Game round trip never initializes the level, so nothing here may be built
-    //     from a load event. Begin takes everything it needs.
-    //
-    // Dashes and distance arrive as RUNNING TOTALS from the avatar rather than as events, and the
-    // deltas are taken here: the avatar counts them anyway, and an event per dash would be a
-    // subscription that has to be torn down on a screen the player leaves mid-dash.
+    // Pure C#, no clock: every number is handed in, which makes the three lifecycle traps testable
+    // (LevelStopped also fires on a restart, a death does not end a run, an Editor round trip never loads
+    // the level). Dashes and distance arrive as RUNNING TOTALS. Why: Docs/Issues/STATISTICS_HISTORY.md
 
     /// <summary> Accumulates one run. Pure logic - the caller supplies every number and the clock. </summary>
     public sealed class RunAccumulator
@@ -244,11 +224,8 @@ namespace BH.Services.Shared.Statistics
             _distance = 0.0;
         }
 
-        // A CLEARED RUN IS 100%, STATED RATHER THAN COMPUTED. The arithmetic already lands on 1 for a
-        // run standing on the last frame, but what the run reached and what ENDED it are two different
-        // facts, and only the second one is the promise on the result screen: "cleared" and "99.x%"
-        // side by side is the contradiction this belongs to, whatever a rounding or a clamp does to
-        // the frame the level happened to stop on.
+        // A cleared run is 100% STATED, not computed: what the run reached and what ENDED it are two facts,
+        // and "cleared" beside "99.x%" on the result screen is the contradiction to avoid.
         private RunSnapshot Build() =>
             new(_levelId, _profile, _outcome, _bestFrame,
                 _outcome.IsCleared() ? 1f : StatisticsMath.ProgressOf(_bestFrame, _frameDuration),

@@ -4,11 +4,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // Structure only, and deliberately so: the RESERVATION half needs a laid-out panel to have a
-    // width to measure at all, which an EditMode test has no way to stand up. What is pinned here is
-    // the half that can silently rot - the two UI Toolkit internals this reaches for by class name
-    // (`unity-tab-view__header-container` and `TabView.contentViewport`), which a Unity upgrade can
-    // rename with nothing failing to compile.
+    // Structure only: pins the two UI Toolkit internals reached by class name
+    // (`unity-tab-view__header-container`, `TabView.contentViewport`).
 
     public class TabHeaderScrollTests
     {

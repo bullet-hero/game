@@ -11,24 +11,12 @@ using BH.Shared.Logging;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // Unpacking, in the sense Unity's own Prefab menu means it: the link to the template goes, every
-    // object the placement materialized stays exactly where it is as an ordinary object. Nothing is
-    // created, destroyed or moved - see the SDK's PrefabFlattenUtils for why a flatten is pure
-    // bookkeeping removal, and why a nested copy has to be either flattened WITH the placement or
-    // rebased onto the host's ids - never simply left alone.
-    //
-    // THE MATERIALIZER IS NEVER CALLED HERE, and that is the whole difference from
-    // OpLevelObjectPrefabId: destroying a placement deletes the copies it owns, which is the exact
-    // opposite of what this does. The copies are what survives.
+    // Unpacking as Unity's Prefab menu means it: the link goes, every materialized object stays as an
+    // ordinary object (PrefabFlattenUtils, SDK, says why a nested copy is flattened WITH it or rebased). The
+    // materializer is NEVER called: destroying a placement deletes its copies, the opposite of this.
 
-    // RECURSIVE IS THE OLD BEHAVIOUR AND IS NOT THE DEFAULT ANY MORE. "Flatten this prefab" asks
-    // about the placement the author pointed at; taking every template nested inside it as well was
-    // a consequence of how the data is laid out rather than of what was asked, and it is
-    // irreversible in the sense that matters - the inner templates go on existing, but nothing in
-    // the level is linked to them any more. Top-only keeps each nested copy as a real placement of
-    // its own template, which is what an author means by "unpack one level". The SDK's
-    // PrefabFlattenUtils header carries why that needs the rebase, and why it cannot be done by
-    // simply leaving the copy alone.
+    // Top-only by default ("unpack one level"): each nested copy stays a real placement of its own template.
+    // Flattening every nested template as well is opt-in.
 
     /// <summary> Turns one prefab placement into plain objects - with, or without, every placement
     /// nested inside it. </summary>
@@ -106,10 +94,8 @@ namespace BH.GameEditor.Operations.Objects
                 return false;
             }
 
-            // A placement that is itself one of ANOTHER placement's materialized copies is not the
-            // author's to flatten: the owner's next resync writes it back from the template, so the
-            // flatten would silently undo itself. The owner is what has to be flattened, and it
-            // takes this one along.
+            // A placement that is another placement's materialized copy is not the author's to flatten: the
+            // owner's next resync writes it back. The owner is what gets flattened.
             if (PrefabMaterializer.TryFindOwningPlacement(scope, ObjectId, out var owner))
             {
                 BHLogger.LogError<OpLevelObjectPrefabFlatten>(
@@ -126,10 +112,8 @@ namespace BH.GameEditor.Operations.Objects
                 return true;
             }
 
-            // Top only: this placement flattens, and every copy it materialized directly stays a
-            // placement - PROVIDED its table can be moved into the host's ids. One that cannot is
-            // flattened along with its own chain instead, which is always correct and is the only
-            // way a copy may be left holding a table nothing in this scope can resolve.
+            // Top only: copies stay placements PROVIDED their table can move into the host's ids; one that
+            // cannot is flattened with its chain.
             _chain.Add(ObjectId);
             _cached.Add(placement);
 
@@ -166,10 +150,8 @@ namespace BH.GameEditor.Operations.Objects
             return true;
         }
 
-        // PrefabObject and RectObject differ in LevelState by their ObjectType tag alone (see
-        // LevelStateBuilder.AddObject), so there is no in-place field to rewrite - the entry leaves
-        // and comes back under the same id, which is what OpLevelChangeObjectType does for the same
-        // reason.
+        // PrefabObject and RectObject differ in LevelState by ObjectType alone (LevelStateBuilder.AddObject):
+        // no field to rewrite, the entry leaves and returns under the same id (as OpLevelChangeObjectType).
         private void Write(Level level, IObjectScope scope, bool syncLevelState, ref LevelState levelState,
             RectObject obj)
         {

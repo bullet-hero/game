@@ -26,36 +26,9 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.VideoExport
 {
-    // ONE EXPORT AT A TIME, AND IT IS A WRITE: it takes the single busy slot for its whole length
-    // (root CLAUDE.md, Conventions), so nothing else can save, autosave or export underneath it.
-    //
-    // THE ORDER OF ONE RUN, and the reason each step is where it is:
-    //   1. busy slot, ffmpeg probe, validation, range - all refusable with nothing touched yet;
-    //   2. paths: the job's temp folder under recordings/<level id>/.tmp, crash leftovers swept;
-    //   3. capture camera, ffmpeg pass 1, the session (which takes the editor over), the warm bot's
-    //      bake if it plays (after the seed, which its route is keyed on), the audio envelopes (they
-    //      need the session's seed too), the encoder thread;
-    //   4. PostLateTick steps the session one output frame per engine frame until every frame is
-    //      armed, then readbacks are flushed until every frame has reached the encoder;
-    //   5. the editor is handed back, then the WAV is mixed and ffmpeg finishes, off the main thread.
-    // Every exit - done, cancelled, failed, thrown - runs the same finally: session restored,
-    // capture released, encoder aborted if it did not finish, temp folder removed.
-    //
-    // THE SOUND COMES FROM ONE OF TWO PLACES. The tracks are re-mixed offline (OfflineAudioMixer) -
-    // fast, exact in time, without their effects. When the level HAS active track effects and
-    // EngineAudio is on (the default), the level's sound plays in real time on GamePlayer's audio
-    // clock WHILE the frames render, and the engine's own output is recorded (EngineAudioPass) -
-    // every effect exactly as the game plays it. The run then takes the longer of the render and the
-    // range's length, never their sum. SoundAfterFrames moves the recording after the last frame
-    // instead (the level frozen, the sound alone on the clock), for a level whose render is heavy
-    // enough to make the parallel sound stutter. A pass that records nothing falls back to the
-    // offline mix with a warning.
-    //
-    // A SOUND-ONLY FORMAT SKIPS 3 AND 4 ENTIRELY: no camera, no session, nothing stepped - the mix
-    // is computed from the level's data alone, which is the whole reason it can be.
-    //
-    // ERRORS NEVER LEAVE THIS CLASS AS EXCEPTIONS (the plan's error-handling amendment): RunAsync
-    // returns false, Progress carries the text, UserLogger shows it, BHLogger keeps the stack.
+    // One export at a time, and it is a WRITE: it takes the single busy slot for its whole length. Every exit
+    // runs the same finally; errors never leave as exceptions (RunAsync returns false). The order of a run
+    // and the two sound sources: Docs/Architecture/VIDEO_EXPORT.md.
 
     /// <summary> Runs a video export of the open level. </summary>
     public sealed class VideoExportService : IPostLateTickable, IDisposable

@@ -7,25 +7,9 @@ using BH.SDK.Services.Controls;
 
 namespace BH.Core.Models.Controls
 {
-    // The platform half of the control system, and the only place a per-platform decision is written
-    // down. Everything here is a pure function taking the platform as an ARGUMENT rather than reading
-    // Application/SystemInfo inside, following LevelPlayerSettings.GetRenderScale(bool isMobile): that
-    // is what makes the tables testable with no device attached and no editor running, which matters
-    // because a wrong default here is invisible until someone launches the game on that platform.
-    //
-    // Two gates decide whether a device drives the avatar, and conflating them is the mistake to avoid:
-    //
-    //   Permitted  - static, per platform, and lives HERE. "A desktop does not offer a phone's gyro."
-    //   Present    - runtime, per device, and lives in each driver's IsPresent. "No pad is plugged in."
-    //
-    // There was a third, per-scene one (may this device drive the menu, the editor, gameplay). It is gone:
-    // these settings steer the AVATAR, and the menu and the level editor drive themselves through their
-    // own pointer/focus/shortcut handling without ever consulting this tree.
-    //
-    // There is no ScriptableObject behind any of this on purpose. These are not values an artist tunes
-    // per project - they are the shipped defaults of one game, they must exist before any asset is
-    // loaded (the very first settings file is built from them), and an asset that failed to load would
-    // leave the player with no way to move at all.
+    // The only place a per-platform decision is written down: pure functions taking the platform as an
+    // ARGUMENT (testable with no device). Two gates: Permitted (static, HERE) and Present (runtime, in each
+    // driver's IsPresent). No ScriptableObject: these must exist before any asset loads. CONTROLS_HISTORY.md
 
     /// <summary>
     /// What each platform permits, prioritizes and defaults to, plus the builder for a fresh
@@ -119,22 +103,9 @@ namespace BH.Core.Models.Controls
         /// <summary> Whether a device is active out of the box. Permitted but inactive is a real state:
         /// a desktop lists the pad's gyro so a player can turn it on, without a stray tilt taking over
         /// on a machine nobody meant to steer that way. </summary>
-        // THE GYRO IS OFF EVERYWHERE, INCLUDING ON THE PHONE THAT HAS ONE, and it is the one device
-        // whose default had to be reversed rather than tuned. Three of its properties compound into a
-        // device that takes over without being asked:
-        //
-        //   - it reports a DIRECTION every frame, so any tilt past its dead zone counts as real input
-        //     and ControlDeviceResolver hands it the lead on recency - and a phone held in two hands
-        //     is never still, so it wins that contest against a thumb that is only sometimes down;
-        //   - its rest is the phone lying flat, so a phone held up at a comfortable angle reads as a
-        //     constant deflection until the player tilts it level - fine for a player who chose tilt,
-        //     a surprise for one who did not;
-        //   - its default dash is GyroDashSource.AnyScreenTap, so while it leads, every tap anywhere
-        //     on the screen is a dash - including the taps meant for the editor's own viewport.
-        //
-        // The editor is where that is worst, since the preview avatar shares this exact stack and an
-        // author holding a phone tilts it constantly. Tilt steering is still a real control scheme
-        // and every one of these numbers is settable; what it is not is something to be opted OUT of.
+        // The gyro is off EVERYWHERE, the phone that has one included: it reports a direction every frame
+        // (wins the recency contest), rests flat, and its default dash is any screen tap.
+        // Docs/Issues/CONTROLS_HISTORY.md
         public static bool GetDefaultActive(PlatformKind kind, ControlDevice device)
         {
             if (!IsPermitted(kind, device)) return false;
@@ -146,10 +117,8 @@ namespace BH.Core.Models.Controls
             };
         }
 
-        // Builds the settings a device gets when it has none - the "platform defaults" everything else
-        // in this file exists for. It starts from the SDK's own neutral defaults and only overrides what
-        // is genuinely a platform decision (activity, mode), so a field added to a group later
-        // keeps its authored default here without this method being touched.
+        // The platform defaults: starts from the SDK's neutral defaults and overrides only activity and mode,
+        // so a field added to a group later keeps its authored default.
 
         /// <summary> A fresh <see cref="ControlsSettings"/> shaped for one platform. </summary>
         public static ControlsSettings BuildDefaultControls(PlatformKind kind)
@@ -173,10 +142,9 @@ namespace BH.Core.Models.Controls
             }
         }
 
-        // The one place the shared ControlMode is written back into a device's own mode enum. Their
-        // values line up at 0/1/2 by design (see ControlMode), so this is a cast per group rather than
-        // six switches - but it is a cast that must stay in ONE place, since a device that later drops a
-        // mode makes exactly this call illegal for that device and nowhere else.
+        // The one place the shared ControlMode is written back into a device's own enum (values line up at
+        // 0/1/2): a cast per group, in ONE place, because a device dropping a mode makes only this call
+        // illegal.
 
         /// <summary> Writes a shared mode into one device group's own mode enum. </summary>
         public static void SetMode(BaseDeviceControlsSettings group, ControlMode mode)

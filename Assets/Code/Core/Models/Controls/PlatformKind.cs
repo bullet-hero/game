@@ -1,10 +1,7 @@
 namespace BH.Core.Models.Controls
 {
-    // Deliberately coarser than a per-OS enum: what changes the control defaults is how the machine is
-    // HELD, not which kernel it runs. A desktop and a laptop want the same thing; a phone and a tablet
-    // want the same thing; a console and a handheld console do not. Console and XR are declared before
-    // anything ships on them so the tables below have a place to grow into rather than a switch that
-    // silently falls through to Desktop.
+    // Coarser than an OS enum: what changes the defaults is how the machine is HELD. Console and XR are
+    // declared early so the tables have a place to grow, not a switch that falls through to Desktop.
 
     /// <summary>
     /// The class of machine the game is running on, as far as input is concerned.

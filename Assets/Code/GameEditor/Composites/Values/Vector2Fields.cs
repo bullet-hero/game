@@ -11,10 +11,8 @@ using UnityEngine.UIElements;
 namespace BH.GameEditor.Composites.Values
 {
     /// <summary>
-    /// Reusable "X/Y FloatField pair" building block - not itself an IValueView, just field
-    /// plumbing. Used both as Vector2ValueView's "Value" variant panel and directly (twice, for
-    /// Tilling/Offset) by InspectorKeyUVView, since UVKey's fields are concrete Vector2Value
-    /// (no polymorphic type dropdown needed there at all).
+    /// Reusable X/Y FloatField pair, not an IValueView: Vector2ValueView's Value panel, and Tilling/Offset
+    /// directly in InspectorKeyUVView.
     /// </summary>
     public class Vector2Fields : VisualElement, IDisposable
     {

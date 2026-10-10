@@ -15,27 +15,9 @@ namespace BH.Services.Shared.Audio
     /// Every sound the game makes that is not a level's own audio: the interface, and the editor's
     /// audio-resource previews. One pool, one owner, app-wide.
     /// </summary>
-    // IT IS THE EDITOR'S OLD PREVIEW POOL, PROMOTED. `EditorAudioService` was this pool minus the
-    // interface half, registered in `EditorScope` - so previewing a clip worked on one screen and
-    // nothing else in the game could make a sound at all. Its whole mechanism is kept verbatim
-    // (the ObjectPoolFactory pool over GameResources.TrackPrefab, the ITickable sweep, `Finished`),
-    // because the three preview consumers depend on its exact contract: `Play` hands back the live
-    // AudioSource and they drive Pause/Resume/Stop through it.
-    //
-    // IT LIVES IN RootScope, NOT IN A SCREEN, and that is what the promotion is for beyond sharing
-    // code: a pool owned by a screen dies with it, so the sound of leaving that screen would be cut
-    // off by the screen leaving. The one scene in the project holds the AudioListener, so nothing
-    // here needs DontDestroyOnLoad.
-    //
-    // VOLUME IS PULLED AT THE MOMENT OF PLAYING, NEVER PUSHED. Every other volume in the game is
-    // pushed by `AudioApplier` because its destinations are stateful - AudioListener.volume and
-    // LevelPlayer.GameVolume are written once and stay written. A one-shot has no such state: it
-    // reads the number as it starts and is over. Pulling also makes the sliders live, since the
-    // push path is debounced behind the settings.json write - dragging the UI slider would
-    // otherwise be silent about its own effect until the author let go.
-    //
-    // MASTER IS ALREADY APPLIED. AudioListener.volume attenuates everything audible, so a source's
-    // own volume here is the CATEGORY alone; multiplying the master in as well would square it.
+    // Lives in RootScope, not a screen: a screen-owned pool would cut off the sound of leaving that screen.
+    // Volume is PULLED when playing, never pushed (AudioApplier); master is AudioListener.volume, so a
+    // source carries the CATEGORY alone - multiplying master in would square it. Why: INTERFACE_SOUND.md
     public sealed class AppAudioService : ITickable, IDisposable
     {
         private readonly GameData _data;
@@ -56,11 +38,8 @@ namespace BH.Services.Shared.Audio
         /// screens. </summary>
         public UiSoundScale Scale { get; private set; } = UiSoundScale.Shell;
 
-        // THE PRESET MAP IS BUILT HERE RATHER THAN READ OUT OF RegistryManager.Audios, which holds
-        // exactly the same pairs. That registry is populated by PlayerService.InitGame, which
-        // RootEntryPoint reaches after two awaits - so a sound made during the boot, or by a screen
-        // that came up first, would find it empty. GameResources is a plain asset reference and is
-        // complete the moment the container is built.
+        // The preset map is built here, not read from RegistryManager.Audios: that registry is filled by
+        // PlayerService.InitGame, after two awaits, so a boot-time sound would find it empty.
         public AppAudioService(GameResources gameResources, GameData data)
         {
             _data = data;
@@ -83,16 +62,12 @@ namespace BH.Services.Shared.Audio
         /// unmapped or muted. </summary>
         public void PlayUi(UiSound sound, UiSoundOrigin origin = UiSoundOrigin.Outcome)
         {
-            // The gate is here rather than in the router because the router is not the only caller
-            // - the shared modals, the busy slot and the editor's delete all reach this directly,
-            // from both scales. Asked first, so a role the live screen does not make costs nothing
-            // and does not consume its own throttle window.
+            // The gate is here, not in the router: modals, the busy slot and the editor's delete reach this
+            // directly. Asked first, so a role the live screen does not make consumes no throttle window.
             if (!UiSoundPolicy.IsAllowed(Scale, sound, origin)) return;
 
-            // A SILENT ROLE IS ASKED BEFORE THE THROTTLE, not after, so it never consumes a window
-            // it would only have wasted. Hover is the shipped example: Null in the catalog rather
-            // than a missing entry, which would read as an oversight, or a deleted role, which
-            // would take the router's hover handling with it.
+            // A silent role is asked BEFORE the throttle so it never consumes a window (hover ships Null
+            // in the catalog; a missing entry would read as an oversight).
             var entry = UiSoundCatalog.Resolve(sound);
             if (!entry.IsAudible) return;
 
@@ -190,13 +165,9 @@ namespace BH.Services.Shared.Audio
             _finished.OnNext(source);
         }
 
-        // A SOURCE MAY ALREADY BE DESTROYED HERE, AND ONLY HERE. Play mode ending (and a scene
-        // unloading) tears the scene's objects down in an unspecified order, so the pooled sources
-        // can be gone by the time the root scope's OnDestroy reaches this - `Stop()` on one of them
-        // then throws MissingReferenceException and takes the rest of the disposal chain with it.
-        // The Unity null check is what says "already destroyed" as opposed to "never existed", and
-        // it belongs in the teardown alone: `Release` runs on a live source by construction, and a
-        // check there would hide a real leak instead.
+        // A source may already be destroyed HERE ONLY: Play mode ending unloads objects in no fixed order,
+        // and `Stop()` on one would throw. The Unity null check belongs in teardown alone - in `Release` it
+        // would hide a real leak.
 
         public void Dispose()
         {

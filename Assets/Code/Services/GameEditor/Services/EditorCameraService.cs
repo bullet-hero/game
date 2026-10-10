@@ -35,10 +35,9 @@ namespace BH.Services.GameEditor.Services
                 return;
             }
 
-            // levelInitialized says the level is loaded, not that the player's native frame state is
-            // still alive: Play-mode exit destroys the root scope (LevelPlayer with it) and this
-            // screen's own scope in an order Unity does not define, so a tick can legitimately land
-            // after the buffers are gone. Same guard shape as BaseInframeService's on LevelState.
+            // levelInitialized does not mean the native frame state is alive: Play-mode exit destroys scopes
+            // in an undefined order, so a tick can land after the buffers are gone (same guard as
+            // BaseInframeService).
             if (!_player.LevelFrameState.Initialized) return;
 
             var color = _player.LevelFrameState.FrameBackground.Value.ToColor();

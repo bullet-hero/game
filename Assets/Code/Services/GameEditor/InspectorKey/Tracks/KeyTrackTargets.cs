@@ -4,14 +4,8 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
-    // What a track view is bound to once a selection can hold more than one keyframe. Three shapes
-    // rather than one, because the three domains genuinely differ in what owns a keyframe: an
-    // object track is owned by a RectObject, an audio track by a LevelTrack, and an event track by
-    // nothing at all (one list per level), which is why the event form is a bare frame number.
-    //
-    // The owner travels WITH the frame instead of being a separate "current object" on the view:
-    // one selection can now hold Position keys belonging to three different objects, and a single
-    // owner field cannot express that.
+    // Three shapes because the domains differ in what owns a keyframe (a RectObject, a LevelTrack, nothing).
+    // The owner travels WITH the frame: one selection can hold keys of several objects.
 
     public readonly struct ObjectKeyTarget
     {

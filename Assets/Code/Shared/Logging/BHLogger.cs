@@ -10,11 +10,8 @@ namespace BH.Shared.Logging
     public static class BHLogger
     {
 	    private static readonly ILogger DefaultLogger = Debug.unityLogger;
-	    // ONE BUILDER PER THREAD, NOT ONE PER PROCESS. Several writers are already off the main thread -
-	    // the save path's own format sweep and the backup rotation both log from the pool - and a shared
-	    // builder with no synchronization interleaves two messages into one or throws inside
-	    // StringBuilder while it grows. [ThreadStatic] costs one null check per line; a lock would
-	    // serialize every thread that logs, for nothing.
+	    // One builder per thread: the save path and backup rotation log from the thread pool, and a shared
+	    // unsynchronized builder interleaves messages or throws while growing. A lock would serialize logging.
 	    [ThreadStatic] private static StringBuilder _builder;
 
 	    private static StringBuilder Builder => _builder ??= new StringBuilder(1024);

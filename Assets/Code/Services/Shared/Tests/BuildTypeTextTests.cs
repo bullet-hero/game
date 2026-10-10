@@ -3,11 +3,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE TAIL OF THE VERSION LINE IS READ THE SAME WAY ITS NUMBERS ARE - by position, once the
-    // three words stop being obviously distinguishable. `Windows, Steam, Release` and
-    // `Steam, Windows, Release` both look plausible to someone reading a report, so the order is
-    // what is pinned here, along with the deliberate absence of translation: these are enum members
-    // and a variant name, not UI copy.
+    // The order platform, channel, variant is pinned, and these names are deliberately not translated.
 
     /// <summary> That a build names itself platform, channel, variant, in that order. </summary>
     public class BuildTypeTextTests

@@ -13,42 +13,9 @@ using Steamworks.Ugc;
 
 namespace BH.Specifics.Steam
 {
-    // THE PLAYER'S WORKSHOP CONTENT, ASKED FOR TWO DIFFERENT WAYS. Steam can be QUERIED for what the
-    // player is subscribed to - correct per item, independent of where or whether the game is
-    // installed - and the disk can be READ for what is actually sitting there. Neither is a superset
-    // of the other, which is why both ship.
-    //
-    // A WORKSHOP ITEM IS ONE FOLDER. Steam gives each item its own folder named by published file id
-    // and the author's files sit at the root of it, so an item folder IS a level folder or a collection
-    // folder, and this yields one entry per item rather than walking inside them. WHICH of the two it
-    // is, is not this type's question: the level and collection sources above it classify each folder
-    // (`WorkshopItemClassifier`) and keep their own kind, so one scan serves both.
-    //
-    // WHICH WAY IS USED IS THE PLAYER'S SETTING, `GeneralSettings.ShowAllFoundContent`, and the two
-    // modes are genuinely different questions rather than a strict/lenient dial:
-    //
-    //   OFF (the default) - the query is the answer. A player who unsubscribed sees the level go
-    //   away, which is what unsubscribing is for.
-    //
-    //   ON - both run every time and the results are merged, with anything only the disk knew about
-    //   kept and marked `NotListed`. That is what makes a locally built copy running beside a Steam
-    //   library see content at all, and what surfaces a stalled download or a folder dropped in by
-    //   hand instead of silently ignoring it.
-    //
-    // "NO ITEMS" AND "THE QUERY FAILED" ARE DIFFERENT ANSWERS, and keeping them apart is what the
-    // whole confidence enum exists for. A player subscribed to nothing gets an empty page, and that
-    // is an answer: in OFF mode they see nothing, in ON mode everything on disk is `NotListed`.
-    //
-    // A FAILED QUERY IS NOT AN EMPTY ONE, and it overrides the setting entirely - BOTH modes then
-    // list what is on disk and mark every single entry `Unverified`. Nothing may be called
-    // `NotListed` there: that would tell the player a level is missing from their subscriptions on
-    // the strength of a network failure. And nothing may be called `Confirmed` either, which is why
-    // the OFF mode does not simply fall back to an unmarked folder listing.
-    //
-    // NOTHING IN THIS FILE IS COVERED BY A TEST, and it cannot be: it is a live client throughout.
-    // Everything that CAN be decided without one was pushed out to `Services.Shared`'s
-    // `SteamWorkshopPath`, `SteamInstallLocations`, `SteamLibraryFolders` and `SteamWorkshopMerge`,
-    // which are pure and tested - this file is the wiring between them and Steamworks.
+    // Two ways to ask: the QUERY and the DISK; an item is ONE folder named by file id. `ShowAllFoundContent`
+    // OFF: the query is the answer; ON: both run, disk-only items marked NotListed. A FAILED query is not an
+    // empty one: both modes list the disk, all Unverified. Untestable. Why: BUILD_SPECIFICATIONS.md
 
     /// <summary> Workshop item folders, as Steam lists them and as they sit on disk. </summary>
     public sealed class SteamWorkshopItems
@@ -206,11 +173,8 @@ namespace BH.Specifics.Steam
             return found;
         }
 
-        // TWO WAYS TO REACH ONE FOLDER, IN ORDER OF HOW MUCH THEY GUESS. `AppInstallDir` is the
-        // client's own answer and is never wrong; it just says nothing about an app that was not
-        // installed through Steam. Only then does this fall to searching where a Steam client is
-        // usually found - see `SteamInstallLocations`, which records that this route was once
-        // rejected and why it ships now.
+        // In order of how much they guess: the client's `AppInstallDir` first, then SteamInstallLocations
+        // (see there for why this route ships).
         private string LocateContentFolder()
         {
             var fromInstall = SteamWorkshopPath.Resolve(SteamApps.AppInstallDir(_appId), _appId);

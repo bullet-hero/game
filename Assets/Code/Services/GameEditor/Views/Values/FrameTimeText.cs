@@ -3,10 +3,8 @@ using BH.Shared.Utils;
 
 namespace BH.Services.GameEditor.Views.Values
 {
-    // Time first, frame in brackets - the same order every frame readout in the inspector uses,
-    // since the question an author asks of a global frame is "where in the song", and the number is
-    // the technical follow-up. Shared by FrameSpanView and FrameKeyView so the two can never drift
-    // into spelling the same thing two ways.
+    // Time first, frame in brackets, as every inspector frame readout does; shared by FrameSpanView and
+    // FrameKeyView so the two cannot spell it differently.
 
     /// <summary> Formats a frame as the inspector spells it: "MM:SS.FF (frame)". </summary>
     public static class FrameTimeText

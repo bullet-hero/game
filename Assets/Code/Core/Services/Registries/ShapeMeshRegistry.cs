@@ -12,20 +12,9 @@ using UnityEngine.Rendering;
 
 namespace BH.Core.Services.Registries
 {
-    // Mirrors TextureRegistry, for meshes: a SHAPE id resolves to the BatchMeshID of that shape's
-    // geometry. It used to be keyed by texture, which is what made a level unable to draw a triangle
-    // painted with its own image - the mesh was implied by the atlas cell, so the two could never
-    // disagree. Keying by shape is what separates them.
-    //
-    // Two tiers, one map. A built-in shape resolves to a mesh baked at edit time
-    // (ShapePresetLibraryScriptable); a level's own CompositeShape gets one built here at load and
-    // destroyed at unload. Nothing downstream can tell them apart, which is the point - the same
-    // ShapeId field accepts either.
-    //
-    // An unresolvable id is NOT substituted with a quad. Under the old texture keying a fallback was
-    // required, because a user-imported PNG genuinely had no geometry of its own; now every shape
-    // either has a mesh or is deliberately Null, and quietly drawing a square in place of a missing
-    // one would hide the bug behind plausible-looking output.
+    // Resolves a SHAPE id to the BatchMeshID of its geometry: baked built-ins and a level's own
+    // CompositeShape share one map. An unresolvable id draws nothing, never a quad.
+    // Why: Docs/Architecture/RESOURCES.md
 
     public class ShapeMeshRegistry
     {
@@ -63,18 +52,8 @@ namespace BH.Core.Services.Registries
         /// geometry). Same answer as TryGetMeshId, in the other currency. </summary>
         public bool TryGetMesh(ShapeId shapeId, out Mesh mesh) => _meshes.TryGetValue(shapeId, out mesh);
 
-        // ECS says "draw nothing" by absence - MeshIds[i] == 0 and the slot is skipped. A VFX graph
-        // has no such option: VisualEffect.SetMesh THROWS ArgumentNullException on null, and leaving
-        // the property unpushed hands the slot back to the graph's own authored mesh, which is the
-        // quad. So the absence needs an object, and one degenerate triangle is the smallest thing
-        // that is unambiguously valid - three coincident vertices give the rasterizer zero area, so
-        // not one fragment is ever shaded, while every buffer a mesh output binds is real. A mesh
-        // with no vertices at all is the tempting version and is not worth it: a zero-length vertex
-        // or index buffer is not guaranteed to survive being bound.
-        //
-        // It outlives Clear deliberately. Clear drops the id registrations for a level, but a pool
-        // slot can still be holding this mesh when it runs, and handing a VisualEffect a destroyed
-        // Mesh is the failure this whole member exists to avoid. One mesh per session, no id.
+        // VFX Graph cannot take null (SetMesh throws; unset falls back to the graph's quad): one
+        // degenerate triangle that shades nothing. Outlives Clear, a pool slot may still hold it.
 
         /// <summary> A mesh that draws nothing, for a consumer that cannot express the absence of
         /// one. Never registered under any ShapeId - ask for it explicitly. </summary>

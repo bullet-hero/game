@@ -132,10 +132,9 @@ namespace BH.GamePlayer.Providers
             return result;
         }
 
-        // Ordered front to back before it is handed over, because that order is a property of the
-        // ANSWER rather than of whoever asked: two callers sorting it themselves is two chances to
-        // sort it differently, and the picker's click-again-to-go-deeper only means anything against
-        // a stable one. Sorted over the live prefix alone - the buffer behind it is stale.
+        // Ordered front to back before it is handed over: the order is a property of the ANSWER, and the
+        // picker's click-again-to-go-deeper needs a stable one. Sorted over the live prefix alone (the buffer
+        // is stale).
 
         /// <summary> Every ACTIVE object under the point, nearest layer first - by its own drawn
         /// shape or collider where it has one, by its rect otherwise (see PickObjectsJob). Returns

@@ -13,19 +13,8 @@ using UnityEngine;
 
 namespace BH.Services.Root.Services
 {
-    // THE DECISIONS AROUND SuppressGameSaves, as opposed to the state. GameSavesService (Services.
-    // Shared) only knows WHETHER the mode is on and why; turning it off is where the consequences
-    // live, and every one of them reaches something Services.Shared cannot see - the statistics
-    // store, the default settings, the update window's answer. So the three ways out of the mode
-    // are here, in one place, rather than split between the boot and the settings screen:
-    //
-    // - Overwrite (the startup question's danger button, and the only way out while settings or the
-    //   global statistics are newer): write DEFAULTS over both newer files and carry on with them.
-    //   Newer per-level statistics files are left alone - with the mode off, each is overwritten by
-    //   the next flush of its level, which is the ordinary rule for a refused per-level file.
-    // - Turning the manual toggle off: current settings are written at once, and every statistic
-    //   accumulated meanwhile is DISCARDED, so what was played anonymously never reaches the disk.
-    // - The launch argument: no way out at all.
+    // The three ways out of SuppressGameSaves (Overwrite, toggle off, launch argument), kept here because
+    // each reaches something Services.Shared cannot see: Docs/Issues/FORWARD_COMPATIBILITY_HISTORY.md.
 
     /// <summary> Enters and leaves SuppressGameSaves, and asks the startup question when saves are newer. </summary>
     public class GameSavesFlow
@@ -52,35 +41,17 @@ namespace BH.Services.Root.Services
             var platform = InputPlatformRules.Resolve(Application.isMobilePlatform);
             var settings = new UserSettings { Controls = InputPlatformRules.BuildDefaultControls(platform) };
 
-            // The second thing a fresh settings file is seeded per platform, and the only one
-            // that is not input. Post-processing is the most expensive thing the editor draws
-            // and a phone runs it inside a viewport a fraction of the screen, so the editor
-            // opens there with the preview off; a desktop keeps it. The MODEL's own default
-            // stays true, since that is what answers "what did this field mean before it
-            // existed" - see EditorEffectsSettings, which states why the two disagree.
+            // The editor opens with the preview effects off on a phone (most expensive thing it draws). The
+            // MODEL default stays true: see EditorEffectsSettings.
             settings.GameEditor.Effects.ActiveDefault = platform != PlatformKind.Mobile;
 
             ApplyPlatformGraphics(settings.Graphics, platform);
             return settings;
         }
 
-        // NO ANTI-ALIASING ON A PHONE, MSAA ON A DESKTOP, and on a phone it is a frame-rate decision
-        // rather than a look. MSAA is out first: the level renders offscreen (`Services.Game`'s
-        // `GameCameraService`), and URP takes the camera's MSAA from that target texture - so with MSAA
-        // the whole frame, the target included, is multisampled, stored and resolved, and the
-        // presenting camera samples the result. On a Xiaomi 2209116AG in a release build that ran the
-        // GPU at 98% and 47-56 fps; with one sample and FXAA it ran 51% busy at half the clock and a
-        // flat 60, post-processing unchanged.
-        // `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`, "In a RELEASE build the fix costs the frame rate".
-        //
-        // FXAA was the phone default after that, and is out for a subtler reason: it rides in URP's
-        // post-processing pass, so `AntiAliasingApplier` keeps that pass scheduled even on levels whose
-        // own post-processing is off - an intermediate target plus UberPost on every frame, bought for
-        // edges a ~400 ppi panel barely shows. The phone is also meant to reach its 120 Hz, where the
-        // budget is 8.3 ms. Not measured against FXAA yet; FrameStatsReporter's gpu p50 answers it.
-        //
-        // The MSAA count is left at the model's own value on purpose: switching the method back to
-        // MSAA then restores a sensible count rather than one sample.
+        // No AA on a phone is a frame-rate decision: Docs/Issues/CAMERA_LETTERBOX_HISTORY.md, and the
+        // reasoning in Services/CLAUDE.md. FXAA against none is not measured; FrameStatsReporter's gpu p50
+        // answers it. The MSAA count is left alone so switching back restores a sensible count.
 
         /// <summary> Seeds the graphics defaults that differ per platform. Every reset that restores
         /// graphics defaults goes through here too, so a phone never resets into MSAA. </summary>

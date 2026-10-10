@@ -10,46 +10,9 @@ using UniRx;
 
 namespace BH.Services.GameEditor.Services
 {
-    // WHO OWNS "WHAT IS FOLDED", for both surfaces that ask. It used to be a private field on
-    // FrameHierarchyView, which was correct while the tree was the only thing that folded; the
-    // level timeline folds now too (TimelineCollapseRules), and two surfaces reading one author
-    // gesture cannot each keep their own copy of the answer.
-    //
-    // TWO INSTANCES, NOT ONE, AND THE SETTING DECIDES WHICH IS HANDED OUT. The initial MODES
-    // disagree on purpose: the hierarchy opens COLLAPSED (a deep tree opened whole is unreadable,
-    // and the author unfolds their way in), the timeline opens EXPANDED (folding there removes
-    // rows, and a surface that starts by hiding most of the level explains nothing). With
-    // GameEditorSettings.Interface.SyncTimelineExpansion on, the timeline is handed the HIERARCHY's
-    // instance instead - which is also what makes "both surfaces on one rung" fall out with no
-    // second mode to keep in step.
-    //
-    // THE PARTIAL MASK IS PULLED, NOT PUSHED. Each instance is handed a delegate reading
-    // Interface.ExpansionMask, so an author editing it in the settings screen changes what an
-    // already-open editor window shows with no further press and with nothing here to keep in
-    // step. What this service does owe the change is INVALIDATION: an exception means "this node
-    // disagrees with its kind's base", so a moved bit silently inverts every exception on a node
-    // of that kind, and only the instances actually sitting on the middle rung are affected - the
-    // two ends resolve to All and None whatever the mask says, and clearing them would throw away
-    // an author's folds for nothing.
-    //
-    // THE SCOPES ARE SEPARATE, and that is a correctness rule rather than tidiness. A template
-    // numbers its own objects from one, exactly as the level does (Prefab.ObjectIdCounter), so an
-    // ObjectId means a different object depending on which scope is active - sharing one exception
-    // set between them folds unrelated rows on entering Prefab Mode. The template's pair is reset
-    // whenever the active PrefabId changes, resolved lazily off GameData rather than pushed by
-    // PrefabModeService: this service sits below it and must not be reachable from it.
-    //
-    // It is SESSION state, like everything else of its kind here: nothing is written to a level, to
-    // settings or to disk, and a level load clears it. An id whose object has been deleted keeps
-    // its entry until then - it costs one hash entry and answers nobody.
-    //
-    // FLIPPING THE SETTING CLEARS EVERYTHING, and it has to. Which instance Timeline hands out is
-    // resolved on READ, so the swap itself is silent: the two surfaces went on drawing their old
-    // rows until some unrelated edit happened to rebuild them, and the timeline then inherited a
-    // set of exceptions collected against the OTHER default - the hierarchy opens collapsed and
-    // the timeline expanded, so the same exception set means the opposite thing on each side.
-    // Resetting both scopes to their own defaults is the only state in which the two agree, and
-    // the Notify that goes with it is what makes the change visible at the moment it is made.
+    // Who owns "what is folded" for the hierarchy and the timelines: two instances (SyncTimelineExpansion
+    // hands out one), a mask that is PULLED, separate scopes, and a setting flip that clears all. The why of
+    // each: Services/CLAUDE.md.
     public sealed class ExpansionService : IDisposable
     {
         private readonly GameData _gameData;
@@ -137,13 +100,9 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        // THE LEVEL'S OWN PAIR, ASKED FOR BY NAME, and the two accessors above cannot serve it.
-        // Those resolve the scope off GameData.ActivePrefabId on READ, which is right for a
-        // surface whose CONTENT follows the active scope - the two that do not are the level
-        // timeline and the frame hierarchy, which go on drawing Level.Game while a template is
-        // open. Asking the scope-resolving accessor there folded the LEVEL with the TEMPLATE's
-        // state, whose exceptions are ids of a different scope entirely and whose rung is a
-        // fresh one - which is what left a placement's children drawn after leaving Prefab Mode.
+        // The level's own pair, asked for BY NAME: the scope-resolving accessors would fold the LEVEL with
+        // the TEMPLATE's state on the level timeline and hierarchy, which keep drawing Level.Game while a
+        // template is open.
 
         /// <summary> What the level timeline folds by - the level's own answer, whatever scope is
         /// active, and the hierarchy's while the surfaces are synced. </summary>
@@ -179,10 +138,8 @@ namespace BH.Services.GameEditor.Services
             var hierarchyRung = settings.GameEditor.Interface.HierarchyExpansion;
             var timelineRung = settings.GameEditor.Interface.TimelineExpansion;
 
-            // A moved STARTING rung resets the same way a flipped sync does, and for the same
-            // reason: the rung is read by Clear alone, so without this the change would first be
-            // seen at the next level load and an author moving the dropdown would watch nothing
-            // happen. Clear puts every scope on its own new rung at the moment it is chosen.
+            // A moved STARTING rung resets like a flipped sync: only Clear reads the rung, so it would show
+            // at the next load.
             if (synced != _synced || hierarchyRung != _hierarchyRung || timelineRung != _timelineRung)
             {
                 _synced = synced;
@@ -217,11 +174,8 @@ namespace BH.Services.GameEditor.Services
             if (expansion.Mode == ExpansionMode.Partial) expansion.ResetExceptions();
         }
 
-        // Resolved on read rather than on a ModeChanged event, so nothing above this service has to
-        // remember to tell it. Entering a template, leaving it and entering a DIFFERENT one all
-        // reach here as a changed ActivePrefabId; leaving to the level scope keeps the pair, since
-        // re-entering the same template is the common gesture and its folds are still about the
-        // same objects.
+        // Resolved on read so nothing above has to tell it. Leaving to the level scope keeps the pair:
+        // re-entering the same template is the common gesture and its folds still describe the same objects.
         private void SyncScope()
         {
             var active = _gameData.ActivePrefabId;

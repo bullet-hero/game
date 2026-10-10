@@ -10,14 +10,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Square canvas mapping its local content rect to shape space [-0.5, 0.5] x [-0.5, 0.5] (Y
-    /// flipped so +Y is up, matching the game's convention, vs UI Toolkit's top-left-origin/+Y-down
-    /// layout space). Draws the graph a <see cref="ShapeMeshGraph"/> holds: filled triangles, the
-    /// edges between points, the points themselves.
-    /// <br/><br/>
-    /// All edits here mutate only the graph this element was handed - nothing touches the level or
-    /// the undo/redo buffer. The owning ShapeEditorView reads the graph back out and turns it into a
-    /// single Add/Update operation on Save.
+    /// Square canvas over shape space [-0.5, 0.5]^2 (+Y up) drawing a <see cref="ShapeMeshGraph"/>. Edits
+    /// mutate only that graph; ShapeEditorView turns it into one operation on Save.
     /// </summary>
     public class ShapeMeshCanvas : VisualElement, IDisposable
     {
@@ -154,10 +148,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 return;
             }
 
-            // Empty space with a point selected DESELECTS instead of adding one. The coordinate
-            // fields and Delete Point below the canvas act on the selection, and there was no
-            // gesture that ended it short of deleting the point they were editing. Adding still
-            // costs one click - two only in the moment right after a selection.
+            // Empty space with a point selected DESELECTS instead of adding one: the fields and Delete Point
+            // act on the selection and nothing else ended it. Adding costs one click, two right after a
+            // selection.
             if (_selectedPoint >= 0)
             {
                 SetSelected(-1);

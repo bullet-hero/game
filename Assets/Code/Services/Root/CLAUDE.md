@@ -142,7 +142,8 @@ that folder.
   asset's render scale: that job moved here whole rather than gaining a second owner, and
   `LevelPlayerSettings`' per-device value and the player's own COMPOSE by multiplication. Window mode
   and resolution get no restore - the render scale is a shared project asset that outlives Play mode,
-  the window is the player's own.
+  the window is the player's own. Window, vsync and F11: `Docs/Architecture/WINDOW_AND_DISPLAY.md`;
+  `LowMemoryService`: `Docs/Architecture/MEMORY_PRESSURE.md`.
 - `Services/AudioApplier.cs` - the third of that shape, and it exists because **nothing read
   `UserSettings.Audio` at all**: the three sliders wrote `settings.json`, the file kept the value
   across sessions, and not one of them reached a decibel. Master goes to `AudioListener.volume`

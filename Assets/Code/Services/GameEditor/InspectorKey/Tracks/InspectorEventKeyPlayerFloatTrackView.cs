@@ -16,20 +16,16 @@ using BH.Shared.Localization;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Shared leaf for PlayerEvents.Sizes/Speeds - both tracks are a plain <see cref="FloatKey"/>
-    /// multiplier with the same floor and no ceiling, so one class is instantiated twice by
-    /// InspectorKeyView (foldout + accessor + op Type per instance) rather than two near-identical
-    /// files, exactly like <see cref="InspectorEventKeyBoolTrackView"/> is for the three switches.
+    /// Shared leaf for PlayerEvents Sizes/Speeds (a plain FloatKey multiplier, floor and no ceiling),
+    /// instantiated per track like <see cref="InspectorEventKeyBoolTrackView"/>.
     /// </summary>
     public class InspectorEventKeyPlayerFloatTrackView
         : InspectorEventKeyValueTrackView<IFloat, FloatKey, FloatValueView>
     {
         private readonly Func<Level, List<FloatKey>> _getKeyframes;
 
-        // Floored but not capped, because the format is not capped either (see ValueRules' note on
-        // MinPlayerSize): a level asking for a player ten times its own size is content, not an
-        // error, and a ceiling invented here would only be a number the field disagrees with the
-        // runtime about.
+        // Floored but not capped, as the format is (ValueRules, MinPlayerSize): ten times the player's size
+        // is content, and a ceiling here would disagree with the runtime.
         public InspectorEventKeyPlayerFloatTrackView(VisualElement root, string foldoutName,
             string valueName, float minValue, Func<Level, List<FloatKey>> getKeyframes,
             Type operationType, EditorSettings settings, LevelEditor editor,

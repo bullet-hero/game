@@ -9,22 +9,9 @@ using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // What every provider shares, so a leaf is only the part that is actually about its own domain.
-    // The nine pickers this replaces each rebuilt the same skeleton - a title, an id in a corner, a
-    // "this is the current value" border, a game-defined and a user-defined section - and the drift
-    // between those copies is exactly what one base removes.
-    //
-    // THE BADGE CARRIES THE ORIGIN, BUT ONLY WHERE THE DOMAIN HAS TWO. It once carried "Game"/"Level"
-    // on every row of every domain, which said the same word for every row of most of them - a prefab
-    // is always the level's, an ease is always the game's - and that is why it was emptied. Tying it
-    // to OfferedOrigins is what brings it back without bringing that back: one condition drives both
-    // the badge and the picker's chips, so a domain never shows one without the other.
-    // CommandSearchProvider overrides BindCell wholesale and puts the command's key there instead.
-    //
-    // BindCell is deliberately NOT the extension point. A leaf overrides BindPreview, which is the
-    // only part that is genuinely per-domain; title, subtitle and badge come out of the entry, which
-    // the leaf already filled while collecting. A leaf that needed to override BindCell wholesale
-    // would be a sign its entries are missing a field.
+    // What every provider shares, so a leaf is only its own domain. The badge carries the origin ONLY where
+    // the domain has two (OfferedOrigins drives badge and chips alike). BindPreview is the extension point,
+    // not BindCell: a leaf needing BindCell has entries missing a field (CommandSearchProvider excepted).
 
     /// <summary> Shared skeleton for a search provider over one domain. </summary>
     public abstract class BaseSearchProvider : ISearchProvider
@@ -32,10 +19,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public abstract SearchDomain Domain { get; }
         public abstract string PickerTitleKey { get; }
 
-        // METHOD INJECTION, and the reason is arithmetic: eleven leaves each carry their own
-        // constructor, so threading one more argument through all of them - to reach code that lives
-        // in this base and nowhere else - would put the same line in eleven files and in every leaf
-        // written after them. Nothing here resolves a key before the container is built.
+        // METHOD INJECTION: every leaf carries its own constructor, so one more argument would repeat in each
+        // of them.
         [Inject]
         public void InjectLocalization(ILocalizedText text) => Text = text;
 

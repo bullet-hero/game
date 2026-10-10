@@ -10,9 +10,8 @@ using BH.SDK.Rules;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// Covers TimelineMarkerMath - the global-to-local frame conversion MarkersDrawer's three
-    /// timelines feed on. The clipping half is the point: a marker outside the bound thing's span
-    /// must not exist on a local timeline, not merely scroll off it.
+    /// TimelineMarkerMath: global to local frames; a marker outside the bound span must not exist on a local
+    /// timeline.
     /// </summary>
     public class TimelineMarkerMathTests
     {

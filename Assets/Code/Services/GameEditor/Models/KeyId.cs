@@ -4,9 +4,8 @@ using BH.SDK.Models.Primitives;
 namespace BH.Services.GameEditor.Models
 {
     /// <summary>
-    /// Which kind of owner a KeyId refers to. Event has no owning id at all (Id is always 0 for
-    /// it) - EventsTimelineView's level-global tracks (CameraEvents/GameEvents/
-    /// PostProcessingEvents/PlayerEvents, see LevelKeyOperationTypes).
+    /// Which kind of owner a KeyId refers to. Event has no owning id (Id is always 0): the level-global
+    /// tracks of EventsTimelineView (see LevelKeyOperationTypes).
     /// </summary>
     public enum KeyIdType : byte
     {
@@ -15,18 +14,8 @@ namespace BH.Services.GameEditor.Models
         Audio,
     }
 
-    /// <summary>
-    /// Identity of a single keyframe, used by KeySelectionService. Owner is a single untyped Id
-    /// tagged by KeyIdType rather than a separate ObjectId/AudioId field per domain, so a new
-    /// owner domain only needs a new KeyIdType case + constructor, not another field threaded
-    /// through every switch in this struct. Use AsObjectId/AsAudioId to convert back once the
-    /// caller has already checked Type/IsObjectKey/IsAudioKey - same "trust the check you already
-    /// did" convention as the rest of this codebase's Bind() paths.
-    /// Track is a plain int rather than KeyTrack so an events timeline can reuse this struct with
-    /// its own track/channel numbering. Frame alone identifies a keyframe within (owner, Track)
-    /// because the SDK enforces RuleCollectionUnique(nameof(Frame)) per track, so no separate
-    /// element-index is needed.
-    /// </summary>
+    /// <summary> Identity of a single keyframe: one untyped Id tagged by KeyIdType, a plain-int Track (the
+    /// events timeline reuses it), and a Frame that is unique within (owner, Track) by SDK rule. </summary>
     public readonly struct KeyId : IEquatable<KeyId>
     {
         public readonly KeyIdType Type;

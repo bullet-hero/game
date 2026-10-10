@@ -9,20 +9,12 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    // A near-twin of GameEditor's AlignmentPresetsView, and deliberately not a reuse of it: that one
-    // lives in the GameEditor assembly, which nothing under Services.Root references, and the four
-    // "shape centroid" presets it carries mean nothing outside level content. What both share is the
-    // convention, not the code - the 9 points come from BH.Shared.alignment either way, so a screen
-    // built on this wrapper agrees with the editor about what 0,0 means.
-    //
-    // Emitting instead of writing: the wrapper owns no value. Whoever holds the setting decides what a
-    // pick does with it, which is what lets the same grid drive a model field, a pair of numeric fields,
-    // or both.
+    // A near-twin of GameEditor's AlignmentPresetsView, not a reuse: that assembly is unreachable from here
+    // and its shape-centroid presets mean nothing outside level content. It EMITS the pick and owns no value.
 
     /// <summary>
-    /// A 3x3 alignment picker built out of nine already-authored buttons, found by a shared name
-    /// prefix (<c>prefix-lt</c> … <c>prefix-rb</c>). Emits the picked point and highlights whichever
-    /// cell matches the current value; it never stores one.
+    /// A 3x3 alignment picker over nine buttons found by a name prefix (prefix-lt to prefix-rb). Emits the
+    /// picked point, highlights the matching cell, stores nothing.
     /// </summary>
     public class AlignmentPresetGridWrapper : IDisposable
     {

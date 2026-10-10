@@ -4,11 +4,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    /// <summary>
-    /// MaskBits - the testable half of the shared mask editor. A Toggle on no panel dispatches no
-    /// ChangeEvent, so the element that drives real controls is out of reach in EditMode; splitting
-    /// the arithmetic and the spelling out is what leaves anything here to cover at all.
-    /// </summary>
+    /// <summary> MaskBits - the testable half of the shared mask editor (a Toggle on no panel dispatches no
+    /// ChangeEvent). </summary>
     public class MaskBitsTests
     {
         [Flags]

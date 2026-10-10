@@ -4,14 +4,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE EDITOR'S SILENCE IS A FEATURE AND THEREFORE HAS TO BE PINNED. It is not enforced in the
-    // router (which is untestable, needing a live panel) but inside AppAudioService.PlayUi, past
-    // which nothing can make an interface sound - so this is the one place the rule can be stated,
-    // and it covers the shared modals and the busy slot as well as the router.
-    //
-    // The two halves fail in opposite directions and both matter: an editor that stops saying
-    // "saved" or "refused" loses the only feedback an author has without looking, while an editor
-    // that starts clicking under every press is what the whole design refuses.
+    // The editor's silence is enforced in AppAudioService.PlayUi and is the only place it can be stated.
 
     /// <summary> Which roles each screen is allowed to make. </summary>
     public class UiSoundPolicyTests
@@ -43,11 +36,7 @@ namespace BH.Services.Shared.Tests
             Assert.IsFalse(UiSoundPolicy.IsAllowed(UiSoundScale.Editor, sound));
         }
 
-        // THE TRANSPORT IS THE CASE THAT MADE THIS A SECOND AXIS. Its play/pause button wears
-        // .btn-check1 like every other two-state control, so the router resolved Switch from it -
-        // the one action role the editor allows, because its own mode changes say the same thing.
-        // The press therefore clicked under a control documented as silent, and no list of ROLES
-        // could have told the two apart.
+        // The transport wears .btn-check1 and resolved Switch, the one role the editor allows: a second axis.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

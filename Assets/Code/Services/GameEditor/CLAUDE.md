@@ -224,7 +224,7 @@ assembly at all - it lives in `Services/Shared` and is registered by `RootScope`
   opens the shared `GradientEditorView` modal, and is reused in "draft" mode by `EffectEditorView` -
   read before adding a new `EffectColorType` variant.
 - `Services/PrefabModeService.cs` - the entire Prefab Mode enter/exit mechanism in ~100 lines; read
-  its own doc comment (explains why it repoints `GameData` scope pointers instead of building a
+  `Docs/Editor/PREFAB_MODE.md` (why it repoints `GameData` scope pointers instead of building a
   synthetic `Level`/undo stack) before touching Prefab editing flow.
 - `Services/GizmosInputService.cs` - by far the largest service here: hit-test, per-mode drag state
   machine, the "write live values straight into the native keyframe slot, commit an operation only

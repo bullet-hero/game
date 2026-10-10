@@ -5,11 +5,9 @@ using BH.SDK.Models.Objects;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // Unlike OpLevelObjectColliderId next door, this does NOT need a hand-written
-    // LevelEditorOperation for its side-channel LevelState write: the value stored in
-    // ShapeInstances.Shaders is not this field, it is what this field RESOLVES to, and
-    // ResyncsShaderVerdict already recomputes that from the model on both Redo and Undo. Writing
-    // the enum into LevelState as well would mean two places deciding the same thing.
+    // Unlike OpLevelObjectColliderId this needs no side-channel write: ShapeInstances.Shaders holds what the
+    // field RESOLVES to, which ResyncsShaderVerdict recomputes on Redo and Undo; writing the enum too is two
+    // deciders.
 
     public class OpLevelObjectShaderType : EditObjectOperation<ShaderType, ShapeObject>
     {

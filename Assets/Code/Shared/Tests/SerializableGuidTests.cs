@@ -5,16 +5,8 @@ using UnityEngine.TestTools;
 
 namespace BH.Shared.Tests
 {
-    // WHY A Guid NEEDS A WRAPPER AT ALL: Unity serializes no `System.Guid`, so the value has to
-    // cross the inspector as a string and come back. That round trip is the whole type, and both
-    // ends of it are callbacks Unity invokes rather than code anybody calls - so nothing in the
-    // project exercises them, and a break shows up as an id that silently became Guid.Empty.
-    //
-    // The one behaviour worth stating out loud is what an UNPARSEABLE string does: it degrades to
-    // Guid.Empty with a warning rather than throwing. That is the right call for a field an author
-    // can type into, and it is also the reason a corrupted id reads as "not set" rather than as an
-    // error - which is exactly the kind of thing a test has to pin so nobody "fixes" it into a
-    // throw that takes an inspector down.
+    // The string round trip is driven by Unity callbacks nothing else calls. An unparseable string
+    // degrades to Guid.Empty with a warning, deliberately not a throw that would take an inspector down.
 
     /// <summary> SerializableGuid: the string round trip Unity drives, its conversions, and what a
     /// broken string degrades to. </summary>

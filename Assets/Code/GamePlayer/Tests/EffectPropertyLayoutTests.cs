@@ -9,12 +9,9 @@ using Unity.Collections.LowLevel.Unsafe;
 
 namespace BH.GamePlayer.Tests
 {
-    // EffectMath.SetEffect reads a property's bytes with the type EffectGameStatic DECLARES, at the
-    // offset EffectProperties REGISTERS - two hand-maintained tables in two assemblies, with a raw
-    // pointer cast between them and no compiler check anywhere. A single disagreement reinterprets
-    // neighbouring bytes: VelocitySpeed was declared Vector2 against a 4-byte float field, so
-    // GetData<Vector2> read the float plus whatever sat after it. The failure is silent on this
-    // side and arbitrary on the GPU's, which is why it is worth a test rather than a review pass.
+    // SetEffect reads bytes with the type EffectGameStatic DECLARES at the offset EffectProperties REGISTERS:
+    // two hand-kept tables and a raw pointer cast. A disagreement reinterprets neighbouring bytes silently
+    // (VelocitySpeed was Vector2 over a 4-byte float).
 
     public class EffectPropertyLayoutTests
     {

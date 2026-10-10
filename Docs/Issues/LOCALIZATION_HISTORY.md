@@ -557,3 +557,79 @@ text, which is the defect §11 exists to name. `SettingsScreen.uxml`'s `graphics
 ships that exact combination. The cost is stated rather than fixed: the coverage test cannot protect
 those four bindings, and narrowing the marker from the element to the ATTRIBUTE is what would - three
 more findings, measured, if anyone takes it.
+
+## 16. Contracts the code comments no longer carry
+
+- **`EnumKeys`.** An enum value shown in a dropdown used to have no key, because `Enum.GetNames` WAS the
+  display text. The key is derived (`enum_<type>_<value>`, kebab-case, e.g. `CurveWrapMode.PingPong` ->
+  `enum_curve-wrap-mode_ping-pong`), so a value added to an enum appears in the UI by existing while
+  its text becomes translatable. Renaming a member renames its key, the trade every derived key makes.
+  An underscore in a member name becomes a hyphen (`_` is the grammar's segment separator, so
+  `cc_by_4_0` would read as six segments). A boundary is a capital after a lower-case letter or digit,
+  or the last capital of a run before a lower-case one, so an acronym stays one segment.
+- **`ILocalizedText` lives in `Shared`** because `UnityEngine.Localization` is referenced by `Core` and
+  `Services.Root` alone; a screen asks this contract and Unity Localization stays behind one
+  implementation. `TryGet` is the primitive since `GetLocalizedString` cannot report a miss.
+- **The raw-entry member returns one key in a language that is not on screen.** It exists for content
+  that is itself multilingual: a level's name is an `IString` with one string per language, and a copy
+  must suffix each in its own language (else an English session turns a Russian name into "Моё имя
+  (copy)"). A language that does not resolve is a miss, not an error: the project ships two locales
+  while a level may carry any number, and an unselected locale's table may not be loaded. The entry
+  comes back AS AUTHORED, placeholders unexpanded: `"{0} (copy)"` is a Smart entry, and resolving it
+  with no arguments formats `{0}` into nothing, which named a copied level " (copy)" in every language.
+- **`LanguageLabels`.** Two pickers (Settings > General and the quick setup) disagreed, one listing bare
+  codes and the other native names. A language is named in itself ("Русский (ru)") whatever the UI
+  language, so the row a player hunts for is readable in a language they cannot read; `System` is the
+  one localized row and its code is the locale drawn right now.
+- **`LocalizedEnumDropdown.SetValue` notifies on purpose; `SetValueWithoutNotify` is the quiet one.**
+  `ReactiveProperty.Value =` raises on every distinct write (UniRx has no silent setter), so "without
+  notify" had only ever covered the `DropdownField` while every subscriber of `Value` was told the
+  player had chosen something. The Settings pushes were written against the opposite belief; each wrote
+  the model back and saved the file, harmless where the pushed value is the stored one and a corruption
+  where it is not: `ShowScreenOrientation` displays the window's MEASURED shape on desktop, so dragging
+  a window across 1:1 wrote a screen orientation the player never picked, saved it, raised
+  `OnSettingsChanged` and had `DisplayApplier` re-apply the window mid-drag. `SetValue` is protected on
+  `ReactiveProperty` for exactly this, and a late subscriber still gets the current value on Subscribe.
+- **`LocalizationKeyAudit` scans SOURCE TEXT**, not loaded types: half the keys are string constants no
+  interface exposes (`EditorCommandIds`, `GeneratorHints` section keys, `GraphRuleKeys` switch arms),
+  reflection would need every assembly loaded and every abstract member instantiated, and a regex costs
+  milliseconds and cannot crash the Editor. A key BUILT at runtime is invisible to it, so two shapes are
+  handled by rule: a generator's hint key and a window hint's header/body pair (a generator's `?` is a
+  WINDOW button, so the PAIR must exist and the base key is never read; deriving the base key asked for
+  22 entries nothing resolves). Orphans are reported and nothing is deleted. Skipped sources: test
+  fixture keys, keys quoted as examples in the tool's own folder, the SDK's `Interop` ROOT (a
+  conversion report's slugs and another format's wire names; matching the segment anywhere also hid a
+  generators folder), `Versions` (a passed generation's snapshot quotes its json keys as literals, and
+  some look like a key: `level_serialize_mode`), and any tilde folder (`obj~`, `Tests~`: 441 files Unity
+  never compiles, whose generated models hold wire names such as `menu_seconds` and `level_id`; they
+  were the whole of an early "8 malformed keys" report, and renaming them would have been an on-disk
+  format change). `StripComment` handles line comments only: a `//` inside a string truncates early,
+  which can lose a key but never invent one.
+- **The tools' shape.** Reports go to `Logs/Localization/` (gitignored) with one console line, because
+  the console truncates, cannot be diffed and buries other messages. `LocalizationTable` is the single
+  accessor, entries are created and never deleted (`StringsSync.RemoveMissing` is the one deleting
+  path), and `SetValue` is the authored counterpart of `SetValueIfEmpty`: a DERIVED English value is a
+  placeholder that loses to a written one, while a TRANSLATION loses to neither. `MissingEntrySeeder`
+  derives the English value from the key, which is honest for operation, command, generator and rule keys
+  (named as labels) and wrong for hints, which are never seeded (`hint_gen_bullet_wave` would read "Gen
+  Bullet Wave", worse than a `?` that `HintService` hides). A key whose text is a sentence cannot be
+  derived, so it comes from an optional `seed-overrides.tsv` (`<key>`, a tab, `<text>`) beside the
+  reports; keys built at runtime, such as an enum value's, are created when that file names them.
+- **`StringsYaml` is not a YAML parser.** It reads exactly the three line shapes its writer produces, so an
+  export then an import changes nothing; anything else is a `FormatException` naming file and line, since
+  a general parser would accept a plain scalar, folded block or flow map that the writer then rewrites
+  differently. The block form (`|-`) is used only where YAML reads it back identically: it strips the
+  final newline, takes its indentation from the first line, and editors strip whitespace-only and
+  trailing-space lines. The YAML is where text is EDITED and the table what the game READS (it alone
+  carries the numeric ids), so Import only adds and rewrites.
+- **`UxmlHarvester` is two steps on purpose.** Report proposes a key per attribute into a TSV and touches
+  nothing; Apply reads THAT file back. A proposed key is a guess and a bad key is permanent (it reaches the
+  YAML, the translators and every future grep), so a human edits a column or deletes a row in between.
+  Apply reads the report rather than re-scanning and finds an element by its anchor, not its line (five
+  identical `tooltip="Snapping"` buttons exist; the line is only a preference). The key is
+  `<scope>_<domain>_<leaf>`, except where the file's own name IS the scope, where the leaf's last hyphenated
+  word becomes the leaf (`console-tab` -> `editor_console_tab`). It proposes from the element's NAME when
+  it has one. `placeholder-text` differs from its property, and matching `text` with a word boundary
+  harvested every TextField's placeholder as its `text` (27 fields had their value overwritten with
+  "Enter name..." on every language change). A `runtime-text` row template is skipped by the harvest and
+  the coverage test.

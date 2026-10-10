@@ -10,15 +10,9 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
-    // A PLAIN KEY IS FLATTENED INTO A DEGENERATE BAND, and everything downstream is built on that:
-    // FrameMath lerps both edges with no branch on the pair's kinds, and TextsProvider assigns all
-    // four UniText fields with no branch either. If the plain constructor ever stops filling BOTH
-    // edges, neither of those reports anything - a plain key simply starts drawing at whatever the
-    // uninitialised edge holds.
-    //
-    // The channel test is the other half. An auto key is the only keyframe in the format carrying
-    // TWO independent IFloats, so it is the only one where a shared random channel is possible at
-    // all - and a band whose edges move in lockstep is not a range, it is a width.
+    // A plain key is flattened into a degenerate band (both edges filled), which FrameMath and
+    // TextsProvider rely on without a branch. An auto key is the only one with two IFloats, so the
+    // channel test guards that a shared channel would make a width, not a range.
 
     public class FontSizeKeyStateTests
     {

@@ -5,20 +5,9 @@ using UnityEngine;
 
 namespace BH.GameEditor
 {
-    // WHERE A LICENCE CAN BE READ IS NOT SOMETHING THE FORMAT KNOWS. `TypicalLicenseType` is an
-    // identity the level file stores; the address of the text behind it is presentation, it changes
-    // when a licence steward moves their site, and it belongs to no level. So it lives beside the
-    // editor rather than in the SDK - the same split `EditorSettings` already makes against
-    // `LevelRules`.
-    //
-    // The addresses were the enum's own doc comments, which is exactly the problem this replaces: a
-    // url in a `///` is readable by a developer holding the source and by nobody else, so the author
-    // choosing "CC BY-NC-SA 4.0" in the editor had no way to find out what they were agreeing to.
-    //
-    // AN ASSET RATHER THAN A TABLE IN CODE, because a licence url is content that changes on someone
-    // else's schedule: correcting one must not need a rebuild, and adding a licence the game does not
-    // ship yet must not need a code change either. A type with no row simply has no button - the
-    // absence is the answer for `Proprietary`, which has no public text by definition.
+    // Where a licence can be READ is presentation, not format: the address changes when a steward moves their
+    // site, so it lives beside the editor, not in the SDK. An asset, not a code table: urls change on someone
+    // else's schedule. A type with no row has no button.
 
     /// <summary> Where each shipped licence can be read. </summary>
     [CreateAssetMenu(menuName = "Game/GameEditor/" + nameof(LicenseInfoSettings),

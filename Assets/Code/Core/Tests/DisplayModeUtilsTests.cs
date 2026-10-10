@@ -6,10 +6,7 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // The SDK mirrors UnityEngine.FullScreenMode because it may not reference the engine at all, and
-    // a mirror is only worth having while it stays a mirror. These sweep both enums whole rather
-    // than checking a member or two, so a value Unity adds - or one this project adds and forgets to
-    // map - fails here instead of on a player's desktop.
+    // The SDK mirrors UnityEngine.FullScreenMode: both enums are swept whole so a new value fails here.
 
     public class DisplayModeUtilsTests
     {
@@ -34,13 +31,8 @@ namespace BH.Core.Tests
         {
             foreach (FullScreenMode mode in Enum.GetValues(typeof(FullScreenMode)))
             {
-                // THE ONE ENGINE MODE THE SETTING DOES NOT MIRROR, and it is a decision rather than
-                // drift: WindowMode has no maximized member any more, because maximizing is
-                // something the OS does TO a window rather than a mode a player picks - it earned
-                // nothing Windowed does not, and cost a third state for the window, the setting and
-                // the stored size to disagree about. So it folds into Windowed here, and the SIZE it
-                // folds in with is the one the OS gave it, which is what a player who maximized
-                // their window wants remembered.
+                // The one engine mode not mirrored, by decision: WindowMode has no maximized member
+                // (the OS does that TO a window), so it folds into Windowed with the size the OS gave it.
                 if (mode == FullScreenMode.MaximizedWindow)
                 {
                     Assert.AreEqual(WindowMode.Windowed, DisplayModeUtils.FromUnity(mode),

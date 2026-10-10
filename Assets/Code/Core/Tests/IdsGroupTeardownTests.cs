@@ -8,41 +8,16 @@ using Unity.Collections;
 
 namespace BH.Core.Tests
 {
-    // CLOSING A LEVEL, WHICH USED TO BE QUADRATIC. LevelStateBuilder.RemoveObjects walked every
-    // object and called IdsGroup.RemoveDefault on it, and the interval tree behind that answers a
-    // removal by scanning every interval it holds - so a level of N objects cost O(N^2) to close.
-    // Measured before the fix: 2000 objects 252 ms, 8000 objects 4088 ms, i.e. four times the
-    // objects for sixteen times the wait. A level swap on a heavy level read as a frozen editor.
-    //
-    // Locked with an ABSOLUTE budget rather than a ratio: at a linear cost both ends of a ratio sit
-    // in the noise, while the quadratic path misses this budget by two orders of magnitude on any
-    // machine that can open the editor at all.
-    //
-    // The budget is 1000 ms against 216 ms measured, and the gap is margin rather than slack. The
-    // fixed path is linear but not cheap - 20000 objects means 280k removals across the fourteen
-    // maps a RectObject occupies, each under the Editor's collection safety checks, plus one
-    // NativeListedHashMap.Defragment per map per 30% of keys retired - so ~10 us an object is what
-    // this costs on the machine it was written on and a slower one must not read as a regression.
-    // The quadratic path took tens of SECONDS at this size, so nothing about that margin blunts it.
-    //
-    // THESE TESTS DRIVE LevelStateBuilder.RemoveObjects, NOT A HAND-WRITTEN COPY OF IT, and that is
-    // the whole point of the fixture rather than a detail of it. The first version called
-    // IdsGroup.RemoveDefaultKeepSpan/ClearSpans directly - i.e. it asserted what the teardown was
-    // MEANT to do - and stayed green through a release in which the production loop still paid the
-    // per-object tree scan: the commit that split RemoveObjectInstance out of RemoveObject left the
-    // trailing Ids.RemoveDefault inside the extracted body, so volcano (19341 objects) took as long
-    // to close as it took to open. A test that reimplements the loop it guards cannot see that, so
-    // this one holds the real builder and only the two groups that loop actually touches.
+    // Teardown of a heavy level must be linear (absolute 1000 ms budget; measurements in
+    // Docs/Issues/LOADING_VOLCANO_HANDOFF.md). It drives the REAL LevelStateBuilder.RemoveObjects, never a
+    // hand-written copy of the loop: a copy stayed green through a release that still scanned per object.
 
     [TestFixture]
     public class IdsGroupTeardownTests
     {
-        // PRODUCTION-SHAPED, AND THE SECOND NUMBER IS NOT A TOTAL. NativeFlattenedList reserves
-        // listsCapacity * elementCapacity elements in its CONSTRUCTOR and elementCapacity is the
-        // reserve for ONE sub-list, so RectInstancesGroup's seven keyframe maps multiply the pair
-        // seven times over - passing a level-sized number for both asks for 68 GB per map and takes
-        // the Editor down before a single assert runs. These are ResourceSettings.asset's own
-        // values; the groups grow into what the test adds, exactly as a real level makes them.
+        // PRODUCTION-SHAPED: NativeFlattenedList reserves lists * elements in its constructor and the
+        // capacity is per SUB-list, so a level-sized pair asks 68 GB per map. These are ResourceSettings
+        // values.
         private const int InstancesCapacity = 1000;
         private const int KeysCapacity = 4;
         private const int Framerate = 60;

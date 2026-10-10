@@ -14,17 +14,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Sandbox.Services
 {
-    // A THIN ADAPTER over Services.Shared's TutorialProgress, which holds every rule: this reads the
-    // avatar's totals and the arena's hazard count into a sample, fires what a tick asks for, and
-    // writes the flag when the last step is done. Nothing about WHEN a step passes lives here.
-    //
-    // It RUNS from the moment the sandbox opens while UserSettings.TutorialCompleted is unset - that
-    // is the state a Yes to the menu's offer leaves - and otherwise only once the player starts it
-    // from the panel, or picks a step there. Finishing - every step actually passed - is the only
-    // thing here that writes the flag, and the only thing that counts a completion in the statistics.
-    //
-    // A DEATH IS A SAMPLE LIKE ANY OTHER, and it is fed before the respawn is waited out: the step
-    // restarts the moment the avatar goes, and nothing advances again until it is back.
+    // A thin adapter over Services.Shared's TutorialProgress, which holds every rule. It runs from open
+    // while TutorialCompleted is unset, else on demand; only finishing writes the flag. A death is fed
+    // as a sample before the respawn is waited out: the step restarts the moment the avatar goes.
 
     /// <summary> Drives the tutorial's steps from the sandbox's avatar and arena. </summary>
     public class SandboxTutorialService : IStartable, ITickable, IDisposable

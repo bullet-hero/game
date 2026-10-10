@@ -20,24 +20,8 @@ using UnityEngine;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// The global collider view: every live hitbox in the current frame, drawn as a translucent fill.
-    /// A BaseInframeService like the grid and the gizmos, so it keeps drawing while playback is
-    /// paused - which is most of when an author looks at it.
-    ///
-    /// The part worth reading twice is where its data comes from: it walks EXACTLY the arrays the
-    /// collision jobs walk - the frame's ShapeIndexSpace, its ColliderIds, its ShapeIndex2Index, its
-    /// GlobalActiveMasks and its GlobalTransforms (CollisionCircleShapeJob is the side-by-side
-    /// comparison). Nothing is re-derived from the authored model, so a collider drawn here and a
-    /// collider tested there cannot disagree; a view of hitboxes that could be wrong about one is
-    /// worse than no view at all. The overlays it creates are themselves shapes in that same index
-    /// space, and they do not draw each other because each is created with ColliderId Null - an
-    /// inframe object may carry a real one now, and one that does is drawn here like any other.
-    ///
-    /// Two bounds keep it affordable. Off-screen colliders are culled against the camera rect
-    /// (ColliderOverlayMath), so the count follows the SCREEN rather than the level - the grid's own
-    /// rule. And past EditorSettings.World.ColliderViewMaxObjects the mode switches ITSELF OFF with a
-    /// message, rather than drawing some of them: a partial answer to "where are all the colliders"
-    /// reads as a complete one.
+    /// The global collider view: every live hitbox as a translucent fill. Walks EXACTLY the arrays the
+    /// collision jobs walk (CollisionCircleShapeJob), so view and test cannot disagree.
     /// </summary>
     public class ColliderOverlayService : BaseInframeService
     {
@@ -138,10 +122,8 @@ namespace BH.Services.GameEditor.Services
             _candidates.Clear();
         }
 
-        // The player's own circle is collected alongside the shapes rather than owned separately: it
-        // is one more thing the level can be hit by, it shares the cap and the pool with the rest,
-        // and CircleData is the very value OverlapDetectionProvider tests with. An avatar that is not
-        // running reports radius 0 and contributes nothing.
+        // The player's own circle is collected here too: one more thing the level can be hit by, sharing the
+        // cap and pool.
         private void CollectCandidates(ref LevelFrameState levelFrameState)
         {
             _candidates.Clear();

@@ -5,19 +5,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Shared.Localization
 {
-    // Localizing a dropdown's choices breaks every call site that reads the value back as TEXT, and
-    // this project had 22 of them doing Enum.Parse(typeof(X), dropdown.value). Once "Loop" reads
-    // "Зациклить" that parse throws, and the failure only shows up in the language nobody develops
-    // in - so the wrapper exists to make the text one-way: choices are written from keys, and the
-    // value is read back by INDEX, which no translation can move.
-    //
-    // The choice list is rebuilt on a language change rather than bound per row, because a
-    // DropdownField owns its strings by value: writing element text would leave `choices` holding
-    // the old language and the popup showing it.
-    //
-    // Which values are offered is a constructor argument rather than always Enum.GetValues: several
-    // inspectors offer a SUBSET (a type whose remaining members are not authorable yet), and a
-    // subset is what keeps the index meaningful - it indexes the offered list, not the enum.
+    // Choices are written from keys and the value is read back by INDEX, which no translation can move
+    // (Enum.Parse of localized text throws). The choice list is rebuilt on a language change, because a
+    // DropdownField owns its strings by value. A subset constructor argument indexes the offered list.
 
     /// <summary> A DropdownField over an enum, with localized choices and a value read by index. </summary>
     public class LocalizedEnumDropdown<TEnum> : IDisposable where TEnum : struct, Enum
@@ -65,20 +55,9 @@ namespace BH.Shared.Localization
             _languageSubscription = null;
         }
 
-        // IT DID NOTIFY, AND THE WHOLE PROJECT BELIEVED OTHERWISE. `_value.Value = ` raises on every
-        // distinct write - UniRx's ReactiveProperty has no silent setter - so "without notify" only
-        // ever covered the DropdownField, while every subscriber of `Value` was told the player had
-        // just chosen something. Eighteen pushes in SettingsValues are written against the opposite
-        // belief and say so in their own comments ("this cannot be read back as the player having
-        // chosen anything"), and each of them therefore wrote the model back and saved the file on
-        // every Push - harmless where the pushed value IS the stored one, and a corruption where it
-        // is not: `ShowScreenOrientation` displays the window's MEASURED shape on desktop, so
-        // dragging a window across 1:1 wrote a screen orientation the player never picked, saved it,
-        // raised OnSettingsChanged, and had DisplayApplier re-apply the window mid-drag.
-        //
-        // `SetValue` is protected on ReactiveProperty for exactly this, and a late subscriber still
-        // gets the current value: a ReactiveProperty publishes on Subscribe whether or not anything
-        // was ever raised.
+        // `_value.Value =` raises on every distinct write (UniRx has no silent setter), so SetValue is
+        // the protected route; a late subscriber still gets the current value on Subscribe.
+        // Why Push must not notify: Docs/Issues/LOCALIZATION_HISTORY.md
 
         /// <summary> Moves the dropdown without reporting a change - for pushing model state in.
         /// Neither the field's callbacks nor <see cref="Value"/>'s subscribers hear it. </summary>

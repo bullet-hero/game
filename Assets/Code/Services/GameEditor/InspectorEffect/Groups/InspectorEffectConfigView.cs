@@ -22,13 +22,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
-    /// EffectData.HasStopLocalFrame/StopLocalFrame - the "Config" group foldout in the full
-    /// effect editor (inspector-effect-tab). Bound by EffectId (resolved to EffectData via
-    /// Level.Resources.Effects) rather than EffectObject. See InspectorEffectView (tab root) for
-    /// the Bind/Unbind lifecycle this is driven by.
-    /// Deferred mode (Bind's optional draft param, non-null when opened from EffectEditorView):
-    /// field edits apply directly to the caller-owned draft EffectData instead of executing an
-    /// OpLevelObjectEffectXxx operation - see ExecuteOrApply.
+    /// EffectData.HasStopLocalFrame/StopLocalFrame foldout. Bound by EffectId, see InspectorEffectView; a
+    /// draft (EffectEditorView) is written directly, see ExecuteOrApply.
     /// </summary>
     public class InspectorEffectConfigView : IDisposable
     {
@@ -152,11 +147,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 return UniTask.CompletedTask;
             }
 
-            // Bespoke LevelEditorOperation (not EditEffectResourceOperation<int>, see its own
-            // comment - the runtime side needs Level.Settings.Framerate to convert frame->time) -
-            // no ApplyTo to reuse, so deferred mode just writes the field on the draft directly,
-            // same net effect as the operation's own Redo (minus the LevelState time conversion,
-            // which EffectEditorView's atomic Save rebuilds from scratch anyway).
+            // Bespoke operation with no ApplyTo (it needs Level.Settings.Framerate for frame->time), so draft
+            // mode writes the field directly; EffectEditorView's atomic Save rebuilds the LevelState time.
             if (_draft != null)
             {
                 effectData.StopLocalFrame = value;
@@ -178,10 +170,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             Refresh();
         }
 
-        // Not routed through ExecuteOrApply, and it cannot be: OpLevelObjectEffectStopLocalFrame is
-        // the bespoke one (it needs Level.Settings.Framerate to convert frame->time) and carries no
-        // ApplyTo, so draft mode writes the field itself - exactly what OnStopFrameChanged already
-        // does for a typed edit.
+        // Not routed through ExecuteOrApply: OpLevelObjectEffectStopLocalFrame is bespoke (needs the
+        // framerate) and has no ApplyTo, so draft mode writes the field itself, as OnStopFrameChanged does.
 
         /// <summary> Puts the stop frame back to what the SDK ships. </summary>
         private void ResetStopFrame()
@@ -242,14 +232,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             }
         }
 
-        // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
-        // objects: OpLevelObjectEffectXxx is keyed by EffectId and already reaches every
-        // EffectObject pointing at it, so five selected objects sharing one preset must produce ONE
-        // operation - five would be five identical writes and five children in the undo step for
-        // one logical edit.
-        //
-        // Draft mode is unchanged and deliberately single-target: the resource editor edits one
-        // copy before Save, and there is no selection behind it at all.
+        // One operation per DISTINCT EffectId in one undo step: OpLevelObjectEffectXxx already reaches every
+        // EffectObject on the preset. Draft mode stays single-target (the resource editor edits one copy).
         private void ExecuteOrApply<TOperation>(Action<TOperation, EffectId> init)
             where TOperation : LevelEditorOperation, IEffectResourceOperation
         {

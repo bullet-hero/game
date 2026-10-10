@@ -8,11 +8,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // ONE SLOT, TWO SHAPES. EffectShapeState is a bag of generic slots reused per shape variant, and
-    // "height" carries a Cone's Height and a Circle's Aspect alike - they push the same VFX property
-    // (EffectGameStatic.Index_ShapeHeight), which is why the two SDK defaults behind it have to
-    // agree: the override mask compares that one float against a single default, so a shape leaving
-    // it alone has to read as untouched.
+    // One slot, two shapes: a Cone's Height and a Circle's Aspect share Index_ShapeHeight, so the two SDK
+    // defaults behind it must agree (the override mask compares one float against a single default).
     public class EffectShapeStateSlotTests
     {
         [Test]

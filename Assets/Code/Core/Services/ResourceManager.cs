@@ -22,11 +22,8 @@ namespace BH.Core.Services
         private readonly FileResourceLoader _fileLoader;
         private readonly WebResourceLoader _webLoader;
 
-        // Two sources, and the split is the one this whole layer follows: the POOL CAPACITY is an
-        // engine reserve nobody outside this repo can reason about and stays on the project asset,
-        // while the fetch TIMEOUT is the player's own - a phone on a bad connection wants a longer
-        // one - and comes off the live UserSettings.General group. The two loaders take that group
-        // rather than a number so a change applies to the next request; see their own headers.
+        // Pool capacity stays on the project asset; the fetch timeout is the player's, taken live as a
+        // group so a change applies to the next request.
         public ResourceManager(ResourceSettings resourceSettings, GeneralSettings generalSettings)
         {
             _registry = new ResourceRegistry(resourceSettings.ResourcePoolCapacity);
@@ -72,12 +69,8 @@ namespace BH.Core.Services
                         return ResourceId.Null;
                     }
 
-                    // The base is already resolved, so persistentDataPath is NOT prefixed here any
-                    // more - and that is the whole point rather than a tidy-up. Prefixing it onto
-                    // an absolute base is dropped by Path.Combine (rooted), while prefixing it onto
-                    // a jar: base is not, which produced "/data/.../jar:file:///..." on Android and
-                    // nowhere else. CombineUri is what serves both shapes, and it refuses a rooted
-                    // uri rather than letting it walk out of the level.
+                    // The base is already resolved: do not prefix persistentDataPath (breaks jar: bases on
+                    // Android). CombineUri serves both shapes and refuses a rooted uri.
                     var absolutePath = ResourceUtils.CombineUri(context.LevelBase, uri);
                     if (absolutePath == null) return ResourceId.Null;
 
@@ -111,11 +104,7 @@ namespace BH.Core.Services
                 }
                 case ResourceUriType.StreamingAssets:
                 {
-                    // The context's base is NOT mixed in here. Since it became a resolved location
-                    // it can already BE a StreamingAssets uri (that is how a builtin level resolves
-                    // its own files, through LevelPath above), so folding it in again would compose
-                    // the same root twice. A StreamingAssets uri is relative to StreamingAssets, and
-                    // to nothing else.
+                    // Do not mix the context base in: it can already be a StreamingAssets uri.
                     var absolutePath = PathUtils.GetPath(BasePathType.StreamingAssets, uri);
 
                     var obj = await _fileLoader.Load(absolutePath, type, context, token);
@@ -126,11 +115,7 @@ namespace BH.Core.Services
                         $"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
                     return resourceId;
                 }
-                // A level carrying a uri type this build does not know is a MISSING RESOURCE, not
-                // an exception thrown across a loading screen - the stance LevelLoaderService and
-                // KeyBindingMask already take, degrade toward the default rather than toward a
-                // crash. It is reachable from authored data alone, since ResourceKey.UriType is
-                // checked by a rule that reports rather than refuses.
+                // An unknown uri type is a MISSING RESOURCE (reachable from authored data), not an exception.
                 default:
                 {
                     BHLogger.LogWarning<ResourceManager>(

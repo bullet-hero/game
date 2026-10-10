@@ -10,14 +10,8 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
-    // The choosing half of the bot, driven with hand-built grids so every rule can be asked about in
-    // isolation. The job is run directly rather than scheduled - it is an IJob over a couple of
-    // thousand cells, and a test that also has to reason about a JobHandle would be testing the job
-    // system instead of the rule.
-    //
-    // The fixture is a 9x9 grid over an 18x18 camera at the origin, so one cell is exactly 2 world
-    // units and cell (4,4) is the origin the avatar stands on. Every distance below is therefore a
-    // whole number of cells, and a walk radius of 3 covers exactly the eight neighbours.
+    // The choosing half, with hand-built grids; the job is run directly. Fixture: 9x9 grid over 18x18 (cell =
+    // 2 units, (4,4) = origin); a walk radius of 3 covers exactly the eight neighbours.
 
     /// <summary>
     /// <see cref="PickReflexTargetJob"/>: reachability, the tie-breaks, hysteresis, the deadband and both
@@ -191,10 +185,8 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // The target is a sub-cell point now (a clearance-weighted centroid of the winner's own
-        // neighbourhood), so exact equality with a cell centre no longer holds - and that is the
-        // point: a target that can only sit on cell centres jumps a whole cell at a time. What still
-        // has to hold is WHICH cell it belongs to.
+        // The target is a sub-cell point (clearance-weighted centroid), so only WHICH cell it belongs to is
+        // asserted.
         private static void AssertTarget(ReflexDecision decision, int x, int y)
         {
             Assert.IsTrue(decision.Valid, "the bot must have decided something");
@@ -298,12 +290,9 @@ namespace BH.GamePlayer.Tests
 
         #region Tolerance
 
-        // The bot's goal saturates at COMFORT, not at the influence radius, and the difference is the
-        // whole of "it will not settle down". Without it the goal is "as much room as possible": a
-        // pocket the avatar fits in perfectly well still reads as bad, somewhere across the screen
-        // reads as good, and the bot spends the level trying to migrate - oscillating on the boundary
-        // wherever the migration is blocked. With it, anything roomy enough ties, and the tie-break
-        // falls through to distance, which resolves to "stay where you are".
+        // The goal saturates at COMFORT, not the influence radius: otherwise "as much room as possible" makes
+        // the bot migrate and oscillate; with it anything roomy ties and the distance tie-break resolves to
+        // "stay where you are".
 
         /// <summary> Two cells that are both comfortable tie, so the nearer one wins - the bot keeps
         /// the small pocket it is already standing in rather than crossing the screen for a bigger
@@ -533,10 +522,8 @@ namespace BH.GamePlayer.Tests
 
         #region The straight line
 
-        // The bot walks in straight lines and nothing else here knew that: it picked a point and
-        // headed at it, so a point behind a collider was a point it walked into. That is why "go round
-        // the side instead of straight through" used to work only when the direct line happened to be
-        // clear. This is not pathfinding - it asks one question about one segment.
+        // The bot walks straight lines, so a point behind a collider is walked into: this asks one question
+        // about one segment.
 
         /// <summary> A better cell behind a lethal band is not walked to; the flank is. </summary>
         [Test]
@@ -588,10 +575,8 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Normal)]
         public void Pick_ADashMayCrossWhatWalkingMayNot()
         {
-            // The band sits TWO cells out, clear of the avatar's own neighbourhood, so that this is
-            // about reach and nothing else. Adjacent, it would set the alarm off - AvatarFirstHit
-            // reads the neighbourhood now - and the reach dash would rightly stand down to keep the
-            // cooldown for surviving, which is a different rule with its own test.
+            // The band sits TWO cells out, clear of the avatar's neighbourhood (AvatarFirstHit would set the
+            // alarm off and stand the reach dash down).
             var grid = Grid.Uniform(0.5f).Set(6, 4, -1f, 0).Set(8, 4, 9f);
             try
             {
@@ -699,10 +684,8 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // A STROLL IS ABOUT WHERE THE BOT STANDS, NOT WHERE IT IS GOING. Asking only the target made
-        // it amble away from live threats - watched on weathergirl leaving a cell fifty milliseconds
-        // from lethal at 35% of its speed, because the roomy cell it was walking towards cleared the
-        // comfort bar all by itself.
+        // A stroll is about where the bot STANDS, not where it is going: asking only the target made it amble
+        // away from live threats (35% speed, 50 ms from lethal on weathergirl).
 
         /// <summary> Anything arriving at the cell the bot occupies cancels the stroll, however roomy
         /// the place it is heading for. </summary>
@@ -751,10 +734,8 @@ namespace BH.GamePlayer.Tests
 
         #region The camera
 
-        // Two halves of one decision, and only the second is a taste. Leaving the frame is a
-        // CONSTRAINT - the avatar is clamped back in every frame, so a point outside it is somewhere
-        // it cannot be - and it reaches this job already folded into the collapsed clearance. What
-        // this job owns is the preference: where in the frame to idle once nothing is pushing.
+        // Leaving the frame is a CONSTRAINT already folded into the collapsed clearance; this job owns the
+        // preference of where to idle.
 
         /// <summary> With the bias off, an even field settles the bot dead centre - which is the
         /// behaviour the author asked to be rid of. </summary>
@@ -821,11 +802,8 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // A CELL THE BORDER IS ABOUT TO SWEEP IS NOT A CELL THE BOT IS INSIDE. Both read as negative
-        // clearance, and telling them apart is what FirstHit is for - it is written from the obstacle
-        // term alone. Conflating them cost the bot its path check on every fast scroller, and then -
-        // once the path check learned to read the clearance directly - cost it its answer entirely,
-        // because the sample nearest the avatar is the avatar's own cell.
+        // A cell the border is about to sweep is not a cell the bot is inside: both read negative, FirstHit
+        // (obstacle term alone) tells them apart. Conflating them cost the path check on fast scrollers.
 
         /// <summary> A camera-negative cell under the avatar does not suspend the path check: the bot
         /// still refuses the lethal band and takes the flank. </summary>
@@ -953,11 +931,8 @@ namespace BH.GamePlayer.Tests
 
         #region Steering through a dash
 
-        // A DASH IS A SPEED BOOST YOU CAN STEER, NOT A LUNGE YOU COMMIT TO - AvatarController's dash
-        // branch takes `direction` every frame and only falls back to the idle angle when there is no
-        // input at all. Two rules follow, and the bot was breaking both: it must keep emitting a
-        // direction for the whole dash, and it must turn at once rather than through the response
-        // time, which at dash speed is about nine world units spent mid-turn.
+        // A dash is a steerable boost, not a committed lunge: the bot must emit a direction for the whole
+        // dash and turn at once (about nine world units are spent mid-turn at dash speed otherwise).
 
         /// <summary> Sitting on the target mid-dash still emits a full vector: an empty one hands the
         /// avatar back to its idle angle, which is the "flying dumbly forward" that was watched. </summary>
@@ -987,12 +962,8 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // AND THE LAUNCH TICK IS THE OTHER HALF OF THAT, WHICH WENT UNTESTED FOR LONGER. Mid-dash an
-        // empty vector merely hands the avatar its idle angle; ON the tick the dash starts it costs
-        // the dash itself. The bot drives in direction mode, and AvatarMovement refuses a dash with
-        // no direction outright (DocsPublic/en/docs/1_game/6_avatar.md, "The dash"), so the press does not fail -
-        // it evaporates, after the diagnostics have counted it. The two answers must therefore agree:
-        // either there is a vector, or there is no press.
+        // The launch tick: AvatarMovement refuses a dash with no direction (DocsPublic 6_avatar.md, "The
+        // dash"), so the press evaporates. Either there is a vector or there is no press.
 
         /// <summary> Boxed in with no drift to escape by, the bot emits nothing AND presses nothing -
         /// a dash it cannot aim is refused here rather than silently inside the avatar. </summary>
@@ -1030,10 +1001,8 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // THE INVARIANT ITSELF, ASKED OF THE TYPE RATHER THAN OF THE JOB. PickReflexTargetJob's
-        // `wantsToTravel` is one construction site of a decision; ReflexLookahead.Deflect is another,
-        // and it returns the decision untouched when the heading is empty. Stating the rule in the
-        // constructor is what makes every site obey it.
+        // The invariant asked of the TYPE: PickReflexTargetJob and ReflexLookahead.Deflect both construct a
+        // decision, so it is stated in the constructor.
 
         /// <summary> A decision carrying no direction never carries a dash press either, whoever built
         /// it and whatever reason it was given. </summary>
@@ -1060,11 +1029,8 @@ namespace BH.GamePlayer.Tests
                 "and the narrowphase cannot deflect a press onto nothing either");
         }
 
-        // A DASH CANNOT STOP, SO A TARGET INSIDE THE TAPER IS A TARGET IT WILL OVERSHOOT. Aiming at
-        // one and turning sharply produces a two-cycle: over and back, over and back, 180 degrees
-        // every tick - watched on volcano's frame 7032 the moment the turn limit came off. Circling
-        // is what a player does with a dash they cannot cancel, and it converges by itself the tick
-        // the dash ends.
+        // A dash cannot stop, so a target inside the taper is overshot: aiming at one with a sharp turn gives
+        // a 180-degree two-cycle (volcano frame 7032). Circling converges when the dash ends.
 
         /// <summary> Mid-dash and already on top of the target, the bot turns across it rather than
         /// straight at it. </summary>
@@ -1133,11 +1099,8 @@ namespace BH.GamePlayer.Tests
 
         #region The grace window after a hit
 
-        // AvatarRules.DamageTimeout means the next collision after a hit costs no life for about a
-        // second, and the knockback has just put the bot somewhere it did not choose. So for that
-        // window the dash is not braver, it is CHEAPER: the urgency test stops discounting and a dash
-        // no longer has to be worth half its own travel. Watched by the author - the bot took a hit,
-        // walked out of the same hazard too slowly, and took the next one.
+        // After a hit AvatarRules.DamageTimeout makes the next collision free for about a second, so the dash
+        // is CHEAPER: urgency stops discounting.
 
         /// <summary> A short hop the bot would normally refuse - not worth half a dash - is taken
         /// while it is recovering. </summary>
@@ -1195,10 +1158,8 @@ namespace BH.GamePlayer.Tests
 
         #region Manoeuvring where a dash does not fit
 
-        // A DASH IS THE ONE MOVE THE BOT CANNOT MAKE SMALL - a fixed burst of dashSpeed * dashTime -
-        // so in a corridor narrower than that burst it necessarily ends on the far side of whatever
-        // the corridor was between. `cornered` used to WAIVE the landing check outright, which handed
-        // out that permission in exactly the place it must not be given.
+        // A dash is a fixed burst (dashSpeed * dashTime), so in a corridor narrower than it the dash ends on
+        // the far side: `cornered` must not waive the landing check.
 
         /// <summary> Cornered and boxed in: the only landing a dash can reach is lethal, and standing
         /// still is no worse, so the dash is not taken. </summary>
@@ -1232,10 +1193,8 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Normal)]
         public void Pick_CorneredWithSomewhereToLand_StillDashes()
         {
-            // The room sits SIX units out, which is exactly one dash - the landing is what the check
-            // reads, so room the burst stops short of or flies past would prove nothing. The reach is
-            // wide enough for that cell to be the one chosen, since a dash only ever borrows the
-            // bearing of whatever the argmax picked.
+            // The room sits SIX units out, exactly one dash: room the burst stops short of or flies past
+            // proves nothing. The reach lets that cell win.
             var grid = Grid.Uniform(-4f, 0).Set(4, 4, -0.2f, 1).Set(7, 4, 5f);
             try
             {
@@ -1256,10 +1215,8 @@ namespace BH.GamePlayer.Tests
 
         #region Standing in the room rather than against its wall
 
-        // ABOVE Comfort EVERY CELL TIES, so among cells safe for the whole window only distance
-        // decides - and the nearest safe cell is the one pressed against the danger. The bot lived on
-        // the boundary of whatever room it had, which is exactly the shape of the hits left on both
-        // corpus levels: it knows, it runs, and it is a cell short.
+        // Above Comfort EVERY CELL TIES, so only distance decides and the nearest safe cell is pressed
+        // against the danger (one cell short).
 
         /// <summary> With erosion off, the winner is simply the nearest safe cell - the one touching
         /// the lethal one. </summary>
@@ -1336,13 +1293,9 @@ namespace BH.GamePlayer.Tests
 
         #region Being inside something
 
-        // THE FIELD SATURATES, AND DEEP INSIDE A COLLIDER THAT MAKES IT FLAT. DecodeClearance floors at
-        // -InfluenceRadius, so every cell in a large enough shape reports the same number - which means
-        // every cell TIES, the distance tie-break decides, and the nearest cell is the one the bot is
-        // already standing in. It then lands in its own deadband and emits nothing at all.
-        //
-        // Sixty consecutive ticks of that were watched on weathergirl before something arrived and
-        // killed it. Standing still is the one choice guaranteed not to leave.
+        // The field saturates: deep inside a collider DecodeClearance floors at -InfluenceRadius, every cell
+        // ties and the nearest is the bot's own, in its deadband (60 idle ticks on weathergirl). Standing
+        // still is the choice guaranteed not to leave.
 
         /// <summary> Inside a collider with a flat field, the bot moves anyway - by the drift, at full
         /// speed, because there is nothing left to steer by. </summary>
@@ -1635,12 +1588,8 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // AND IT DOES NOT AIM WHERE ONLY A DASH COULD GET IT EITHER. This test used to assert the
-        // opposite - that the cold ring still targeted the far cell - and that was pinning a defect:
-        // the reach dash had no IsHorizonFull term, so the bot picked a destination BEYOND its
-        // walking reach, chosen precisely because a dash could cover it, and then declined to dash
-        // and walked there at full speed across whatever the dash was meant to cross. The gate was
-        // on the button alone, which made the header true of the press and false of the plan.
+        // The cold ring must not aim where only a dash could get it: the reach dash needs an IsHorizonFull
+        // term, or the bot picks a destination beyond walking reach and walks there at full speed.
 
         /// <summary> A dash is a blind commitment for its whole length, so it is never taken on a ring
         /// that is still refilling - and neither is the destination that only a dash could reach.
@@ -1671,11 +1620,8 @@ namespace BH.GamePlayer.Tests
 
         #region Frozen
 
-        // A paused level is the frozen mode, not a degenerate one: the head slot is the only slot
-        // there is, the whole future is known because there is none of it, and the bot is expected to
-        // play WELL. The caller says so by handing IsHorizonFull true with a single slot - the regression a
-        // naive "ValidSlots >= RingSlots" would introduce is that the bot stops dashing on pause
-        // forever.
+        // A paused level is the frozen mode: the caller passes IsHorizonFull true with a single slot (a naive
+        // "ValidSlots >= RingSlots" would stop the bot dashing on pause forever).
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

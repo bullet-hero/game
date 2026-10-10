@@ -16,20 +16,13 @@ namespace BH.Services.Root.Services
         
         private readonly Dictionary<string, LevelMetaInfo> _cached = new();
 
-        // WHICH SOURCE EACH LEVEL CAME FROM, kept beside the cache rather than inside
-        // LevelMetaInfo. That struct describes what a level IS - its metadata, its formats,
-        // whether it is encrypted - and the source is a fact about the SCAN that found it. The
-        // same folder reached through two configured sources is the same level; it is the browser
-        // that has to say which chip it sits under.
+        // The source is a fact about the SCAN, not about what a level IS, so it sits beside LevelMetaInfo.
         private readonly Dictionary<string, string> _sources = new();
         private readonly Dictionary<string, LevelSourceConfidence> _confidence = new();
         private readonly List<LevelMetaInfo> _list = new();
 
-        // WHAT IS IN _list RIGHT NOW, by key. The dedup asks THIS rather than the cache, and the
-        // difference is the whole bug it replaced: Clear(metaInfo) keeps one level cached while
-        // emptying the list, so "already cached" and "already listed" stop meaning the same thing
-        // the moment a level is opened. Deduping on the cache made the next scan skip exactly the
-        // level whose preview had just been opened - it vanished from the browser, one per visit.
+        // What is in _list now. Dedup asks THIS, not the cache: Clear(metaInfo) keeps a level cached while
+        // emptying the list, and deduping on the cache hid the level whose preview had just been opened.
         private readonly HashSet<string> _listed = new();
 
         private readonly Subject<Unit> _entriesUpdated = new();
@@ -45,15 +38,8 @@ namespace BH.Services.Root.Services
             
         }
 
-        // KEYED BY THE RESOLVED BASE, which is a folder's full path for a folder and a URI for a
-        // level the game ships - the one identity both kinds have. It was LevelDirectory.FullName,
-        // which a builtin level cannot answer at all.
-        //
-        // The key is also the DEDUP, and that half genuinely did not work before: one folder reached
-        // through two configured sources was loaded once and then added to the list TWICE, because a
-        // cache hit fell through to the same _list.Add as a miss. The early return below is the fix,
-        // and it also settles which source wins - the FIRST that offered the level, matching the
-        // order RootScope composes them in, rather than whichever scanned last.
+        // Keyed by the resolved base (folder path or URI). The key is also the dedup: a cache hit returns
+        // early instead of adding again, and the FIRST source that offered a level wins (RootScope order).
         private static string KeyOf(LevelMetaInfo info) => info.BaseLocation;
 
         /// <summary> The id of the ILevelSource a level was found through, or null. </summary>
@@ -79,12 +65,8 @@ namespace BH.Services.Root.Services
 
             var key = location.BaseLocation;
 
-            // RECORDED BEFORE THE CACHE IS CONSULTED, and "first wins" is expressed by not
-            // overwriting rather than by only running on a miss. Those are the same thing on a first
-            // scan and completely different on a later one: _sources is wiped by the parameterless
-            // Clear(), which Clear(metaInfo) falls back to whenever no level is open, so a re-scan
-            // that hits the cache used to leave every level unattributed - and an unattributed level
-            // reads as writable, which sent a builtin one into the editor's own load path.
+            // Recorded before the cache is consulted, first wins by not overwriting: Clear() wipes _sources,
+            // and an unattributed level reads as writable (a builtin one reached the editor's load path).
             if (sourceId != null && !_sources.ContainsKey(key))
             {
                 _sources[key] = sourceId;
@@ -132,13 +114,8 @@ namespace BH.Services.Root.Services
             _entriesUpdated.OnNext(Unit.Default);
         }
 
-        // THE COVERS, SECOND PASS. It belongs here rather than in the browser for one reason:
-        // whoever loads a logo owns its ResourceId, and this is what unloads them (UnloadMetaInfo,
-        // through Clear). A view loading its own covers would leak one texture per level per scan,
-        // since the cache would still be unloading the Null id it was handed.
-        //
-        // One EntriesUpdated per level rather than one at the end: a cover appearing is worth a
-        // repaint on its own, and the list is already built by then.
+        // Belongs here: whoever loads a logo owns its ResourceId, and this unloads them (UnloadMetaInfo).
+        // One EntriesUpdated per level, so a cover appearing repaints on its own.
         public async UniTask LoadLogos(CancellationToken token = new())
         {
             for (var i = 0; i < _list.Count; i++)

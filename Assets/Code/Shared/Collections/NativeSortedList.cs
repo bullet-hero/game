@@ -8,15 +8,8 @@ using Unity.Collections;
 namespace BH.Shared.Collections
 {
     /// <summary>
-    /// Native counterpart of System.Collections.Generic.SortedList&lt;TKey,TValue&gt;, but flat -
-    /// a thin wrapper over a single NativeList&lt;Entry&gt; kept sorted ascending by Key at all
-    /// times, instead of a tree/node-based structure. Lookup/insert-position resolve via binary
-    /// search (O(log n)); Insert/Remove still shift the backing NativeList (O(n)), same trade-off
-    /// System.Collections.Generic.SortedList makes.
-    ///
-    /// Intended for level-global keyframe timelines (one sorted sequence per level, e.g.
-    /// Camera/Player/Themes/Events groups in LevelState) where TKey is the frame and TValue the
-    /// keyframe payload - see root CLAUDE.md's "empty keyframe collections are valid data" note.
+    /// Native <c>SortedList</c>: one NativeList&lt;Entry&gt; sorted by Key, O(log n) lookup, O(n) insert.
+    /// Backs the level-global keyframe timelines (Camera/Player/Themes/Events groups), TKey = frame.
     /// </summary>
     [DebuggerDisplay("Length = {Length}")]
 #if BH_NO_CHECKS

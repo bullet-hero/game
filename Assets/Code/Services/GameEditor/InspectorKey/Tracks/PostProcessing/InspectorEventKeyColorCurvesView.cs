@@ -19,14 +19,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
 {
-    // EIGHT ROWS BUILT FROM ONE, because a ColorCurves key is eight of the same thing - the channel
-    // is an index everywhere else in this feature (see Core's ColorCurveChannel) and it is an index
-    // here too. What differs per row is its label and the model property it reads and writes, and
-    // both are answered by the channel.
-    //
-    // A row shows CLEAR rather than a curve summary when nothing is authored, and that is the whole
-    // null story on screen: null means neutral, and neutral is not "a flat curve someone drew" - it
-    // is the absence of an edit. Clear puts a row back to it, which no curve editor can express.
+    // Eight rows built from one (the channel is an index, ColorCurveChannel). A row shows CLEAR when nothing
+    // is authored: null means neutral, the absence of an edit, which no curve editor can express.
 
     public class InspectorEventKeyColorCurvesView : IInspectorEventKeyTrackView
     {

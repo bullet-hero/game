@@ -6,12 +6,8 @@ using UnityEngine;
 
 namespace BH.Shared.Editor
 {
-    // BitMask64 is not a plain bitset like FixedBitArray8/16/32/64 (see FixedBitArrayDrawer.cs) -
-    // the top 2 bits (AllowMultipleIndex/AllowEmptyIndex) are selection-policy flags, not data, so
-    // they're excluded from the matrix (only BitMask64.Length == 62 data bits are shown). Per-cell
-    // toggling goes through Get/Set, which already self-corrects for allowMultiple/allowEmpty;
-    // Enable All/Disable All go through the Value setter (also self-correcting) instead of writing
-    // raw bits directly, so the drawer can never produce a state BitMask64.IsValid would reject.
+    // The top 2 bits are selection-policy flags, not data, so only the 62 data bits are shown. Edits go
+    // through Get/Set and the Value setter, which self-correct, so the drawer never writes an invalid state.
     [CustomPropertyDrawer(typeof(BitMask64))]
     public sealed class BitMask64Drawer : PropertyDrawer
     {

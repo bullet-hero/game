@@ -1,14 +1,8 @@
 namespace BH.Shared.Progress
 {
-    // Named after what the PLAYER is waiting for, not after the method that happens to be running.
-    //
-    // A PERCENTAGE IS THE EXCEPTION, NOT THE RULE, and the rule is still the original one: every stage
-    // here that touches a level is ONE sweep over the whole level with no honest halfway point, so a
-    // bar over it would either lie or tick once per stage - which is what the stage name already says,
-    // in words. Baking genuinely counts something (frames swept out of frames to sweep), and so does
-    // a profile export (bytes packed out of bytes measured), so ILoadingProgress lets a stage OFFER a
-    // number and every other stage declines by never calling. Adding a fake one to the rest would put
-    // the original mistake back.
+    // Named after what the PLAYER waits for. A percentage is the exception: a stage that sweeps the
+    // level once has no honest halfway point, so only stages that count something offer a number via
+    // ILoadingProgress and the rest decline by never calling. A fake one would be the original mistake.
 
     /// <summary> What a long-running level operation is currently doing. </summary>
     public enum LoadingStage
@@ -43,16 +37,9 @@ namespace BH.Shared.Progress
         /// <see cref="ILoadingProgress.ReportProgress"/>. </summary>
         Baking = 8,
 
-        // The only stage that is not a level operation at all, and it exists so the OTHER numbers stay
-        // honest: leaving a screen tears its whole container down (a loaded level goes with it), which
-        // on the way out of a run is the slowest part of the swap. Folded into `Reading` - the stage a
-        // screen swap used to open with - it inflated the one measurement that is supposed to mean
-        // "time spent on disk".
-        //
-        // ITS TEXT DOES NOT MATCH ITS NAME, DELIBERATELY: `root_loading_unloading` reads "Loading",
-        // plain and unqualified. The name is for the log, which needs to tell this apart from every
-        // other stage; the text is for the player, to whom "unloading" names an implementation detail
-        // of the thing they asked for. Do not "fix" the value to match the key.
+        // The only stage that is not a level operation: it keeps the other numbers honest (tearing a
+        // container down inflated Reading, which means "time on disk"). Its text deliberately reads
+        // plain "Loading" (`root_loading_unloading`); the name is for the log. Do not "fix" the value.
 
         /// <summary> Tearing the outgoing screen down before the incoming one is built. </summary>
         Unloading = 9,

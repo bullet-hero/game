@@ -3,20 +3,9 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Build
 {
-    // Text that belongs to ONE build and must not exist in the others - a store's own name, an
-    // account/legal line only one channel demands, a warning that is true on a phone and false on a
-    // desktop. It is stored INSIDE the spec asset rather than in the string table because that is
-    // what makes it excludable: the table is Addressable and ships whole no matter who references
-    // it, while a spec asset that nothing in the built scene points at is never packed at all.
-    //
-    // The cost is stated rather than hidden: this text does NOT go through the public string YAML
-    // or a translator's workflow. Anything a translator should see belongs in the table under
-    // an ordinary key; this is for the handful of lines that are a property of the BUILD.
-    //
-    // It is not `StringLocalized` (SDK) even though that models exactly this shape, because that
-    // type stores its languages in auto-PROPERTIES and Unity serializes fields - it would reach the
-    // inspector as an empty box. The `Key` is an ordinary localization key on purpose: an override
-    // has to be addressable by the same name the rest of the UI already asks for.
+    // Stored INSIDE the spec asset, not in the string table, so it is excludable from other builds; it skips
+    // the public YAML and translators. Not `StringLocalized`: that stores languages in auto-properties, which
+    // Unity does not serialize. `Key` is an ordinary localization key. Why: BUILD_SPECIFICATIONS.md
 
     /// <summary> One localization key answered by this build instead of by the string table. </summary>
     [Serializable]

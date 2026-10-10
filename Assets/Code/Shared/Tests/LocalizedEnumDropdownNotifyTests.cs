@@ -7,17 +7,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Shared.Tests
 {
-    // ONE METHOD, AND THE WHOLE PROJECT'S SETTINGS SCREEN RESTS ON IT. `SetValueWithoutNotify` did
-    // notify: UniRx's ReactiveProperty raises on every distinct write, so "without notify" covered
-    // the DropdownField and nothing else, while eighteen pushes in SettingsValues are written
-    // against the opposite belief. Where the pushed value is the stored one that only cost a
-    // redundant save; where it is NOT - `ShowScreenOrientation` displays the window's measured shape
-    // on desktop - dragging a window across a square aspect wrote an orientation the player never
-    // chose and had DisplayApplier re-apply the window mid-drag.
-    //
-    // Only the silent direction is pinned here. The other one - a push must not leave the player's
-    // own pick unheard - needs a ChangeEvent, and an element with no panel dispatches none in
-    // EditMode; the last case says what stands in for it.
+    // Pins that SetValueWithoutNotify is silent (Docs/Issues/LOCALIZATION_HISTORY.md, section 16). The
+    // other direction needs a ChangeEvent, which an element with no panel does not dispatch in EditMode.
     [TestFixture]
     public class LocalizedEnumDropdownNotifyTests
     {
@@ -97,13 +88,8 @@ namespace BH.Shared.Tests
             Assert.That(seen, Is.EqualTo(new[] { Mode.Second }));
         }
 
-        // THE OTHER DIRECTION CANNOT BE COVERED HERE, and that is a property of EditMode rather than
-        // a gap left open: `BaseField.value`'s setter reports a change by sending a ChangeEvent, and
-        // an element with no panel dispatches nothing - the same reason BusyButtonViewTests asserts
-        // no layout. So "the player's own pick is still heard" is a hand check (Settings > any enum
-        // row: move it, leave the screen, come back - the new value is there), and what stands in for
-        // it here is the registration itself: a push must not tear the field's callback off, or the
-        // player's pick would go silent too.
+        // EditMode dispatches no ChangeEvent without a panel (hand check: Settings > any enum row), so
+        // this pins the stand-in: a push must not tear the field's callback off.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

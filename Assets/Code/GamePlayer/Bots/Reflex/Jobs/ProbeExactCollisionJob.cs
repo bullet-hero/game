@@ -13,29 +13,9 @@ using vertoker.CollisionDetection2D;
 
 namespace BH.GamePlayer.Bots.Reflex.Jobs
 {
-    // THE NARROWPHASE THE BOT NEVER HAD. Everything else it knows comes from a grid, and a grid
-    // answers about REGIONS: on these levels the camera reaches 178 units across, so one cell is 5.6
-    // world units - fourteen times the avatar's own radius. That is fine for "which way is there room"
-    // and useless for "is this exact circle touching that exact triangle right now", which is the
-    // question the last two metres are made of. Both corpus levels ended up failing on it.
-    //
-    // Four attempts to answer it with the grid were measured and all four made the
-    // bot WORSE, for one reason: it clears as much as it does because the field is optimistic about
-    // gaps far smaller than one sample, and every form of conservatism removes those gaps without
-    // seeing what actually hit it. Sharpening the grid does not work either - halving the cell still
-    // leaves it six times the avatar and doubles the cost.
-    //
-    // So this is a second, exact source of truth for a HANDFUL of points, laid over the grid rather
-    // than replacing it. It is exactly the broadphase/narrowphase split the collision system itself
-    // uses, and the recipe below is copied from CollisionCircleShapeJob so the two cannot disagree
-    // about what "hit" means.
-    //
-    // ONE JOB FOR M POINTS, not one call per point. The original plan rejected
-    // OverlapDetectionProvider.CollideShapes here because each call allocates two TempJob references
-    // and dispatches a job - true, and the reason it was right to reject it for thousands of queries
-    // is exactly why it does not apply to thirty-five. Batching them turns "more probe points" from a
-    // per-point dispatch into a few more iterations of a loop that is already running, which is what
-    // makes the point count a tunable rather than a budget.
+    // The exact narrowphase, laid over the grid for a HANDFUL of points (one job for M points, not a call
+    // per point). The recipe is copied from CollisionCircleShapeJob so the two cannot disagree about
+    // "hit". Why the grid cannot answer it: Docs/Bots/REFLEX_BOT.md section 5.
 
 #if BH_USE_BURST
     [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor =

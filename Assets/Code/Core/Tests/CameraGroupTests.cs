@@ -9,15 +9,8 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
-    // THE LEVEL-TO-NATIVE CONVERSION for every camera track. A CameraGroup is what the simulation
-    // actually reads - the authored CameraEvents are never touched again after this call - so
-    // anything this loses is lost for the whole run, silently: a keyframe that fails to arrive
-    // simply means the camera holds still through a move the author wrote.
-    //
-    // Two things are worth asserting beyond "it copied": every key gets a TIME derived from the
-    // level's framerate (the whole interpolation is time-based, so a frame with no time is a
-    // keyframe that never blends), and the store SORTS (the authored list is a list, the runtime
-    // one is a NativeSortedList, and FindBoundIndexesSorted binary-searches it).
+    // Level-to-native conversion of camera tracks: every key gets a TIME from the level framerate and the
+    // store SORTS (FindBoundIndexesSorted binary-searches it); a lost key means a camera that holds still.
 
     public class CameraGroupTests
     {

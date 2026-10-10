@@ -10,10 +10,7 @@ using UnityEngine.TestTools;
 
 namespace BH.Core.Tests
 {
-    // ResourceUriType lost a member when AddressableKey was removed, and a level authored against a
-    // build that had it decodes to a value this one does not know. That is a MISSING RESOURCE, not
-    // an exception thrown across a loading screen - ResourceKey.UriType is checked by a rule that
-    // reports rather than refuses, so authored data alone reaches the default branch.
+    // A uri type this build lacks (AddressableKey was removed) is a MISSING RESOURCE, not an exception.
     public class ResourceManagerUnknownUriTypeTests
     {
         [UnityTest]

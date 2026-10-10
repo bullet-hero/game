@@ -10,24 +10,8 @@ using BH.Services.GameEditor.Models;
 
 namespace BH.Services.GameEditor.Views.Brief
 {
-    // WHAT GOES IN A BRIEF LINE, decided once for six tabs instead of six times in six views. Three
-    // rules it follows, and they are what stop the line drifting back into the debug readout it was:
-    //
-    // 1. AN ID SLOT FIRST wherever an id is worth reading at a glance. It is the one thing the
-    //    fields below never show, it is what a bug report and a generator argument are written in,
-    //    and a fixed position makes the line scannable across tabs. Two things it is NOT: the PARENT
-    //    id that used to sit beside it (the Parent button one row down is that answer, and a better
-    //    one), and a GUID (see ForPrefabMode).
-    // 2. WHAT THE SELECTION IS, in the author's own words - a name, a type, a track, a count.
-    // 3. WHAT IS WRONG WITH IT, as a status, or nothing. Every failure named here is silent
-    //    everywhere else on screen: an object outside its parent's span renders nowhere and reports
-    //    nothing, an inactive ancestor hides a subtree whose own Active toggle is ticked, a missing
-    //    preset or clip looks exactly like one that loaded. None of them is invalid data - they are
-    //    legal states the author probably did not mean, which is why they are advisory.
-    //
-    // Pure by construction: models in, BriefLine out. No ILocalizedText (the view resolves), no
-    // Unity, no registries - anything that needs a registry (a clip's file name, whether it loaded)
-    // arrives already resolved, as an argument.
+    // Pure: models in, BriefLine out; no ILocalizedText, Unity or registries - anything needing one
+    // arrives resolved as an argument. The three rules it follows are in Views/CLAUDE.md "The brief line".
     public static class BriefInfoFormatter
     {
         public const string KeyId = "editor_brief_id";
@@ -78,11 +62,8 @@ namespace BH.Services.GameEditor.Views.Brief
         {
             if (scope?.Objects == null) return BriefStatus.None;
 
-            // A TEMPLATE ROOT PASSES BOTH TESTS VACUOUSLY, and running them on it reported the
-            // first one as a failure: Prefab.Root is not an entry in Objects, so TryResolve falls
-            // into its "no such object" branch and answers false - which read as "does not play"
-            // on every root the author selected. The root has no span of its own (the template's
-            // FrameDuration is its length) and no parent to be clipped by or hidden behind.
+            // A template root passes both tests vacuously: Prefab.Root is no entry in Objects, so TryResolve
+            // answers false, which read as "does not play" on every root. It has no span or parent to fail.
             if (obj.ObjectId == ObjectId.PrefabRoot) return BriefStatus.None;
 
             if (!FrameSpanFitMath.TryResolve(scope, obj.ObjectId, out _))
@@ -107,9 +88,7 @@ namespace BH.Services.GameEditor.Views.Brief
             return count;
         }
 
-        // A LITERAL, not a key, and the same five words the type dropdown in EditorScreen.uxml lists
-        // as its `choices` - the brief line must not name a type differently from the control that
-        // sets it two rows below. Translating them would break that pairing, since those choices are
+        // A literal, not a key: it must match the type dropdown's `choices` in EditorScreen.uxml, which are
         // authored in markup and bound to nothing.
         private static string TypeName(ObjectType type)
         {
@@ -201,10 +180,8 @@ namespace BH.Services.GameEditor.Views.Brief
 
         // ==================== Prefab Mode ====================
 
-        // THE ONE TAB WITH NO ID SLOT, and the exception is the id itself rather than the rule: a
-        // PrefabId is a 36-character GUID, and the tab already shows it in a read-only, selectable
-        // TextField one row below. A header line is for what can be read at a glance; a GUID is for
-        // copying, and a field is the better place to copy one from.
+        // The one tab with no id slot: a PrefabId is a GUID, shown in a selectable read-only field one
+        // row below (Views/CLAUDE.md "The brief line").
 
         /// <summary> The Prefab tab's line: which template is open, and how much is in it. </summary>
         public static BriefLine ForPrefabMode(string name, int objectCount)

@@ -15,15 +15,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
-    // ONE WINDOW FOR BOTH DIRECTIONS, the LevelDeleteView shape: AskAsync, an answer assembled before
-    // Hide resets the controls, Cancel for everything that is not Confirm. Export shows the six
-    // categories; import adds the Replace/Merge choice, the warning that goes with each, and the option
-    // to keep a copy of the automatic backup outside the game.
-    //
-    // THE DEFAULTS ARE RESET ON EVERY OPEN, never remembered: autosaves and error reports start off
-    // (decided with the author - large, and rarely what a player means by "my profile"), everything
-    // else on. A category the archive does not carry, or that the game may not write right now, is
-    // unticked and disabled rather than hidden, so the list reads the same every time.
+    // One window for both directions, LevelDeleteView's shape (AskAsync; answer assembled before Hide resets
+    // the controls). Defaults reset on every open: autosaves and error reports off, the rest on. A category
+    // the archive lacks or the game may not write now is unticked and disabled, not hidden.
 
     /// <summary> Asks which categories an export or an import takes, and how an import applies them. </summary>
     public class ProfileTransferWindowView : View, IInitializable

@@ -19,31 +19,13 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
 {
-    // THE RAW TAB IS ENGLISH BY DESIGN, and so are the errors it prints. It shows the saved model
-    // exactly as the file stores it - member names, enum members, json shapes - so its own messages
-    // name those things rather than describing them. Translating half of it would leave a sentence
-    // in one language pointing at an identifier in another. Existing project policy; the glossary
-    // entry `raw` is what an author reads instead.
+    // The Raw tab is ENGLISH by design: it shows the model as the file stores it (member names, enum
+    // members), so a translated sentence would point at an identifier in another language. The glossary entry
+    // `raw` is what an author reads.
 
-    // The Level Settings "Raw" tab: the whole persisted model as one tree of [JsonProperty] slots,
-    // read-only by default and editable as a session (RawEditService owns the draft and the commit).
-    //
-    // It is a ListView over a FLAT list of visible rows rather than a TreeView, and that is not a
-    // style choice: TreeView.SetRootItems wants the whole tree materialized up front, and the Raw tree
-    // over a real level is every field of every keyframe of every object - millions of nodes.
-    // FrameHierarchyView can afford a TreeView because it only ever shows one frame's objects. Here
-    // both the reflection work and the element count stay proportional to what is on screen, which is
-    // the same rule the timeline drawers follow.
-    //
-    // Rows are hand-built rather than cloned from a .uxml template on purpose (LevelRulesView's own
-    // journal rows do the same): the row is assembled once per POOLED element, so there is nothing to
-    // lay out in UI Builder, and a template would need a serialized slot on EditorSettings that has to
-    // be assigned by hand before the tab works at all.
-    //
-    // Everything expensive yields. The first chunk of an expansion runs inline so a five-field object
-    // opens in the same frame; a dictionary of a hundred thousand objects walks chunk by chunk with a
-    // frame between each, and stops after ChunksPerExpansion, leaving the rest behind a "load more"
-    // row. Taking the draft copy is the other half of it and lives in RawEditService, on a pool thread.
+    // Level Settings "Raw" tab: the persisted model as a tree of [JsonProperty] slots, editable as a session
+    // (RawEditService). A ListView over a FLAT list of visible rows, not a TreeView (millions of nodes).
+    // Expansion yields chunk by chunk up to ChunksPerExpansion, then a "load more" row. Rows are hand-built.
 
     /// <summary> The Raw tree: browse the level file, and edit it as a session. </summary>
     public class RawView : View
@@ -78,10 +60,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
         private CancellationTokenSource _cancellation;
         private IVisualElementScheduledItem _scheduled;
 
-        // The model instance the current tree was built over. Comparing against it is what tells a
-        // session event that changed WHAT the tree reads (entering or leaving Edit Mode swaps the live
-        // level for a draft) from one that only changed what it should DRAW - a single edited field
-        // must not collapse the whole tree.
+        // The model the current tree was built over: entering or leaving Edit Mode swaps it (rebuild), while
+        // one edited field must not collapse the tree.
         private object _builtModel;
         private int _builtVersion;
         private bool _treeValid;
@@ -191,11 +171,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
         private void OnApplyClicked(ClickEvent evt) => _rawEdit.Apply();
         private void OnDiscardClicked(ClickEvent evt) => _rawEdit.Discard();
 
-        // Two different questions, and only the second one is answered by the instance. Entering or
-        // leaving Edit Mode SWAPS the model the tree reads; an operation applied from elsewhere
-        // rewrites the same instance in place, which leaves every node addressing a slot that may no
-        // longer be there. A committed field edit inside the session is neither, and must not collapse
-        // the tree the author is working in.
+        // Two questions, only the second answered by the instance: Edit Mode swaps the model; an operation
+        // from elsewhere rewrites the same instance in place (nodes may address a dead slot); a committed
+        // edit in the session is neither.
         private void OnSessionChanged()
         {
             if (!ReferenceEquals(_rawEdit.Model, _builtModel) || _rawEdit.ModelVersion != _builtVersion)
@@ -359,11 +337,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
 
         #region Keyboard and selection
 
-        // UI Toolkit's own collection navigation is unavailable here: EditorScope disables keyboard
-        // focus navigation for the whole editor panel (UIFocusUtils.DisableFocusNavigation swallows
-        // NavigationMoveEvent, which is exactly what ListView's KeyboardNavigationManipulator drives
-        // itself off). So all four arrows are handled here, which is also what lets left/right mean
-        // fold/unfold rather than "move focus sideways".
+        // Arrows are handled here: EditorScope disables focus navigation for the editor panel
+        // (UIFocusUtils.DisableFocusNavigation swallows NavigationMoveEvent), so left/right mean fold/unfold.
         private void OnKeyDown(KeyDownEvent evt)
         {
             // A focused text field owns its own caret keys - this is the same guard every raw
@@ -590,15 +565,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
 
         #region Rows
 
-        // Everything a row can ever show is built HERE, once per pooled element - the three editing
-        // controls included, even though only one of them is ever visible at a time. Creating the
-        // matching control on demand was the first shape and the wrong one: a ListView recycles its
-        // elements, so leaving Edit Mode, entering it again, or simply scrolling past would rebuild
-        // controls that had no reason to change. A mode switch now only flips `display`.
-        //
-        // Every glyph here is plain ASCII, matching the toolbar's own text buttons ("D" for duplicate,
-        // "..." for the clipboard): the project's font is not guaranteed to carry the arrow and pencil
-        // glyphs an icon font would, and a missing glyph is an invisible button.
+        // Everything a row shows is built HERE once per pooled element, the three editing controls included:
+        // a mode switch only flips `display`. Glyphs are plain ASCII: a missing glyph in the project font is
+        // an invisible button.
         private VisualElement MakeRow()
         {
             var container = new VisualElement();
@@ -674,10 +643,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
             var row = new Row(indent, arrow, dot, name, version, value, toggle, dropdown, field, add, remove);
             container.userData = row;
 
-            // Registered once per POOLED element and reading their target off the Row, never captured
-            // per bind - a handler added on every bind stacks one more copy on that element each time
-            // it scrolls past (see LogView's own unbind dance for the alternative). A bind pushes its
-            // value with SetValueWithoutNotify, so none of these three fires on a rebind.
+            // Registered once per POOLED element, reading their target off the Row (a per-bind handler stacks
+            // a copy per scroll). A bind pushes with SetValueWithoutNotify, so a rebind fires none.
             arrow.clicked += () => OnRowToggle(row);
             name.RegisterCallback<ClickEvent>(_ => OnRowToggle(row));
             toggle.RegisterValueChangedCallback(evt => Commit(row, evt.newValue.ToString()));

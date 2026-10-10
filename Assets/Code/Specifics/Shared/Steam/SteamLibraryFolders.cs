@@ -4,20 +4,9 @@ using System.Text.RegularExpressions;
 
 namespace BH.Specifics.Shared.Steam
 {
-    // WHICH DRIVES STEAM KEEPS APPS ON. A client installed in one place routinely stores its games in
-    // several others, and workshop content lives beside the game it belongs to - so knowing where the
-    // CLIENT is (`SteamInstallLocations`) is only half of knowing where CONTENT is.
-    //
-    // IT READS ONE FILE AND READS IT LOOSELY. `libraryfolders.vdf` is Valve's own key-value format,
-    // and its shape has changed twice across Steam versions - libraries were once a flat
-    // `"1" "D:\\Games"`, then objects with a `"path"` inside. Parsing only the `"path"` values
-    // survives both and every future rearrangement of the fields around them, which a real parser
-    // written against today's nesting would not. What it cannot do is tell a library apart from any
-    // other key that happens to be called `path`; there is no such key in this file, and a folder
-    // that is not a library simply fails the `steamapps` check downstream.
-    //
-    // THE CLIENT'S OWN ROOT IS ALWAYS A LIBRARY, listed in this file or not - so the caller adds it
-    // rather than trusting the listing to be complete.
+    // Reads `libraryfolders.vdf` LOOSELY: only the `"path"` values, which survives both historical shapes and
+    // later rearrangements. The client's own root is always a library, so the caller adds it. A non-library
+    // folder fails the `steamapps` check downstream.
 
     /// <summary> The Steam libraries named by a `libraryfolders.vdf`. </summary>
     public static class SteamLibraryFolders

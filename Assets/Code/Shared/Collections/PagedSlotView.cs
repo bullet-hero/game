@@ -3,15 +3,9 @@ using Unity.Collections;
 
 namespace BH.Shared.Collections
 {
-    // The job-side half of PagedBufferManaged<T>. It carries one pointer per PAGE rather than one
-    // per slot, so the array stays a handful of entries no matter how many slots exist, and it is
-    // blittable, so it crosses into Burst without the managed buffer following it.
-    //
-    // The address is arithmetic, not a lookup, which is the whole reason slots are fixed size:
-    // Execute(slotIndex) reaches exactly one slot, so two indexes can never overlap and the
-    // parallel-for needs no safety attribute for the pointer writes. Take a fresh copy of
-    // PagedBufferManaged.View for every schedule - growing the buffer rebuilds the page array, and
-    // a view captured before that points at a disposed one.
+    // Job-side half of PagedBufferManaged<T>: one pointer per page, blittable, address is arithmetic.
+    // Take a fresh copy of PagedBufferManaged.View per schedule - growth rebuilds the page array,
+    // and a view captured earlier points at a disposed one.
 
     /// <summary>
     /// Fixed-size-slot addressing over a PagedBufferManaged's pinned pages, as an unmanaged struct

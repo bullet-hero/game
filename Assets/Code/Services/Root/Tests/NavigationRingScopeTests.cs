@@ -5,15 +5,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Tests
 {
-    // WHERE `nav-visible` LANDS, and only that. Turning the ring ON needs a navigation event, which
-    // needs a real panel, so the half this file can reach is the PLACEMENT half - which is also the
-    // half that regressed: the class used to be written on the panel root, and a class toggle
-    // re-matches every selector against the changed element's whole subtree. On the editor screen
-    // that measured 119 ms of UpdateStyle per flip, and `UI/Navigate` is bound to WASD, so steering
-    // the preview avatar flipped it against every mouse movement.
-    //
-    // The two assertions are therefore "the root is never written to" and "the outgoing layer is
-    // cleared" - the second being what keeps a screen behind a modal from wearing a ring.
+    // Placement of nav-visible: never written to the panel root, outgoing layer cleared.
+    // Why: Services/CLAUDE.md (.nav-visible).
 
     /// <summary> That the focus-ring class sits on the active layer and on registered ring scopes,
     /// never on the panel root, and that it is cleared off a layer that stops being active. </summary>

@@ -80,6 +80,15 @@ That covers the format, serialization and validation - everything whose
 correctness is pure C#. Nothing that touches Unity types, assets, the panel or PlayMode can be
 answered this way, and no headless run substitutes for the modes above when an Editor is available.
 
+## Async EditMode tests
+
+EditMode runs on the main thread, the only one Unity posts continuations to, so blocking on a task
+deadlocks the Editor: async cases are `[UnityTest]` + `ToCoroutine`, and `AsyncDisciplineTests` bans
+the blocking forms in the test sources.
+
+Why particular fixtures are shaped as they are - harness limits, what each lock pins - is
+`Docs/TESTING-LOCKS.md`.
+
 ## What the suite does not answer
 
 Whether it *looks* right, *feels* right, or holds up in Play mode. That stays with the author, which

@@ -6,9 +6,7 @@ using BH.Services.GameEditor.Utils;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// One per-object keyframe track's editor (Position/Rotation/Scale/... - see InspectorKeyView's
-    /// own routing dictionary). Binds a SET of targets, since a selection can hold several keys on
-    /// this track, belonging to several different objects.
+    /// One per-object keyframe track's editor. Binds a SET of targets, possibly of several objects.
     /// </summary>
     public interface IInspectorKeyTrackView : IDisposable
     {

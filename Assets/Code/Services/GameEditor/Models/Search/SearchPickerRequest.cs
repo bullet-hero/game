@@ -4,17 +4,9 @@ using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Models.Search
 {
-    // What one "pick a value" modal was opened for. This is the shape nine separate Open(current,
-    // onPicked[, allowNone][, title]) overloads collapse into, and the reason a picker can be built on
-    // the palette's engine at all.
-    //
-    // The query carries its own lock (SearchQuery.Locked), which is what keeps a shape picker a shape
-    // picker whatever the author types into it - the caller asked for a ShapeId and must not be handed
-    // an ObjectId. Everything else here is presentation: what the modal is called, which value it
-    // should mark as current, and which extra fixed options this particular caller offers.
-    //
-    // OnPicked fires AT MOST ONCE, and never on cancel - the same contract every old picker
-    // documented, and the reason its callers can commit an operation straight from it.
+    // What one "pick a value" modal was opened for. The query carries its own lock (SearchQuery.Locked), so
+    // a shape picker stays one whatever is typed. OnPicked fires AT MOST ONCE and never on cancel, which is
+    // why callers commit an operation straight from it.
 
     /// <summary> One opening of the generic picker. </summary>
     public readonly struct SearchPickerRequest
@@ -32,13 +24,9 @@ namespace BH.Services.GameEditor.Models.Search
 
         public readonly Action<SearchPayload> OnPicked;
 
-        // A picker that can also MAKE one. It is a delegate rather than a fixed option carrying a
-        // sentinel payload, because a fixed option is an ANSWER to the picker's question and this is
-        // not one - and because SearchFixedOption's own header refuses to hold a callback, for the
-        // reason that survives here: OnCreate creates and returns a payload, it does not pick. The
-        // picking is still the picker's, through the same single Pick that hides first and invokes
-        // the caller once. Offered by the CALLER, like every other option, since only the caller
-        // knows whether the field it is filling may mint a new resource.
+        // A picker that can also MAKE one: a delegate, not a fixed option, since it is not an ANSWER to the
+        // picker's question and SearchFixedOption holds no callback. Pick still hides first, invokes once.
+        // Offered by the caller, who knows whether the field may mint a new resource.
 
         /// <summary>Creates a new value and returns it to be picked. Null offers no such button.</summary>
         public readonly Func<SearchPayload> OnCreate;

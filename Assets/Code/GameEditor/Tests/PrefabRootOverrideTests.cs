@@ -11,19 +11,9 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // THE SECOND WAY AN EDIT BECOMES AN OVERRIDE, and the reason it had to exist at all. Since a
-    // template owns its root, every template-owned field of a PLACEMENT is rewritten from
-    // Prefab.Root on every materialize and every resync (PrefabRootUtils.ApplyRoot) - so dragging a
-    // placement, scaling it or keyframing it must record a Modification keyed to
-    // ObjectId.PrefabRoot or the next resync puts it straight back. That is not a feature on top of
-    // the root; it is what keeps a placement movable.
-    //
-    // The narrowing is the other half: the span's START, Active and Layer remain the placement's own
-    // authored fields, nothing copies them off the root, and an override on one of them would
-    // restate what the author already said directly - and win, ApplyModifications running last.
-    // The span's LENGTH is the exception in the other direction: it IS copied off the root, so it
-    // is the one half of the span that has to be an override - ModificationFields.PlacementDuration,
-    // recorded by OpLevelObjectSpan only when the written duration actually differs.
+    // The second way an edit becomes an override: a placement's template-owned fields are rewritten from
+    // Prefab.Root on resync, so a drag records (PrefabRoot, field). Start, Active and Layer stay its own; the
+    // LENGTH is copied off the root, so it is an override (PlacementDuration, only when it differs).
 
     /// <summary> Recording an override onto a placement's own template-owned half. </summary>
     public class PrefabRootOverrideTests
@@ -131,10 +121,8 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(0, placement.Modifications.Count);
         }
 
-        // THE ORDER BETWEEN THE TWO CASES IS NOT INTERCHANGEABLE. A materialized child is owned by
-        // the placement that minted it, and the key names it by its template-inner id - not by
-        // PrefabRoot, and not on itself even when the child is a placement of its own. An override
-        // applies only within the prefab scope it lives in.
+        // Order matters: a materialized child is owned by the placement that minted it, keyed by its
+        // template-inner id, even when it is itself a placement.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -179,11 +167,8 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(0, placement.Modifications.Count);
         }
 
-        // A PLACEMENT'S LENGTH IS ITS TEMPLATE'S BY DEFAULT AND ITS OWN ONCE IT DIVERGES. The write
-        // goes through now, and what makes it survive the ApplyRoot of the next resync is the
-        // override recorded beside it - keyed (PrefabRoot, PlacementDuration), the duration alone,
-        // never the whole span. This used to be a refusal; Docs/Issues/PREFAB_ROOT_HISTORY.md
-        // carries why it stopped being one.
+        // A placement's length is its template's until it diverges: the override (PrefabRoot,
+        // PlacementDuration) beside the write survives ApplyRoot.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -215,11 +200,8 @@ namespace BH.GameEditor.Tests
         [Category(Metadata.Category.Normal)]
         public void Span_OnAPlacement_SurvivesTheNextResync()
         {
-            // Driven on a NESTED placement - one living inside another template rather than in
-            // level.Game - because that is the branch of Resync that writes no LevelState, and the
-            // claim being made is about the model. What it pins is the ordering every trimmed
-            // placement depends on: ApplyRoot copies the template's length back, ApplyModifications
-            // runs after it and puts the author's own length on top.
+            // Nested placement: that Resync branch writes no LevelState. Pins the order: ApplyRoot copies the
+            // template length, ApplyModifications puts the author's on top.
             var level = CreateLevel();
             var template = CreateTemplate(level);
 

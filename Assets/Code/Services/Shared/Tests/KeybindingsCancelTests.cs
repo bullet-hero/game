@@ -6,15 +6,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // WHICH SUBSCRIBER ANSWERS BACK, which is the whole of what the dispatch decides and the whole of
-    // what went wrong: every subscriber used to get every press, so the credits modal drawn over the
-    // level screen closed itself AND the screen under it in one press. ManagedMode.Window had been
-    // hiding that from every screen-over-screen case, since a hidden view disposes its subscription -
-    // only View-mode modals showed it.
-    //
-    // The device half is deliberately not covered, exactly as `KeybindingsDispatchTests` says of its
-    // own: producing a real Back edge needs the Input System's test framework and would pin Unity's
-    // behaviour rather than ours. `DispatchCancel` is internal so this fixture can drive it.
+    // Only the topmost subscriber answers a Back press (a modal once closed itself AND the screen under it).
     [TestFixture]
     public class KeybindingsCancelTests
     {

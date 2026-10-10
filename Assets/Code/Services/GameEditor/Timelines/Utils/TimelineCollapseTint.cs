@@ -2,25 +2,9 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // WHAT A FOLDED CLIP LOOKS LIKE, and the reason it is a derivation in code rather than two
-    // fields on EditorSettings: a new field on a serialized struct/asset reads back as
-    // `default` out of the asset that already exists on disk, and for a Color that is transparent
-    // black - i.e. every folded clip would come up invisible until somebody opened the Inspector
-    // and filled it in by hand. tintBackgroundColor's own doc comment records that trap in full.
-    // Derived colours have no such state.
-    //
-    // A FOLD IS A CAST ON THE ROW'S OWN COLOUR, NOT A COLOUR OF ITS OWN. It used to be one flat
-    // amber for both kinds of row, which said "there is content under this" loudly and then said
-    // nothing else: an ordinary object and a placement folded to within a quarter-lerp of each
-    // other, and the fill was bright enough that the clip's white label stopped being readable on
-    // it. Warming each row's existing colour by a small share keeps the two kinds as far apart
-    // folded as they are unfolded, and keeps both dark enough to carry that label.
-    //
-    // THE ORDINARY ROW'S COLOUR IS DUPLICATED FROM USS AND MUST STAY IN LOCKSTEP WITH IT.
-    // An unfolded ordinary clip takes no inline tint at all - it is `--color-background3` out of
-    // TimelineStyle.uss's `.timeline-item` - so the folded one has to be mixed from a copy of that
-    // number here. The prefab half needs no such copy: its base colour is already a field the
-    // caller hands in.
+    // Derived in code, not EditorSettings fields (a new Color field reads back transparent black from the
+    // existing asset). The ordinary base COPIES --color-background3 (.timeline-item in TimelineStyle.uss)
+    // and must move with it. A fold is a cast on the row's own colour (Timelines/CLAUDE.md).
     public static class TimelineCollapseTint
     {
         /// <summary> The warm cast a fold adds on top of whatever the row already was. </summary>

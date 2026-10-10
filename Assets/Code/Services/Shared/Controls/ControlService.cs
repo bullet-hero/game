@@ -20,27 +20,9 @@ using MouseButton = BH.SDK.Models.Enums.Controls.MouseButton;
 
 namespace BH.Services.Shared.Controls
 {
-    // The control core's front door: everything above it (the avatar services, the on-screen controls,
-    // the settings screen) asks this one type, and everything below it (four drivers, the resolver, the
-    // cursor math) is reached from nowhere else.
-    //
-    // A root-lifetime singleton, deliberately. Two pieces of state have to survive a screen swap or the
-    // feature stops working the way it reads: which device was used most recently (a pad used in the
-    // menu must still be leading when the level starts) and a gyro's calibration (recalibrating on every
-    // screen would move the neutral point to wherever the phone was during a loading screen).
-    //
-    // Every ACTIVE driver is sampled every frame, and exactly one of them steers. Sampling all of them
-    // is what makes hot switching possible without a menu; steering with one is what stops two modes
-    // from fighting over one avatar. See ControlDeviceResolver for how the one is chosen.
-    //
-    // These settings steer the AVATAR, wherever it lives - the game screen or the editor's preview. The
-    // menu and the editor drive themselves through their own pointer/focus/shortcut handling and never ask
-    // this service anything, which is why there is no per-scene gate here any more.
-    //
-    // Sampling is lazy and cached per frame rather than driven by a Tick: the avatar services run off
-    // PlayerService.LevelSimulated, and a Tick-driven sample would either run before or after that
-    // depending on VContainer's registration order - one frame of lag that shows up as cursor lag on
-    // exactly one screen.
+    // The control core's front door; ROOT-lifetime so the last-used device survives a screen swap. Sampling
+    // is lazy and cached per frame (a Tick would lag LevelSimulated). Steers the AVATAR only; menu and editor
+    // never ask it. CONTROLS_HISTORY.md section 15
 
     /// <summary>
     /// Reads every active input device each frame and resolves one <see cref="AvatarInput"/> per scene.
@@ -74,27 +56,14 @@ namespace BH.Services.Shared.Controls
         private float _cursorRadius;
         private bool _hasCursor;
 
-        // WHETHER A CURSOR EXISTS AND WHERE IT WAS LEFT ARE TWO QUESTIONS. _hasCursor is the first:
-        // it goes false the moment nothing is steering with one - a Direction-mode device taking the
-        // lead, a damage window hiding it - and that is what the cursor is DRAWN off. This is the
-        // second, and it survives all of that: it is only ever cleared by a session reset, i.e. by a
-        // level start, a respawn or a settings change.
-        //
-        // Keeping them apart is what fixed relative touch steering on a phone. A phone ships with the
-        // gyro active beside the touchscreen (InputPlatformRules), and a gyro is a Direction device,
-        // so tilting the phone at all - which a thumb dragging across it does constantly - takes the
-        // lead for a frame, drops the cursor, and hands it back on the next press as a cursor being
-        // BORN. Under Common.CursorRecenter (on by default) that birth is on the avatar, so every
-        // new press restarted the drag from under the player instead of continuing from where the
-        // cursor stood.
+        // Whether a cursor is DRAWN (_hasCursor) and where it was left (this) are separate: tilting while a
+        // thumb drags drops the first, and only a session reset may clear this one. CONTROLS_HISTORY.md
+        // section 15
         private bool _cursorKnown;
         private ControlDevice? _cursorOwner;
 
-        // The rect the previous GetInput resolved against. A relative cursor is a WORLD point that a
-        // delta is added to, so a camera moving under a held drag left it behind in the world and it
-        // slid across the screen - while an absolute one, re-resolved against the view every frame,
-        // stayed under the pointer. Carrying the previous target from this rect into the current one
-        // gives relative the same screen anchoring.
+        // The previous GetInput's rect: carries a relative cursor into the new view so it stays
+        // screen-anchored.
         private RectTransform2D _lastView;
         private bool _lastViewKnown;
         private CursorDamageGate _damageGate;
@@ -109,17 +78,9 @@ namespace BH.Services.Shared.Controls
 
         public PlatformKind Platform => _resolver.Platform;
 
-        // A cursor exists only while something is STEERING with it, which is why this is a per-frame
-        // answer and not a stored flag. A stored one outlives what made it true: the editor's preview
-        // avatar is toggled off, or a level ends and the game's avatar is destroyed, and nothing in
-        // either path is obliged to tell this service - so the cursor went on being drawn, alone, over a
-        // level with no player in it. Asking whether an avatar wanted input recently needs no such
-        // bookkeeping and cannot be forgotten in a new path.
-        //
-        // Recently, not this frame: InframeCursorService draws from Tick and the avatar services steer
-        // from PlayerService.LevelSimulated, and VContainer does not order those two - a strict
-        // same-frame test would blink the cursor on whichever screen happens to run them the other way
-        // round.
+        // A per-frame answer ("an avatar asked for input recently"), never a stored flag - a flag outlives
+        // its avatar. Recently, not this frame: Tick-drawn cursor and LevelSimulated steering are not
+        // ordered.
 
         /// <summary> The in-world cursor's position, and whether there is one at all this frame. Read by
         /// InframeCursorService, which draws it. </summary>
@@ -134,13 +95,8 @@ namespace BH.Services.Shared.Controls
             _camera = camera;
             _panel = panel;
 
-            // `UnityEngine.Device.Application`, NOT `UnityEngine.Application`, and that one word is
-            // the whole Device Simulator story. The simulator shims the Device.* wrappers and only
-            // those, so this reads Mobile while a phone is being simulated and Desktop otherwise;
-            // outside the editor the wrapper forwards to the real property and costs nothing. It is
-            // resolved once, here, so every per-platform answer downstream - which devices are
-            // permitted, whether the orientation dropdown is a control or a readout, whether the
-            // display settings are live - follows the simulated device rather than the host machine.
+            // Device.Application, NOT Application: only the Device.* wrappers follow the Device Simulator, so
+            // every per-platform answer downstream follows the simulated device.
             _resolver = new ControlDeviceResolver(
                 InputPlatformRules.Resolve(UnityEngine.Device.Application.isMobilePlatform));
             _resolver.LeadChanged.Subscribe(OnLeadChanged).AddTo(_disposables);
@@ -162,10 +118,8 @@ namespace BH.Services.Shared.Controls
             _resolver.Dispose();
         }
 
-        // The screen currently on top, so a pointer driver can tell "the player is steering" from "the
-        // player is pressing a button". Set from RootChildService, which is the one place every screen's
-        // document passes through, and cleared by whichever screen owns it at teardown - a stale root
-        // outliving its screen would gate the next one against a dead tree.
+        // The live screen's UI root, set by RootChildService and cleared by its owner at teardown (never
+        // stale).
 
         /// <summary> Hands this service the live screen's UI root, whose game surface it resolves once
         /// - the tree is built before this runs, and a screen never grows a second surface. </summary>
@@ -189,19 +143,9 @@ namespace BH.Services.Shared.Controls
             _uiSurface = null;
         }
 
-        // A SECOND FINGER WHILE THE FIRST ONE STEERS IS A DASH, WHEREVER IT LANDS - over the sandbox's
-        // side panel, the tutorial card, the game's pause glyph. The touch driver already dashes on it,
-        // since it reads the Input System one layer below UI Toolkit; what went wrong was the UI ALSO
-        // taking the press: a thumb reaching for a dash while the panel was open pressed a chip or a tab
-        // instead, and the tutorial could not be closed to make room. So while a steering finger is
-        // down, every other finger's pointer events are swallowed at the root, in the trickle-down
-        // phase, before any element sees them - a whole gesture, down to its up, so no click or swipe
-        // is ever half-delivered.
-        //
-        // In-game only, the same gate the mouse's dash button uses: a screen that overrode the hold
-        // button (the level editor) owns the pointer. And only while an avatar is actually asking for
-        // input (_steeredFrame), so a paused game - whose window a player may tap with a thumb still
-        // resting on the glass - gets its presses.
+        // A second finger while the first steers is a DASH, wherever it lands: swallow every OTHER finger's
+        // whole gesture at the root (trickle-down). In-game only, and only while _steeredFrame (a paused
+        // window takes taps).
 
         private void HookSecondFinger(VisualElement root)
         {
@@ -266,10 +210,8 @@ namespace BH.Services.Shared.Controls
                    && touchscreen.HoldsSteeringFinger();
         }
 
-        // A screen that owns a key owns it outright: the level editor's Space is play/pause, and a Space
-        // dash on that one screen would make one press do two unrelated things. Claiming is how the
-        // conflict is resolved WHERE it exists - the alternative was dropping Space from the shipped dash
-        // keys, which takes the key away from every player because of one screen.
+        // A screen that owns a key owns it outright: the editor's Space is play/pause, so no Space dash
+        // there.
 
         /// <summary> Marks keys as belonging to the current screen, so no driver reads them as input. </summary>
         public void ClaimKeys(KeyBindingMask keys) => _claimedKeys |= keys;
@@ -278,14 +220,8 @@ namespace BH.Services.Shared.Controls
         /// them - this service outlives every screen. </summary>
         public void ReleaseKeys(KeyBindingMask keys) => _claimedKeys &= ~keys;
 
-        // The mouse-button counterpart of ClaimKeys, and it moves rather than removes for one reason: a
-        // claimed key leaves the player with the rest of their dash keys, while the hold button is the
-        // ONLY way Absolute mode steers - taking it away would leave the editor's preview avatar with no
-        // mouse control at all. The level editor's primary button pans, selects and drags gizmos, so
-        // steering moves to the other one for as long as that screen is up.
-        //
-        // Not a settings write: the authored button is what the GAME uses, and a screen-scoped override
-        // must never reach the save file or the settings screen showing it.
+        // Moves steering, not removes the button: the hold button is the ONLY way Absolute mode steers.
+        // Screen-scoped: never a settings write.
 
         /// <summary> Points steering's hold at another button for as long as the current screen needs the
         /// authored one for itself. </summary>
@@ -314,10 +250,7 @@ namespace BH.Services.Shared.Controls
         public bool TryGetSample(ControlDevice device, out ControlSample sample)
             => _samples.TryGetValue(device, out sample);
 
-        // A sample carries a deflection, not a place on the screen - Direction mode has no cursor by
-        // construction (see ControlSample) - so where the stick is CENTRED cannot travel that way, and a
-        // dynamic origin is the one number the view cannot recompute: it is the finger's own down point,
-        // which only the driver tracks. Reached by casting the driver.
+        // The stick's centre is not in a ControlSample (Direction has no cursor); only the driver knows it.
 
         /// <summary> Where the on-screen stick is centred right now, in screen fractions, while a finger
         /// is holding it. Read by the on-screen controls, which draw the base there. </summary>
@@ -372,11 +305,8 @@ namespace BH.Services.Shared.Controls
                 driver.Reset();
         }
 
-        // Steering and dashing are asked of different devices. Movement comes from the leader alone,
-        // since two devices in two modes cannot be summed into one cursor; a dash is a single edge with
-        // no mode at all, so it is honoured from EVERY eligible device - a pad button dashes while the
-        // mouse steers, a tap dashes while the gyro does. What a dash never does is take the lead (see
-        // ControlSample.HasInput), or the press would hand steering to a device resting at zero.
+        // Movement comes from the leader alone; a dash is honoured from EVERY eligible device, but never
+        // takes the lead (ControlSample.HasInput).
 
         /// <summary>
         /// One frame of avatar control. Safe to call more than once per frame - the devices are sampled
@@ -424,15 +354,9 @@ namespace BH.Services.Shared.Controls
                 return AvatarInput.None;
             }
 
-            // A pointer is physically over the view, so it resolves against the view. A stick or a tilt
-            // is a normalized deflection with no place on the screen at all, and what it means by "full
-            // right" is the edge of the PLAY FIELD - if it resolved against the view, releasing a stick
-            // in a panned-away editor would park the cursor in the middle of whatever the author happens
-            // to be looking at rather than in the middle of the level.
-            //
-            // Recorded on every frame that reaches here, idle and damaged ones included, so the carry
-            // below only ever spans one frame of camera motion - a rect kept from before a pause in the
-            // drag would throw the cursor by everything the camera did during it.
+            // A pointer resolves against the view; a stick or tilt against the play field (ClampRect), or an
+            // editor panned away would park the cursor mid-view. Recorded every frame, so the carry spans one
+            // frame.
             var view = IsPointer(device.Value) ? ViewRect : ClampRect;
             var previousView = _lastView;
             var previousViewKnown = _lastViewKnown;
@@ -465,16 +389,8 @@ namespace BH.Services.Shared.Controls
 
         private ControlsSettings Settings => _gameData?.Settings?.Controls;
 
-        // Two rects, and the whole reason a cursor works in the editor at all is that they are allowed to
-        // disagree. A sample is normalized to what the player is LOOKING at, so it resolves against the
-        // real Unity camera - which in the game is the level camera copied onto it every tick, and in the
-        // editor is a freely panned and zoomed view of the same world. Resolving against the level camera
-        // instead put the cursor wherever the level camera happens to be pointing, which in the editor is
-        // nowhere near the mouse.
-        //
-        // The clamp is the other one, deliberately: the avatar is bounded by the LEVEL camera (see
-        // BaseAvatarService.ClampToCameraView), so a cursor outside it is a target the avatar can never
-        // reach. In the game the two rects coincide and nothing is lost.
+        // ViewRect is the real camera (the editor pans it), ClampRect the LEVEL camera the avatar is bounded
+        // by; they coincide in the game. CONTROLS_HISTORY.md section 15
 
         /// <summary> The world rect the player is looking through - the real camera. Falls back to the
         /// level camera when there is no Unity camera to read. </summary>
@@ -529,12 +445,8 @@ namespace BH.Services.Shared.Controls
             }
         }
 
-        // Usage is recorded HERE and not in EnsureSampled, because sampling happens for two different
-        // reasons and only one of them is the player playing: the settings screen's live readout asks
-        // ActiveDevice() every frame, and the menu's own pointer is not a control input at all. Reporting
-        // from GetInput means "the last device used" answers about the GAME - the mouse that navigated a
-        // menu or clicked through the settings tab never enters the count, which is exactly what the
-        // readout is asked to show.
+        // Usage is reported from GetInput, not EnsureSampled: the settings readout and menu pointer must not
+        // count.
         private void ReportUsage()
         {
             if (_reportedFrame == _sampledFrame) return;
@@ -549,10 +461,7 @@ namespace BH.Services.Shared.Controls
             }
         }
 
-        // The movement half of "was this device used", which ControlSample cannot answer on its own -
-        // see its comment above HasInput. The threshold is noise rejection, not a dead zone: a stick
-        // resting a hair outside its own dead zone still wobbles, and one wobble must not be enough to
-        // take the lead away from the device the player is actually holding.
+        // Noise rejection, not a dead zone: one wobble must not take the lead from the device being held.
         private const float AbsoluteMoveThreshold = 0.004f;
 
         private bool AbsoluteMoved(ControlDevice device, in ControlSample sample)
@@ -594,17 +503,9 @@ namespace BH.Services.Shared.Controls
             return _cursorTarget;
         }
 
-        // An idle frame means the device was read and had nothing to say - a released hold button, a
-        // lifted finger, an untouched stick. What it must NOT mean is the sample's own zero: resolving
-        // that puts the cursor at the centre of the camera and drags the avatar there.
-        //
-        // What letting go does is the pointer group's own CursorReturn, and the two answers are both
-        // real control schemes. On, the cursor snaps back onto the avatar exactly as it does after a
-        // hit (DamagedCursor), so releasing is a hard stop - the mouse default, since a mouse player
-        // lets go TO stop. Off, the cursor stays where it was left and the avatar walks on to it, and
-        // only a hit moves it - the touchscreen default, since a finger lifts to reposition far more
-        // often than to stop. Generation 1 had one shared switch, off for everyone, which playtests
-        // read as a bug on a mouse (Docs/Issues/CONTROLS_HISTORY.md).
+        // An idle frame is NOT the sample's own zero (that drags the avatar to the camera centre). What
+        // letting go does is the pointer group's CursorReturn (mouse on, touch off). CONTROLS_HISTORY.md
+        // section 15
 
         /// <summary> This frame's input for a device that reported no payload: nothing but the dash, and
         /// either a cursor returned onto the avatar (the avatar stops) or the one left where it was
@@ -628,10 +529,8 @@ namespace BH.Services.Shared.Controls
             if (!_hasCursor || _cursorOwner != device)
                 return AvatarInput.FromDirection(float2.zero, sample.DashPressed);
 
-            // Re-clamped rather than replayed: the level camera moves and the avatar's own radius is
-            // animated, so a target that was inside the allowed region when the gesture ended can be
-            // outside it a second later - and then the avatar walks to it, the service's own clamp
-            // pushes it back, and the two fight frame by frame.
+            // Re-clamped, not replayed: the camera moves and the avatar radius animates, or the avatar and
+            // its clamp fight.
             _cursorTarget = CollisionUtils.ClampCircleInRect(_cursorTarget, _cursorRadius, ClampRect);
 
             return AvatarInput.FromTarget(_cursorTarget, sample.DashPressed);
@@ -647,16 +546,9 @@ namespace BH.Services.Shared.Controls
             _ => true,
         };
 
-        // The target is PINNED to the avatar for as long as the cursor is suppressed, rather than frozen
-        // where the hit found it, and that one line is what makes both ways out of the window land under
-        // the player without either needing a case of its own: stage 3 hands this same value back, and a
-        // player who grabs the cursor mid-knockback resolves Relative from it too (CursorOrigin reads it
-        // whichever way Common.CursorRecenter is set, since both of its answers are the avatar here).
-        //
-        // The dash is deliberately still forwarded. Nothing comes of it this frame - the knockback
-        // outranks a dash in AvatarController.GetTargetMove - but swallowing it here would make the
-        // cursor's own state decide whether a button press was read at all, which is not this type's
-        // question to answer.
+        // The target is PINNED to the avatar while suppressed, so both ways out land under the player. The
+        // dash is still forwarded: the cursor's state must not decide whether a press is read.
+        // CONTROLS_HISTORY.md s.15
 
         /// <summary> This frame's input while the avatar is in its knockback window: no cursor to steer
         /// with (<see cref="CursorDamageStage.Hidden"/>), or the cursor coming back under the avatar
@@ -684,11 +576,8 @@ namespace BH.Services.Shared.Controls
         private AvatarInput ResolveCursor(ControlDevice device, BaseDeviceControlsSettings group,
             ControlsSettings settings, float2 target, bool dash)
         {
-            // The same clamp the avatar itself uses, with the avatar's own radius: the avatar stops one
-            // radius short of the camera's edge, so a cursor allowed all the way to it is a target the
-            // avatar can never reach - it presses into its own clamp for as long as the cursor sits
-            // there. This is the camera clamp, not collision: the cursor has no hitbox, it just may not
-            // ask for a position the thing chasing it is not allowed to occupy.
+            // The avatar's own clamp and radius: it stops one radius short of the edge. Camera clamp, not
+            // collision.
             _cursorTarget = CollisionUtils.ClampCircleInRect(target, _cursorRadius, ClampRect);
             _hasCursor = true;
             _cursorKnown = true;

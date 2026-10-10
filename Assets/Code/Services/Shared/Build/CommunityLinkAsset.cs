@@ -4,19 +4,9 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Build
 {
-    // One row of the Community tab. It is an asset of its own rather than a struct inside the
-    // channel, because the SAME link appears in several channels - Discord is on every one of them -
-    // and a per-channel copy is a url to fix in five places the day the invite changes.
-    //
-    // The texts are not here: they resolve from the string table through CommunityKeys, so a link
-    // reads in the player's language and a translator never opens Unity.
-    //
-    // THE URL MAY BE LOCALIZED, BUT ONLY AS A DIFFERENT PAGE OF THE SAME SITE. The public docs live
-    // at `/<lang>/docs`, so the link a Russian player opens is a different address from the English
-    // one - that is language, and it lives here as one address per language code with `_url` as the
-    // fallback for every language not listed. A channel that needs a different SITE (a Russian
-    // storefront pointing at a Russian community) is still a different asset in a different channel,
-    // which is a decision about distribution rather than about language.
+    // An asset of its own because the SAME link appears in several channels. Texts resolve through
+    // CommunityKeys. The URL may differ per language only as another page of the SAME site (`/<lang>/docs`);
+    // a different SITE is a different asset in a different channel.
 
     /// <summary> An external link shown on the editor's Community tab. </summary>
     [CreateAssetMenu(menuName = "Game/Distribution/" + nameof(CommunityLinkAsset),

@@ -18,15 +18,9 @@ using UnityEngine.TestTools;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // WHICH ROWS A FOLD TAKES AWAY, which is the whole of what the timelines ask. The rule is one
-    // sentence - an object is hidden when any ANCESTOR is folded - and every case below is a way of
-    // getting that sentence wrong: reading the object's own state instead of its ancestors',
-    // stopping at the first parent, answering a placement through its ObjectIds table rather than
-    // through the parent chain, or hanging on a cycle the load path never validated.
-    //
-    // The prefab cases matter because they are the ones nothing here special-cases: a materialized
-    // child is an ordinary object whose ParentObjectId points at the placement, so if the parent
-    // walk is right the prefab behaviour is right for free.
+    // An object is hidden when any ANCESTOR is folded (never its own state, not just the first parent, a
+    // cycle must end). Prefab children are ordinary objects parented to the placement, so they follow for
+    // free.
     public class TimelineCollapseRulesTests
     {
         private static PrefabMaterializer Materializer()

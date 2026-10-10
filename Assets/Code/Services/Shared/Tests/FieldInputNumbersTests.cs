@@ -4,22 +4,8 @@ using UnityEngine;
 
 namespace BH.Services.Shared.Tests
 {
-    // THIS IS THE ONLY NUMBER PARSER A PHONE PLAYER EVER REACHES, and two of its decisions exist
-    // because of the phone rather than because of the format:
-    //
-    //   A COMMA IS A DECIMAL POINT. The soft keyboard's decimal key types whatever the device's
-    //     locale says, and half the world's locales say comma - while `level.json` holds invariant
-    //     numbers. So a comma is accepted on the way IN and never produced on the way OUT, and a
-    //     test that only ever feeds `1.5` would pass on a machine where every author's phone fails.
-    //
-    //   NEGATION IS A BUTTON, not a keystroke. Android's numeric layouts have no minus sign at all,
-    //     so `TryNegate` is the ONLY way a negative value can be entered on that platform - a
-    //     regression in it does not make entry awkward, it makes it impossible.
-    //
-    // The third decision is the one that looks like a bug and is not: an integer field accepts
-    // fractional text and rounds it, because the numeric keyboard offers a decimal key whether or
-    // not the field wanted one, and refusing the keystroke would leave the author unable to type at
-    // all rather than merely unable to type a fraction.
+    // The only parser a phone reaches: a comma is a decimal point, negation is a button, an integer field
+    // rounds fractional text. Docs/Issues/TEXT_INPUT_HISTORY.md and Docs/TESTING-LOCKS.md
 
     /// <summary> FieldInputNumbers: the invariant parse with a locale comma, the step scaling, and
     /// the negate button that is a phone's only minus sign. </summary>
@@ -263,12 +249,8 @@ namespace BH.Services.Shared.Tests
             }
         }
 
-        // THE OTHER HALF OF THAT RULE, and the reason the list above holds no half-integer past ten.
-        // The result is rounded to the step's own magnitude, so a value FINER than the step at its
-        // magnitude is snapped onto the grid by the first press: 42.5 steps by 1 and lands on a whole
-        // number, not on 43.5. That is deliberate - the alternative is a field that accumulates
-        // digits the step can never remove - and it means up-then-down is a round trip only for a
-        // value the step can express in the first place.
+        // A value finer than the step is snapped onto its grid by the first press; up-then-down is a round
+        // trip only for expressible values.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

@@ -10,10 +10,8 @@ namespace BH.GamePlayer.Models
         public float4 Color;
         public FontResourceId FontResourceId;
 
-        // Always BOTH edges, never a size plus two optional bounds. A plain key resolves to a
-        // zero-width band, so the two members below are meaningful whatever AutoSize says and
-        // nothing downstream has to branch to read the size being drawn - it is FontSizeMax either
-        // way (auto sizing only ever shrinks from the ceiling, never grows past it).
+        // Always BOTH edges (a plain key is a zero-width band), so nothing branches to read the drawn size:
+        // it is FontSizeMax either way.
 
         /// <summary> Whether the renderer fits the text into the band or just draws at its ceiling. </summary>
         public bool AutoSize;
@@ -37,11 +35,9 @@ namespace BH.GamePlayer.Models
         public TextFillDirection FillDirection;
         public TextAppearingMode AppearingMode;
 
-        // Carried per text rather than derived where it is used, because only BuildInstancesJob can
-        // build it: the effective layer needs the parent chain (LayerMath.GetGlobalLayer over the
-        // model's Id2ParentId), and TextComposeJob has no access to the model at all. Same shape as
-        // EffectControlData.RandomSeed reaching EffectsProvider - the frame carries the key, not the
-        // means to compute it.
+        // Carried per text: only BuildInstancesJob can build it (the effective layer needs the parent chain,
+        // which TextComposeJob cannot see). Same shape as EffectControlData.RandomSeed - the frame carries
+        // the key.
 
         /// <summary> The object's random key material, for the per-character appearing draws. </summary>
         public RandomSource Random;

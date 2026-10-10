@@ -5,16 +5,8 @@ using NUnit.Framework;
 
 namespace BH.Specifics.Shared.Tests
 {
-    // The one thing worth pinning about the workshop folder is the COUNT: `steamapps/common/<game>`
-    // is two levels below `steamapps`, and going up one or three lands somewhere that exists and is
-    // wrong - a sibling library folder, or another game's install. Nothing on screen would say so;
-    // the browser would simply list no workshop levels, exactly as it does when nothing is
-    // subscribed.
-    //
-    // Every case builds its paths with `Path.Combine` off a rooted prefix rather than writing a
-    // Windows or a POSIX literal, because `Path.GetFullPath` resolves against the HOST's rules: a
-    // `/home/...` literal becomes a drive-rooted path when these run on Windows, which would make
-    // the fixture pass for the wrong reason on one machine and fail on another.
+    // Pins the COUNT: going up one or three levels lands on a real, wrong folder and nothing on screen says
+    // so. Paths use `Path.Combine` off a rooted prefix: GetFullPath follows the HOST's rules.
 
     /// <summary> The Steam workshop content folder is two levels up from the install folder. </summary>
     public class SteamWorkshopPathTests

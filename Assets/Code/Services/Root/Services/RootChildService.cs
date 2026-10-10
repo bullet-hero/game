@@ -10,12 +10,8 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // WHAT A SCREEN OWNS IS ITS LAYER AND NOTHING ELSE. The panel, the safe-area walk and the
-    // control core's UI root all belong to `RootScope` now and are set up once per session - this
-    // service used to hand each of them the screen's own panel root, because there was one panel per
-    // screen. Three things are still per-screen: which views are registered, which shortcut context
-    // is live, and which orientation context is - and the last two are pushed the same way for the
-    // same reason, so that between two screens the neutral answer is what is live.
+    // A screen owns its LAYER and nothing else: the panel, safe-area walk and control UI root belong to
+    // RootScope. Still per-screen: registered views, the shortcut context, the orientation context.
     public class RootChildService : IInitializable, IDisposable
     {
         private readonly ViewLayer _layer;
@@ -58,12 +54,8 @@ namespace BH.Services.Root.Services
             // editor, which sounds only its outcomes and does it at its own level.
             _audio.SetScale(_uiSoundScale);
 
-            // THE LAYER, NOT THE PANEL. `ControlPointerGuard` resolves "the one element the game is
-            // played through" (the `control-surface` class - the game screen, the editor's viewport)
-            // out of what it is handed, and that element only exists inside a screen. Handed the panel
-            // root instead, it finds nothing, falls back to the root itself, and then every pick lands
-            // on something deeper than the root - which reads as "the pointer is over the UI" over the
-            // whole screen and leaves the avatar with no input at all.
+            // The LAYER, not the panel: ControlPointerGuard finds the control-surface class only inside a
+            // screen; given the panel root it falls back to it and the avatar loses all input.
             _controls.SetUiRoot(_layer.Root);
 
             _layer.Register(_views);

@@ -23,12 +23,9 @@ namespace BH.Core.Models.Groups
         public NativeListedHashMap<ObjectId, TextEffectKeyState> FillmentStates;
         public NativeListedHashMap<ObjectId, TextEffectKeyState> AppearingStates;
 
-        // The display string itself is NOT here - it lives in LevelState's TextsGroup, which every
-        // Add/Remove below writes through. This group is read by BuildInstancesJob, so it has to
-        // stay unmanaged, and a string is not; keeping one as a FixedString made the SDK's character
-        // limit and the runtime's disagree and cost a copy of it per text per frame. That group is
-        // threaded in as a parameter rather than held as a field for the same reason, and passing it
-        // by value is safe - all of its state is behind references (see TextsGroup's own header).
+        // The display string is NOT here but in TextsGroup (this group goes into BuildInstancesJob and must
+        // stay unmanaged); every Add/Remove writes through it, passed by value - its state is behind
+        // references.
 
         public void AddDefault(TextObject textObject, int framerate, TextsGroup texts)
         {
@@ -49,15 +46,8 @@ namespace BH.Core.Models.Groups
             AppearingStates.AddRange(textObject.ObjectId, appearings, textObject.Appearings.Count);
         }
 
-        // Inframe text (the editor's avatar, overlays) gets one keyframe per field and no per-character
-        // effects at all - an empty Fillment/Appearing track reads as "off" through TextRules'
-        // fallbacks, which is exactly right for something that is never animated.
-        //
-        // "Empty" still means a REGISTERED key with a zero-length list, not a missing one:
-        // BuildInstancesJob reads every track with GetSlice, which throws on an absent key rather
-        // than handing back an empty slice. AddDefault gets this for free because AddRange registers
-        // the key even at count 0; here it has to be said out loud, and leaving either line out
-        // crashes the job the moment an avatar or an overlay enters the frame.
+        // Inframe text gets one keyframe per field and no per-character effects. "Empty" means a REGISTERED
+        // key with a zero-length list: the job reads with GetSlice, which throws on an absent key.
         public void AddInframe(ObjectId objectId, TextInstance textInstance,
             string text, float4 color, FontSizeKeyState fontSize, TextsGroup texts)
         {

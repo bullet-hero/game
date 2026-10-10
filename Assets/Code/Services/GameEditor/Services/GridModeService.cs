@@ -4,25 +4,13 @@ using UniRx;
 
 namespace BH.Services.GameEditor.Services
 {
-    // Session state, exactly like GizmosModeService's own - and for the same reason: whether the
-    // lines are on screen right now is the current VIEW, not a preference. What IS a preference is
-    // how big a cell is and where the session STARTS, which is why those live in
-    // GameEditorSettings.Grid and this does not: a level authored on a half-unit grid stays authored
-    // on one across sessions, while a grid switched off to look at something is on again the moment
-    // the author wants it back.
-    //
-    // The starting state is read ONCE, here, and never polled - which is what makes it a starting
-    // state rather than a second switch: changing it in Settings with the editor open would
-    // otherwise reach over and undo whatever the author had just toggled. Same shape as the preview
-    // player's, whose ActiveDefault reaches SetActive once at creation (EditorAvatarService).
-    // Setting the property directly rather than through SetEnabled is deliberate too: this runs
-    // before anything can have subscribed, and an event nobody is listening to is not a state
-    // change anyone can act on - EditorView reads Enabled when it builds its button.
+    // Session state like GizmosModeService: whether the lines are on screen is the current VIEW; cell size
+    // and the start state are preferences (GameEditorSettings.Grid). The start state is read ONCE, never
+    // polled, or a Settings change would undo the author's toggle.
 
     /// <summary>
-    /// Whether the editor's viewport grid is currently drawn. <see cref="GridOverlayService"/> reads
-    /// it to decide what to draw, <see cref="GizmosInputService"/> to decide what a position drag
-    /// snaps onto.
+    /// Whether the viewport grid is drawn: read by GridOverlayService, and by GizmosInputService for what a
+    /// drag snaps onto.
     /// </summary>
     public class GridModeService : IDisposable
     {

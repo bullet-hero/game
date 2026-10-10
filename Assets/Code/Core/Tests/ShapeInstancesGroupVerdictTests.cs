@@ -14,10 +14,8 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
-    // The cached half of the Auto verdict. Resolution itself is covered by ShapeShaderResolverTests;
-    // what is pinned here is the cache's own contract - it updates what exists and invents nothing -
-    // because a resync runs against objects that legitimately have no entry (anything living in a
-    // Prefab template) and an indexer write would mint a verdict for an id nothing renders.
+    // The cache's own contract: it updates what exists and invents nothing (a resync meets objects with no
+    // entry, e.g. inside a Prefab template). Resolution is ShapeShaderResolverTests.
 
     public class ShapeInstancesGroupVerdictTests
     {
@@ -75,11 +73,8 @@ namespace BH.Core.Tests
             Assert.IsFalse(group.Shaders[shape.ObjectId]);
         }
 
-        // What a create operation actually produces: no colour keyframes (empty = defaults = alpha
-        // 1), no UV track, and no texture at all - nothing in that object can be translucent, so it
-        // belongs on the opaque path from the first frame. Registering Null as opaque mirrors
-        // production exactly: the "no image" entry is registered like any other texture and
-        // IsFormatOpaque answers true for a texture that does not exist.
+        // What a create produces (no colour keys, no UV track, no texture): opaque from frame one. Null is
+        // registered as opaque like production, where IsFormatOpaque answers true for a missing texture.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -159,10 +154,8 @@ namespace BH.Core.Tests
             Assert.IsTrue(group.Shaders[shape.ObjectId]);
         }
 
-        // Inframe objects carry no ShapeObject to resolve from, so their verdict is whatever the
-        // caller states. The default has to stay transparent: every editor overlay - gizmo handles,
-        // selection borders, marching ants - is drawn on alpha, and they are the majority of the
-        // callers. Only a caller that knows it draws at alpha 1 (the menu background) opts out.
+        // Inframe objects state their verdict; the default stays transparent (gizmos, borders and ants are
+        // drawn on alpha). Only a caller drawing at alpha 1 (the menu background) opts out.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

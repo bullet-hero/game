@@ -4,17 +4,8 @@ using UniRx;
 
 namespace BH.Shared.Localization
 {
-    // The contract lives here rather than beside its implementation because of an assembly fact:
-    // UnityEngine.Localization is referenced by Core and Services.Root ALONE, and no screen assembly
-    // (Services.Menu/Game/GameEditor, or this one) sees it. A screen that needs a string from code
-    // asks for this instead, so Unity Localization stays behind one implementation in the root scope
-    // rather than spreading across every layer that happens to draw text.
-    //
-    // TryGet is the primitive everything else is built on, because GetLocalizedString CANNOT report
-    // a miss: LocalizedStringDatabase substitutes its NoTranslationFoundMessage for an absent key
-    // and never returns null, so a caller testing for an empty string ships
-    // "No translation found for '...'" to the player as if it were the text. The only honest check
-    // is GetTableEntry(...).Entry == null, and it is made in exactly one place.
+    // Lives here because UnityEngine.Localization is referenced by Core and Services.Root alone.
+    // TryGet is the primitive: GetLocalizedString cannot report a miss (Assets/Addressables/CLAUDE.md).
 
     /// <summary> Turns a localization key into the text the UI shows. </summary>
     public interface ILocalizedText
@@ -39,21 +30,9 @@ namespace BH.Shared.Localization
         /// it. Substitution is Smart Format's, so the entry decides what it names. </summary>
         string Get(string key, params object[] args);
 
-        // ONE KEY IN A LANGUAGE THAT IS NOT THE ONE ON SCREEN, which every other member here
-        // deliberately cannot do. It exists for content that is itself multilingual: a level's name
-        // is an IString carrying one string PER LANGUAGE, and copying it has to suffix each of them
-        // in its own language - otherwise a player running the game in English turns a Russian name
-        // into "Моё имя (copy)".
-        //
-        // A LANGUAGE THAT DOES NOT RESOLVE IS NOT AN ERROR, and the caller is expected to fall back
-        // to the current locale: the project ships two locales while a level may carry any number,
-        // and a table for an unselected locale may simply not be loaded - which this reports as a
-        // miss rather than by blocking on it.
-        //
-        // THE ENTRY COMES BACK AS AUTHORED, PLACEHOLDERS UNEXPANDED. A template like "{0} (copy)" is
-        // a Smart entry, and resolving one with no arguments formats "{0}" into nothing - the copy
-        // of a level came out named " (copy)" in every language exactly that way. The caller
-        // substitutes the arguments itself.
+        // One key in a language other than the one on screen; the caller falls back to the current locale
+        // when it does not resolve. The entry comes back as authored, placeholders unexpanded - the caller
+        // substitutes the arguments. Docs/Issues/LOCALIZATION_HISTORY.md
 
         /// <summary> The raw entry for <paramref name="key"/> in one language, or in the language on
         /// screen when <paramref name="languageCode"/> is null. False when that language, or that
@@ -65,10 +44,8 @@ namespace BH.Shared.Localization
         /// step with it. </summary>
         IReadOnlyList<string> KeysWithPrefix(string prefix);
 
-        // What the Settings screen offers has to be what the game can actually resolve. It used to
-        // be a hardcoded list of fourteen BCP-47 codes against two shipped locales, so twelve of the
-        // choices were a language the player could pick and never see. Asking the table removes the
-        // second list entirely - adding a locale asset is the whole change.
+        // What Settings offers must be what the game can resolve, so this asks the table instead of
+        // keeping a second list: adding a locale asset is the whole change.
 
         /// <summary> The language codes the project ships, in the order the locales are declared. </summary>
         IReadOnlyList<string> AvailableLanguages { get; }

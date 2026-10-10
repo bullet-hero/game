@@ -11,15 +11,8 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
-    // WHERE EVERY THEME-REFERENCED COLOUR IN A LEVEL COMES FROM. A ThemeRef colour resolves to
-    // themeMatrix[slot] and nothing else - so this group is the difference between a level drawn in
-    // its own palette and a level drawn entirely white (ThemeMatrix.Default), which is exactly what
-    // a lost matrix looks like on screen.
-    //
-    // The two halves are deliberately separate: Matrices holds every theme the level and the game
-    // between them define, Keyframes holds when the level switches from one to another. Only the
-    // USER half is ever removed - the game-defined presets outlive a level unload, which is what
-    // lets the menu keep drawing after a level closes.
+    // Source of every ThemeRef colour (a lost matrix draws white = ThemeMatrix.Default). Matrices holds
+    // every theme, Keyframes the switches; only the USER half is removed on unload.
 
     public class ThemesGroupTests
     {
@@ -64,10 +57,8 @@ namespace BH.Core.Tests
             }
         }
 
-        // A keyframe points at a theme by id, and the two are stored apart on purpose - a keyframe
-        // whose theme was deleted is legal data (OpLevelRemoveThemeResource deliberately does not
-        // cascade), and FrameMath.GetTheme answers it with ThemeMatrix.Default rather than throwing
-        // inside a job. This is the storage half of that contract.
+        // A keyframe whose theme was deleted is legal (OpLevelRemoveThemeResource does not cascade);
+        // FrameMath.GetTheme answers ThemeMatrix.Default instead of throwing in a job.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

@@ -2,16 +2,8 @@ using System;
 
 namespace BH.Services.Shared.Audio
 {
-    // A COMB OF IDENTICAL CLIPS ADDS UP IN PHASE AND CLIPS, which is why this is a correctness
-    // guard rather than a polish pass. Several presses can land in one frame with nothing wrong
-    // happening - keyboard auto-repeat, a gamepad submit arriving beside the pointer's own click, a
-    // history jump applying one operation per frame, a warning logged once per offending object -
-    // and the same 4 KB clip started eleven times inside 30 ms is one loud transient, not eleven
-    // quiet ones.
-    //
-    // PER ROLE, NOT GLOBAL, and that is the whole shape: a click must never swallow the error that
-    // follows it, because those are the two sounds whose ORDER carries the meaning. Two of the same
-    // role inside the window are the same event as far as a listener is concerned.
+    // A correctness guard: identical clips started within one frame add up in phase and clip. PER ROLE, not
+    // global - a click must never swallow the error that follows it, since their ORDER carries the meaning.
 
     /// <summary> Answers whether a role may sound again yet. </summary>
     public sealed class UiSoundThrottle

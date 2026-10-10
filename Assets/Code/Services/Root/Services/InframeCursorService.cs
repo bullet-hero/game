@@ -13,28 +13,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
-    // The cursor is a real inframe object in world space, exactly like the avatar - not a UI overlay.
-    // That is a design decision, not an implementation detail: it is drawn by the same renderer as the
-    // level, so it letterboxes with the level, scales with the camera, sits at a layer relative to
-    // level content, and cannot drift away from the thing it is steering the way a screen-space overlay
-    // does the moment the camera zooms.
-    //
-    // It exists only while the leading device is in a cursor mode. A Direction-mode device has no cursor
-    // by definition (the cursor coincides with the avatar), and drawing one there would be a dot that
-    // never moves independently.
-    //
-    // It shares the avatar's own (0, 1) layer band and sits at the BOTTOM of it, under every part of the
-    // avatar rather than merely under its root: the cursor is a thing the avatar chases, so a cursor drawn
-    // over the player hides the very thing the player is steering, most visibly at spawn where the two
-    // coincide. Staying inside that one band is what keeps the pair readable against level content, which
-    // is authored in whole layers - content at 1 draws over both, content at 0 behind both. See
-    // AvatarInitData's own note: the bottom of that band is reserved here, so no avatar part may sit
-    // below CursorBandTop.
-    //
-    // TWO circles, not one: a single light dot vanishes over light level content, and the level owns the
-    // background, so no single colour is readable everywhere. The back circle is the outline and the front
-    // one, drawn at CursorFrontScale of it, is the fill - the same trick the avatar's own shadow uses,
-    // done with geometry rather than with a shader the shared material does not have.
+    // A real inframe object in world space, not a UI overlay: it letterboxes and scales with the level.
+    // Exists only while the leading device is in a cursor mode, at the BOTTOM of the avatar's (0, 1) layer
+    // band (AvatarInitData). Two circles - outline behind, fill at CursorFrontScale: no colour fits all.
 
     /// <summary>
     /// Draws the in-world control cursor, following <see cref="ControlService"/>'s resolved target.
@@ -58,13 +39,8 @@ namespace BH.Services.Root.Services
         /// outline.</summary>
         private const float CursorFrontScale = 0.7f;
 
-        // The cursor scales with the player because the two are read together: it is the place the avatar
-        // is being sent to, and a pointer that keeps one size while the thing it steers grows stops
-        // reading as its target and starts reading as level content.
-        //
-        // Floored rather than scaled straight through, because PlayerEvents.Sizes may legitimately ask
-        // for zero - a player scaled to a point is still steered, and a cursor of literally no size is
-        // one the player cannot aim with.
+        // Floored, not scaled straight through: PlayerEvents.Sizes may ask for zero, and a cursor of no
+        // size cannot be aimed with.
 
         /// <summary>Smallest multiple of the player's size the cursor is drawn at.</summary>
         private const float MinPlayerSizeFactor = 0.25f;
@@ -121,10 +97,7 @@ namespace BH.Services.Root.Services
 
             Create();
 
-            // The avatar's arrival and departure reach the cursor here, and deliberately AFTER
-            // GetPlayerSizeFactor's floor rather than inside it: that floor exists so a level that
-            // scales the player to a point still leaves something aimable, while an avatar that is
-            // not there yet should leave nothing at all.
+            // Applied AFTER the floor on purpose: an avatar that is not there yet leaves nothing at all.
             var size = BaseSize * settings.Common.CursorScale * GetPlayerSizeFactor()
                        * _gameData.AvatarPresence;
 

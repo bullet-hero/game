@@ -2,10 +2,8 @@ using BH.SDK.Models.Enums.Settings;
 
 namespace BH.Services.GameEditor.Models
 {
-    // THE ENUM ITSELF MOVED INTO THE SDK (BH.SDK.Models.Enums.Settings.ExpansionMode) once two
-    // settings started spelling a STARTING rung in settings.json - a serialized member may not be
-    // typed by a consumer's enum. What stayed here is the cycle, which is how a BUTTON behaves
-    // rather than what a file stores, and which is therefore nobody's business but this screen's.
+    // The enum itself lives in the SDK (BH.SDK.Models.Enums.Settings.ExpansionMode): settings.json spells
+    // a starting rung, and a serialized member may not use a consumer's enum. Only the cycle stays here.
 
     /// <summary> How the one fold button on each folding surface steps through the rungs. </summary>
     public static class ExpansionModeExtensions

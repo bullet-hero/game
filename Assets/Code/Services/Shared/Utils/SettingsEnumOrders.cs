@@ -2,25 +2,9 @@ using BH.SDK.Models.Enums.Settings;
 
 namespace BH.Services.Shared.Utils
 {
-    // WHAT ORDER A SETTINGS DROPDOWN OFFERS ITS VALUES IN, for the enums whose declaration order is
-    // not the order a player should read them in.
-    //
-    // LocalizedEnumDropdown falls back to Enum.GetValues when it is handed no list, and that orders
-    // by NUMERIC VALUE - which is fine only while an enum's numbers happen to be the ladder. A
-    // member's number is what a settings FILE stores, so a new rung is always appended
-    // (TextureSizeLimit.Side512 = 5, Side8192 = 6) and the numbers stop being the ladder the moment
-    // one is. Without an explicit list the size dropdown reads 512 after 4096.
-    //
-    // Handing over a list also changes how the value is read BACK, and the two go together or the
-    // screen breaks: with the fallback, an index into the offered list equals the member's number by
-    // coincidence, which is what made `(TextureSizeLimit)field.index` correct. It stops being correct
-    // at the instant an order is supplied. Every dropdown listed here therefore reads through
-    // LocalizedEnumDropdown.Value and writes through SetValueWithoutNotify, never through index.
-    //
-    // It is a class of its own so the arrays can be TESTED - SettingsValues needs a live UI Toolkit
-    // panel and is out of EditMode's reach entirely, while "does this list cover its enum exactly
-    // once" is the actual regression: the day someone appends Side16384 and forgets this file, the
-    // dropdown silently stops offering it.
+    // The order a settings dropdown OFFERS values in: Enum.GetValues sorts by NUMBER, which a file stores, so
+    // an appended rung (Side512 = 5) breaks the ladder. A supplied list stops index == number: read via
+    // LocalizedEnumDropdown.Value, write via SetValueWithoutNotify. Its own class so a test covers each enum.
 
     /// <summary> The order settings dropdowns offer each enum's values in. </summary>
     public static class SettingsEnumOrders

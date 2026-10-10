@@ -163,7 +163,7 @@ what the plan promises for that case is a sentence instead of a stack trace.
 A `[ThreadStatic]` ambient collector - `SerializationReport.Current?.Add(...)`.
 
 - **No signature changes.** The generated codecs hold a bare reader and nothing else, which is what
-  `IJsonModel`'s own header defends and what makes them fast; a report parameter would take that
+  `IJsonModel` is built around and what makes them fast; a report parameter would take that
   apart for a field that is null in every ordinary read.
 - **Zero cost when nothing collects** - one null check per degradation, and degradations are the rare
   path by construction.
@@ -272,7 +272,7 @@ Three things make this work rather than merely look plausible, and each was chec
   number of them is caught by the same check that catches damage today.
 
 **Payoff 2 - a nested JSON domain migrates.** `ReadEnveloped` needs no `JsonSerializer`, which is the
-objection `IJsonModel`'s own header raises and the reason nested migration did not exist:
+objection `IJsonModel`'s design raises (it holds a bare reader) and the reason nested migration did not exist:
 
 ```csharp
 if (generation != expectedGeneration)
@@ -570,3 +570,14 @@ now. `BlobCodecTests.AFutureBuildAppendedMembers_AreSkippedToTheDeclaredEnd` and
 The client answers the refusal per surface - the update window for a level, an archive or the
 clipboard, a silent skip in the resource libraries, and SuppressGameSaves when settings or the global
 statistics are newer. `Docs/Plans/RELEASE_1_0_0_PLAN_COMPLETED.md` is the record of that half.
+
+`GameSavesFlow` (Services.Root) owns the three ways out of SuppressGameSaves, because each reaches
+something `GameSavesService` (Services.Shared) cannot see:
+
+- **Overwrite** (the startup question's danger button, and the only way out while settings or the
+  global statistics are newer) writes DEFAULTS over both newer files. Newer per-level statistics files
+  are left alone: each is overwritten by the next flush of its level, the ordinary rule for a refused
+  per-level file.
+- **Turning the manual toggle off** writes the current settings at once and DISCARDS every statistic
+  accumulated meanwhile, so what was played anonymously never reaches the disk.
+- **The launch argument** has no way out at all.

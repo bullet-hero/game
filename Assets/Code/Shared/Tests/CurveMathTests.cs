@@ -5,17 +5,8 @@ using NUnit.Framework;
 
 namespace BH.Shared.Tests
 {
-    // A HERMITE SEGMENT IS FOUR NUMBERS AND ONE EASY MISTAKE. The basis functions are standard, so
-    // what is worth pinning is the part this implementation had to decide for itself: tangents are
-    // dValue/dTime, so they have to be scaled by the segment's own time span to mean anything in the
-    // normalized [0,1] domain the basis works in. Drop that scale and the curve still passes through
-    // both endpoints, still looks like a curve, and is wrong everywhere in between - by a factor
-    // equal to the segment's length, which is 1 in every hand-written test that uses times 0 and 1.
-    // Every test here that could use a unit-length segment deliberately does not.
-    //
-    // The other decision is the degenerate one: two keys at the same time have no segment to
-    // interpolate across, and the implementation answers with the first key's value rather than
-    // dividing by zero.
+    // Tangents are dValue/dTime and must be scaled by the segment's span: a dropped scale still hits both
+    // endpoints. Cases avoid unit-length segments on purpose; equal-time keys answer the first key's value.
 
     /// <summary> CurveMath.Evaluate: the endpoints, the tangent scaling that only shows on a
     /// non-unit segment, and the zero-length case. </summary>
@@ -56,10 +47,7 @@ namespace BH.Shared.Tests
             Assert.AreEqual(84.375f, CurveMath.Evaluate(a, b, 5f), Tolerance, "three quarters");
         }
 
-        // THE TANGENT-SCALING TEST. A tangent is dValue/dTime, so a segment twice as long has to
-        // bend twice as far for the same tangent number. Two segments carrying identical values and
-        // identical tangents, differing only in duration, must therefore NOT agree at their
-        // midpoints - and an implementation that forgot the dt factor makes them agree exactly.
+        // Same values and tangents, different duration: the midpoints must NOT agree (the dt factor).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -137,10 +125,7 @@ namespace BH.Shared.Tests
         }
         #region Weights
 
-        // A WEIGHT OF ONE THIRD IS THE UNWEIGHTED CURVE, exactly, and that is the load-bearing fact
-        // of the whole weighted path: it is why ticking "weighted" on a key moves nothing on screen,
-        // why CurveMath can keep a cheap Hermite branch for the common case, and why the Bezier
-        // solve can be trusted at all - if these two disagreed, one of the two forms would be wrong.
+        // A weight of one third is the unweighted curve exactly; both forms must agree.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

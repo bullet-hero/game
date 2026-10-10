@@ -6,14 +6,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // WHAT THESE PIN IS THE NUMBER THAT EXPLAINS `UpdatePanels`. UI Toolkit walks every element in
-    // the panel once a frame, hidden subtrees included, and it does so inside the engine - no marker
-    // this project can place wraps it. The size of the tree is the only thing that attributes that
-    // cost, so the counting has to be right or the diagnosis is worthless.
-    //
-    // The case that matters most is the hidden one: measured by hand, the editor screen held 18 318
-    // elements with 18 211 of them inside closed windows, and detaching those was worth 4.6 ms of
-    // main thread.
+    // Pins the element count that attributes UpdatePanels cost (hidden subtrees included). Docs/PROFILING.md
     [TestFixture]
     public class PanelCensusTests
     {

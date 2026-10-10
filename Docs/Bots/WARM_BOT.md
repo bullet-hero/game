@@ -59,12 +59,32 @@ Tests: `BH.SDK.UnityExtensions.Tests`' `AvatarMovementTests`/`AvatarMovementStat
 Nothing in the simulation core references any of it, and `LevelPlayer.Simulate` did not gain a line -
 the same requirement the reflex lookahead carries, for the same reason.
 
+**What outlives a bake.** Only the `WarmRoute` (a few hundred KB); the grids the plan relaxed over are
+tens of MB and are dropped the moment the route is final. That deliberately departs from the reflex
+ring's take-lazily-never-give-back rule, which is right for thirty grids reused every tick and wrong for
+thousands used once. Waypoints are **uniformly strided**, so the follower's frame-to-waypoint lookup is
+O(1); a repair pass rewrites positions in place and never changes which frames exist. A `WarmSlot`
+keeps only what the plan cannot recompute once its grid is rasterized (the frame state is far too big
+to keep per slot): the camera (a cell index is a different world point in every slot), the avatar's
+size and speed, its visibility (a hidden avatar cannot be hit) and whether controls are enabled (the
+plan must not steer through a stretch where the level takes them away). Waypoint positions are world
+space for the same camera reason, and a route is waypoints in level time rather than an input sequence
+because inputs replay only at the delta time they were recorded at and cannot be repaired locally.
+
 ---
 
 ## 3. What the bake does
 
 Five phases, in order, each sliced by a wall-clock budget (**8 ms**, `LoadingBotPrebakeHost.SliceMs`)
 so the loading screen keeps animating and the Cancel button keeps answering.
+
+**`WarmBake` is a step machine, not an `async` method**: every phase reads `ref LevelState`, and a ref
+cannot cross an await, so the loop lives in the caller (one line) and `Step` times its own slice, which
+is why this assembly never learns that a loading screen exists. The slice budget is wall clock because
+what it protects is the FRAME and the phases cost wildly different amounts per unit (a Build is
+milliseconds, a plan layer microseconds); counting work would need three counts tuned on three
+machines. The bake builds into a scratch state of its own and touches nothing live, which is what lets
+it run between a level being built and its first frame being drawn.
 
 ### Calibrate - how big is this level, actually
 
@@ -89,6 +109,24 @@ otherwise be planned against that title card for its whole length. Five builds a
 thousands is nothing, and it usually SAVES far more than it costs - a stride raised from 2 to 11 is
 five times fewer slots to build.
 
+**A slot is FRAMES, not seconds**, unlike the reflex bot's real-seconds horizon: that bot reacts in real
+time and its window must mean the same at every playback speed, while a bake plans the LEVEL, a fixed
+number of frames whatever anyone later plays it at, and a route in level frames is what survives a speed
+change at runtime. **The slot lattice is anchored on the level's first frame** (`FrameRules.MinFrame`),
+not on zero - the one place a frame really does become an array index: anchoring at zero would put every
+slot boundary one frame early and, since `SlotCount` sizes the arrays off a frame COUNT, leave the last
+legal frame one slot past the end of them.
+
+**The memory cap is a ceiling the stride gives way to.** Refusing to bake a level that does not fit
+would make the bot unavailable on exactly the long levels a baked route is most worth having on, and
+dropping the grids and rebuilding them for the plan doubles a sweep that is already the whole cost. The
+stride is the LARGEST of three floors: what the author asked for (`PreferredStride`), what the geometry
+needs before the plan can move at all (below it the route is identical waypoints, so it is a floor, and
+it usually makes the bake cheaper - fewer, coarser slots), and what the memory allows. The last is SOLVED
+for, not stepped by doubling (which would overshoot by up to 2x, the difference between a plan and a much
+worse one on a device that only just fits). The number it lands on is reported: a coarse plan on a long
+level is a weaker promise, and the bake says so.
+
 ### Sweep - where nearly all the time goes
 
 For each planning slot: `LevelFrameStateBuilder.BuildGeometry` into one scratch frame state, then
@@ -106,7 +144,12 @@ clearance across that interval - a swept volume, for the price of the extra buil
 The samples span the slot inclusive of both ends, because the boundary between two slots is the one
 gap the neighbour cannot cover either. Every sub-sample is rasterized in the slot's **own** camera:
 a grid is addressed in exactly one camera, since the plan turns its cells back into world points
-through it.
+through it. **The head slot is built like every other**: the reflex ring rasterizes its head from the
+LIVE frame, but the bake runs before the level starts, so even the first slot is a future one. A sweep
+step is ONE sub-sample per call, not one slot, so the slice budget still bounds it; the slot's FIRST
+sub-sample clears the grid and every later one rasterizes into it without clearing. Later frames are laid
+over the first frame's camera: objects sit at their true world positions either way, something that left
+that view is not represented, and the avatar is clamped inside the view anyway.
 
 Five numbers per slot survive the frame they came from (`WarmSlot`): the camera, the level's Player
 Size and Speed tracks, whether the avatar is visible, and whether the level lets anything steer.
@@ -189,6 +232,19 @@ fraction off the leg it just chose: under the floor the spend is refused outrigh
 picked with the hit forgiven and would otherwise be walked into at full cost), and above it the
 i-frame window passed to `WarmMath.InvulnerableSlots` is the constant times that fraction. The
 cooldown stays the full constant, which can only ever skip a dash the game would have allowed.
+
+**Both roundings go in the safe direction, and the planner may only under-claim.** The i-frame window is
+rounded DOWN and the launch slot is not counted (the dash starts somewhere inside its own slot, so only
+whole slots after it are certainly covered). The cooldown is `floor + 1` slots, not `ceil`: the two
+agree except where the cooldown divides the slot exactly, and there a dash also waits for a frame
+SAMPLED while touchable since the last one (`AvatarMovement.ExposedSinceDash`), so the earliest legal
+dash is one verified frame past the cooldown, and a plan asking for the exact boundary would have that
+dash swallowed by the verifier. The window is passed as a parameter (the constant times the fraction of
+the dash the plan chose), never read from `AvatarRules` inside the helper: a planner assuming the full
+constant while the game launched a third of a dash would cross a lethal stretch on protection that was
+never granted. The dash is two things, and the plan must use both: reach (five times what a slot of
+walking covers on the shipped avatar) and the i-frames, during which a stretch the plan calls lethal
+costs nothing to cross. A planner that ignores the i-frames never dashes on whole corpus levels.
 
 **The follower aims at a dashed leg's far end for the whole of it** (`WarmMath.RouteTarget`), and
 that is forced by the same scaling: the paced target sits a fraction of a walk away at the instant the
@@ -618,14 +674,41 @@ by asking what the verifier's ten hits have in common rather than by charging th
   frame border and the replay used to fly whole. It moved nothing on the corpus, for the same
   reason the frame-order fix moved nothing: the damage timeout debounces a whole second, and the
   window in which the two disagree lies almost entirely inside it.
+- **A repair window's budget is accumulated BAKE time, not a stopwatch.** The bake yields the frame
+  every few milliseconds, so wall time counts every frame handed back to Unity, and one flight of a
+  90-slot window is a few hundred rebuilt frames: at an 8 ms slice that is seconds of wall clock for well
+  under a second of work. A 2000 ms wall budget was spent before the FIRST hypothesis ever finished -
+  every window on volcano closed with `0 hypotheses` and kept the route it opened on, hits and all.
+  A window's saved best flight carries its CHECKPOINTS with its waypoints (a checkpoint is the replay's
+  state at a slot boundary for a particular route; restoring one without the other leaves the next
+  window anchoring inside it on a state that never belonged to the route it flies). The loading
+  percentage is allowed to roll back: clamping it forward made a re-flown window look like a bake that
+  had stopped dead for tens of seconds on a dense level.
 - **The repair taboo is several marks, each carrying its slot.** It used to be ONE mark per window,
   taken on attempt 0 behind `if (!_hasTaboo)`, with no time coordinate - so it penalised that world
-  point in every slot of a window up to half a minute of level, and attempts 1 and 2 carried a
+  point in every slot of a window (up to `RepairSlotsBefore * MaxRepairPasses + After` = 210 slots, half a
+  minute of level), and attempts 1 and 2 carried a
   bit-identical taboo, differing from attempt 0 only in how far back the anchor reached. That is the
   mechanism behind "tripling `MaxRepairPasses` moved nothing": the search was not short of attempts,
   it was short of new questions. Now up to eight marks accumulate across a window's hypotheses and
   each applies within two slots of where it happened. Also measured neutral at seed 1234.
 
+- **The replay applies the game's three gates, in the game's order.** A hidden avatar has no radius; a
+  dashing one has its radius zeroed by `GameAvatarService`; one inside its damage timeout has the
+  collision IGNORED by `GameCycleService` rather than merely survived. Damage lands before the step, as
+  in the game (`AvatarController.Damage` is called inside `Simulate` and the knockback it starts is
+  spent by the step that follows in the same tick); the shove is aimed once from the collision point and
+  not re-aimed per frame, since a shove that chased its source would become a pursuit and the source is
+  ordinary level content that may be gone a frame later. **Still one frame off, and stated**: the game
+  decides the RADIUS (zero while i-framed) at the end of the previous tick, while the replay evaluates
+  these gates with this frame's clock - only a hit landing on the exact tick a dash's invulnerability
+  opens or closes can differ, against a position error of up to four hitboxes before the order fix.
+  The replay launches the dash through `AvatarMovement.ResolveDashFraction` exactly as the game does (a
+  verifier launching a full dash where the game launches a third would certify a crossing the game cannot
+  make), and counts `ExposedSinceDash` per VERIFIED frame, so a coarse `VerifyStride` counts fewer than
+  the game will and the plan believes the dash returns no sooner than it does - the under-claiming
+  direction. The camera used for the clamp is THIS frame's (the game reads the frame it is on) and the
+  radius is the real one, not the i-frame zero: an untouchable avatar is still bounded by the frame.
 - **`VerifyFrame` collides BEFORE it steps, which is the order the game keeps.** The game's tick is
   `Simulate(N)` building the geometry of frame N and immediately colliding the circle ALREADY
   STORED - written at the end of the previous tick from the position the avatar stepped to on frame

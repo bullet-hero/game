@@ -7,14 +7,8 @@ using BH.SDK.Rules;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Selection for beat segments on EventsTimelineView - AudioSelectionService's shape, keyed by a
-    /// segment's own StartFrame (see GameEditor's BeatSegmentUtils for why that is an identity).
-    /// A segment lives on the timeline only, so there is no world-click Process here, same as
-    /// KeySelectionService and AudioSelectionService.
-    ///
-    /// Identity being a frame has one consequence every caller shares with the keyframe tracks: an
-    /// edit that moves a segment changes what it is called, so whoever moved it re-selects it at its
-    /// new start.
+    /// Selection of beat segments on EventsTimelineView, keyed by StartFrame (BeatSegmentUtils): a move
+    /// changes the key, so whoever moves a segment re-selects it at its new start.
     /// </summary>
     public class BeatSelectionService : IDisposable
     {

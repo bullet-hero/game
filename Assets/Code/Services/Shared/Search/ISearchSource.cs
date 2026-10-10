@@ -6,15 +6,8 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.Shared.Search
 {
-    // The data half of a search provider, deliberately separate from the drawing half: collecting
-    // entries is testable without a panel, while binding a cell is not (UI Toolkit dispatches events
-    // only for controls on a live panel - the reason ShapeMeshGraph lives outside its canvas). A
-    // provider implements both; the index only ever holds this one.
-    //
-    // Collecting is async because a level may hold LevelRules.MaxObjects (262 144) objects and a
-    // whole-domain pass cannot happen inside one frame. Yielding is the SOURCE's job, not the index's:
-    // only the source knows what a unit of its own work costs, and a source over a dozen presets that
-    // yielded on the index's schedule would take several frames to produce twelve rows.
+    // The data half of a provider; the drawing half is ISearchProvider. Collecting is async and the SOURCE
+    // yields: only it knows what a unit of its own work costs (objects reach LevelRules.MaxObjects).
 
     /// <summary> Collects one domain's searchable entries, and carries out choosing one. </summary>
     public interface ISearchSource
@@ -22,10 +15,7 @@ namespace BH.Services.Shared.Search
         /// <summary>Which domain every entry this source produces belongs to.</summary>
         SearchDomain Domain { get; }
 
-        // Spelled out on every row rather than left to be learned, because the palette mixes domains
-        // and the answer genuinely differs between neighbouring rows: an object is selected, a command
-        // is run, a marker is jumped to, a resource opens the screen it lives on. A row that does not
-        // say which is a row the author has to press to find out.
+        // Spelled out on every row: the palette mixes domains, and what pressing a row does differs per row.
 
         /// <summary>What choosing one of this source's results will do - "Select", "Execute", ...</summary>
         string ActionLabelKey { get; }
@@ -40,13 +30,9 @@ namespace BH.Services.Shared.Search
         void Activate(in SearchEntry entry);
     }
 
-    // Patching exists for one reason and one domain: rebuilding 262k object entries after a rename is
-    // absurd, and an object is the only thing whose identity the invalidation table can name (see
-    // SearchInvalidation). A source that cannot answer "what is this id NOW" simply does not implement
-    // this, and its domain is always rebuilt whole.
-    //
-    // TryBuild is a re-read, never a delta: returning false means "there is no such entry any more"
-    // and the index drops it. That is what makes a delete and an undone creation the same case.
+    // Patching is for the object domain alone, the only thing the invalidation table can name by id; a source
+    // that cannot answer "what is this id NOW" does not implement it and is rebuilt whole.
+    // TryBuild is a re-read, never a delta: false drops the entry, so delete and undone creation are one.
 
     // A row can change without the query changing: an audio preview reaching the end of its clip has
     // to put the play icon back, and nothing about the search asked it to. The source cannot redraw

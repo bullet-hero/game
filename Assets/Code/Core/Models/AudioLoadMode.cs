@@ -1,9 +1,7 @@
 ﻿namespace BH.Core.Models
 {
-    // THE ZERO MEMBER IS DecompressOnLoad ON PURPOSE. A ResourceContext built without an audio mode
-    // - a test, a logo-only load, any call site that predates this field - has to load audio the way
-    // the project did before the mode existed, and that is also the only mode every surface reading
-    // samples can work under. A default that meant the cheap thing would break the waveform silently.
+    // The zero member is DecompressOnLoad on purpose: a ResourceContext built without a mode (a test, a
+    // logo-only load) loads as before, and it is the only mode every surface READING samples works under.
 
     /// <summary> How an AudioClip a level brings with it is held in memory. </summary>
     public enum AudioLoadMode : byte

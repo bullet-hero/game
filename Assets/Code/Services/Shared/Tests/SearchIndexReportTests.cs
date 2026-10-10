@@ -8,18 +8,8 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // ONE REPORT PER DOMAIN THAT ACTUALLY LANDED, and never one more. A report is a full redraw of
-    // whichever surface asked, and SearchPickerView's grid layout is 497 unvirtualized cells for the
-    // shape catalogue - so a duplicate report is that whole grid rebuilt for a list that did not
-    // change. EnsureFreshAsync used to fire an unconditional trailing report ON TOP of each rebuild's
-    // own, which made every picker opening draw its results twice.
-    //
-    // EVERY TEST HERE IS `async Task` AND THE HELPER IS AWAITED, even though collecting completes
-    // synchronously in these fakes and blocking on it therefore could not hang anything today. That
-    // is exactly the reasoning AsyncAssert's own header calls out as luck rather than safety: a
-    // fake that grows one real await turns a passing suite into an Editor that stops responding at
-    // zero CPU and has to be killed. AsyncDisciplineTests reads these sources and enforces it
-    // unconditionally for that reason - see its header, and Tests/AsyncAssert.cs.
+    // One report per domain that landed (a duplicate redraws a 497-cell grid). Async Task per
+    // AsyncDisciplineTests.
     public class SearchIndexReportTests
     {
         private sealed class FakeSource : ISearchSource

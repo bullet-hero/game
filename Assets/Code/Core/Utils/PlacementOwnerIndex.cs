@@ -5,13 +5,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.Core.Utils
 {
-    // THE INDEXED FORM OF PrefabMaterializer.TryFindOwningPlacement, and only for READ-ONLY passes.
-    // The linear scan it replaces walks every object and every placement's ObjectIds, and the editor
-    // UI asks that question per selected object, per override field and per key lane on every edit -
-    // several full passes over the level where one is enough. An operation never uses it: a Redo
-    // mutates Objects and ObjectIds while it runs, so an index built before it would answer from the
-    // state the operation is in the middle of replacing. The owner of an instance decides when it is
-    // stale (see LevelEditor.GetPlacementOwners); this class only builds and answers.
+    // The indexed form of PrefabMaterializer.TryFindOwningPlacement, for READ-ONLY passes only: a Redo
+    // mutates Objects/ObjectIds while it runs, so an index built before it would answer from stale state.
+    // The owner of an instance decides when it is stale (LevelEditor.GetPlacementOwners).
 
     /// <summary> Copy id -> the placement that materialized it, for one scope, built in one pass. </summary>
     public sealed class PlacementOwnerIndex

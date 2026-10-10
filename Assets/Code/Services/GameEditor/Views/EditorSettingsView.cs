@@ -81,10 +81,7 @@ namespace BH.Services.GameEditor.Views
             // `EditorRoot.uxml` so every screen could ask it, and `EditorView` adopts it there - the
             // same place `DangerousActionView` is adopted, and for the same reason.
 
-            // The copy question the level browser asks about a level it may not open stays here,
-            // since that browser is this screen's own child. Without this AddChild the view is
-            // constructed and registered but never Initialized - so its buttons carry their authored
-            // English and are wired to nothing, which is exactly how it failed.
+            // Without this AddChild the view is registered but never Initialized: its buttons are inert.
             AddChild(copyLevelView);
 
             _close = Root.Q<Button>("close");
@@ -125,11 +122,8 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.Add(Root, "library", _libraryView);
             _buttonGroupWrapper.AddTo(_disposables);
 
-            // The starting tab, opened here rather than seeded as a bit on the mask: `Open` addresses
-            // it by the name the uxml gives it, so reordering the three Adds above cannot silently
-            // change which one the editor opens on. It runs after every Add because the group has to
-            // hold the entry before it can be opened, and after `base.InitializeImpl` (top of this
-            // method) because opening it Shows a child view that must already be initialized.
+            // Opened by name after every Add and after base.InitializeImpl: reordering the Adds must not
+            // change the starting tab, and Open shows a child view that has to be initialized.
             _buttonGroupWrapper.Open(Root, "open-level");
         }
 
@@ -196,10 +190,8 @@ namespace BH.Services.GameEditor.Views
             Hide();
         }
 
-        // QUIT USED TO SAVE SILENTLY. Leaving for the menu is not a save, and an author who meant to
-        // walk away from an experiment had it written to disk for them; the same press with the
-        // opposite intent had no way to say so. It asks now, with all three answers - unlike Play,
-        // Discard here really does throw the edits away and nothing re-reads them later.
+        // Quit asks with all three answers: leaving is not a save, and unlike Play, Discard here really
+        // throws the edits away.
         private async void Quit(ClickEvent evt)
         {
             if (!await _unsavedChanges.ConfirmReplaceAsync(default)) return;

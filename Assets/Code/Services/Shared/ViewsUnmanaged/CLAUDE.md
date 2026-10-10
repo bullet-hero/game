@@ -33,3 +33,5 @@ layer-wide conventions. This file is folder-local.
   by `Services.Menu`'s `LevelView` (level-detail screen) and `Services.GameEditor`'s
   `EditorLevelView`; if `Services.Game` ever needs the same "choose lives/speed" control, reuse these rather than duplicating
   the sync logic.
+
+Why these modals are shaped as they are (consent, delete, filters, passphrase, update required): `Docs/Architecture/SHARED_UI.md`.

@@ -3,34 +3,15 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // THE VIEWPORT'S CLICK-AGAIN-TO-GO-DEEPER WALK, ON A TIMELINE. Objects overlap in the world and
-    // an author reaches the one underneath by clicking the same point twice (Models/SelectionData
-    // over GamePlayer's pick stack); clips and keyframes overlap on a timeline for exactly the same
-    // reasons - two objects sharing an effective layer share a row, and zoomed out several keyframe
-    // markers cover one another - and there was no way to reach the second one at all. "Nearest
-    // centre wins" answered with one item and the author could only move the cursor and hope.
-    //
-    // Two conditions have to hold before a click counts as "the same click again", and both are
-    // necessary, exactly as they are for the viewport's walk. The POSITION must be unchanged - a
-    // click somewhere else is a new question even when the same items lie under both points, or
-    // walking a stack and then clicking a neighbour would hand back whatever depth the walk reached.
-    // The CANDIDATES must be unchanged too - the level plays on under a still cursor and a rebuild
-    // can renumber everything, so an index into a list that has been replaced means nothing.
-    //
-    // The index is bounded by the CURRENT count rather than by the one it was built against: it
-    // wraps to the front, so a stack that shrank between two clicks cannot read past what the query
-    // actually produced.
-    //
-    // Managed, where SelectionData is a native struct, because a timeline's candidates are plain int
-    // item ids resolved on the UI thread - there is no job here and nothing to keep unmanaged.
+    // The viewport's click-again-to-go-deeper walk on a timeline (Timelines/CLAUDE.md). The same click needs
+    // the POSITION and the CANDIDATES (in order) unchanged, since a rebuild can renumber; the index wraps by
+    // the CURRENT count. Managed, as the candidates are plain int ids on the UI thread.
 
     /// <summary> Which entry of the items under one point the next click resolves to. </summary>
     public sealed class TimelinePickCycle
     {
-        // CONTENT PIXELS, not frames: what decides whether this is the same click is where the
-        // POINTER is, and the pointer lands on a pixel. Half of one is far below anything an author
-        // can aim at and far above the noise of re-deriving the same position through the scroll
-        // offset twice.
+        // CONTENT PIXELS: the pointer lands on a pixel; half of one is below what an author can aim at and
+        // above the noise of re-deriving the position through the scroll offset.
         private const float SamePositionEpsilon = 0.5f;
 
         private readonly List<int> _candidates = new(8);

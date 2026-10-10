@@ -5,16 +5,9 @@ using BH.SDK.Utils;
 
 namespace BH.Core.Utils
 {
-    // THE MATH ITSELF MOVED INTO THE SDK, to BH.SDK.Utils.ObjectDepthUtils, and its header is where
-    // the reasoning now lives. What forced the move: the load-time prefab expansion
-    // (PrefabVirtualizationUtils) has to refuse the same chains the editor refuses, it is SDK code,
-    // and the SDK cannot reference Core. Two copies of a cap is exactly the drift this project
-    // spends its rules avoiding.
-    //
-    // This stays as a facade rather than being deleted for two reasons, neither cosmetic: it is the
-    // name every edit-time caller already reads (reparenting, packing, materializing), and it is
-    // where the IL2CPP options belong - the SDK assembly is noEngineReferences and cannot express
-    // them. Nothing here may grow a body of its own; a new rule goes into the SDK class.
+    // Forwarding facade over BH.SDK.Utils.ObjectDepthUtils, where the math and its reasoning live (the SDK
+    // cannot reference Core, load-time expansion needs the same cap). Stays for the IL2CPP options,
+    // which a noEngineReferences assembly cannot express. Nothing here may grow a body.
 
     /// <summary> Parent-chain depth math over an IObjectScope, as the edit-time callers name it.
     /// Every member forwards to <see cref="ObjectDepthUtils"/>. </summary>

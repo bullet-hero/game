@@ -13,15 +13,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Draggable-point graph editor for a CurveValue's KeyFrames - same interactive Painter2D
-    /// shape as ShapeMeshCanvas (nearest-handle hit test, PointerDown/Move/Up drag via
-    /// CapturePointer, UniRx Changed/SelectionChanged outputs), adapted for a fixed [0,1] time
-    /// axis and an auto-fit value axis instead of a fixed [-0.5,0.5] world square. Pre/PostWrapMode
-    /// aren't handled here - the owning CurveEditorView keeps those as plain DropdownFields and
-    /// combines them with CopyKeys() to build the actual CurveValue, same split GradientEditCanvas
-    /// uses for Mode/ColorSpace. A key's two tangents ARE editable here, as the Bezier control
-    /// points they are - see TryGetTangentHandle - and CurveMath.Evaluate is what the drawn line
-    /// samples with, weights included, so the preview and what plays are the same curve.
+    /// Draggable-point editor for a CurveValue's KeyFrames (Painter2D, like ShapeMeshCanvas). Wrap modes live
+    /// in CurveEditorView; the line samples CurveMath.Evaluate, so preview and playback match.
     /// </summary>
     public class CurveEditCanvas : VisualElement, IDisposable
     {
@@ -133,11 +126,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         /// <summary> Sets the selected key's Time/Value directly (from numeric detail fields) - clamped/ordered the same way a drag is. No-op if nothing is selected. </summary>
         public void SetSelectedKey(float time, float value) => MoveKey(_selectedIndex, time, value);
 
-        // SMOOTHING IS APPLIED THE MOMENT BROKENNESS IS TURNED OFF, not left for the next drag. The
-        // two tangents are already different numbers when an imported preset arrives broken, so a
-        // key that says "smooth" while holding two different slopes would draw a corner and describe
-        // itself as not having one. Averaging is what Unity does, and it keeps the curve heading in
-        // the direction it was going through that point.
+        // Smoothing is applied the moment brokenness is turned off: an imported broken key holds two slopes,
+        // and a "smooth" key drawing a corner contradicts itself. Averaged, as Unity does.
 
         /// <summary> Sets whether the selected key's two tangents are meant to differ. Turning it
         /// off averages them, so the key becomes the smooth one it now claims to be. </summary>
@@ -160,10 +150,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             MarkDirtyRepaint();
         }
 
-        // A side that has just become weighted starts at CurveMath.DefaultWeight rather than at
-        // whatever number the field happened to hold, because that is the one weight at which a
-        // weighted segment and an unweighted one are the same curve - so ticking the box moves
-        // nothing on screen, and the author drags on from where they already were.
+        // A newly weighted side starts at CurveMath.DefaultWeight, the one weight at which weighted and
+        // unweighted segments are the same curve, so ticking the box moves nothing.
 
         /// <summary> Sets which of the selected key's sides honour their own weight. </summary>
         public void SetSelectedWeightedMode(CurveWeightedMode mode)
@@ -184,14 +172,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             MarkDirtyRepaint();
         }
 
-        // WHERE A TANGENT HANDLE SITS IS THE BEZIER CONTROL POINT ITSELF, not a fixed number of
-        // pixels along the slope. That is what makes a weight draggable at all - the handle's
-        // distance from its key IS the weight - and it is also why an unweighted handle still moves
-        // when a neighbouring key does: at DefaultWeight it reaches exactly one third of the
-        // segment, which is the reach an unweighted tangent actually has (see CurveMath).
-        //
-        // A side with no neighbour has no segment and therefore no handle: the first key's In and
-        // the last key's Out shape nothing at all.
+        // A tangent handle sits at the Bezier control point itself, so its distance from the key IS the
+        // weight (unweighted, a third of the segment: CurveMath). A side with no neighbour has no segment and
+        // no handle.
         private bool TryGetTangentHandle(int index, bool outgoing, out Vector2 world)
         {
             world = Vector2.zero;
@@ -361,10 +344,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             return new Vector2(time, value);
         }
 
-        // TANGENT HANDLES ARE TESTED FIRST, and only the selected key has any. They sit within a
-        // third of a segment of their own key, so where the curve is dense a handle and a
-        // neighbouring key overlap - and the one the author is reaching for is the handle they can
-        // currently see, which is the selected key's.
+        // Tangent handles are tested first, and only the selected key has any: near a dense curve a handle
+        // overlaps a neighbouring key, and the one reached for is the visible one.
         private void OnPointerDown(PointerDownEvent evt)
         {
             var local = (Vector2)evt.localPosition;

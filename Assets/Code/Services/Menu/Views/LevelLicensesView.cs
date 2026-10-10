@@ -16,26 +16,12 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Menu.Views
 {
-    // The credits screen: who made the things a level is built out of. Two sections, in this order -
-    // the level's own custom resources (LevelMeta.ResourcesMeta, the attribution its author owes) and
-    // then everything shipped with the game (GameResourceMetaRegistry, the attribution the game owes).
-    // Each is grouped by family in the same fixed order, Textures then Audios then Fonts.
-    //
-    // The game half lists EVERY licensing asset, not just the ones this level happens to use.
-    // Narrowing it would mean opening level.json, and metadata.json exists precisely so a level's
-    // presentation costs nothing to show - a browser listing hundreds of levels cannot afford to
-    // read each one's contents. These credits are owed for shipping the resources at all, not for
-    // one level referencing them.
-    //
-    // A modal (ManagedMode.View) rather than part of LevelView: it is a wall of text nobody reads
-    // while choosing a difficulty, and it must not push the play options off screen.
+    // The credits: the level's own resources, then everything shipped with the game, each grouped by
+    // family. The game half lists EVERY licensing asset (metadata.json stays cheap). A modal on purpose.
 
     public class LevelLicensesView : View
     {
-        // Both sit ABOVE the 30px a credited entry's own title is drawn at, which is what makes the
-        // two heading levels read as headings rather than as slightly heavier rows - the flat list
-        // they replaced ran 28 and 20 against that same 30 and the family line came out smaller than
-        // the entries under it.
+        // Both sit above the 30px a credited entry's title is drawn at, so headings read as headings.
         private const int SectionFontSize = 44;
         private const int FamilyFontSize = 34;
 
@@ -163,18 +149,8 @@ namespace BH.Services.Menu.Views
             rows.Add(row);
         }
 
-        // A section with nothing in it is not rendered at all - an empty heading reads as something
-        // that failed to load rather than something a level legitimately has none of.
-        //
-        // BOTH HEADING LEVELS FOLD, AND THE SECTION DECIDES THE STATE OF EVERYTHING UNDER IT. The
-        // level's own resources open, because they are the reason a player opened this modal at all
-        // and there are rarely more than a handful; everything shipped with the game starts shut,
-        // because it is the wall of text this modal was made a modal to keep out of the way - and
-        // unfolding it to find three more folded families would be the same wall one click later.
-        //
-        // Nothing here is remembered between openings: Rebuild runs on every Show, so the state is
-        // authored rather than persisted. A player who wants the game half open reopens it, which is
-        // cheaper than a setting nobody would ever find.
+        // An empty section is not rendered. The section decides the fold state of everything under it
+        // (level resources open, the game's shut) and nothing is remembered: Rebuild runs on every Show.
         private void AppendSection(string title, Dictionary<ResourceType, List<VisualElement>> byFamily,
             bool expanded)
         {

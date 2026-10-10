@@ -11,11 +11,8 @@ using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // ResourceMeta.ResourceSources is a List<IString>, and every entry is individually localizable -
-    // so it gets one row per entry, exactly like the author list, rather than one text field split
-    // on newlines. Splitting worked until an author wrote a source containing a line break, or
-    // wanted one entry localized: the text field has no way to express either, and silently
-    // reinterpreted the data on every commit.
+    // ResourceSources is a List<IString> with individually localizable entries, so one row per entry like the
+    // author list: a newline-split text field cannot express a line break or one localized entry.
 
     /// <summary>
     /// Editor for a List&lt;IString&gt; - one SourceItem row per entry plus an Add button, emitting

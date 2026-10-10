@@ -3,20 +3,9 @@ using System.Collections.Generic;
 
 namespace BH.Specifics.Shared.Steam
 {
-    // TAGS DESCRIBE, KEY-VALUES IDENTIFY. A tag is what the Workshop's own browser filters on, so it
-    // names what an item IS ("level", "collection") and, for a collection, which resource families are
-    // inside it. A key-value tag is for machines: `bhid` is our own identity of the content (a LevelId
-    // or a CollectionId), which is what turns a second publish into an update rather than a duplicate
-    // with nothing stored in a file a copy of the level would carry; `mg` is the model generation the
-    // content was written at, so a client can tell an item it cannot open before downloading it.
-    //
-    // THE VOCABULARY IS FIXED HERE AND DECLARED ON THE PARTNER SITE, and the two are edited together:
-    // an undeclared tag is still accepted by the API, but only a declared one becomes a web filter.
-    //
-    // MEDIA IS NOT A WORKSHOP FAMILY. Textures, fonts and audio travel inside a collection as what its
-    // prefabs, themes, shapes and effects use, and never as an item of their own: a collection holding
-    // nothing but media is refused (WorkshopRequestProblem.MediaOnly), and media gets no tag, since a
-    // filter for "audio" would list every collection whose prefab happens to play a sound.
+    // Tags DESCRIBE (the Workshop's own filters), key-values IDENTIFY: `bhid` makes a second publish an
+    // update, `mg` lets a client refuse an item before downloading it. The vocabulary is declared on the
+    // partner site too - edit together. Media is no family: a media-only collection is refused (MediaOnly).
 
     /// <summary> The Workshop tags and key-value tags of a published item. </summary>
     public static class WorkshopTags

@@ -6,15 +6,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Game.Tests
 {
-    // EVERY NUMBER A REPORT PRINTS IS EITHER READ BY A PERSON OR DIFFED AGAINST ANOTHER BUILD, so
-    // none of them may be formatted by whatever locale the machine runs. A Russian editor writes the
-    // decimal point as a comma and spells infinity as a localized WORD, which breaks the tick
-    // strip's columns and makes every float in it ungreppable - and it makes the same run print
-    // differently on two machines, which is the one thing a corpus report may never do.
-    //
-    // Pinned around the FORMATTERS and not for the whole fixture: the culture is thread state, and a
-    // test that quietly changed it for everything it ran would be exercising a configuration the game
-    // never has.
+    // Report numbers are read by people and diffed across builds, so they are formatted under the invariant
+    // culture, scoped to the formatters (culture is thread state).
 
     /// <summary> Formats one report under the invariant culture, restoring the previous one. </summary>
     internal readonly struct BotReportCulture : IDisposable
@@ -33,21 +26,9 @@ namespace BH.Services.Game.Tests
         public void Dispose() => CultureInfo.CurrentCulture = _previous;
     }
 
-    // WHAT A FAILED CORPUS RUN HAS TO HAND BACK, given that nobody watched it happen.
-    //
-    // The moment of the hit is not enough on its own. Every failure this bot has produced so far was
-    // a decision made a beat EARLIER - a horizon that was still cold, a target picked across a band
-    // that had not closed yet, a dash spent on reach that should have been spent on time - and the
-    // frame it finally lands on says nothing about which. So the run keeps a rolling window of the
-    // ticks before it and prints them as a strip.
-    //
-    // It is a RING of blittable structs, filled every tick and never grown: the run is thousands of
-    // ticks long and a growing list of them would be the most expensive thing in the loop. Only the
-    // tail is ever formatted, and only on the path that is about to fail anyway.
-    //
-    // The aggregates on the other hand are printed WHETHER OR NOT the case passes, because a case
-    // that passes while the bot was never warm, or while collision was off, has not tested anything -
-    // and that is invisible in a green line.
+    // A rolling RING of blittable structs, never grown, formatted only on the failing path: the run keeps
+    // the ticks before the hit because every failure was decided a beat earlier. The aggregates print on
+    // every run, since a green case where the bot was never warm tested nothing.
 
     /// <summary>
     /// A rolling window of the bot's per-tick decisions, plus the totals for the whole run.
@@ -73,13 +54,7 @@ namespace BH.Services.Game.Tests
 
         public float MinClearance { get; private set; } = float.MaxValue;
 
-        // A PERCENTAGE CANNOT TELL "OFTEN, BRIEFLY" FROM "ONCE, FOR TEN SECONDS", and those are two
-        // different defects with two different fixes. A bot that clips a hazard every few seconds is
-        // steering badly; a bot that is inside something for hundreds of consecutive ticks is STUCK
-        // - the field saturates onto its own floor inside a large collider, every reachable cell
-        // ties, and the escape is a blind drift that can as easily walk deeper. The second shows up
-        // in a report as a run of hits by ONE object at the damage timeout's own cadence, which is
-        // what the hit list already prints; this is the same fact as one number.
+        // A percentage cannot tell "often, briefly" (steering badly) from "once, for ten seconds" (stuck).
 
         /// <summary> Longest unbroken run of ticks whose chosen cell was lethal. </summary>
         public int LongestNegativeRun { get; private set; }
@@ -97,11 +72,7 @@ namespace BH.Services.Game.Tests
         public double MaxRasterizeMs { get; private set; }
         public double SumRasterizeMs { get; private set; }
 
-        // THE NUMBER TO COMPARE TWO BUILDS ON. Milliseconds cannot do it: measured in a background
-        // Editor, this job's per-tick maximum tripled under a change that can only skip work, because
-        // an unfocused Unity is throttled and the max then reports the OS scheduler. These are a
-        // function of the level, the seed and the tick, so they are identical across machines and
-        // across runs - and the solve count is what the milliseconds are made of.
+        // Compare two builds on these, not on milliseconds: they are a function of level, seed and tick.
         public long MaxRasterCells { get; private set; }
         public long SumRasterCells { get; private set; }
         public long MaxRasterSolves { get; private set; }
@@ -111,13 +82,8 @@ namespace BH.Services.Game.Tests
         public long SumRasterRetries { get; private set; }
         public long MaxRasterScheduled { get; private set; }
 
-        // WHICH TICK THE MAXIMUM WAS, AND WHAT THE MAXIMUM IS ONCE THE FIRST SECOND IS EXCLUDED.
-        // Every explanation for the rasterizer's twenty milliseconds was refuted by counting - the
-        // work, the dispatch and the contention are all small - which leaves the one thing a MAXIMUM
-        // hides by construction: a single tick. A managed job pays for its first execution (the
-        // delegate is compiled then), and one warm-up spike owns the maximum for the whole run.
-        //
-        // WarmMax is the number the frame budget is actually about: what it costs while playing.
+        // WarmMax excludes the first second (a managed job pays its first execution), so it is what the
+        // frame budget is about; the plain maximum is owned by that one tick.
         public int MaxRasterizeTick { get; private set; }
         public double WarmMaxRasterizeMs { get; private set; }
         public int MaxBuildTick { get; private set; }
@@ -128,10 +94,7 @@ namespace BH.Services.Game.Tests
         /// <summary> Ticks ignored by the Warm maxima - a second at the capture rate. </summary>
         public const int WarmUpTicks = 60;
 
-        // INDEPENDENT MAXIMA CANNOT BE COMPARED WITH EACH OTHER, and four hypotheses were spent
-        // before that was the answer. "The worst tick does 7686 cells and takes 22 ms" was never a
-        // fact: the busiest tick and the slowest tick are two different ticks, and only the work
-        // sampled AT the slow one says what that tick was doing.
+        // Independent maxima cannot be compared with each other: the busiest tick is not the slowest one.
         public long PeakCells { get; private set; }
         public long PeakSolves { get; private set; }
         public long PeakShapes { get; private set; }
@@ -145,13 +108,8 @@ namespace BH.Services.Game.Tests
         public int DeflectedTicks { get; private set; }
         public int ProbePoints { get; private set; }
 
-        // A FINGERPRINT OF THE RUN, for the one question a single run cannot answer: are two runs of
-        // the same build even the same run? A corpus outcome is a chaotic function of its early
-        // frames, so comparing final percentages tells you nothing about WHERE two runs diverged -
-        // and until that is known, every conclusion drawn from a pair of them is guesswork.
-        //
-        // Positions at fixed ticks, printed always. Identical prefixes and a different ending mean the
-        // divergence is late; a different first checkpoint means it is in the first second.
+        // A fingerprint of positions at fixed ticks, printed always: are two runs of one build the same run?
+        // Identical prefixes and a different ending mean the divergence is late.
         private static readonly int[] Checkpoints = { 60, 120, 300, 600, 1200, 2400 };
         private readonly float2[] _fingerprint = new float2[Checkpoints.Length];
 

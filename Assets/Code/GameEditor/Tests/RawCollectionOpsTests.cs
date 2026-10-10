@@ -8,10 +8,8 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // The structural half of Raw. Two of these pin decisions that look like details and are not: a
-    // dictionary entry whose value does not carry its own key saves under one key and loads under
-    // another (the key-dropping serializers), and picking "the property of the key's type" on a
-    // RectObject would hit ParentObjectId as readily as ObjectId.
+    // Pins two non-obvious decisions: a dictionary entry whose value lacks its key saves under one key and
+    // loads under another, and "the property of the key's type" on a RectObject could be ParentObjectId.
 
     [TestFixture]
     public class RawCollectionOpsTests

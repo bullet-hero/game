@@ -9,19 +9,9 @@ using Unity.Collections;
 
 namespace BH.Services.GameEditor.Services
 {
-    // "FOLD WHAT I HAVE IN FRONT OF ME", for the surfaces that have no clip to double-click: the
-    // command palette, the shortcut, and any future button. It carries out what a double click on a
-    // clip does, on whatever the editor currently considers pointed at - which is NOT one question,
-    // and that is the whole reason this is a service rather than three lines in EditorView.
-    //
-    // TWO SOURCES OF "WHAT IS POINTED AT", exactly as DeleteSelectionService has: SelectionService
-    // at level scope, and PrefabTimelineView's own highlight inside Prefab Mode, where
-    // SelectionService is a deliberate no-op (see SelectionService.Select). Resolving that in the
-    // view would put the same branch in a second place and let the two answer differently.
-    //
-    // IT WRITES NOTHING TO THE LEVEL. Folding is view state, so there is no operation, no undo step
-    // and no busy slot - which is also why an object with no children is answered with nothing at
-    // all rather than with an empty fold.
+    // "Fold what I have in front of me" for surfaces with no clip to double-click (palette, shortcut): what a
+    // double click on a clip does, on the selection. It writes nothing to the level - view state, so no
+    // operation, undo step or busy slot.
     public sealed class TimelineFoldService
     {
         private readonly GameData _gameData;

@@ -4,25 +4,9 @@ using BH.SDK.Models.Enums.Settings;
 
 namespace BH.Core.Utils
 {
-    // ACTUATION AND MEASUREMENT ARE TWO DIFFERENT QUESTIONS, and keeping them apart is what lets one
-    // system serve a phone and a desktop at once. On a phone the game TELLS the device which way to
-    // be held; on a desktop nothing rotates, so the game MEASURES the window it was given and lays
-    // itself out for that. A monitor therefore behaves like a phone whose orientation is changed
-    // from the outside - the player drags the window or turns the panel, and the game only reports
-    // it. ResolveLock answers the first question and is reached on mobile alone; ResolvePortrait
-    // answers the second and is asked everywhere.
-    //
-    // Every member takes PlatformKind as an ARGUMENT and reads no Application/Screen/SystemInfo,
-    // which is the same contract InputPlatformRules keeps and for the same reason: a wrong answer
-    // here is invisible until someone launches the game on that platform, so the tables have to be
-    // testable with no device attached. This does NOT live beside that file, because its header's
-    // claim - "the only place a per-platform INPUT decision is written down" - is true, and
-    // orientation is not input. Core/Utils is where the same contract already lives a second time,
-    // in AntiAliasingModeUtils.
-    //
-    // The one conversion between ScreenOrientationLock and LevelOrientation is FromLevel, and it is
-    // deliberately a function rather than a cast even though the values line up - the same
-    // discipline InputPlatformRules.SetMode keeps between ControlMode and the per-device modes.
+    // Actuation (ResolveLock, mobile only) and measurement (ResolvePortrait, everywhere) are two questions:
+    // Docs/Architecture/SCREEN_ORIENTATION.md. Every member takes PlatformKind as an ARGUMENT and reads no
+    // Application/Screen, like InputPlatformRules - which is input only. FromLevel is a function, not a cast.
 
     /// <summary>
     /// Resolves which way round the game is held: the lock a device is told to take, and the
@@ -59,11 +43,8 @@ namespace BH.Core.Utils
                 _ => player,
             };
 
-        // THE LEVEL WINS WHILE IT RUNS. A level is a composition inside a frame and its author chose
-        // that frame's shape, so for as long as it is playing the author outranks the player - and
-        // "the setting comes back afterwards" needs no rule of its own, because leaving the level
-        // puts the context back to Shell. Reached only when IsHonoured(kind); a desktop never gets
-        // here, which is why the platform is not an argument.
+        // The level wins while it runs: its author chose the frame's shape. Leaving it puts the context back
+        // to Shell, so the setting returns by itself. Reached only when IsHonoured(kind), hence no platform.
 
         /// <summary> Which lock the device should take right now. </summary>
         public static ScreenOrientationLock ResolveLock(OrientationContext context,
@@ -80,10 +61,8 @@ namespace BH.Core.Utils
         public static bool ResolvePortrait(float aspect, bool wasPortrait)
             => wasPortrait ? aspect < PortraitExitAspect : aspect <= PortraitEnterAspect;
 
-        // On a desktop the settings row is an INSTRUMENT, not a control: it reports the shape of the
-        // window the player made, and changes as they resize it. The stored value is deliberately
-        // left alone rather than overwritten with the measurement, so an orientation chosen on a
-        // phone survives the same settings file being opened on a PC.
+        // On desktop the settings row is an INSTRUMENT: the stored value is left alone, not overwritten with
+        // the measurement, so an orientation chosen on a phone survives the file being opened on a PC.
 
         /// <summary> What the orientation setting should display: the stored value where the
         /// platform honours it, the measured orientation where it does not. </summary>

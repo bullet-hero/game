@@ -9,18 +9,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views.Statistics
 {
-    // THE ONLY PLACE THE PLAYER SEES THE WHOLE FILE. A tab rather than a screen of its own, because
-    // it is read once in a while and belongs beside the other things about this device; unmanaged
-    // (RegisterViewUnmanaged) for the same reason every Controls panel is, since Settings owns the
-    // navigation and a Back press must reach Settings rather than this.
-    //
-    // READ-ONLY, and that is what makes it the simplest view in the project: it raises no
-    // OnAnyChanged, writes no settings and takes no input. Push is called when Settings is shown,
-    // which is the only moment the numbers can have moved since the last look.
-    //
-    // NOTHING IS RECOMPUTED HERE. Every number is read straight off GameStatistics; a screen that
-    // derived one of them would be a second implementation of a rule that already exists in
-    // StatisticsMath, and the two would eventually disagree.
+    // Read-only view of the whole file: raises no OnAnyChanged, takes no input, Push on Settings show.
+    // Unmanaged because Settings owns navigation. Numbers come straight off GameStatistics; deriving one here
+    // would be a second StatisticsMath.
 
     /// <summary> The Settings tab showing the device-wide statistics. </summary>
     public class ProfileView : View

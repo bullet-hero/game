@@ -9,21 +9,9 @@ using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // What one applied operation invalidates in the search index. Pure, so the rule that keeps the
-    // index honest is decidable from the operation alone and pinned by tests rather than discovered
-    // in the field.
-    //
-    // The design rule is CORRECTNESS BY DEFAULT, PRECISION BY TABLE: an operation this file does not
-    // recognise falls through to a full rebuild of every content domain. That is always right and
-    // merely slow, so a new OpXxx added elsewhere in the project can never silently desync the index
-    // - the worst it can do is make one rebuild coarser until someone adds its row here.
-    //
-    // Patching exists only for the Object domain, because only it is expensive enough to matter
-    // (LevelRules.MaxObjects is 262 144) and only it has a non-generic way to name what changed
-    // (IObjectTargetedOperation / ICreateObjectOperation). A patch is a re-read, not a delta: the
-    // caller looks the id up in the scope and either replaces the entry or drops it when the object
-    // is gone. Trusting the marker to mean "the object exists" is exactly the bug this comment
-    // exists to prevent - OpLevelDeleteObject implements IObjectTargetedOperation too.
+    // What one applied operation invalidates in the index; pure and pinned by tests. CORRECTNESS BY DEFAULT,
+    // PRECISION BY TABLE: an unknown operation rebuilds every content domain, so a new OpXxx never desyncs
+    // it. Only Object is patched, as a re-read (OpLevelDeleteObject is IObjectTargeted too).
 
     /// <summary> What an applied operation invalidated. </summary>
     public readonly struct SearchInvalidationResult
@@ -46,12 +34,9 @@ namespace BH.Services.GameEditor.Utils
     /// <summary> Maps an applied operation to the part of the search index it invalidated. </summary>
     public static class SearchInvalidation
     {
-        // NOTHING INDEXES A KEYFRAME, so most keyframe families invalidate nothing at all. What an
-        // entry carries about an object is its name, its authored span and its tags, and no keyframe
-        // edit moves any of them - a domain marked dirty here would rebuild the whole object index on
-        // every drag of a curve. The audio family is the exception, and only conservatively: a track's
-        // own row is a name and a span, which its keyframes do not touch either, but the two audio
-        // tracks sit on the LevelTrack the row is built from.
+        // Nothing indexes a keyframe: an entry carries name, authored span and tags, so most keyframe
+        // families invalidate nothing. The audio family is conservative: its two tracks sit on the LevelTrack
+        // the row is built from.
 
         /// <summary>
         /// What <paramref name="operation"/> invalidated. Object ids to re-read are appended to
@@ -84,10 +69,9 @@ namespace BH.Services.GameEditor.Utils
 
             if (operation is ICreateObjectOperation created)
             {
-                // A seeded prefab placement writes a whole materialized subtree into the scope, so
-                // the one id it can name is not what changed - the same reason OpLevelObjectPrefabId
-                // is in SubtreeWideTargeted below. An unseeded one creates exactly one object and
-                // stays a patch.
+                // A seeded prefab placement writes a whole materialized subtree, so the one id it names is
+                // not what changed (like OpLevelObjectPrefabId in SubtreeWideTargeted). An unseeded one stays
+                // a patch.
                 if (operation is OpLevelCreatePrefabObject { SeedsPlacement: true })
                     return SearchDomainMask.Object;
 
@@ -141,13 +125,9 @@ namespace BH.Services.GameEditor.Utils
             return SearchDomainMask.Content;
         }
 
-        // IObjectTargetedOperation names ONE object, but four of its implementors reach a whole
-        // subtree while doing so: a delete takes a placement's materialized children with it, a split
-        // cuts every descendant and mints a copy of each, setting a PrefabId materializes or destroys
-        // the placement's whole subtree, and removing overrides re-applies the template across every
-        // materialized child (a Name override among them). Patching only the named id would leave the
-        // index describing objects that no longer exist - which is precisely the desync the tests
-        // hunt for, so these fall back to rebuilding the domain.
+        // IObjectTargetedOperation names ONE object but four implementors reach a subtree: delete, split,
+        // setting a PrefabId and removing overrides. Patching only the named id would leave the index
+        // describing deleted objects, so these rebuild the domain.
         private static readonly HashSet<Type> SubtreeWideTargeted = new()
         {
             typeof(OpLevelDeleteObject),
@@ -157,10 +137,9 @@ namespace BH.Services.GameEditor.Utils
             typeof(OpLevelObjectClearModifications),
         };
 
-        // An explicit type table rather than a name prefix or a shared base: the resource operations
-        // have neither, and matching on "Op*ShapeResource" would silently reclassify the day someone
-        // renames one. A family missing from here falls through to Content, which is coarse but
-        // never wrong.
+        // An explicit type table, not a name prefix or shared base: resource operations have neither, and a
+        // rename would silently reclassify. A family missing here falls through to Content: coarse, never
+        // wrong.
         private static readonly Dictionary<Type, SearchDomainMask> ExplicitDomains = new()
         {
             [typeof(OpLevelAddShapeResource)] = SearchDomainMask.Shape,

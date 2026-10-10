@@ -1,26 +1,8 @@
 namespace BH.Services.Shared.Storage
 {
-    // "IS THIS A PATH OR A URI", asked in one place because the answer decides which of two entirely
-    // different IO stacks the caller is about to use. A file picker on Windows hands back
-    // `D:\Levels\volcano` and one on Android hands back `content://com.android.externalstorage
-    // .documents/tree/primary%3ALevels`, and both arrive through the same `string`.
-    //
-    // A STRING RATHER THAN A TYPE, deliberately. The project already carries this convention twice -
-    // `LevelLocation.BaseLocation` is a folder path or a uri, `ResourceKey.UriType` says which kind a
-    // resource key is - so a third spelling of it would be a third thing to keep in step. It also has
-    // to survive a `TextField`: `BaseLevelResourceView` lets the author type a location by hand, and
-    // a struct cannot be typed. The cost is that the string can lie about being a path; that is paid
-    // for by `PickedLocationStores` being the only thing allowed to open one.
-    //
-    // A DRIVE LETTER IS THE WHOLE REASON THIS IS NOT `Contains(":")`. `C:\Levels` and `C:/Levels`
-    // both carry a colon where a scheme's would be, so the test is a REAL scheme: a letter, then
-    // letters/digits/`+`/`-`/`.`, AT LEAST TWO CHARACTERS, then a colon. Two is what excludes every
-    // drive letter there can be, and it is the only thing that does.
-    //
-    // THE `//` IS NOT PART OF THE TEST, and that is not pedantry about RFC 3986: `jar:file:///...`
-    // is what `StreamingAssetsLevelSource` reads an APK through, and its scheme is `jar`. Looking
-    // for `://` finds the SECOND colon there and then rejects the whole thing for having a colon in
-    // its scheme - a uri classified as a path, which is the failure this type exists to prevent.
+    // Asked in one place: the answer picks one of two IO stacks. A STRING, not a type: it must survive a
+    // TextField. The test is a REAL scheme - at least TWO characters before the colon, so no drive letter
+    // matches - and `//` is NOT part of it (`jar:file:///` has the scheme `jar`). Why: ANDROID_STORAGE.md
 
     /// <summary> What kind of location a file picker's answer is. </summary>
     public static class PickedLocation

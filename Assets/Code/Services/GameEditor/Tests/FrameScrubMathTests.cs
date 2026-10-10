@@ -5,11 +5,7 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // What these pin is that the rate is a function of the LEVEL and of nothing else. The
-    // sensitivity this replaced was Unity's own, a function of the NUMBER being dragged, so the
-    // playhead stepped two frames at a time past frame 1111 and three past 4444 - the coarseness of
-    // the tool depended on where in the level the author was standing. It is one rung everywhere
-    // now, and that rung is four points to a frame.
+    // The scrub rate is a function of the LEVEL alone, one rung everywhere (four points to a frame).
 
     public class FrameScrubMathTests
     {
@@ -69,10 +65,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(FrameScrubMath.MaxFramesPerPoint, FrameScrubMath.FramesPerPoint(-30), 1e-5f);
         }
 
-        // COARSE TRAVEL, and it is a modifier rather than a second rate because the base rung is
-        // deliberately the slow one. Nothing in FrameScrubMath knows about acceleration -
-        // FrameLabelField multiplies the delta by it before asking - so this is a cross-file
-        // contract and the only place it is written down.
+        // Coarse travel is a modifier, not a second rate; FrameLabelField applies it to the delta (cross-file
+        // contract).
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

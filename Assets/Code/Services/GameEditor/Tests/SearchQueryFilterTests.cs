@@ -7,10 +7,8 @@ using BH.SDK.Rules;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// SearchQuery.Accepts - every filter axis except the text match, which is SearchMatcher's.
-    /// Two cases are worth reading twice, and they are the same case: a span filter against an entry
-    /// with no span, and a kind mask against an entry with no kind. Neither is "the zeroth answer" -
-    /// a command is not at frame 0 and is not a Rect - so a narrowed filter drops it.
+    /// SearchQuery.Accepts: an entry with no span or no kind is dropped by a narrowed filter, not the zeroth
+    /// answer.
     /// </summary>
     public class SearchQueryFilterTests
     {

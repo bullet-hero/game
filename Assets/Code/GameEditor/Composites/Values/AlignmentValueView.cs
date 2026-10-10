@@ -10,15 +10,8 @@ using BH.Shared.Localization;
 namespace BH.GameEditor.Composites.Values
 {
     /// <summary>
-    /// IValueView&lt;IVector2&gt; for alignment-shaped fields (Pivot/AnchorMin/AnchorMax/CameraPivot) -
-    /// wraps a plain Vector2ValueView (Value/RandomRect/RandomRectStep/RandomCircle, unchanged) and
-    /// an AlignmentPresetsView (the preset-button grid, its own dedicated template/view - see that
-    /// class) below it, same "click a cell to pick" convention as InspectorTextView's
-    /// TextAlignmentGridWrapper (Assets/Code/Services/GameEditor/Inspector/TextAlignmentGridWrapper.cs),
-    /// just emitting one of AlignmentPresetsView's float2 presets (Value variant) instead of a
-    /// (Horizontal, Vertical) enum pair. Clicking a preset always seeds a plain Vector2Value -
-    /// Random variants have no single point to snap, so the grid only ever shows a cell as :checked
-    /// when the bound value IS a Vector2Value matching that preset exactly.
+    /// IValueView&lt;IVector2&gt; for Pivot/AnchorMin/AnchorMax/CameraPivot: a Vector2ValueView plus an
+    /// AlignmentPresetsView; a cell is :checked only when the bound value is exactly that preset.
     /// </summary>
     public class AlignmentValueView : VisualElement, IValueView<IVector2>, IMixedAware
     {

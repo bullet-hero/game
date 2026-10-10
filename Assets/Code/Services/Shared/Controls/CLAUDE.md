@@ -73,7 +73,7 @@ matters to more than the settings screen.
 - **What letting go does is per pointer device**: `CursorReturn` on the mouse (default on - release
   stops) and on the touchscreen (default off - the cursor stays and the avatar walks on to it; only a
   hit moves it). `ControlService.RestCursor`; a stick or a tilt always stops.
-- **`CursorDamageGate` answers all three damage stages** (see `AvatarController`'s header), because
+- **`CursorDamageGate` answers all three damage stages** (see `Docs/Architecture/AVATAR_MOVEMENT.md`), because
   the one thing a player cannot do during the knockback is steer, and a cursor left drawn there is a
   target the avatar is visibly refusing to chase. A cursor the player is HOLDING is left alone; one
   they are not is hidden and comes back **under the avatar** wherever the knockback carried it; and

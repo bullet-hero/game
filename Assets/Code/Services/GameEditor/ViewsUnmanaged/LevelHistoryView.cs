@@ -12,20 +12,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // THE LEVEL SETTINGS "HISTORY" TAB - the session's operation tree drawn the way a git GUI draws
-    // commits, newest at the top, one column per branch. It exists because undo/redo could always
-    // only answer "one step back" and never "what did I try, and where did I leave it".
-    //
-    // Rows are HAND-BUILT rather than cloned from a `.uxml`, the same call LevelRulesView's journal
-    // rows make: a row is a canvas and two labels, with nothing to arrange in UI Builder, and a
-    // template would need a serialized slot on the EditorSettings asset assigned by hand before the
-    // tab worked at all. The handler-in-MakeItem / state-in-BindItem split is not optional - ListView
-    // pools its rows, so a callback registered per bind stacks one more each time a row scrolls past.
-    //
-    // It does NOT own its own visibility: LevelSettingsView's button group shows and hides
-    // `history-view` by name. Refreshing is driven from OperationBuffer.BufferUpdated, which fires on
-    // every edit AND on every move through the tree - including each step of a jump, which is what
-    // makes the current-node ring travel while the level replays.
+    // Level Settings "History" tab: the operation tree drawn like git commits. Rows are hand-built; handlers
+    // go in MakeItem and state in BindItem, since ListView pools rows. Visibility is LevelSettingsView's;
+    // refresh follows OperationBuffer.BufferUpdated, so the ring travels during a jump.
 
     /// <summary> The operation history: every branch of this session, and a click to walk to one. </summary>
     public class LevelHistoryView : View
@@ -69,11 +58,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _list.bindItem = BindRow;
             _list.selectionType = SelectionType.None;
 
-            // VIRTUALIZATION IS THE WHOLE REASON THIS IS A ListView. The history is bounded at
-            // LevelEditorSettings.OperationGraphLength (512) but every row owns a Painter2D canvas,
-            // and painting all of them would be 512 meshes for the dozen anyone can see. FixedHeight
-            // is stated rather than left to the default because the row height is load-bearing here:
-            // it is what the lane lines are drawn against, so a DynamicHeight list would break them.
+            // A ListView for virtualization: the history holds up to LevelEditorSettings.OperationGraphLength
+            // rows, each with a Painter2D canvas. FixedHeight is load-bearing: the lane lines are drawn
+            // against the row height.
             _list.virtualizationMethod = CollectionVirtualizationMethod.FixedHeight;
         }
 
@@ -119,10 +106,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _dirty = true;
             if (!IsVisible || _refreshScheduled) return;
 
-            // COALESCED ONTO THE NEXT FRAME, for the reason every multi-bind inspector here already
-            // does it: one author-visible edit can be a whole OpGroup, and a jump raises this on
-            // every step. Rebuilding per notification would run the layout and RefreshItems several
-            // times for one frame's worth of change.
+            // Coalesced onto the next frame: one edit can be a whole OpGroup and a jump raises this on every
+            // step.
             _refreshScheduled = true;
             Root.schedule.Execute(() =>
             {
@@ -164,10 +149,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var operations = Mathf.Max(0, _buffer.Graph.Count - 1);
             var status = _text.Get("editor_history_status", operations, CountBranches());
 
-            // WHAT THE CAPACITY TOOK IS SAID OUT LOUD. A branch dropped for room is the one loss this
-            // feature can inflict on the very thing it exists to keep, and a branch that vanishes with
-            // nothing said reads as a bug rather than as a limit. The count is cumulative for the
-            // session, since that is the number that answers "should I raise the budget".
+            // A branch dropped for capacity is said out loud (a silent vanish reads as a bug); the count is
+            // cumulative for the session, answering "should I raise the budget".
             var dropped = _buffer.Graph.DroppedBranches;
             if (dropped > 0) status += "  " + _text.Get("editor_history_dropped", dropped);
 
@@ -256,10 +239,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // has always used.
         private string ResolveName(HistoryRow row)
         {
-            // A SLID ROOT IS NOT THE LEVEL BEING OPENED, and saying so would be the graph's one
-            // outright lie: past the capacity the first row is wherever the history had to be cut, and
-            // an author reading "Level opened" there would take the absence of everything above it as
-            // proof they had not done it.
+            // A slid root is not "Level opened": past capacity the first row is wherever the history was cut,
+            // and that label would claim the absent rows were never done.
             if (row.IsRoot)
                 return _text.Get(_buffer.Graph.IsTruncated
                     ? "editor_history_truncated"

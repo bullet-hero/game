@@ -11,15 +11,9 @@ using BH.Services.Shared.Elements;
 
 namespace BH.Services.Shared.ViewsUnmanaged
 {
-    // Same Open(payload, callback) / confirm-once / cancel-does-nothing shape as the contextual
-    // pickers (see Inspector/Contextual), just with a sentence instead of a grid: the caller decides
-    // WHAT is dangerous and how to say it, this only makes the author say yes to it. Generic on
-    // purpose - it holds no reference to generators or anything else that opens it, so the next
-    // irreversible-looking action reuses it instead of growing its own modal.
-    //
-    // Not a replacement for refusing an action: a run that cannot legally happen is stopped with a
-    // reason (GeneratorsView's CanRun), while this is for a run that is legal, wanted, and simply
-    // reaches further than the author was looking.
+    // Open(payload, callback), confirm-once, cancel-does-nothing, like the contextual pickers: the caller
+    // decides WHAT is dangerous. Not a replacement for refusing an action: an illegal run is stopped with a
+    // reason (GeneratorsView's CanRun); this is for a legal one that reaches further than the author looked.
 
     /// <summary> Modal "are you sure" for an action that destroys or rewrites existing content. </summary>
     // IInitializable rather than an AddChild, for ContextMenuView's reason: it lives in the panel's
@@ -107,10 +101,8 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _optionToggle.SetValueWithoutNotify(false);
             _optionToggle.text = string.Empty;
 
-            // A window that closes any other way - Cancel, the close button, the backdrop, Back -
-            // is a NO, and an awaiting caller has to be told so rather than left holding a task that
-            // never completes. TrySet, because the confirm path has already answered by the time it
-            // reaches here.
+            // Any other close (Cancel, close button, backdrop, Back) is a NO and an awaiting caller must be
+            // told: TrySet, as the confirm path has already answered.
             var pending = _pending;
             _pending = null;
             pending?.TrySetResult(false);
@@ -129,10 +121,8 @@ namespace BH.Services.Shared.ViewsUnmanaged
             Show();
         }
 
-        // THE `?` KEY LIVES IN THE MARKUP, not here, and that is not a style choice: a window hint
-        // is TWO entries (`_header`/`_body`) derived at runtime, so the audit that checks every hint
-        // has text reads the key off the UXML attribute. A key spelled in code instead is reported
-        // as a bare key with no entry of its own, which is exactly what it would be.
+        // THE `?` KEY LIVES IN THE MARKUP: a window hint is two entries (_header/_body) derived at runtime,
+        // and the audit reads the key off the UXML attribute.
 
         /// <summary> Opens the confirmation with one labelled switch on it, and answers both what
         /// the author chose and how they left that switch. Always opens with it OFF. </summary>

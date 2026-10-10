@@ -9,11 +9,8 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // WHAT IS BEING TESTED IS AN EXCLUSION AS MUCH AS AN INCLUSION. The preset column already
-    // carries the built-in forms whose centre of mass is not their box centre, and the centre cell
-    // of the anchor grid beside it already IS the box centre - so a level shape that balances on
-    // its box centre, or one the built-in column already answers, must not add a button. A second
-    // button for a point already on screen only raises the question of which to press.
+    // An exclusion as much as an inclusion: a shape on its box centre, or one the built-in column answers,
+    // adds no button.
 
     /// <summary>
     /// ShapePivotPresetFactory.CollectPivotShapes - which of the selected objects' own level-defined

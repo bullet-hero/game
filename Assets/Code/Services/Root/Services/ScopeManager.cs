@@ -26,12 +26,8 @@ namespace BH.Services.Root.Services
         private readonly CancellationTokenSource _cts = new();
         private bool _swapping;
 
-        // ONE SOURCE PER LOAD, replaced rather than disposed. A load's token outlives `Swap` - the
-        // incoming screen's entry point links to it for the whole of Reading/Resources/Building - so
-        // disposing it here would race a linked child that is still being built. Dropping the field
-        // reference is enough: nothing holds a finished load's source once its entry point's own
-        // linked source has been disposed by the `using` that made it, and a CancellationTokenSource
-        // with no registrations left needs no Dispose to be collected.
+        // One source per load, replaced rather than disposed: the token outlives Swap (the incoming
+        // screen links to it), so disposing here would race a child still being built.
         private CancellationTokenSource _loadCts = new();
         private CancellationToken _loadToken;
 
@@ -47,10 +43,8 @@ namespace BH.Services.Root.Services
         /// <summary> The key of the screen that is up, or null before the first one is built. </summary>
         public string ActiveKey => _activeKey;
 
-        // WHAT CANCELLING MEANS IS THE CALLER'S, NOT THIS CLASS'S. This only cancels the token; where
-        // to go afterwards is decided by whoever was doing the work, because the answers genuinely
-        // differ - a game screen whose level never loaded has to leave, while the editor cancelling
-        // an import stays exactly where it is with the level it already had.
+        // Cancelling only cancels the token; where to go next is the caller's (a game screen leaves,
+        // the editor cancelling an import stays).
 
         /// <summary> The token of the load currently in flight. Cancelled by <see cref="CancelLoad"/>
         /// and by nothing else; a screen's own work should link to it. </summary>
@@ -83,35 +77,16 @@ namespace BH.Services.Root.Services
             Application.quitting += OnQuitting;
         }
 
-        // Dispose alone is too late on the way OUT of the app, and that is not the same failure the note
-        // below describes. Disposing the root scope is driven by `LifetimeScope.OnDestroy`, which Unity
-        // runs while it is already tearing the scene down - by then the app's `PanelRenderer` object may
-        // itself have been destroyed, its panel has released every element, and the ordering this class
-        // exists to guarantee has nothing left to guarantee. `Application.quitting` fires BEFORE any of
-        // that (it precedes OnApplicationQuit/OnDisable/OnDestroy), so the screen unloads against a live
-        // tree exactly as it does on an ordinary screen swap.
-        //
-        // Unload is idempotent, so the Dispose that follows finds nothing to do and the normal
-        // screen-swap path is untouched.
+        // Dispose is too late on the way OUT of the app: Application.quitting fires before the scene
+        // teardown that may already have destroyed the PanelRenderer. Unload is idempotent.
         private void OnQuitting()
         {
             _cts.Cancel();
             Unload();
         }
 
-        // Unloading here is what gives the app a DETERMINISTIC teardown, and leaving it out is not a
-        // missing nicety - it breaks the screen's UI teardown outright. The app's visual tree belongs
-        // to one `PanelRenderer` fed by the shared `PanelSettings`, and `Services.Root`'s
-        // `OverlayUIPanelService.Dispose` clears that asset's `targetTexture`, which makes UI Toolkit
-        // release every element of the panel. VContainer disposes in reverse registration order, so
-        // this service is torn down BEFORE that one - meaning the screen either unloads right here,
-        // while the tree is still alive, or its views are disposed against a released one ("You can't
-        // modify a VisualElement after its resources are released", thrown once per view that touches
-        // its own elements).
-        //
-        // Ordering it the other way round is not an option: the panel must have a target before it is
-        // built at all, which is why `RootScope` initializes `OverlayUIPanelService` by hand in `Awake`
-        // and hands the instance over here.
+        // Unloading here is deterministic teardown: this service is disposed BEFORE OverlayUIPanelService
+        // (reverse registration), whose Dispose releases every panel element. Do not reorder.
 
         /// <summary> Unloads the active screen before anything the panel depends on goes away. </summary>
         public void Dispose()
@@ -131,18 +106,9 @@ namespace BH.Services.Root.Services
             _onUnloaded.Dispose();
         }
 
-        // NO LOADING SCREEN ON BOOT, and it is the one transition that genuinely has nothing to cover:
-        // there is no outgoing screen to tear down, the player is looking at the engine's own splash
-        // rather than at anything of ours, and the indicator would appear only to be replaced by the
-        // menu it was standing in for. Every other transition goes through `Load`, which raises it.
-        //
-        // Building the first screen directly also skips the frame wait `Load` takes, which would
-        // otherwise be added to the boot for no one to see.
+        // No loading screen on boot: there is no outgoing screen and the frame wait would be pure delay.
 
-        // THE KEY IS AN ARGUMENT AND AN UNKNOWN ONE IS NOT AN ERROR. The only caller that passes one
-        // is the command line (`--editor`), and a key nothing binds has to leave the game opening
-        // its usual screen: `_scopePrefabs[key]` would throw here, on the one code path that has no
-        // screen to report an exception on and nothing to fall back to.
+        // An unknown key is not an error (only --editor passes one): fall back to the usual screen.
 
         /// <summary> Builds the first screen - <paramref name="key"/>, or the boot key when it is
         /// null or bound to nothing. </summary>
@@ -157,21 +123,9 @@ namespace BH.Services.Root.Services
             Open(string.IsNullOrEmpty(key) ? _bootKey : key);
         }
 
-        // EVERY screen swap raises the loading screen, and the INCOMING screen's entry point is what
-        // lowers it (`LoadingScreenService.EndScreenLoad`) - see that method for why the pair is named
-        // rather than a `using`. Opening it here rather than at each call site is what makes both Play
-        // buttons and both exits out of a run covered without anyone opting in.
-        //
-        // THE SWAP WAITS FOR THE INDICATOR TO BE DRAWN, and that wait is the whole reason this is not a
-        // plain method any more. Raising the screen only sets `display` on an element; the frame that
-        // paints it is the next one. Tearing the outgoing screen down in the same call therefore ran the
-        // entire swap - which on the way out of a run is a whole level being disposed - inside the frame
-        // that had not drawn the indicator yet, and the player saw the old screen freeze and then the
-        // new one, with the loading screen appearing for the 40-50 ms left over at the end.
-        //
-        // Two frames rather than one, deliberately: one is the minimum that can work and leaves nothing
-        // for a dropped or long frame, and the cost is paid once per swap against a wait measured in
-        // hundreds of milliseconds.
+        // Every swap raises the loading screen; the INCOMING entry point lowers it (EndScreenLoad).
+        // Waits two frames for it to be DRAWN: setting display paints only on the next frame, and the
+        // teardown of a whole level would otherwise run inside the frame that has not drawn it.
         private const int FramesToPaintLoadingScreen = 2;
 
         /// <summary> Raises the loading screen on the CURRENT screen, then swaps to <paramref
@@ -201,10 +155,7 @@ namespace BH.Services.Root.Services
                 _loading.BeginScreenLoad(LoadingStage.Unloading, CancelLoad);
                 await UniTask.DelayFrame(FramesToPaintLoadingScreen, PlayerLoopTiming.Update, _cts.Token);
 
-                // CANCELLED BEFORE ANYTHING WAS TORN DOWN, which is the one case this class can
-                // answer by itself: the screen behind the indicator is still the live one, so
-                // staying on it costs nothing and loses nothing. Every later cancel lands inside the
-                // incoming screen's entry point, which is the only thing that knows what it started.
+                // Cancelled before anything was torn down: staying on the live screen costs nothing.
                 if (_loadCts.IsCancellationRequested)
                 {
                     _loading.EndScreenLoad();

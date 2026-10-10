@@ -10,26 +10,9 @@ using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
 {
-    // ELEVEN EFFECTS, FIFTY-NINE PARAMETERS, AND ONE SHAPE REPEATED FOR EVERY ONE OF THEM: is this
-    // field different from its rule default - if so mark its bit and push its value, if not push the
-    // default. `AudioMath` writes that out by hand per field, because the fields have no common
-    // type, and the two lines belonging to one field sit thirty lines apart. Three ways to get it
-    // wrong, all silent:
-    //
-    //   A FIELD PUSHED WITHOUT ITS BIT never reaches the mixer at all - `SetOverrides` walks the
-    //     mask, so the value sits in the struct and is read by nothing.
-    //   A BIT SET WITHOUT ITS FIELD pushes whatever the previous track left in that slot.
-    //   A WRONG INDEX writes another effect's parameter, which is audible and untraceable.
-    //
-    // WHAT THIS SWEEPS IS THE STATE NOBODY LOOKS AT: a track whose effect the author never touched.
-    // Every DSP slot on a LevelTrack starts null and is read as the SDK's own default instance (see
-    // the SDK's CLAUDE.md on LevelTrackEffects), so that state runs through these methods on every
-    // frame of every level - and it must produce an entirely empty mask. One field whose "default"
-    // here disagrees with the rule constant the SDK ships turns every untouched track into an
-    // overridden one, permanently, for every player.
-    //
-    // The methods are discovered rather than listed: an effect added to the family is swept the day
-    // it is written, which is the whole point of a sweep over a table this repetitive.
+    // Sweeps every AudioMath effect method (found by reflection): a field pushed without its bit, a bit
+    // without its field and a wrong index are all silent. An untouched track (SDK default instances) must
+    // give an EMPTY mask.
 
     /// <summary> AudioMath's eleven GetAudioXxx: an untouched effect marks nothing, and a moved
     /// field marks exactly its own bit. </summary>

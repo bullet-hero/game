@@ -20,12 +20,8 @@ using BH.Shared.Localization;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Lists the current level's Prefabs (Level.Resources.Prefabs). Same shape as LevelThemesView,
-    /// except there is no Tier B editor view - a Prefab's content (Objects/ObjectIdCounter) is
-    /// edited through Prefab Mode, which each row's own "Edit" button opens directly on that
-    /// template. Creating a new (empty) Prefab needs a name up front, unlike Theme/Effect/
-    /// Collider whose "Create" hands off to their own editor for that - so this row has its own
-    /// name TextField next to the Create button.
+    /// Lists the level's Prefabs. As LevelThemesView, but with no editor view: content is edited in Prefab
+    /// Mode (each row's Edit). Create needs a name up front, so the row has its own name TextField.
     /// </summary>
     public class LevelPrefabsView : View
     {
@@ -50,19 +46,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private readonly CompositeDisposable _disposables = new(8);
 
-        // Entering Prefab Mode is this view's own business, but LEAVING this screen is not: it is a
-        // full-screen overlay drawn over the editor it would return the author to, so the request
-        // travels up to LevelSettingsView, which hides itself - exactly the shape its own
-        // OnOpenGeneratorRequested already has, and for the same reason.
+        // Entering Prefab Mode is this view's business; LEAVING the screen is not (a full-screen overlay):
+        // the request goes up to LevelSettingsView, which hides itself, like OnOpenGeneratorRequested.
         private readonly Subject<Unit> _editRequested = new();
         public IObservable<Unit> EditRequested => _editRequested;
 
-        // PrefabModeService is resolved on demand rather than constructor-injected, and that is a
-        // CYCLE BREAK rather than a style choice: it takes EditorPanelsService, which holds
-        // LevelSettingsView, which holds this view - taking it here closes the loop and VContainer
-        // refuses to build the scope at all. Same reason RawEditService reads GameData.ActivePrefabId
-        // instead of asking this service, and the same call SearchNavigationService makes for
-        // LevelSettingsView. By the time a row's button can be pressed the scope is long since up.
+        // PrefabModeService is resolved on demand to break a CYCLE: it takes EditorPanelsService, which holds
+        // LevelSettingsView, which holds this view, and VContainer refuses to build the scope. RawEditService
+        // reads GameData.ActivePrefabId for the same reason.
         private readonly IObjectResolver _resolver;
         private PrefabModeService _prefabModeCache;
         private PrefabModeService PrefabMode => _prefabModeCache ??= _resolver.Resolve<PrefabModeService>();
@@ -180,10 +171,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = (ItemState)element.userData;
             state.OnEdit = () => EditPrefab(prefab.PrefabId);
             state.OnExport = () => ExportPrefab(prefab.PrefabId);
-            // ASKED ONLY WHEN SOMETHING STILL POINTS AT IT - a resource nothing references is
-            // deleted straight through, since a confirmation that always appears is one an
-            // author learns to dismiss without reading. ResourceDeleteConfirmView's own header
-            // carries why this is not the app-wide DangerousActionView.
+            // Asked only when something still points at it: ResourceDeleteConfirmView.
             state.OnRemove = () =>
             {
                 var references = ResourceReferenceUtils.CountPrefabReferences(_gameData.Level, prefab.PrefabId);
@@ -201,10 +189,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 });
             };
 
-            // Disabled rather than hidden while a session is already open, the same call
-            // InspectorPrefabView's own "Edit Prefab" makes: nested Prefab Mode is what
-            // PrefabModeService.CanEnter refuses, and a row that loses its button reads as the
-            // prefab having become unopenable.
+            // Disabled rather than hidden while a session is open, as InspectorPrefabView's "Edit Prefab":
+            // nested Prefab Mode is refused (CanEnter), and a lost button reads as an unopenable prefab.
             element.Q<Button>("edit").SetEnabled(PrefabMode.CanEnter(prefab.PrefabId));
         }
 
@@ -236,11 +222,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
 
-        // ONE EXPORT AT A TIME. The library service refuses to overwrite by testing for the
-        // file BEFORE writing it, so two presses both pass that test while the first write is
-        // still in flight - two concurrent writes to one path, and the entry added to the
-        // library list twice. The row button is pooled and rebound, so the busy slot is the
-        // whole guard here; there is no fixed button to grey.
+        // One export at a time: the library service tests for the file BEFORE writing, so two presses both
+        // pass and write one path twice. Rows are pooled, so the busy slot is the whole guard.
         private async void ExportPrefab(PrefabId prefabId)
         {
             if (!_busy.TryEnter(out var slot)) return;

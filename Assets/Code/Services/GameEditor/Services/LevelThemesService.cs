@@ -16,10 +16,8 @@ using Cysharp.Threading.Tasks;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Add/remove/update a Theme on the currently open level. Same shape as LevelShapesService -
-    /// themes are pure in-editor-authored data (see ThemeEditorView), no file/URI/async load step,
-    /// just operation dispatch + id allocation. Import goes through CollectionImportService;
-    /// ExportToLibrary is the exception - it bridges to ThemeLibraryService's device-wide file library (see that class).
+    /// Add/remove/update a Theme on the open level (LevelShapesService's shape). Import goes through
+    /// CollectionImportService; ExportToLibrary bridges to ThemeLibraryService.
     /// </summary>
     public class LevelThemesService
     {
@@ -62,11 +60,8 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
         }
         /// <summary>
-        /// Replaces an existing theme's id (remove the old entry, add a new one under newThemeId
-        /// with the same name/matrix) - two undo steps, not one atomic op, since this reuses the
-        /// existing Remove/Add operations rather than introducing a new composite one. Any object
-        /// still referencing oldThemeId is left as-is and falls back to ThemeMatrix.Default at
-        /// render time (see FrameMath.GetTheme) - the same as any other unregistered ThemeId.
+        /// Replaces a theme's id in two undo steps (Remove + Add). Objects still naming the old id fall back
+        /// to ThemeMatrix.Default at render time (FrameMath.GetTheme).
         /// </summary>
         public void ReplaceThemeId(ThemeId oldThemeId, ThemeId newThemeId, string name, Color4Value[] matrix,
             List<string> colorNames = null)

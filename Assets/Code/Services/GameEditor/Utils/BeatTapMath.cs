@@ -6,14 +6,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // A tapped tempo is a line fit, not a pair of taps. Taking the first and last one alone throws
-    // away everything in between and lets one late tap decide the tempo; averaging the INTERVALS is
-    // the same thing in disguise (the sum telescopes back to last minus first). Least squares over
-    // (index, frame) uses every tap and is what makes a hand-tapped 30-second run land within a
-    // frame of the real tempo.
-    //
-    // Lives outside the service for the reason ShapeMeshGraph/KeySelectionGrouping do: logic inside
-    // a view or a panel-bound service is untestable in EditMode by construction.
+    // A tapped tempo is a least-squares fit over (index, frame): first-vs-last lets one late tap decide, and
+    // averaging the intervals telescopes to last minus first. Outside the service so EditMode can test it.
 
     /// <summary> What a series of taps says about the tempo underneath it. </summary>
     public readonly struct BeatTapFit
@@ -45,12 +39,9 @@ namespace BH.Services.GameEditor.Utils
         /// that it is steady; the UI is free to ask for more before it offers to commit. </summary>
         public const int MinTaps = 2;
 
-        /// <summary>
-        /// Least-squares fit of frame = start + index * framesPerBeat over every tap. The span runs
-        /// from the first tap and covers as many whole beats as there were taps, so a run of N taps
-        /// produces a segment holding exactly N of them - the shape "commit what I just tapped"
-        /// means, rather than a segment ending half a beat early on the last tap.
-        /// </summary>
+        /// <summary> Least-squares fit of frame = start + index * framesPerBeat over every tap. The span
+        /// starts at the first tap and covers as many whole beats as taps, so N taps give a segment holding
+        /// N. </summary>
         public static bool TryFit(IReadOnlyList<float> tapFrames, int framerate, int levelFrameDuration,
             out BeatTapFit fit)
         {
@@ -89,10 +80,8 @@ namespace BH.Services.GameEditor.Utils
                 error += math.abs(tapFrames[i] - (firstBeat + framesPerBeat * i));
             error /= count;
 
-            // A TAP IS AN ELAPSED DISTANCE, NOT A FRAME NUMBER. BeatTapService records
-            // `timeLevel * framerate`, which counts from zero however the timeline is numbered, so
-            // the origin goes back on here - and comes back off when the phase is measured against
-            // the span's own start, which IS a frame number.
+            // A tap is an elapsed DISTANCE, not a frame number: BeatTapService records timeLevel * framerate
+            // (from zero), so the origin goes back on here and off again when the phase is measured.
             var startFrame = (int)math.floor(firstBeat) + FrameRules.MinFrame;
             if (startFrame < FrameRules.MinFrame) startFrame = FrameRules.MinFrame;
 
@@ -138,10 +127,8 @@ namespace BH.Services.GameEditor.Utils
             return bpm >= LevelRules.MinBpm && bpm <= LevelRules.MaxBpm;
         }
 
-        /// <summary>
-        /// Re-phases an existing segment onto a tap series without touching its span - what the
-        /// inspector's tapper does: the section is already marked out, only the tempo underneath it
-        /// is being corrected.
+        /// <summary> Re-phases an existing segment onto a tap series without touching its span (the
+        /// inspector's tapper): the section is already marked out, only the tempo under it is corrected.
         /// </summary>
         public static bool TryFitInto(IReadOnlyList<float> tapFrames, int framerate, in FrameSpan span,
             out float bpm, out float offset)

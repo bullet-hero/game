@@ -22,15 +22,9 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.GameEditor.Inspector
 {
-    // Right-panel "Object" tab leaf for a placed PrefabObject instance - mirrors
-    // InspectorShapeView's "id-reference button + selector popup" shape for PrefabId, plus a
-    // read-only listing of the placement's ObjectIds (inner -> materialized outer id) and
-    // Modifications (per-instance field overrides) - Modification values are shown via plain
-    // ToString(), no typed value renderer needed. Clicking a Modification row selects the object it
-    // targets; each row's own "x" button (OpLevelObjectRemoveModifications, one-key list) and the
-    // "Clear All" button (OpLevelObjectClearModifications) both target the placement itself so
-    // LevelEditor.ResyncIfPrefabScoped resyncs it afterward, reverting the affected field(s) back to
-    // the template's own value. "Edit Prefab" enters Prefab Mode (PrefabModeService).
+    // Object-tab leaf for a placed PrefabObject: the PrefabId picker, the ObjectIds list, and the
+    // Modifications list (rows select their target; x and Clear All run
+    // OpLevelObjectRemove/ClearModifications on the placement).
     public class InspectorPrefabView : BaseInspectorObjectView<PrefabObject>
     {
         private readonly SearchPickerView _picker;
@@ -112,21 +106,9 @@ namespace BH.Services.GameEditor.Inspector
                 ? _names.Format(Loc.Get("field_common_prefab"), Object.PrefabId)
                 : Loc.Get("editor_picker_select-prefab-object"));
 
-            // Only one of the two is ever shown: "Edit Prefab" enters Prefab Mode for THIS
-            // placement; "Save & Close Prefab" exits it - showing while editing THIS placement
-            // specifically (edits are already committed live through the normal operation/undo
-            // system, "Save" here just names the action of closing back out, not a separate save
-            // step). Sessions NEST, so "Edit Prefab" is live inside another one - what disables it
-            // is CanEnter refusing this particular template (already open further out, or past the
-            // inheritance limit), and it stays disabled rather than hidden because a button that
-            // vanishes reads as the placement having lost its template.
-            // Prefab Mode edits ONE template through ONE placement, so both buttons are single-
-            // target by nature - a multi-selection has no answer for "which one am I editing".
-            //
-            // ActivePlacement is null-checked rather than assumed present while active: a session
-            // opened from the resource list has no placement to attribute itself to (see
-            // PrefabModeService.EnterPrefabMode(PrefabId)), and a nested placement selected inside
-            // that session binds this view with IsActive already true.
+            // Single-target by nature: Prefab Mode edits ONE template through ONE placement. Edit stays
+            // disabled, not hidden, when CanEnter refuses (a vanishing button reads as a lost template).
+            // ActivePlacement can be null: a session opened from the resource list has none.
             var isEditingThis = !IsMulti && _prefabModeService.IsActive
                                          && _prefabModeService.ActivePlacement is { } activePlacement
                                          && activePlacement.ObjectId == Object.ObjectId;
@@ -179,10 +161,8 @@ namespace BH.Services.GameEditor.Inspector
             }
         }
 
-        // The number is what the file stores; the member name is what the author recognises, and
-        // ModificationTable already holds the mapping for the rule-checked write. An id nothing
-        // declares is shown as the raw number rather than hidden - an override addressed at a field
-        // this build does not have is exactly what a person needs to see here.
+        // The file stores the number, the author recognises the name (ModificationTable). An id nothing
+        // declares shows as the raw number: an override at a field this build lacks is worth seeing.
         private static string FieldLabel(ModificationKey key)
         {
             var name = ModificationTable.PropertyOf(key.Field)?.Name ?? $"0x{key.Field:X4}";
@@ -235,10 +215,8 @@ namespace BH.Services.GameEditor.Inspector
             _prefabModeService.ExitPrefabMode();
         }
 
-        // NOT ExecuteForAll, unlike every other button here: the confirmation is what turns a
-        // multi-selection into ONE decision, so the whole set is handed over at once and
-        // PrefabFlattenService groups the operations behind that single answer. Running the dialog
-        // per object would ask the same question N times.
+        // NOT ExecuteForAll: the confirmation makes a multi-selection ONE decision, so the whole set goes to
+        // PrefabFlattenService instead of asking N times.
 
         private void OnFlattenClicked(ClickEvent evt)
         {
@@ -267,13 +245,8 @@ namespace BH.Services.GameEditor.Inspector
             Editor.Execute(operation, GameData);
         }
 
-        // TWO SHAPES, and which one runs is decided by whether the level can already reference the
-        // template. The ordinary one is unchanged. The other is the picker's Library tier
-        // (SearchOrigin.Library): those entries are in this DEVICE's prefab library and not in the
-        // level, so choosing one has to import the resource as well - in the same undo step, since
-        // the author made one decision. It is spelled out here rather than folded into ExecuteForAll
-        // because that helper owns its whole group and every operation in it is the same type; this
-        // is InspectorShapeView.OnShapePicked's shape, for the same reason.
+        // Two shapes: a Library-tier pick (SearchOrigin.Library, not yet in the level) also imports the
+        // resource in the same undo step, so it builds its own group like InspectorShapeView.OnShapePicked.
         private void OnPrefabPicked(PrefabId prefabId)
         {
             if (!IsAlreadyInLevel(prefabId))

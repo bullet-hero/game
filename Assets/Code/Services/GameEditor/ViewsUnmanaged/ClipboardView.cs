@@ -18,18 +18,13 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
     /// <summary>
-    /// The clipboard's serialized-exchange modal: shows what each timeline's buffer holds, and
-    /// moves the whole set through the SYSTEM clipboard as JSON. Ctrl+C/V never come here - those
-    /// act on one timeline's buffer directly (see <see cref="ClipboardService"/>); this is the one
-    /// place the buffers leave the process at all.
+    /// The serialized-exchange modal: every timeline buffer through the SYSTEM clipboard as JSON. Ctrl+C/V
+    /// use one buffer (<see cref="ClipboardService"/>); only this modal lets them leave the process.
     /// </summary>
     public class ClipboardView : View
     {
-        // Success and failure are both worth showing HERE rather than only in the editor console:
-        // this modal is the one place the clipboard's own state is on screen, and the actions it
-        // offers (serialize out, parse back in, drop everything) are exactly the ones whose outcome
-        // is invisible otherwise. The colours are inline because Rule 6 forbids editing the existing
-        // stylesheets, and a result line needs to read as one at a glance.
+        // Results show HERE as well as in the console: this modal is the one place the clipboard's own state
+        // is on screen. Colours are inline because Rule 6 forbids editing the existing stylesheets.
         private static readonly Color SuccessColor = new(0.52f, 0.94f, 0.67f);
         private static readonly Color ErrorColor = new(0.97f, 0.44f, 0.44f);
 
@@ -196,16 +191,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
 
-        // The system clipboard holds whatever the user last copied ANYWHERE, so "this is not our
-        // JSON" is the ordinary case rather than an error condition - it reports and leaves the
-        // buffers exactly as they were.
-        //
-        // It fills the BUFFERS and stops there - nothing reaches the level. Deserializing and
-        // pasting are two decisions, and merging them took the second one away from the author:
-        // where each section lands depends on the playhead and the active scope, so an import that
-        // also pasted wrote into the level at whatever moment the author happened to press a button
-        // in a settings-shaped modal. Now the import is just the buffers arriving, and Ctrl+V on the
-        // timeline the author actually wants is what puts anything into the level.
+        // The system clipboard holds anything, so "not our JSON" is the ordinary case: report, leave the
+        // buffers as they were. Fills the BUFFERS only: where a section lands depends on playhead and scope,
+        // so Ctrl+V on the chosen timeline places it.
         private void OnDeserializePasteClicked(ClickEvent evt)
         {
             var json = GUIUtility.systemCopyBuffer;

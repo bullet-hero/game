@@ -19,11 +19,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly CompositeDisposable _disposables;
 
-        // A notification outlives the message that raised it by design - it sits on screen for
-        // ConsoleMessageExistTime and then takes itself down. Leaving the editor in the meantime is
-        // therefore ordinary, not an edge case, and both halves of it have to be handled: the wait
-        // has to end (or the scope's teardown is racing a timer nobody cancels), and the takedown
-        // has to survive a Root that no longer parents the message.
+        // A notification outlives its message and sits for ConsoleMessageExistTime, so leaving the editor
+        // meanwhile is ordinary: the wait must end (or teardown races an uncancelled timer) and the takedown
+        // must survive a Root that no longer parents the message.
         private readonly CancellationTokenSource _lifetime;
 
         public NotificationView(UserLogger logger, UserLoggerSettings loggerSettings,
@@ -52,15 +50,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _lifetime.Dispose();
         }
 
-        // THE PANEL RELEASES ITS ELEMENTS BEFORE THE APP'S OWN TEARDOWN RUNS (Unity 6.6, exiting play
-        // mode), so a line logged DURING teardown - and every teardown error is one, through
-        // `ErrorReportService` - arrives at a Root that can no longer be written to. Adding to it
-        // throws out of an `async void`, which the runtime posts to the synchronization context and
-        // Unity logs as a fresh exception, which is reported as a fresh line, which arrives here
-        // again. That is the loop that turned a handful of teardown errors into tens; the guard on the
-        // reporting side (`ErrorReportService._reporting`) cannot close it, since the rethrow lands a
-        // frame later, outside the report it came from. `resourcesReleased` is exactly the condition
-        // the engine itself throws on.
+        // The panel releases its elements BEFORE app teardown (Unity 6.6): a teardown error line then throws
+        // from an async void, is reported as a fresh line and returns here - a loop
+        // ErrorReportService._reporting cannot close. `resourcesReleased` is the engine's own condition.
 
         private async void Add(UserLogger.Entry entry)
         {

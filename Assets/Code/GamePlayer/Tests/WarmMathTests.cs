@@ -7,16 +7,9 @@ using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
 {
-    // THE ARITHMETIC THAT DECIDES HOW STRONG THE WARM BOT'S PROMISE IS. Two of these are load bearing
-    // in a way a reader would not guess from the signatures:
-    //
-    //   ResolveStride is a CEILING the level gives way to, not a preference. If it ever returned a
-    //   stride the level does not fit in, the bake allocates past its own budget and a phone dies
-    //   inside a level load - so the property under test is the inequality, not a particular number.
-    //
-    //   CellCost is where "zero damage is the objective, not a preference" stops being a sentence and
-    //   becomes a comparison. One hit has to outweigh a whole level of discomfort, or a plan quietly
-    //   trades the promise for a roomier route.
+    // ResolveStride is a CEILING the level gives way to (a stride that does not fit overruns the bake budget
+    // and a phone dies on load): assert the inequality. CellCost: one hit must outweigh a whole level of
+    // discomfort.
 
     /// <summary> <see cref="WarmMath"/> - the warm bot's own pure math. </summary>
     [TestFixture]
@@ -242,15 +235,9 @@ namespace BH.GamePlayer.Tests
 
         #region Stride and the frozen bot
 
-        // THE DEFECT THESE EXIST FOR, and it was invisible from the code: the layer transition can
-        // only step to a cell the avatar could actually reach inside one slot, so if the walk covers
-        // less than one cell the ONLY reachable cell is the one it stands in. The plan is then
-        // perfectly correct and produces a route of identical waypoints, all level - which on screen
-        // reads as the bot standing still rather than as a bug, and did.
-        //
-        // The numbers are not marginal. Levels here play on cameras tens of units across, so a
-        // 64-cell grid on weathergirl's 107-unit frame has cells of 1.67 while a two-frame slot at a
-        // move speed of 10 covers 0.33. Five times short, and worse the wider the camera.
+        // If the walk covers less than one cell the only reachable cell is the one stood in: identical
+        // waypoints read as the bot standing still. weathergirl, 64-cell grid: cells of 1.67 against 0.33
+        // covered by a two-frame slot at speed 10.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -322,12 +309,9 @@ namespace BH.GamePlayer.Tests
 
         #region Sub-cell sampling
 
-        // WHAT THIS PINS IS THE READING THE COARSE GRID THROWS AWAY. The plan samples cell CENTRES and
-        // inflates the avatar by half a cell diagonal so a centre may stand for its whole cell; on a
-        // 178-unit camera that was an effective radius of 2.17 against the 0.2 hitbox measured beside
-        // it, so every gap under about four units reads as solid. The grid is a distance field, so interpolating
-        // between its samples recovers the corridor - and the lattice the interpolation runs on is
-        // the CENTRES, offset half a cell from the cell grid, which is the easy thing to get wrong.
+        // The plan samples cell CENTRES and inflates the avatar by half a cell diagonal: on a 178-unit camera
+        // that is a radius of 2.17 against the 0.2 hitbox, so gaps under ~4 units read as solid.
+        // Interpolating the distance field on the centre lattice recovers them.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -415,15 +399,9 @@ namespace BH.GamePlayer.Tests
 
         #region The dash window
 
-        // THE HALF OF THE DASH THE PLAN NEVER USED. Reach was modelled from the start; the i-frames -
-        // which are what makes a hard place crossable at all - were not, so the bot went through whole
-        // corpus levels without dashing once. The window is counted in WHOLE slots after the launch,
-        // because a dash starts somewhere inside its own slot and claiming that partial one would let
-        // the plan walk into something on protection that had already lapsed.
-        //
-        // AND IT IS THE WINDOW OF ONE DASH, NOT OF THE CONSTANT. A dash scaled to the distance it was
-        // asked for scales its i-frames with it, so the planner passes the constant times the fraction
-        // it planned - which is the whole reason this takes the time as a parameter.
+        // A dash's i-frames count in WHOLE slots after the launch (it starts inside its own slot) and belong
+        // to ONE dash: they scale with the dash fraction, so the planner passes the constant times the
+        // fraction it planned.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -474,11 +452,8 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(int.MaxValue, WarmMath.CooldownSlots(0.25f, 0f));
         }
 
-        // AN EXACT FIT COSTS A WHOLE EXTRA SLOT, and that is the answer changing rather than the
-        // rounding being sloppy. A dash is released by the cooldown AND by a frame having been
-        // sampled while touchable since the last one, so the earliest legal dash is one verified
-        // frame PAST the cooldown - a plan landing exactly on the boundary asks for a dash the
-        // verifier swallows.
+        // An exact fit costs a whole extra slot: a dash is released by the cooldown AND a frame sampled while
+        // touchable, so the earliest legal dash is one verified frame PAST the cooldown.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -493,11 +468,8 @@ namespace BH.GamePlayer.Tests
 
         #region Repair widening
 
-        // THE BEHAVIOUR THIS PINS IS THE ANSWER TO A REAL STALL. A window that kept re-planning the
-        // same few slots in front of an unavoidable wall produced the same route every attempt, and
-        // the loading screen sat at one percentage while it did so. Each attempt now reaches a whole
-        // RepairSlotsBefore further back - which is what makes it a different question - and the
-        // reach is bounded so one stubborn hit cannot re-plan an ever larger prefix of the level.
+        // Each repair attempt reaches a whole RepairSlotsBefore further back (a different question, not a
+        // stall at one loading percentage), and the reach is bounded.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -568,12 +540,8 @@ namespace BH.GamePlayer.Tests
 
         #region Sweep sub-sampling
 
-        // WHAT THIS PINS IS THE DIFFERENCE BETWEEN A SNAPSHOT AND AN INTERVAL. A slot spans several
-        // frames and a bullet crosses a cell inside one of them; sampled once, the plan is built
-        // against frames that are true and against gaps it has never seen, and the per-frame verifier
-        // then rejects routes the re-planner keeps proposing because both read the same blind grid.
-        // The samples therefore have to cover the slot INCLUSIVE OF BOTH ENDS - the boundary is where
-        // one slot hands over to the next, and it is the one gap the neighbour cannot cover either.
+        // A slot spans several frames and a bullet crosses a cell inside one: samples cover the slot
+        // INCLUSIVE OF BOTH ENDS, or the planner and the per-frame verifier read the same blind grid.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -648,11 +616,8 @@ namespace BH.GamePlayer.Tests
 
         #region Step bias
 
-        // THE TIE-BREAK THAT STOPS A FLAT REGION BEING DECIDED BY SCAN ORDER. Above the comfort
-        // ceiling every reachable cell costs the same, so the kernel scan picks whichever corner it
-        // met first - and two slots whose fields differ in the last decimal pick opposite corners,
-        // which is the shiver. It is measured against the SLOT'S OWN REACH rather than a world
-        // distance, so it means the same thing on a camera 20 units across and one 107 across.
+        // The tie-break that stops a flat region being decided by scan order (the shiver), measured against
+        // the slot's own reach so it scales with the camera.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -706,11 +671,8 @@ namespace BH.GamePlayer.Tests
 
         #region Grace
 
-        // GRACE IS A TIE-BREAK AND MUST STAY ONE. Comfort is a ceiling, so an open stretch is a flat
-        // field and the plan has nothing to choose between cells; these three terms shape it so the
-        // route drifts purposefully instead of settling wherever the scan order happened to land.
-        // What they must never do is outweigh a real difference - which is the whole promise, and is
-        // an inequality rather than a preference.
+        // GRACE IS A TIE-BREAK: comfort is a ceiling, so these terms shape a flat field and must never
+        // outweigh a real difference.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -815,11 +777,8 @@ namespace BH.GamePlayer.Tests
 
         #region Following
 
-        // WHY A DASHED LEG IS NOT PACED, and it is the difference between the bot having a dash and
-        // not having one. The game scales a cursor dash to the distance asked for and refuses one
-        // under AvatarRules.MinDashFraction of the reach - the arrival radius - and a target lerped
-        // along the leg is, at the instant the dash would launch, zero away, which is under any floor
-        // at all. Both followers read the route through this.
+        // A DASHED leg is not paced: the game scales a cursor dash to the distance asked and refuses one
+        // under AvatarRules.MinDashFraction of the reach, and a lerped target is zero away at launch.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

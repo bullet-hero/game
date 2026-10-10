@@ -106,17 +106,9 @@ namespace BH.GamePlayer.Bots.Reflex.Models
         /// asks only the cell the avatar stands in. </summary>
         public readonly int AlarmRadius;
 
-        // THE FLOOR UNDER THE REACH FILTER, IN CELLS, AND IT IS THERE BECAUSE THE FILTER IS COMPARED
-        // AGAINST CELL CENTRES. What the filter means is "do not chase what you cannot get to before
-        // the danger does"; what it says is "your target must be within moveSpeed * horizon". Those
-        // agree only while a cell is smaller than that distance. On volcano they do not: the reach is
-        // five world units and a cell on that level's widest camera is 5.57, so every neighbouring
-        // cell centre is out of reach by construction and the bot may choose only the cell it is
-        // already standing in - which is not a fact about the avatar, it is an artefact of the grid.
-        //
-        // Raising the floor does NOT make the bot think it is faster: WalkRadius keeps its physical
-        // meaning everywhere it means one (the seconds-to-impact estimate, the length of a route step,
-        // the escape vector). This number widens only the set of cells allowed to compete.
+        // The floor under the reach filter, in cells: the filter compares against cell CENTRES, so a
+        // cell larger than the reach leaves only the cell the bot stands in (an artefact of the grid).
+        // It widens the set of competing cells only; WalkRadius keeps its physical meaning.
 
         /// <summary> Smallest reach the candidate filter may have, in CELLS of the grid. </summary>
         public readonly float MinReachCells;

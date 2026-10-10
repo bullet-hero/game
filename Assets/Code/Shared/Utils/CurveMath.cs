@@ -5,10 +5,8 @@ using BH.SDK.Models.Values;
 namespace BH.Shared.Utils
 {
     /// <summary>
-    /// Cubic sampling between two CurveKeyframeValue keys - the editor's own preview of what a
-    /// CurveValue does. Playback does not come through here: Core's LevelValuesExtensions.ToCurve
-    /// hands the model to a real UnityEngine.AnimationCurve, so this exists to draw the same shape
-    /// Unity will evaluate, and any disagreement between the two is a bug in this file.
+    /// Cubic sampling between two CurveKeyframeValue keys: the editor's preview only, playback uses a real
+    /// AnimationCurve (Core's ToCurve), so any disagreement between the two is a bug in this file.
     /// </summary>
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
@@ -16,10 +14,8 @@ namespace BH.Shared.Utils
 #endif
     public static class CurveMath
     {
-        // A tangent handle that is not weighted reaches exactly one third of the segment, which is
-        // what makes the plain Hermite form below and the weighted Bezier form identical at this
-        // value - the whole reason it is the default rather than some other number. Unity uses the
-        // same one, so a curve round-tripping through AnimationCurve keeps its shape.
+        // Unweighted handles reach one third of the segment, where Hermite and weighted Bezier coincide;
+        // Unity uses the same value, so a curve keeps its shape through AnimationCurve.
         public const float DefaultWeight = 1f / 3f;
 
         private const int SolveIterations = 12;
@@ -61,15 +57,8 @@ namespace BH.Shared.Utils
             return h00 * a.Value + h10 * dt * a.OutTangent + h01 * b.Value + h11 * dt * b.InTangent;
         }
 
-        // A WEIGHTED SEGMENT IS NOT A FUNCTION OF t ANY MORE, and that is the whole difficulty. With
-        // both handles at one third the Bezier's x coordinate advances exactly as fast as its
-        // parameter, so "the value at t" and "the value at parameter t" are the same question; move
-        // a handle and they stop being, because the control points now sit at a different fraction
-        // of the span than the parameter does. So the parameter u has to be SOLVED for from x.
-        //
-        // Newton from u = t, which starts inside the right basin for every legal weight (x(u) is
-        // monotonic on [0,1] whenever both weights are in [0,1]) and converges in a handful of
-        // steps; the bisection fallback below is what covers a derivative that has gone flat.
+        // A weighted segment is not a function of t: the parameter u is SOLVED from x by Newton from u = t
+        // (monotonic for weights in [0,1]), with a bisection fallback for a flat derivative.
         private static float WeightedBezier(CurveKeyframeValue a, CurveKeyframeValue b,
             float dt, float t, float w0, float w1)
         {

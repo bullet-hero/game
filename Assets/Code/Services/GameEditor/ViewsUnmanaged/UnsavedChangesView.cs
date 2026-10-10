@@ -23,11 +23,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         Discard,
     }
 
-    // WHICH ANSWERS AN OPERATION MAY OFFER IS THE OPERATION'S OWN PROPERTY, not the modal's, so it
-    // is named at the call site rather than inferred here. Only one distinction exists today and it
-    // is a real one: everything that replaces or leaves the level can honestly throw the edits away,
-    // while Play cannot, because the trip back from Game re-reads the level FROM DISK - a Discard
-    // there would look like it worked and take the work at the return instead.
+    // Which answers an operation may offer is its own property, named at the call site: anything that
+    // replaces or leaves the level may throw the edits away, Play may not (the trip back from Game re-reads
+    // FROM DISK, so Discard would take the work at the return).
 
     /// <summary> Which question is being asked, hence which answers are on offer. </summary>
     public enum UnsavedChangesKind
@@ -39,25 +37,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         Play,
     }
 
-    // THE ONLY QUESTION IN THE EDITOR THAT CAN LOSE WORK, so it is the only modal here that offers
-    // three answers. SAVE MEANS SAVE AND CARRY ON - it used to save and STOP, on the reasoning that
-    // an author reaching for it is answering "not yet", and that reading does not survive contact
-    // with the operations that actually ask: Play and Quit are the commonest two, and there "saved,
-    // now press it again" is a second press for a decision already taken. Word, Visual Studio and
-    // Photoshop all answer the same way. The one press that loses work is still the red one, and it
-    // still says what it costs.
-    //
-    // It is ONE view over one element rather than one per screen, unlike the LevelPassphraseView it
-    // is otherwise shaped after - so the seven operations that can lose work cannot drift apart in
-    // what they ask. That is also why the element lives at the top of `EditorRoot.uxml` rather than
-    // inside a screen: five of those seven are reached from `editor-screen` and from
-    // `level-settings-screen`, and a modal declared inside a sibling screen opens UNDERNEATH the one
-    // covering it - the same trap `LevelBackupsView` and `RawAddView` both record.
-    //
-    // Every label is filled from here rather than bound in the `.uxml`, which is why they all carry
-    // `runtime-text`: the answers have to read as one sentence with the title, a binding would fix
-    // them one entry at a time in a file that cannot see the others, and the title and the Save
-    // button additionally change with the kind being asked.
+    // The only question that can lose work, so the only three-answer modal. Save means save and CARRY ON. One
+    // view over one element in EditorRoot.uxml: seven operations cannot drift apart, and a modal in a sibling
+    // screen opens UNDERNEATH. Labels are `runtime-text`.
 
     /// <summary> Asks whether the open level's unsaved edits may be lost. </summary>
     public class UnsavedChangesView : View
@@ -166,12 +148,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return await _pending.Task;
         }
 
-        // REBOUND RATHER THAN WRITTEN, so the two labels that change with the kind keep following the
-        // language exactly as the two that do not. `Unbind` is what LocalizedBinder's own header
-        // calls the case it exists for - an element whose key changes, rather than teardown.
-        //
-        // A hidden Discard is hidden rather than disabled: a greyed button is an answer the author is
-        // meant to reach for and cannot, and there is no such answer here - Play simply has two.
+        // Rebound, not written, so the labels that change with the kind follow the language
+        // (LocalizedBinder.Unbind). A hidden Discard is hidden, not disabled: Play simply has no such answer.
         private void Apply(UnsavedChangesKind kind)
         {
             var play = kind == UnsavedChangesKind.Play;

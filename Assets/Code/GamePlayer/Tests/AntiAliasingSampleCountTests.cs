@@ -3,19 +3,9 @@ using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
 {
-    // MSAA IS THE PROJECT'S ANTI-ALIASING BECAUSE OF THE SHAPE REWORK, not by taste: level content
-    // is per-shape baked geometry, so every edge that aliases is a real geometric edge - the one
-    // case multisampling resolves exactly, at full sharpness, on every platform this ships to. Which
-    // makes the sample count a number a player can see the effect of, and one the URP asset will
-    // simply refuse if it is not 1, 2, 4 or 8.
-    //
-    // SNAPPING DOWN RATHER THAN TO THE NEAREST IS THE DECISION HERE, and it is a cost decision: MSAA
-    // resolves per sample and its cost grows with transparent overdraw, so a device asked for 3 gets
-    // 2 rather than being quietly given the more expensive 4. A phone that reports an odd number is
-    // exactly the case this exists for.
-    //
-    // The floor is 1 and not 0: zero is not "no MSAA" to URP, it is an illegal value, and the
-    // difference between the two only shows as a setting that refuses to apply.
+    // The count snaps DOWN, not to the nearest (MSAA cost grows with transparent overdraw: 3 gives 2, not 4).
+    // The floor is 1: zero is an illegal value to URP, not "no MSAA". Why MSAA:
+    // Assets/Code/Services/Root/CLAUDE.md.
 
     /// <summary> AntiAliasingUtils.SnapSampleCount: the nearest legal count at or below the one
     /// asked for, never below one. </summary>

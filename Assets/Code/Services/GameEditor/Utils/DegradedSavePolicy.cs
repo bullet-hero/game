@@ -1,19 +1,8 @@
 namespace BH.Services.GameEditor.Utils
 {
-    // DEGRADE PLUS SAVE DESTROYS THE ORIGINAL. A level read with substitutions lost whatever this
-    // build did not understand, and an ordinary save then writes back what is left - turning "a file
-    // this build reads badly" into "a file nobody can read fully again". The answer is Minecraft's:
-    // back the file up, then let the save through. Saving is never blocked, because a format that
-    // opens but cannot be saved is a read-only viewer.
-    //
-    // ONCE PER OPENED LEVEL, NOT ONCE PER SAVE, and that is the whole of what this type decides. The
-    // backup preserves the file as it was on disk BEFORE this session wrote over it; by the second
-    // save there is nothing left to preserve, and a backup per save would push the real one out of
-    // the rotation by count.
-    //
-    // Extracted from EditorService for the reason ClipboardDomainPolicy was: that service takes the
-    // whole editor graph and cannot be constructed in EditMode, and this rule is small enough that
-    // "it is obviously right" is exactly how it would get broken.
+    // Degrade plus save destroys the original, so a degraded level is backed up ONCE PER OPENED LEVEL, not
+    // per save (by the second save nothing is left to preserve). Saving is never blocked. Out of
+    // EditorService, which cannot be built in EditMode.
 
     /// <summary> Whether the open level still owes a backup before it is written over. </summary>
     public sealed class DegradedSavePolicy

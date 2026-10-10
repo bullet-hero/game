@@ -7,17 +7,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // The author of this project reads no Chinese, so a term drifting between two screens of zh.yaml
-    // is invisible to the one person who would otherwise notice it. `DocsPublic/game/zh-glossary.md`
-    // is the term base the translation follows, and this is the lock on its `strict` rows: whenever
-    // an English value names a term, the Chinese value must carry the term's one Chinese spelling.
-    //
-    // It reads the FILES, like LocalizationParityTests: the glossary and zh.yaml are what a
-    // translator edits, and a term broken in the file is broken whether or not it was imported yet.
-    // An EMPTY zh value is skipped - it is untranslated and the fallback shows English.
-    //
-    // Only presence is checked, never absence: a Chinese value may use a term the English sentence
-    // left implicit. The `loose` rows are guidance for a person and are not read here at all.
+    // Locks the `strict` rows of DocsPublic/game/zh-glossary.md; presence only, empty values skipped.
 
     [TestFixture]
     public class LocalizationGlossaryTests

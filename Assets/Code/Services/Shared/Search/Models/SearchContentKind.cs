@@ -3,21 +3,9 @@ using BH.SDK.Models.Enums;
 
 namespace BH.Services.Shared.Search.Models
 {
-    // The axis a domain deliberately is not. SearchDomain says which COLLECTION an entry came from,
-    // which is what a locked picker fixes - every Rect/Shape/Text/Effect/Prefab object lives in
-    // SearchDomain.Object because the picker that asks for one asks for an object, not for a subtype.
-    // Content search asks the other question: the author knows they are looking for a text, or for an
-    // audio track, and that cuts ACROSS the domain split rather than along it.
-    //
-    // One axis rather than "an ObjectType filter plus an AudioTrack domain toggle", because those are
-    // one row of buttons on screen and a row whose buttons run through two different mechanisms
-    // eventually behaves like two rows. An audio track is not an object and never gets an ObjectType,
-    // so the enum is its own thing rather than ObjectType with a member bolted on.
-    //
-    // Only two sources answer it. Everything else - commands, and every resource domain - leaves it
-    // None, which is why a narrowed mask drops such an entry instead of keeping it: a thing with no
-    // answer to the question is outside the question, exactly like SearchQuery.SpanFilter treats an
-    // entry with no span.
+    // Not SearchDomain (which COLLECTION) and not ObjectType (an audio track is no object): its own axis,
+    // cutting ACROSS domains. Only two sources answer it; the rest leave None, which a narrowed mask drops
+    // - outside the question, like SearchQuery.SpanFilter on an entry with no span.
 
     /// <summary> What kind of level content one entry is. Exactly one per entry, None for the rest. </summary>
     public enum SearchContentKind : byte

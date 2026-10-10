@@ -5,6 +5,8 @@ Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composit
 
 ## Inspector/
 
+Design facts behind these views, the modals and `InspectorKey/`'s leaves: `Docs/Editor/INSPECTOR.md`.
+
 right-panel "Object" tab: `InspectorView` routes to one/more
   `BaseInspectorObjectView<TObject>` leaves by `ObjectType` (every object type binds
   `InspectorRectView` as its base fields; Shape/Effect/Text/**Prefab** objects additionally bind

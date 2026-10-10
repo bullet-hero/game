@@ -4,26 +4,9 @@ using UnityEngine.Experimental.Rendering;
 
 namespace BH.Core.Utils
 {
-    // Decoding a level's image is one call (ImageConversion.LoadImage) and three decisions around
-    // it, and the order matters because each one closes off the next:
-    //
-    // - LOADIMAGE PICKS THE FORMAT ITSELF, from the container: JPG becomes RGB24, PNG becomes
-    //   ARGB32, whatever the texture was constructed as. So an opaque PNG arrives with an alpha
-    //   channel it does not use, and an alpha channel is what forces a shape onto the transparent
-    //   render path (ShapeInstancesGroup.IsFormatOpaque) AND what makes Compress pick BC3 over BC1.
-    //   Both are fixed by repacking it into an alpha-less format, which is the one thing here that
-    //   is not a quality trade at all - it is the same pixels, drawn faster, in less memory.
-    // - COMPRESS NEEDS THE CPU COPY, so "drop the CPU copy" (markNonReadable) and "compress" cannot
-    //   both be decided at decode time; the copy is released afterwards instead, by Apply.
-    // - RESIZING IS A GPU BLIT, and a blit reads the SOURCE's filterMode rather than the target's -
-    //   which is why the source's is set before blitting rather than the result's after. It also
-    //   means the blit is filtered by plan.Resample and NOT by plan.Filter: those are two questions
-    //   (see TextureLoadPlan), and reading the drawing filter here would let a player who picked
-    //   Point globally turn every downscale into a nearest-neighbour one.
-    //
-    // Nothing here reads pixels back into managed memory: a 4096 image is 64 MB of Color32 that way,
-    // which is precisely the allocation the size cap exists to avoid. Everything is a blit, and the
-    // only readback is ReadPixels into the texture that is being built anyway.
+    // LoadImage picks the format from the container (PNG -> ARGB32), so an opaque PNG is repacked alpha-less:
+    // same pixels, transparent path and BC3 avoided. Compress needs the CPU copy, released later by Apply.
+    // Resizing is a GPU blit filtered by plan.Resample, NOT plan.Filter; no readback to managed memory.
 
     /// <summary>
     /// Turns an image file's bytes into the texture a <see cref="TextureLoadPlan"/> asks for.
@@ -57,12 +40,9 @@ namespace BH.Core.Utils
             ResolveTargetSize(source.width, source.height, plan.MaxSide, out var width, out var height);
             if (plan.Compress) AlignForCompression(ref width, ref height, plan.MaxSide);
 
-            // Three separate reasons to rebuild the texture rather than keep what LoadImage made.
-            // The mip one is a fallback rather than an expectation - TextureDecodeContractTests pins
-            // that LoadImage keeps the chain, and this is what happens on the day it stops.
-            // The plan carries the AUTHOR's claim, this ORs it with what the file itself proves.
-            // Neither is inside the other's guard: a header that cannot answer must not silence the
-            // author, and an author who said nothing must not silence the header.
+            // Three reasons to rebuild rather than keep what LoadImage made; the mip one is a fallback
+            // (TextureDecodeContractTests pins the chain). The author's claim is ORed with what the file
+            // proves: neither silences the other.
             var dropAlpha = decodedAlpha && (plan.DropAlpha || (header.IsValid && !header.HasAlpha));
             var missingMips = plan.Mipmaps && source.mipmapCount <= 1;
 
@@ -123,12 +103,9 @@ namespace BH.Core.Utils
             else Object.DestroyImmediate(target);
         }
 
-        // Block formats work in 4x4 blocks, and Texture2D.Compress on a texture whose side is not a
-        // multiple of four does NOTHING - no exception, no warning, the texture simply stays
-        // uncompressed (TextureDecodeContractTests pins it). So a player who turned compression on
-        // would get it on some of a level's images and not others, with nothing on screen saying
-        // which. Rounding to the nearest multiple is what makes the setting mean what it says; the
-        // cost is up to two pixels of scale on each axis, and it is only paid when compressing.
+        // Texture2D.Compress does NOTHING (no exception, no warning) when a side is not a multiple of four
+        // (TextureDecodeContractTests pins it). Rounding makes the setting mean what it says; up to two
+        // pixels.
         private static void AlignForCompression(ref int width, ref int height, int maxSide)
         {
             width = AlignSide(width, maxSide);
@@ -147,11 +124,8 @@ namespace BH.Core.Utils
             return Mathf.Max(4, side - side % 4);
         }
 
-        // Halving repeatedly rather than blitting straight to the target: one bilinear tap from
-        // 4096 to 2048 samples a quarter of the source pixels and drops the rest, which is aliasing
-        // the mip chain was going to fix and now cannot, because the detail is already gone. Point
-        // RESAMPLING (pixel art, and only pixel art) takes the direct path instead - averaging is
-        // exactly what that kind refuses.
+        // Halving repeatedly: one bilinear tap from 4096 to 2048 skips three quarters of the source and
+        // aliases what the mip chain cannot fix. Point RESAMPLING (pixel art only) takes the direct path.
         private static Texture2D Repack(Texture2D source, int width, int height, bool alpha,
             in TextureLoadPlan plan)
         {
@@ -211,10 +185,7 @@ namespace BH.Core.Utils
             }
         }
 
-        // One line per image, at Log level, because every failure mode here is silent on screen: a
-        // level that quietly loads at half its authored resolution, or one whose images quietly
-        // stayed uncompressed because the format was not supported, both look exactly like a level
-        // that loaded normally.
+        // One Log line per image: every failure here is silent on screen (half resolution, no compression).
         private static void LogResult(Texture2D texture, in ImageHeader header,
             in TextureLoadPlan plan, string uri)
         {

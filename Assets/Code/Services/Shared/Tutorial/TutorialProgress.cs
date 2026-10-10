@@ -96,24 +96,9 @@ namespace BH.Services.Shared.Tutorial
         public float Pace => _pace > 0f ? _pace : 1f;
     }
 
-    // PURE ON PURPOSE: no avatar, no arena, no clock - a sample in, a tick out. That is what lets
-    // every step be driven through to the end by a plain EditMode test, and what keeps the sandbox
-    // screen a thin adapter that reads the avatar, fires what it is told and draws the check marks.
-    //
-    // A STEP MEASURES FROM ITS OWN START. Distance and dashes arrive as totals the avatar has been
-    // counting since the level began, so each step records the totals it was entered with on its
-    // first sample and compares against those - the player who wandered around the arena before
-    // opening the tutorial still has to do the step.
-    //
-    // A SETBACK RESTARTS THE STEP IT HAPPENED IN, never the tutorial: Dodge's timer goes back to zero
-    // on a hit, a failed ring is fired again once the old one has cleared, and a death starts
-    // whatever step it happened in from scratch. Throwing the player back to Move for a hit taken
-    // while learning to dash would teach nothing.
-    //
-    // STEPS CAN BE PLAYED IN ANY ORDER (Select), and the tutorial is DONE only once every one of them
-    // has been passed: passing a step moves on to the next one not yet passed, wrapping round, so a
-    // player who jumped ahead is brought back to what they skipped. A setback marks its step failed
-    // until that step is passed - what the panel paints red.
+    // Pure on purpose: a sample in, a tick out, so every step runs in EditMode. A step measures from its OWN
+    // start (totals recorded on its first sample). A setback restarts that step only and marks it failed; any
+    // order, DONE once every step has passed. Why: Assets/Code/Services/Sandbox/CLAUDE.md
 
     /// <summary> The tutorial's state machine: which step the player is on and when it is done. </summary>
     public sealed class TutorialProgress
@@ -252,10 +237,8 @@ namespace BH.Services.Shared.Tutorial
             return new TutorialTick(false, true, ArenaAttackKind.Volley, failed, DodgePace);
         }
 
-        // The ring's own life is the arena's business, so its measure is in stages rather than in
-        // time: per ring, a third for it being up, two thirds once the dash is in, whole on the pass,
-        // and RingsNeeded of those make the bar. A hit empties the current ring's share again, which
-        // is what the bar has to say at that moment; rings already passed stay counted.
+        // The ring's life is the arena's business, so the measure is in stages: a third up, two thirds dashed
+        // in, whole on the pass; a hit empties the current ring's share.
         private TutorialTick AdvanceDashThrough(in TutorialSample sample)
         {
             if (sample.HazardsAlive > 0) _waveSeen = true;

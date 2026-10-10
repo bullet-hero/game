@@ -14,19 +14,8 @@ using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.InspectorBeat
 {
-    // A READOUT AND A DOOR, not an editor. It used to hold every field a beat segment has plus a
-    // SECOND tapper, and all of that moved into the Beat window, where the tap history and the strip
-    // that give those numbers meaning are. Two things kept it from being deleted with them:
-    //
-    // - A CLICK ON THE EVENTS TIMELINE'S BEAT LANE HAS TO PRODUCE SOMETHING. That lane stays, and
-    //   EventsTimelineView opens this tab on a pick for a reason its own comment states - without a
-    //   tab, the click reads as having merely highlighted the clip. So the courtesy survives; what it
-    //   opens onto is now a summary and a way through to the window rather than a form.
-    // - THE OVERLAP WARNING. BriefInfoFormatter.ForBeat carries GraphRule.BeatSegmentsOverlap, which
-    //   is otherwise reachable only by opening the Rules tab and reading a list.
-    //
-    // It deliberately does NOT follow the window's own selection back: both are driven by
-    // BeatSelectionService, so they agree without either knowing about the other.
+    // A readout and a door, not an editor (why: InspectorBeat/CLAUDE.md). It does not follow the Beat
+    // window's selection back: both are driven by BeatSelectionService and agree without knowing each other.
 
     /// <summary> What the selected beat segment is, in one line, and the way through to the window
     /// that edits it. </summary>

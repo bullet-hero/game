@@ -6,18 +6,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Elements
 {
-    // WHERE THE STICK AND THE DASH BUTTON SIT, SHOWN ON A SCREEN. Two dropdowns of nine anchor names
-    // ("Bottom Left", "Center Right") made the player translate a word into a corner of a phone and
-    // then back; this is the phone, with the two controls drawn where they will be, and a tap on a
-    // ninth of it moves whichever one is selected there.
-    //
-    // IT DRAWS THE LAYOUT AS PLAYED, i.e. AFTER HANDEDNESS: a left-handed player sees the stick on the
-    // side it will really be on (OnScreenLayout.Mirror). A tap is mirrored back before it is reported,
-    // so what is stored stays the right-handed anchor the model has always held - Mirror is its own
-    // inverse, which is what makes the round trip exact.
-    //
-    // It owns no value: it reports (which control, which anchor) and the owner writes the model, the
-    // same shape as AlignmentPresetGridWrapper.
+    // The phone drawn with the stick and dash where they will be; a tap on a ninth moves the selected one. It
+    // draws the layout AFTER handedness (OnScreenLayout.Mirror) and mirrors a tap back, so the stored anchor
+    // stays right-handed (Mirror is its own inverse). Owns no value: it reports (control, anchor).
 
     /// <summary> Which on-screen control a pick moves. </summary>
     public enum ScreenAnchorTarget

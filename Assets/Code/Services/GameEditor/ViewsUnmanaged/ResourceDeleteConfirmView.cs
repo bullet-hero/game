@@ -10,24 +10,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // DELETING A RESOURCE SOMETHING STILL POINTS AT IS THE ONE DELETE HERE THAT SAID NOTHING. The
-    // row's x removed the texture, the objects drawing with it kept a reference resolving to
-    // nothing, and what that cost was discovered on the next load - by which point the level had
-    // been edited further and the undo that would have fixed it was long gone. The count comes from
-    // the SDK's ResourceReferenceUtils; this is only the question.
-    //
-    // ASKED ONLY WHEN THE ANSWER IS NOT ZERO. A resource nothing references is deleted straight
-    // through, because a confirmation that always appears is one an author learns to dismiss without
-    // reading - and then the one that mattered is dismissed too.
-    //
-    // IT IS NOT DangerousActionView, and that is a constraint rather than a choice: the app-wide one
-    // lives in EditorScreen.uxml, which the Level Settings screen COVERS, so it opens behind this
-    // screen and cannot be reached. LevelBackupsView's own confirmation records the same thing and
-    // is the shape this copies - a sibling element declared after the content in
-    // LevelSettingsScreen.uxml, sibling order being draw order.
-    //
-    // ONE INSTANCE FOR EVERY RESOURCE TAB rather than one per tab: they ask the same question about
-    // different things, and a modal per tab is seven copies of this markup to keep in step.
+    // Asked only when something still points at the resource (ResourceReferenceUtils): an always-shown dialog
+    // is dismissed unread. Not DangerousActionView, which Level Settings covers: a sibling declared after the
+    // content in LevelSettingsScreen.uxml, as LevelBackupsView. One instance for every resource tab.
 
     /// <summary> The question in front of deleting a resource the level still references. </summary>
     public class ResourceDeleteConfirmView : View

@@ -9,36 +9,9 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Tests
 {
-    // THE MENU'S ARENA IS THE PROJECT'S DEMO, AND IT IS ALSO THE ONE PLACE A HAZARD IS EMITTED WITH
-    // NO LEVEL BEHIND IT. Six presets place every hazard the player sees behind the main menu, and
-    // the bot dodging them is REACTIVE rather than predictive: an inframe object holds one keyframe
-    // per field, so the reflex ring sees K identical snapshots and the arena runs `RingSlots` = 1.
-    // A dodger with no lead time cannot thread a gap that needs timing - so a wave that closes the
-    // field is not a hard moment, it is an unfair one, and the presets are tuned around exactly that.
-    //
-    // WHAT MAKES ALL SIX TESTABLE IS ONE DECISION IN `IArenaAttack`: the spawner is an ARGUMENT and
-    // the context is a struct. No level, no `LevelState`, no pool, no camera - a recording spawner
-    // and a `ArenaAttackContext` are the whole fixture, which is what `IHazardSpawner`'s own header
-    // says it is for. Everything below is therefore ordinary EditMode arithmetic over what the six
-    // presets actually placed.
-    //
-    // FOUR PROPERTIES ARE CHECKED FOR EVERY PRESET, and each is a way the arena has of going wrong
-    // without looking wrong:
-    //
-    //   it never exceeds its own `MaxHazardsPerWave`  - the director refuses an attack the arena has
-    //     no room for, and it decides using that number, so a preset that overshoots it fills the
-    //     field past the cap that keeps the field open;
-    //   it never exceeds `FreeCapacity`               - the same cap seen from the other side, and
-    //     the one a spawner at its limit reports by refusing;
-    //   it stops the moment a spawn is refused        - a preset that keeps calling past a `false`
-    //     has decided the cap is advisory;
-    //   it is reproducible from its seed              - the arena is not authored content, but a
-    //     wave that differs per call cannot be reasoned about at all, and the seed is the only
-    //     thing an author can hold on to.
-    //
-    // Placement itself is checked per preset where the preset has something specific to promise -
-    // a volley is born OUTSIDE the frame so it enters rather than appearing, an aimed shot is aimed
-    // at the avatar, a bloom leaves a clearance around it.
+    // Per preset: never over MaxHazardsPerWave or FreeCapacity, stops at a refused spawn, reproducible from
+    // its seed. A recording spawner and a context are the whole fixture.
+    // Docs/Issues/MENU_BACKGROUND_HISTORY.md
 
     /// <summary> The six menu-arena attack presets: what they place, how many, and that a seed
     /// reproduces it. </summary>

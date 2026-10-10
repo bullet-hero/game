@@ -3,18 +3,9 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.Services.Shared.Levels
 {
-    // WHICH KEPT FILES BELONG TO A LEVEL THAT NO LONGER EXISTS. Statistics and backups both live
-    // outside the level folder on purpose - progress has to survive a level being zipped, shared and
-    // deleted - and the price of that is exactly this: they outlive the level too, and nothing ever
-    // swept them up.
-    //
-    // IT REFUSES ON AN EMPTY KNOWN SET, and that is the whole reason this is a type rather than one
-    // LINQ line at a call site. The known set comes from a SCAN of every configured source, and a
-    // scan can come back empty for reasons that have nothing to do with the player owning no levels:
-    // a folder not yet created, a permission failure, a cancelled walk, a source that threw. Treating
-    // that as "every file on disk is an orphan" deletes the entire history of the device, silently,
-    // from a button whose label promises a cleanup. So an empty known set is reported as a refusal
-    // and never as a result.
+    // Which kept files (statistics, backups: outside the level folder to survive zip, share, delete) belong
+    // to a level that no longer exists. IT REFUSES ON AN EMPTY KNOWN SET: a scan comes back empty for reasons
+    // that are not "no levels", and "all orphans" would delete the history.
 
     /// <summary> Which stored files belong to levels no source lists any more. </summary>
     public static class LevelCacheOrphans

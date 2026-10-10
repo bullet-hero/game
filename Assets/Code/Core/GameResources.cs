@@ -51,12 +51,9 @@ namespace BH.Core
         [SerializeField] private AudioMixerGroup[] _audioMixerGroups = Array.Empty<AudioMixerGroup>();
         public IReadOnlyList<AudioMixerGroup> AudioMixerGroups => _audioMixerGroups;
         
-        // The texture preset tier is gone: _texturePresetsCount, _texturePresetsAtlas, _splitCount,
-        // CalculateAtlasUV and GetTextureResourceId all described the 80 built-in shapes painted into
-        // one 2048 atlas, and a shape is real geometry now (_compositeShapes -> _shapeMeshes). The
-        // game ships no image of its own any more, so the ONLY textures a level ever sees are its
-        // own user-defined ones plus TextureResourceId.Null. The atlas asset itself is untouched on
-        // disk - it is simply referenced by nothing here.
+        // No texture preset tier: a shape is real geometry (_compositeShapes -> _shapeMeshes), so the only
+        // textures a level sees are its own plus TextureResourceId.Null. The atlas asset is referenced by
+        // nothing here.
 
         [Header("Default Presets")]
         
@@ -66,11 +63,8 @@ namespace BH.Core
         [SerializeField] private AudioResourceScriptable[] _audioPresets = Array.Empty<AudioResourceScriptable>();
         public IReadOnlyList<AudioResourceScriptable> AudioPresets => _audioPresets;
         
-        // ONE ASSET CARRIES BOTH HALVES NOW. This used to be a 78-long array of
-        // CompositeShapeScriptable plus a separate ShapeMeshLibraryScriptable that had to stay
-        // index-aligned with it; the catalogue is 497 entries and each entry owns its own baked
-        // mesh, so there is no second array left to disagree with. See
-        // ShapePresetLibraryScriptable - it is generated output, never authored by hand.
+        // One asset carries geometry and mesh per entry (no second array to keep index-aligned). Generated
+        // output, never authored by hand: ShapePresetLibraryScriptable.
         [SerializeField] private ShapePresetLibraryScriptable _shapePresets;
         public ShapePresetLibraryScriptable ShapePresets => _shapePresets;
 

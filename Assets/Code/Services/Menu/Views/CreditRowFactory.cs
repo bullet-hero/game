@@ -4,10 +4,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Menu.Views
 {
-    // Shared row/header/link building for the two credits modals (LevelAuthorsView,
-    // LevelLicensesView). They show different data - people vs. licensed works - but the same shape:
-    // a title, a details line, and an openable url. Keeping the shape in one place is what stops
-    // the two screens from drifting into looking like different products.
+    // Shared row, header and link building for the two credits modals, so they do not drift apart.
 
     /// <summary> The visual vocabulary of the credits modals. </summary>
     public static class CreditRowFactory
@@ -22,10 +19,8 @@ namespace BH.Services.Menu.Views
             return label;
         }
 
-        // THE SIZE IS SET ON THE TOGGLE'S OWN LABEL, not on the Foldout, and that is not a detail:
-        // `.foldout1 > .unity-foldout__toggle` in the shared sheet sets `font-size` directly, and a
-        // direct rule beats a value inherited from the parent however large the parent's is. Setting
-        // it inline on the label wins over both.
+        // The size is set on the toggle's own label: `.foldout1 > .unity-foldout__toggle` sets font-size
+        // directly, and a direct rule beats an inherited value.
 
         /// <summary> A collapsible credits heading. <paramref name="expanded"/> is its state when the
         /// modal opens - it is rebuilt on every Show, so nothing here is remembered. </summary>
@@ -73,11 +68,8 @@ namespace BH.Services.Menu.Views
             return row;
         }
 
-        // The url is its own element rather than one more segment of the details line, because that
-        // is what makes it clickable: attribution is only actionable if a player can reach the page.
-        // Runtime UI Toolkit has neither text-decoration nor cursors, so colour is the only thing
-        // saying "this is a link" - which is why it is `link1` in the shared stylesheet rather than
-        // a Color here: the Community tab draws the same thing and the two must not drift.
+        // The url is its own element so it is clickable. Runtime UI Toolkit has no text-decoration, so
+        // colour alone says "link": `link1` in the shared stylesheet, matching the Community tab.
         public static Label CreateLink(string url)
         {
             var label = new Label(url);

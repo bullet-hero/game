@@ -87,7 +87,11 @@ eighteen thousand of them on the editor screen, so it runs at a slow cadence and
 overlay's profiling block is on.
 
 Why it exists at all: `Docs/Plans/UI_PANEL_COST_PLAN.md`. Measured by hand before this was built, the
-editor screen held 18 318 elements with 18 211 in closed windows, worth 4.6 ms of main thread.
+editor screen held 18 318 elements with 18 211 in closed windows, and detaching those took the main
+thread from 8.08 ms to 3.51 ms; the menu's own numbers were 2 329 and 2 293. `PanelCensus.Collect`
+returns one entry per registered view and subtrees NEST (a screen's entry contains everything inside
+it), so the entries answer "what does this view hold" and must not be summed. The census is a pure
+half separate from its service because the service's scope has no test assembly.
 
 ## The overlay
 
@@ -115,3 +119,31 @@ off by default and its tooltip says so.
 through UI Toolkit and lands in the same markers. During the session that prompted this work it
 accounted for about 4.5 ms of apparent UI cost. Honest numbers come from a Debug build on the device;
 in the Editor, trust DIFFERENCES between two states rather than absolutes.
+
+## Marker design facts (`Profile`)
+
+- **Markers are `static readonly`, created once at static init.** Constructing a `ProfilerMarker` takes
+  a string and registers it; doing that per call is the one genuinely expensive use of the API. A
+  caller never names a marker, it picks one. View markers (one per view and stage, ~190 views) are
+  built on demand into a dictionary and kept for the session: the lookup runs on Initialize/Show/Hide,
+  never per frame.
+- **`Profile` has two whole bodies** (enabled and empty) rather than an `#if` inside each method: the
+  signatures are duplicated, and the disabled build reads at a glance as "every one of these does
+  nothing". The paired helpers carry TWO `[Conditional]` attributes because `[Conditional]` is OR-ed.
+- **The paired form exists for the view bridge and for nothing else.** `SimpleUITK` cannot see this
+  assembly, so it exposes two callbacks; a callback cannot hand a `using` back without boxing the scope
+  into an `IDisposable` on every show, so the bridge pairs Begin/End in a `try/finally`.
+- **Counters, not markers, for sizes.** The panel element counts are a SIZE, and the size explains the
+  engine-side `UpdatePanels` walk that no marker of ours can wrap. As counters they appear beside the
+  frame charts, land in a `.raw` capture from a phone and come back through `get_counters`.
+  `Shared.asmdef` references `Unity.Profiling.Core` for these three alone.
+- **The letterbox reports through zero-length samples.** `CameraRectGrow/Shrink` open and close in the
+  same breath; the duration is meaningless, the presence of the sample (`framesPresent` over a capture
+  counts exactly the frames that changed) says WHICH frame the rect moved
+  in and which way (`camera.rect` leaves no sample of its own). The rect counter is written EVERY frame,
+  including frames nothing moved, because a counter holds its last value until reassigned; its delta
+  resets to zero. It is an AREA, since the bars may sit on either axis.
+- **The aspect counter is keyed on the authored aspect**, not the pixel rect, so the question "is the
+  level animating its aspect" stays askable whatever implements the letterbox. It is aspect x 10000,
+  because `ProfilerCounterValue` is an integer channel here.
+- **The readout opens its recorders once and keeps them**: creating one resolves a marker by name.

@@ -11,11 +11,9 @@ using BH.Shared.Logging;
 
 namespace BH.GameEditor.Operations.Beat
 {
-    // The Scissors tool's beat half. Everything about the two halves is the same segment except where
-    // the phase is measured from: Offset is relative to a segment's OWN start, so the right half
-    // needs its own number for the grid to keep falling on the very same frames. Getting that wrong
-    // is invisible until the author looks closely - the beats stay evenly spaced, they just no longer
-    // sit on the music - which is why SplitOffset is a static of its own with a test on it.
+    // Scissors, beat half: Offset is relative to a segment's OWN start, so the right half needs its own
+    // number for the grid to keep its frames. A mistake is invisible (evenly spaced, off the music): hence a
+    // tested static.
 
     /// <summary> Cuts one beat segment in two at a frame, keeping both halves on the same grid. </summary>
     public class OpLevelBeatSplit : LevelEditorOperation

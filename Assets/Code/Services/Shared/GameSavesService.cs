@@ -21,16 +21,9 @@ namespace BH.Services.Shared
         Manual = 1 << 2,
     }
 
-    // THE MODE IS NEVER PERSISTED, and that is the rule rather than a missing feature. It answers
-    // "may THIS PROCESS write its own saves", and a switch stored in settings.json would be a switch
-    // stored in the very file it stops being written - so it could only ever be turned on, never
-    // recorded as turned off. Every launch starts off; the launch argument and newer files are what
-    // turn it on again, each time.
-    //
-    // WHAT IS GATED IS THREE FUNNELS AND NOTHING ELSE: settings.json (FileLoaderService.Save), and
-    // StatisticsStore's two flushes, both reading FileLoaderService.GameSavesSuppressed which this
-    // service keeps current. Everything the player does with levels is theirs and keeps writing, and
-    // so do the editor's autosave and backups, which carry their own switch.
+    // THE MODE IS NEVER PERSISTED: a switch stored in settings.json lives in the file it stops being written,
+    // so it could only be turned on. Every launch starts off. Gated: settings.json and StatisticsStore's two
+    // flushes; editor autosave and backups carry their own switch. Docs/Architecture/FILE_IO.md
 
     /// <summary> Whether the game writes its own saves - settings and statistics - this session. </summary>
     public class GameSavesService : IDisposable

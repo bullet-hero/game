@@ -166,7 +166,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 { KeyTrack.Pivot, new InspectorKeyPivotView(root, settings, editor, operationPool, gameData, loc) },
                 {
                     KeyTrack.Color,
-                    new InspectorKeyColorView(root, settings, editor, operationPool, gameData, themeRefSelector, loc)
+                    new InspectorKeyColorView(root, settings, editor, operationPool, gameData, themeRefSelector, loc, binder)
                 },
                 { KeyTrack.UV, new InspectorKeyUVView(root, settings, editor, operationPool, gameData, loc, binder) },
                 {

@@ -14,23 +14,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views.Controls
 {
-    // The Controls tab is seven panels, each its own .uxml and its own unmanaged view, and this is what
-    // they share. The split is not cosmetic: the settings tree is seven independent groups (common,
-    // priority, the four devices, the pad-wide block), and one 800-line view binding all of them made the
-    // per-device parts impossible to find and impossible to show conditionally without a switch per field.
-    //
-    // Two rules every panel follows, and both exist because breaking either produces a silent bug:
-    //
-    //   Write() ignores edits made while pushing. Every SetValueWithoutNotify in the world still leaves
-    //   dropdowns, which have no such overload for their string value - so a push that sets one would
-    //   otherwise write the pushed value straight back into the model as if the player had typed it.
-    //
-    //   MarkChanged() resets the control session. Recency, the cursor and every driver's gesture state are
-    //   derived from these settings, so a changed mode or a cleared checkbox has to start from a clean
-    //   slate rather than from whatever the previous configuration accumulated.
-    //
-    // Panels never save anything: they raise OnAnyChanged and SettingsView debounces the one write, the
-    // same contract SettingsValues has.
+    // Seven independent settings groups, each its own .uxml and unmanaged view. Two rules, each a silent bug
+    // if broken: Write() ignores edits made while pushing; MarkChanged() resets the control session. Panels
+    // never save.
 
     /// <summary>
     /// Base of every Controls-tab panel: model access, the push/write guard, and the shared UI helpers.
@@ -75,10 +61,8 @@ namespace BH.Services.Root.Views.Controls
                 ? Humanize(value.ToString())
                 : Text.GetOr(EnumKeys.Key(value), Humanize(value.ToString()));
 
-        // REPLACES FillEnumChoices + ParseEnum, and the pair had to go together: the old one wrote
-        // member names into the list and the other parsed them back, which throws the moment a
-        // choice reads «Абсолютный». The wrapper reads by index instead, and rebuilds its own list
-        // on a language change - so a panel needs no subscription of its own.
+        // LocalizedDropdown reads by index and rebuilds its own list on a language change. Writing member
+        // names into a list and parsing them back throws as soon as a choice is not English.
 
         /// <summary> A dropdown over an enum whose rows come from the table and whose value is read
         /// back by index. Registered for this panel's lifetime; write through <paramref name="write"/>.
@@ -141,14 +125,9 @@ namespace BH.Services.Root.Views.Controls
 
         #region Masks
 
-        // THE BUILDING IS SHARED, THE TWO PANEL RULES ARE NOT. EnumMaskEditor draws one toggle per
-        // declared bit off the enum itself, which is what the settings screen and the editor's mask
-        // window use too; what stays here is what only this screen means - Write() drops an edit made
-        // while pushing, and MarkChanged() resets the control session. Neither belongs in an element
-        // that three screens share.
-        //
-        // NO BINARY READOUT: a dash-key mask is read as a list of keys, and a bit string under it
-        // would name bits whose order nobody here has any reason to know.
+        // Building is shared (EnumMaskEditor draws one toggle per declared bit); only this screen's two rules
+        // stay here. No binary readout: a dash-key mask reads as a list of keys, and a bit string would name
+        // bits whose order nobody here knows.
 
         /// <summary> Fills a container with one toggle per declared flag. </summary>
         protected void BuildMask<TFlags>(VisualElement container, Func<TFlags> read, Action<TFlags> write)
@@ -174,20 +153,12 @@ namespace BH.Services.Root.Views.Controls
         protected static void Display(VisualElement element, bool visible)
             => element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
 
-        // FillEnumChoices/ParseEnum USED TO LIVE HERE and are deliberately gone rather than left
-        // unused: one wrote enum member names into a dropdown and the other parsed them back, so the
-        // pair worked only while the rows were English and threw in the language nobody develops in.
-        // LocalizedDropdown above is the replacement, and leaving these would let the next panel
-        // reintroduce the defect by reaching for the familiar name.
+        // No FillEnumChoices/ParseEnum on purpose: they work only while rows are English. Use
+        // LocalizedDropdown, or the next panel reintroduces the defect.
 
-        // WHAT A DEVICE OR A MODE LOOKS LIKE IS A USS CLASS, never a texture this layer holds, and
-        // the modifier is DERIVED from the enum member's own name - so a fifth ControlDevice gets
-        // its picture by adding one rule and nothing at all here. A member with no rule draws
-        // nothing, which is what an unstyled class does everywhere else rather than a special case.
-        //
-        // The MODE pictures live in ControlsStyle.uss, which is this screen's own sheet and their
-        // only reader. The DEVICE ones moved to Style.uss once the device indicator started drawing
-        // the same four pictures in the corner of every screen.
+        // What a device or mode looks like is a USS class derived from the enum member's name, so a new
+        // ControlDevice needs one rule and nothing here; a member with no rule draws nothing. Mode pictures:
+        // ControlsStyle.uss. Device pictures: Style.uss, shared with the corner device indicator.
 
         /// <summary> Puts `stem--{kebab of value}` on the element, clearing whichever modifier of
         /// that same stem it carried before. </summary>
@@ -220,11 +191,9 @@ namespace BH.Services.Root.Views.Controls
             return builder.ToString();
         }
 
-        // NOT A PLACEHOLDER ANY MORE, and what still reaches it is deliberate. Everything a player
-        // reads as prose goes through Localized/LocalizedDropdown; this is the fallback for a key
-        // with no entry, and the ONLY spelling of the mask toggles - a dash key or a pad button is
-        // the label printed on the hardware ("South", "Space"), which is the same word in every
-        // language and the one a player looks down at their device to check.
+        // Fallback for a key with no entry, and the ONLY spelling of the mask toggles: a dash key or pad
+        // button is the label printed on the hardware, the same word in every language. Prose goes through
+        // Localized*.
 
         /// <summary> "KeyboardMouse" to "Keyboard Mouse". </summary>
         protected static string Humanize(string value) => MaskBits.Humanize(value);

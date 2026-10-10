@@ -7,11 +7,8 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // A resource resolves against the level's BASE, and the base has to survive every hand it
-    // passes through: LevelMetaInfo -> ResourceContext -> ResourceManager. The two failures this
-    // pins are both silent - a base that arrives as a folder NAME resolves against the wrong root,
-    // and a With* that rebuilds the struct without carrying it blanks the base of a level that has
-    // no directory to re-derive one from.
+    // The base must survive LevelMetaInfo -> ResourceContext -> ResourceManager: a folder NAME resolves
+    // against the wrong root, and a With* that drops it blanks a level with no directory.
     public class LevelBaseLocationTests
     {
         private static DirectoryInfo Dir() => new(Path.Combine(Path.GetTempPath(), "bh-base-test"));

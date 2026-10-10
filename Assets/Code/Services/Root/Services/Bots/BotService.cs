@@ -15,36 +15,9 @@ using UnityEngine;
 
 namespace BH.Services.Root.Services.Bots
 {
-    // THE ONE PLACE THAT KNOWS THERE IS MORE THAN ONE BOT. Everything above it names a BotKind and
-    // nothing else; everything below it is a single IBotDriver that neither knows nor asks which of
-    // them it is.
-    //
-    // It lives HERE rather than in Services.Shared for the reason the reflex driver's own header
-    // gives: a driver's validity is decided by PlayData and by PlayerService's lifecycle, and
-    // Services.Shared sits below Root and can see neither.
-    //
-    // WHAT IT OWNS, AND WHY EACH IS HERE RATHER THAN IN A DRIVER:
-    //
-    // - THE CHOICE IS NOT ONE OF THEM. Whether a bot plays at all, and which, is the screen's
-    //   question - LevelPlayerInfo.Bot in game, UserSettings.GameEditor.Player.Bot in the editor -
-    //   and it arrives as an argument. This type resolves a kind to a driver and nothing more.
-    //
-    // - THE PER-FRAME CACHE. This is a root singleton and on an Editor -> Game round trip both
-    //   avatar services can legitimately ask within one frame; a driver ticked twice would advance
-    //   its own state twice for one frame of level. Caching here means every driver may assume it is
-    //   ticked exactly once, which the reflex one's heading smoothing depends on. Same discipline
-    //   ControlService applies to its own device sample, for the same reason.
-    //
-    // - THE SUBSCRIPTIONS. They are attached at construction rather than at first use, so a driver
-    //   built halfway through a session cannot miss the discontinuity that built it. Every one of
-    //   them means "the frame a bot planned for is not the frame that will play". ForceUpdated is
-    //   the editor's whole surface here without this assembly learning that the editor exists: an
-    //   edit, an undo, a history-jump step and a reseed all route through it.
-    //
-    // - LAZINESS. A driver is constructed the first frame its kind is actually asked for, and never
-    //   before: a session that never autoplays allocates no lookahead, which is the promise
-    //   RootScope's registration comment makes. The drivers are kept once built - a level change
-    //   invalidates them, it does not throw them away, exactly as the lookahead's own memory is kept.
+    // The one place that knows there is more than one bot; it lives here because a driver's validity
+    // is decided by PlayData and PlayerService's lifecycle. Owns the per-frame cache (a driver is
+    // ticked once per frame), the subscriptions and lazy construction: Docs/Bots/README.md section 4.
 
     /// <summary>
     /// Resolves a <see cref="BotKind"/> to its driver and hands out one frame of bot input.
@@ -125,13 +98,8 @@ namespace BH.Services.Root.Services.Bots
             return _tickedDriven;
         }
 
-        // WHAT A BOT MAY DO BEFORE THE RUN, and the whole of how this class knows about it. A kind
-        // whose driver does not implement IBotPrebake costs one type check and returns immediately -
-        // which is every kind but one, and will stay that way unless a bot genuinely needs the hook.
-        //
-        // RESOLVING HERE IS ALSO WHAT BUILDS THE DRIVER. A bake is the first thing that happens to a
-        // warm bot, before any frame asks it for input, so this is the call that ends its laziness -
-        // and a session that never picks it still allocates nothing.
+        // Resolving here is what builds a warm driver, before any frame asks it for input. Kinds
+        // without IBotPrebake cost one type check.
 
         /// <summary> Gives <paramref name="kind"/> the chance to work something out before the level
         /// starts. Does nothing for a bot with nothing to prepare. </summary>
@@ -165,21 +133,8 @@ namespace BH.Services.Root.Services.Bots
             return driver;
         }
 
-        // ADDING A BOT IS THIS SWITCH AND NOTHING ELSE ABOVE IT - the enum member, a driver, one arm
-        // here. Both launch pickers, every avatar service and the corpus harness already speak
-        // BotKind. (The editor's preview-player row is a bool rather than a picker and stays one -
-        // see EditorPlayerSettings for why that screen has one correct answer.)
-        //
-        // IT IS STATIC, AND THAT IS WHAT MAKES THE MAPPING CHECKABLE. Which kind becomes which driver
-        // depends on nothing but its arguments, so it can be asked in an edit-mode test rather than
-        // only through a loaded level with a camera and a volume behind it - which is why the
-        // dependencies travel as one value.
-        //
-        // AN UNKNOWN KIND YIELDS TO THE PLAYER RATHER THAN THROWING, and null is how it says so. A
-        // settings file is a file a player can edit, and the failure that matters is the one where a
-        // number nobody recognises takes the avatar away from the person holding the controller - so
-        // every failure here degrades towards the player's own hands, never away from them. None maps
-        // to null for the same reason, even though TryGetInput answers it before it gets this far.
+        // Adding a bot is this switch and nothing else above it. Static: the mapping is testable.
+        // An unknown kind and None yield null - degrade towards the player's hands, never away.
 
         /// <summary> The driver <paramref name="kind"/> is played by, or null when nobody plays it. </summary>
         internal static IBotDriver CreateDriver(BotKind kind, in BotDependencies dependencies)

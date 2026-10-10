@@ -6,12 +6,8 @@ using Unity.Mathematics;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// SelectionBorderMath - the selection border's geometry. The one property everything else here
-    /// serves is that the border's WEIGHT survives the composition onto its parent unchanged (the
-    /// strips are the object's children, so the object's scale multiplies whatever they carry)
-    /// while its SHAPE still describes that object's rect. The rest pins the corners closing, the
-    /// border staying outside the object, and the dash count staying bounded when a huge object is
-    /// zoomed into.
+    /// SelectionBorderMath: the border's WEIGHT survives composition onto its parent while its SHAPE follows
+    /// the rect; corners close, the border stays outside the object and the dash count stays bounded.
     /// </summary>
     [TestFixture]
     public class SelectionBorderMathTests
@@ -135,10 +131,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.LessOrEqual(topReach, leftOuterFace + 1e-5f);
         }
 
-        // ONE STRIP PER CORNER. Both pairs used to run the full outer span, so every corner carried
-        // two dashed patterns at once and each cut into the other - which corner looked eaten then
-        // depended on where the crawl happened to be. The verticals stop at the object's own half
-        // height, which is exactly where the horizontals' inner faces are: no gap, no overlap.
+        // One strip per corner: the verticals stop at the object's half height, where the horizontals' inner
+        // faces are.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -156,10 +150,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(horizontalInnerFace, strips[Left].PointB.y, 1e-5f);
         }
 
-        // Dashes are cut from a strip's own PointA, so an outline walked in a circle gives each edge
-        // the previous one turned 90 degrees - four-fold rotational symmetry with no mirror, which at
-        // one or two dashes an edge reads as a swastika. Opposite edges must start from the same end,
-        // which makes their patterns identical instead.
+        // Dashes start from each strip's own PointA: opposite edges start from the same end, avoiding a
+        // rotational pattern.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -217,10 +209,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(1f, SelectionBorderMath.ClampStep(SelectionBorderMath.MaxDashesPerStrip, 0.01f), 1e-6f);
         }
 
-        // An effect is outlined by the box its particles are in, and particles go wherever they were
-        // emitted rather than staying centred on the emitter - so the border has to be able to sit
-        // somewhere other than on its object. Every endpoint moves by the same offset and nothing
-        // else about the border changes.
+        // An effect is outlined by its particles' box, so every endpoint moves by one offset and nothing else
+        // changes.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

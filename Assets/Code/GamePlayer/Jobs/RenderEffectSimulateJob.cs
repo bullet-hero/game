@@ -18,12 +18,9 @@ namespace BH.GamePlayer.Jobs
         /// <summary> The provider's own view of which pool slots are switched on. </summary>
         [ReadOnly] public NativeArray<bool> Enabled;
 
-        // A hidden slot must not have its TimeData advanced: the commands built for it are never
-        // played (EffectsProvider.Simulate skips it), so a moved CurrentTime would claim the graph
-        // is somewhere it never went, and the slot would come back out of phase. Leaving both
-        // untouched is what lets an effect blink its Render flag for the price of two enabled
-        // writes - it simply resumes where it stopped, and the frames it missed are caught up by
-        // the ordinary forward walk.
+        // A hidden slot must not have its TimeData advanced: its commands are never played, so a moved
+        // CurrentTime would put the graph out of phase. Untouched, it resumes where it stopped and the
+        // ordinary forward walk catches up.
         public void Execute(int effectIndex)
         {
             if (!Enabled[effectIndex])

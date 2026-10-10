@@ -215,12 +215,8 @@ namespace BH.Core.Utils
         // Defaults
         // -----------------------------------------------------------------------------
         
-        // THE VALUE DEFAULTS LIVE IN EffectDefaults, AND THEY MOVED OUT FOR A COMPILER REASON.
-        // Reading one static field runs the whole declaring type's static constructor, and Burst
-        // executes that constructor at compile time - so the shader ids above, built by an
-        // external call, failed every job in GamePlayer with BC1091 the moment EffectMath read a
-        // default from inside BuildInstancesJob. Nothing job-reachable may be added to THIS type;
-        // the two managed factories below are called from the main thread only.
+        // Value defaults live in EffectDefaults (Burst runs this type's static constructor at compile time,
+        // and the shader ids above come from an external call). Nothing job-reachable may be added here.
         
         public static AnimationCurve GetCurve_Default()
         {

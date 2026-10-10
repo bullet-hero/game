@@ -24,10 +24,8 @@ namespace BH.GameEditor.Services
         {
             OperationTypes = ReflectionUtils.GetImplementations<LevelEditorOperation>().ToArray();
         }
-        // TWO SETTINGS OBJECTS AND THEY ANSWER DIFFERENT QUESTIONS. The asset says how much this
-        // pool allocates up front; the user's own say what the operations it hands out do - what a
-        // new object measures, today. The second is passed straight through to every instance and is
-        // never read here.
+        // Two settings objects: the asset sizes this pool's up-front allocation, the user's own say what the
+        // operations do (what a new object measures); the second is passed through and never read here.
         public OperationPool(LevelEditorSettings levelEditorSettings, LevelStateBuilder builder,
             PrefabMaterializer prefabMaterializer, GameEditorSettings editorSettings)
         {
@@ -53,10 +51,8 @@ namespace BH.GameEditor.Services
         public TOperation Get<TOperation>() where TOperation : LevelEditorOperation
             => (TOperation)_pools[typeof(TOperation)].Get();
 
-        // Children FIRST, and that ordering is the whole point: pool.Release runs OnRelease ->
-        // operation.Reset(), and OpGroup.Reset() clears its child list, so anything read after that
-        // point is empty and every child leaks out of the pool permanently. Depth-first, so a
-        // nested group returns its own children before it is itself reset.
+        // Children FIRST: pool.Release runs OnRelease -> Reset(), and OpGroup.Reset() clears its child list,
+        // so any later read is empty and every child leaks out of the pool. Depth-first, for nested groups.
         public void Release(LevelEditorOperation operation)
         {
             if (operation is ICompositeOperation composite)

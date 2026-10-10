@@ -150,6 +150,30 @@ namespace BH.Core.Tests
             }
         }
 
+        // A zero step means no grid: the stepped form must match its plain sibling roll for roll.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void RandomStep_ZeroStep_MatchesThePlainRandom()
+        {
+            var float1Stepped = new FloatKeyState(-2f, 5f, 0f);
+            var float1Plain = new FloatKeyState(-2f, 5f);
+            var float2Stepped = new Float2KeyState(new float2(-1f, 2f), new float2(3f, 9f), 0f);
+            var float2Plain = new Float2KeyState(new float2(-1f, 2f), new float2(3f, 9f));
+            var intStepped = new IntKeyState(-10, 40, 0);
+            var intPlain = new IntKeyState(-10, 40);
+
+            for (var frame = 0; frame < 64; frame++)
+            {
+                var key = Key(frame);
+                Assert.AreEqual(float1Plain.GetFloat(key), float1Stepped.GetFloat(key), 0f, "float, frame " + frame);
+                Assert.AreEqual(float2Plain.GetFloat2(key).x, float2Stepped.GetFloat2(key).x, 0f, "x, frame " + frame);
+                Assert.AreEqual(float2Plain.GetFloat2(key).y, float2Stepped.GetFloat2(key).y, 0f, "y, frame " + frame);
+                Assert.AreEqual(intPlain.GetInt(key), intStepped.GetInt(key), "int, frame " + frame);
+            }
+        }
+
         // X and Y draw on their own channels; sharing one would make every random rect a diagonal.
         [Test]
         [Author(Metadata.Author.Vertoker)]

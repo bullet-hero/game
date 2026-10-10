@@ -15,24 +15,9 @@ using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
-    // A MOVE CARRIES PLACEMENTS AND NOTHING USED TO RE-MINT WHAT THEY PLACE. LevelEditor asked one
-    // question - "is the object this operation NAMES a placement?" - which answered a drag of the
-    // placement itself and missed a drag of any group holding one, even though the two move the very
-    // same field: PrefabMaterializer.ApplyPlacementFrameOffset reads placement.Span.StartFrame, so a
-    // carried placement's copies are as stale as a dragged one's.
-    //
-    // What that cost was not a stale picture. The copies stayed on the frames the placement used to
-    // occupy while LevelState's other half already answered with the new ones (Frame2Id takes the
-    // RESOLVED span, RectInstance.startFrame stays AUTHORED), so an anchored copy was drawn before
-    // its own start - the "Frame must be at least 1" assertion out of BuildInstancesJob, once per
-    // frame for the rest of the session. One frame LEFT was enough; any distance RIGHT merely slid
-    // the animation, which is why the gesture that found it looked harmless until it was repeated
-    // in the other direction.
-    //
-    // Driven against a Prefab as TargetScope for OpLevelObjectPrefabFlattenTests' reason: the
-    // operation skips its LevelState writes when the pinned scope is not level.Game, so the model
-    // half runs with no native collections behind it - and the resync this fixture is about is a
-    // pure model operation either way.
+    // A move carries placements: dragging a GROUP holding one must resync its copies like dragging the
+    // placement (ICarryingOperation; unresynced, BuildInstancesJob asserts "Frame must be at least 1").
+    // Prefab as TargetScope.
     public class CarriedPlacementResyncTests
     {
         private const int GroupStart = 20;

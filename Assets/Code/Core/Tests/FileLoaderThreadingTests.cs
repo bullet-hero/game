@@ -13,20 +13,8 @@ using UnityEngine.TestTools;
 
 namespace BH.Core.Tests
 {
-    // SERIALIZATION MOVED OFF THE MAIN THREAD so a loading screen could animate through it, and these
-    // pin the two things that move could break rather than the round trip itself (which
-    // `FileLoaderServiceEnvelopeTests` beside this file already covers end to end):
-    //
-    // - the caller must come back on the MAIN thread, since everything downstream of a load touches
-    //   Unity objects - NativeCollections, registries, the visual tree;
-    // - CONCURRENT callers must not corrupt each other. `SerializationService.GetDataSerializer`
-    //   caches one `IDataSerializer` per format and each wraps a single shared `JsonSerializer`, which
-    //   is not thread-safe; the semaphore inside `FileLoaderService` is what makes that safe, and the
-    //   four library services plus `RegistryManager` genuinely do load in batches.
-    //
-    // The concurrency case is a smoke test by nature - without the lock it fails intermittently rather
-    // than always - so it round-trips enough distinct payloads that a shared-state failure has room to
-    // show, and asserts on content rather than on not throwing.
+    // Pins two things: the caller returns on the MAIN thread, and concurrent callers do not corrupt the
+    // shared serializer (SerializerGate). The concurrency case is a smoke test; it asserts on content.
     public class FileLoaderThreadingTests
     {
         private const int ConcurrentLoads = 16;

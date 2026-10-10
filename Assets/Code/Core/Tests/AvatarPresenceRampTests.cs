@@ -5,15 +5,8 @@ using Unity.Mathematics;
 
 namespace BH.Core.Tests
 {
-    // THE CURVE IS THE FEATURE, so most of these assert its SHAPE rather than a value: an arrival
-    // that reaches its size early and a departure that reaches nothing late are the two things a
-    // player actually reads, and both survive a change of ease while a hard-coded sample of the
-    // curve would not. The two that do pin numbers pin the ends, which may never move.
-    //
-    // The hitbox case is the one worth reading twice. It spans two assemblies - the ease lives here
-    // and CollisionScale in the SDK - so nothing but a test can state that the spawn's overshoot
-    // stays inside the drawn silhouette, and it is exactly the kind of relation that quietly stops
-    // holding when somebody makes the pop bouncier.
+    // Asserts the SHAPE of the curve (early arrival, late departure), pinning only its ends. The hitbox
+    // case spans assemblies: the spawn overshoot must stay inside the drawn silhouette (CollisionScale).
 
     public class AvatarPresenceRampTests
     {

@@ -6,21 +6,9 @@ using BH.SDK.Models.Primitives.Resources;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // The sibling of OpLevelTextureResourceKind, and everything that file's header says applies here
-    // unchanged - including that reimporting is the caller's job. Wrap mode is worth stating twice
-    // about that, since it LOOKS like the one field here that could be applied without one: the
-    // texture is already in memory and Texture2D.wrapModeU is a settable property.
-    //
-    // It is not applied that way on purpose. TextureDecoder is the only place in this project that
-    // writes a wrap mode, and poking the registry's live texture would make a second one - so the two
-    // could disagree, and a reload would silently undo whatever the cheap path had done. One writer,
-    // reached the same way every other authored image field is.
-    //
-    // IT WRITES BOTH AXES AS ONE STEP, and a caller changing one passes the other's current value.
-    // The two are one authored answer about what surrounds the picture (a strip tiling horizontally
-    // and clamped vertically is one intent, not two), so one entry in history is what an author
-    // undoing it expects; two operations would also let a redo replay them in an order that never
-    // existed.
+    // Sibling of OpLevelTextureResourceKind (the reimport is the caller's job). Not applied through
+    // wrapModeU: TextureDecoder is the only writer, a reload would undo a second one. Writes BOTH axes as one
+    // step (one authored answer); a caller changing one passes the other's current value.
 
     /// <summary> Sets a texture resource's per-axis <see cref="TextureWrapKind"/> - what the image
     /// does past its own edges. </summary>

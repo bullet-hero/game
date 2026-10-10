@@ -40,10 +40,7 @@ namespace BH.Services.Shared.Tests
             Assert.IsFalse(LevelWritability.Resolve(true, "builtin", Sources));
         }
 
-        // Attribution is SCAN STATE and can be absent, unlike the folder. A level that has one and no
-        // resolvable source is what a local level looks like before the scan has labelled it, so the
-        // permissive answer is the right one - the destructive caller needs the folder as well, which
-        // this has already proven.
+        // Attribution is scan state and may be absent; the destructive caller also needs the folder.
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]

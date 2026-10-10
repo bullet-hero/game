@@ -1,9 +1,8 @@
 namespace BH.GamePlayer.Models
 {
     /// <summary>
-    /// Which per-frame buffer families were actually reallocated by an EnsureCapacity call. Anything
-    /// holding a copy of those native containers (rather than reading them through a ref every call)
-    /// has to rebind - RenderInstancesSystem is the one place in the codebase that does that.
+    /// Which per-frame buffer families an EnsureCapacity call reallocated. A holder of copies of those native
+    /// containers must rebind - RenderInstancesSystem is the one place that does.
     /// </summary>
     public readonly struct FrameCapacityChange
     {
@@ -14,10 +13,9 @@ namespace BH.GamePlayer.Models
         public readonly bool Texts;
         public readonly bool Tracks;
 
-        // The two shape pools share one dense index space, so growing EITHER of them reallocates the
-        // per-shape frame buffers and shifts where the transparent range starts. Consumers that care
-        // about "did the shape buffers move" must test Shapes, not one half - testing ShapesOpaque
-        // alone would leave RenderInstancesSystem reading freed memory after a transparent-only grow.
+        // The shape pools share one index space, so growing EITHER reallocates the per-shape buffers: test
+        // Shapes, not ShapesOpaque alone, or RenderInstancesSystem reads freed memory after a transparent
+        // grow.
 
         /// <summary> Did either shape pool move? </summary>
         public bool Shapes => ShapesOpaque || ShapesTransparent;

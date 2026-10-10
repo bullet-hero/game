@@ -3,25 +3,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Utils
 {
-    // WHY THIS EXISTS AT ALL: UI Toolkit already ships the whole drag-a-number mechanism, and the
-    // fields already implement its interface - IValueField<T>, with ApplyInputDeviceDelta,
-    // StartDragging and StopDragging. Nothing here reimplements dragging; it re-plugs that interface
-    // into pointer events, and the two type parameters (float, int) are the only reason a wrapper is
-    // needed rather than a cast: IValueField<float> and IValueField<int> share no non-generic base.
-    //
-    // WHAT IT IS FOR IS NARROW, and it used to be much wider. There is no "find the field this
-    // pointer landed on" here any more: `FieldMouseDragger` turned out to be pointer-driven on this
-    // Editor rather than mouse-driven as its name says, so every FloatField and IntegerField already
-    // drags from a finger on its own and resolving them here only dragged them twice - and the same
-    // walk, matching on IValueField<T>, swept in every Slider, whose bounded range this drag math is
-    // wrong for by orders of magnitude. TEXT_INPUT_HISTORY.md §9 and §9.1 are the record.
-    //
-    // What is left is the two readouts the project draws with a Label, which UI Toolkit cannot know
-    // are fields at all. They hand themselves in by registration; nothing is discovered.
-    //
-    // START VALUE IS CAPTURED ON START, not read per move, exactly as the mouse dragger does it: the
-    // sensitivity of a drag is a function of where the value BEGAN, and recomputing it from the
-    // live value makes a long drag accelerate into nonsense.
+    // Re-plugs UI Toolkit's IValueField<T> drag interface into pointer events (float and int share no base).
+    // Only Label-drawn readouts register here; nothing is discovered - a by-type walk also dragged every
+    // Slider (Docs/Issues/TEXT_INPUT_HISTORY.md section 9). The start value is captured on start.
 
     /// <summary> One value that a pointer drag can move. </summary>
     public interface IScrubTarget

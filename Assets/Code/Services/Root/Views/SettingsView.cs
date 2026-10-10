@@ -37,16 +37,9 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Views
 {
-    // Two shapes of settings UI on one screen. The flat tabs bind through SettingsValues, one line per
-    // field; the Controls tab is four adopted panel views (and the device panel adopts seven more), because
-    // a reorderable list, mode-dependent fields and a live readout do not fit that shape.
-    //
-    // Everything here still saves in exactly one place: every binder raises OnAnyChanged and this screen
-    // debounces the single write. A panel that saved for itself would turn one settings edit into six file
-    // writes.
-    //
-    // ITickable exists for the Controls tab's "Active now" rows alone - the resolver's answer is produced
-    // by asking - and is guarded on IsVisible, so a closed settings screen resolves nothing.
+    // Two shapes: flat tabs bind through SettingsValues, the Controls tab is adopted panel views. Everything
+    // saves in one place (binders raise OnAnyChanged, this screen debounces). ITickable is for the Controls
+    // "Active now" rows alone, guarded on IsVisible.
 
     public class SettingsView : ViewParent, ITickable
     {
@@ -77,16 +70,9 @@ namespace BH.Services.Root.Views
         private readonly Button _openFolder;
         private readonly Button _resetControls;
 
-        // ONE RESET PER TAB, resetting that tab's own group of UserSettings and nothing else. The
-        // whole-screen reset stays where it was (Other), because a button that throws away every
-        // setting at once is a different act from putting one tab back: a player fixing a graphics
-        // choice they cannot undo should not have to lose their keybindings to do it.
-        //
-        // Controls and Keybindings keep their own handlers - the first resets per PLATFORM rather
-        // than to the SDK's neutral defaults, and the second lives in KeybindingsView because a
-        // rebind is not a field - and they are also the two that left this corner again: they now
-        // sit at the foot of their own tab, red, behind a confirmation, beside the whole-screen
-        // reset in Other. Five icons here, three red buttons there, split by what a press costs.
+        // One reset per tab, that tab's own UserSettings group only. Controls (per PLATFORM) and Keybindings
+        // (a rebind is not a field) keep their own handlers and, like the whole-screen reset in Other, are
+        // red and confirmed.
         private readonly Button _resetGeneral;
         private readonly Button _resetAudio;
         private readonly Button _resetGraphics;
@@ -103,11 +89,9 @@ namespace BH.Services.Root.Views
 
         private readonly SettingsValues _values;
 
-        // SECOND FACES OVER FIELDS SettingsValues ALREADY BINDS - segments for the short enums, chips
-        // for the two frame-rate caps, a pad for the overlay's anchor. None of them writes the model:
-        // each sets its field, whose own ChangeEvent reaches the binder, so SettingsValues stays the
-        // one writer. What they cannot hear is a silent push, which is why RefreshFaces follows every
-        // push on this screen.
+        // Second faces over fields SettingsValues already binds: none writes the model, each sets its field,
+        // whose ChangeEvent reaches the binder. A silent push is what they cannot hear, hence RefreshFaces
+        // after every push.
         private static readonly string[] SegmentedDropdownNames =
         {
             "graphics-framerate-target", "graphics-vsync", "graphics-antialiasing-type",
@@ -125,10 +109,8 @@ namespace BH.Services.Root.Views
         private readonly List<ValueChips> _chips = new();
         private readonly XYPad _statsAlignmentPad;
 
-        // SuppressGameSaves. The toggle reads and writes the SERVICE, never UserSettings - the mode is
-        // not persisted - and leaving it goes through GameSavesFlow, which may refuse (the launch
-        // argument) or ask first (newer files). So the toggle is re-read from the service after every
-        // answer rather than trusted to hold what was clicked.
+        // The toggle reads and writes the SERVICE, not UserSettings (the mode is not persisted). Leaving goes
+        // through GameSavesFlow, which may refuse or ask, so the toggle is re-read after every answer.
         private readonly GameSavesService _saves;
         private readonly GameSavesFlow _savesFlow;
         private readonly Toggle _suppressSaves;
@@ -138,12 +120,9 @@ namespace BH.Services.Root.Views
         /// .uss) carries the glyph and the gap it sits in. </summary>
         private static readonly string[] MuteButtonClasses = { "btn-icon1", "settings-mute" };
 
-        // THE PER-TAB RESET AND `?` LIVE IN THE HEADER, one authored group per tab and exactly one
-        // of them displayed - see the `per-tab actions` block in SettingsStyle.uss for why they
-        // moved out of the tabs and why there are nine groups rather than one rebound pair. The
-        // order here IS the tab order in SettingsScreen.uxml, which is what makes the index the
-        // TabView reports enough to pick one - and it is the order `SettingsTab`'s members are
-        // declared in as well, since `--settings <tab>` picks a page by that ordinal.
+        // Header actions: one authored group per tab, exactly one displayed (SettingsStyle.uss, "per-tab
+        // actions"). Lockstep: this order = tab order in SettingsScreen.uxml = SettingsTab declaration order
+        // (--settings <tab>).
         private static readonly string[] TabActionNames =
         {
             "tab-actions-general", "tab-actions-audio", "tab-actions-controls",
@@ -154,19 +133,14 @@ namespace BH.Services.Root.Views
         private readonly TabView _tabs;
         private readonly VisualElement[] _tabActions;
 
-        // ONE PER PAGE WITH SEVERAL SECTIONS - Graphics, Interface and Game Editor. The state is per
-        // page rather than per screen because the button is: folding Graphics to find one row is not
-        // a statement about the editor's eleven sections, and a single shared default would make it
-        // one. See FoldoutCollapseGroup for what a press writes and why the button reads as it does.
-        // General's one Advanced section has no button: one fold needs no "fold everything".
+        // One per page with several sections (Graphics, Interface, Game Editor): state is per page because
+        // the button is. General's one Advanced section needs none. See FoldoutCollapseGroup.
         private readonly FoldoutCollapseGroup _graphicsSections;
         private readonly FoldoutCollapseGroup _interfaceSections;
         private readonly FoldoutCollapseGroup _gameEditorSections;
 
-        // ONE PER AUDIO CHANNEL, and they are built here rather than authored into
-        // SettingsScreen.uxml because the place they belong to is INSIDE the slider - the gap
-        // between the caption column and the track, which no sibling in the row can reach. See
-        // SliderMuteButton for why a mute stores no flag of its own.
+        // Built here, not authored: they sit INSIDE the slider, in the gap no sibling can reach. See
+        // SliderMuteButton.
         private readonly SliderMuteButton _audioVolumeMute;
         private readonly SliderMuteButton _audioGameMute;
         private readonly SliderMuteButton _audioUIMute;
@@ -404,11 +378,9 @@ namespace BH.Services.Root.Views
 
             _openFolder.SetEnabled(PathUtils.CanOpenFolder);
 
-            // Two platform gates, and they point opposite ways on purpose. Orientation is a
-            // phone setting: a monitor cannot be turned from inside the game, so on desktop the
-            // row becomes an instrument reporting the window's own shape (see PushOrientation).
-            // The three display rows are the mirror image - a phone has one window and it is the
-            // screen, so there is nothing there for them to configure.
+            // Two platform gates, opposite ways: Orientation is a phone setting (on desktop the row reports
+            // the window's shape, PushOrientation); the three display rows are the mirror - a phone's window
+            // is the screen.
             var honoursOrientation = OrientationMath.IsHonoured(_controls.Platform);
             var honoursWindow = DisplayModeUtils.HonoursWindowSettings(_controls.Platform);
 
@@ -423,10 +395,8 @@ namespace BH.Services.Root.Views
             if (!honoursOrientation)
                 _orientation.PortraitChanged.Subscribe(_ => PushOrientation()).AddTo(_disposables);
 
-            // F11 IS THE ONE THING THAT MOVES A SETTING WITHOUT THIS SCREEN, and it is reachable
-            // while this screen is the thing on top - it is Global on purpose. Without this the
-            // window would change under a dropdown still naming the mode it left. One row rather
-            // than PushAll: see SettingsValues.PushWindowMode.
+            // F11 moves a setting without this screen, while it is on top (a Global shortcut): re-push the
+            // one row (SettingsValues.PushWindowMode) or the dropdown names the mode it left.
             _fullscreen.Toggled.Subscribe(_ => _values.PushWindowMode()).AddTo(_disposables);
         }
 
@@ -442,12 +412,9 @@ namespace BH.Services.Root.Views
         private int _resolutionShownHeight;
         private int _framerateShown = -1;
 
-        // THE BIGGEST CLOSED SUBTREE IN THE GAME, and the only one that is closed on EVERY screen:
-        // this view is registered on the root container, so the menu carries it too - 2 293 of the
-        // menu's 2 329 elements are this and what it holds (nine Controls panels, the Keybindings
-        // rows built from the catalog, the profile panel). Detaching it is worth more than every
-        // editor window put together. Nothing here lives on the scheduler and nothing reads geometry
-        // when shown, which are the two conditions - see Docs/Plans/UI_PANEL_COST_PLAN.md.
+        // The biggest closed subtree in the game and closed on EVERY screen (the menu: 2293 of 2329
+        // elements). Detaching needs nothing on the scheduler and no geometry reads on show:
+        // Docs/Plans/UI_PANEL_COST_PLAN.md.
         protected override bool DetachWhenHidden => true;
 
         protected override void ShowImpl()
@@ -488,10 +455,8 @@ namespace BH.Services.Root.Views
             PushCurrentFramerate();
         }
 
-        // The framerate half of the same idea: the cap the engine holds, beside the policy that asked
-        // for it - vsync outranks the target, and a phone reads -1 as 30 (FramerateReadout). Polled for
-        // the resolution's reason: a refresh rate changes when the window moves to another display,
-        // and nothing raises an event for that.
+        // Framerate half: the cap the engine holds beside the policy (FramerateReadout). Polled: a refresh
+        // rate changes when the window moves to another display, and nothing raises an event for that.
         private void PushCurrentFramerate()
         {
             if (_framerateCurrent == null) return;
@@ -504,15 +469,9 @@ namespace BH.Services.Root.Views
             _framerateCurrent.text = FramerateReadout.Format(fps, _loc);
         }
 
-        // WHAT THE WINDOW IS, BESIDE WHAT WAS ASKED FOR, and the two genuinely differ: the dropdown
-        // lists the modes the DISPLAY reports, so a window dragged to a size no display mode names
-        // falls back to showing the native row (ResolutionDropdown's own header says why it must),
-        // and a mode that covers the display ignores the stored pair outright. Neither is a defect
-        // and neither is legible without this line.
-        //
-        // Written from Tick rather than pushed at, because nothing raises an event for a window the
-        // player is dragging - and Tick already runs only while this screen is up. The string is
-        // rebuilt only when it changes, so a settled screen allocates nothing.
+        // What the window IS beside what was asked: a dragged size no display mode names falls back to the
+        // native row (ResolutionDropdown), and a covering mode ignores the stored pair. Polled from Tick (no
+        // event for a drag); the string is rebuilt only on change, so a settled screen allocates nothing.
         private void PushCurrentResolution()
         {
             if (_resolutionCurrent == null) return;
@@ -535,10 +494,9 @@ namespace BH.Services.Root.Views
             _versionCopiedUntil = Time.unscaledTime + VersionCopiedSeconds;
         }
 
-        // BOTH OVERRIDES LOOK THE SAME: the value they force, disabled, and a tooltip naming the
-        // argument - TooltipRouter draws a tooltip on a disabled element too, which is when it is
-        // worth most. The autosave one is fixed for the process, so it is pushed with the rest; the
-        // saves one moves with the service and is pushed from here.
+        // Both overrides look the same: the forced value, disabled, with a tooltip naming the argument
+        // (TooltipRouter draws on disabled elements). Autosave is fixed per process; saves moves with the
+        // service, so it is pushed here.
         private void PushSaves()
         {
             _suppressSaves.label = _loc.Get("settings_other_suppress-game-saves");
@@ -570,11 +528,8 @@ namespace BH.Services.Root.Views
             PushSaves();
         }
 
-        // ONLY AN ADDRESS OPENS, and the guard is not paranoia about the string: the same tag is
-        // what HintWindowView uses for a hint's own KEY, so a link id that is not a url is a thing
-        // this screen has no way to show and must drop rather than hand to the browser. The two
-        // schemes are the same pair that view tests for, and a localization key can carry neither -
-        // the grammar has no colon in it at all.
+        // Only an address opens: the same tag carries a hint's KEY in HintWindowView, and a link id that is
+        // not a url cannot be shown here, so it is dropped. Same two schemes as that view.
         private void OpenMadeByLink(PointerUpLinkTagEvent e)
         {
             var target = e.linkID;
@@ -609,16 +564,9 @@ namespace BH.Services.Root.Views
             PathUtils.OpenFolder(PathUtils.GetSaveRootDirectoryInfo().FullName);
         }
 
-        // THE THREE RESETS THAT ASK. This one and ResetControls below are two of them; the third is
-        // KeybindingsView's, which owns its own button for the reason that view's header gives. They
-        // are the resets a player cannot undo by hand: every setting at once, a platform's whole
-        // control setup, every rebind. The five per-tab resets put back a page of ordinary fields
-        // whose defaults are one glance away and are deliberately left un-gated - a confirmation on
-        // every one of them is a confirmation nobody reads.
-        //
-        // The modal is app-wide (RootScope registers it unmanaged), so it is INJECTED and never
-        // adopted: AddChild would have this screen dispose a view it does not own - see
-        // Services.Shared's CLAUDE.md on why the editor's adoption of it was removed.
+        // Three resets ask (this, ResetControls, KeybindingsView's): the ones a player cannot undo by hand;
+        // the five per-tab resets stay un-gated. The modal is app-wide, so INJECTED and never adopted
+        // (AddChild would dispose a view this screen does not own).
         private void Reset(ClickEvent e)
         {
             _dangerousAction.Open(_loc.Get(ConfirmResetAllKey), () =>
@@ -629,16 +577,9 @@ namespace BH.Services.Root.Views
             });
         }
 
-        // ONE GROUP AT A TIME. Every settings group is an [GenerateModel] model, so `Reset()` is
-        // generated and restores exactly what its constructor sets - there is no second table of
-        // defaults here that could drift from the SDK's.
-        //
-        // Each of these SAVES EXPLICITLY rather than leaning on the field callbacks Push() sets off:
-        // half of the controls on this screen are written with SetValueWithoutNotify (every
-        // LocalizedEnumDropdown, every ordered enum), so a reset that trusted the callbacks would
-        // persist the rows that happen to raise events and silently drop the rest on the next save.
-        // ResetControls already worked this way; the whole-screen Reset above is the one that still
-        // does not, and it is left alone here rather than fixed in passing.
+        // One group at a time; Reset() is generated from the model's constructor, so no second table of
+        // defaults. Each SAVES EXPLICITLY: many controls are pushed with SetValueWithoutNotify, so callbacks
+        // would drop rows. The whole-screen Reset still trusts them.
         private void ResetGeneral(ClickEvent e) => ResetGroup(() => _gameData.Settings.General.Reset());
         private void ResetAudio(ClickEvent e) => ResetGroup(() => _gameData.Settings.Audio.Reset());
 
@@ -673,11 +614,9 @@ namespace BH.Services.Root.Views
             });
         }
 
-        // SELECTING IS NOT SHOWING, and keeping them apart is what stops a second Show from running
-        // over the manager's own bookkeeping: whoever opens this screen opens it through
-        // ViewManager, and this only moves the page underneath. An ordinal nothing is authored at is
-        // dropped rather than clamped - landing on a neighbouring page would be a different request
-        // answered silently.
+        // Selecting is not showing: whoever opens this screen goes through ViewManager, and this only moves
+        // the page. An ordinal nothing is authored at is dropped, not clamped - a neighbour would answer a
+        // different request.
 
         /// <summary> Opens one page of the screen. </summary>
         public void SelectTab(SettingsTab tab)
@@ -691,10 +630,8 @@ namespace BH.Services.Root.Views
 
         private void OnActiveTabChanged(Tab previous, Tab current) => PushTabActions();
 
-        // The header's reset + `?` pair belongs to whichever tab is on screen, so exactly one of the
-        // nine authored groups is displayed and the other eight are not. Driven off the TabView's
-        // own index rather than off `current`, which is null while the screen is being built - and
-        // the index is what the authored order of the groups is kept in step with.
+        // Exactly one of the nine authored header groups is displayed. Driven off the TabView's index, not
+        // `current` (null while building); the index is what the authored order is kept in step with.
         private void PushTabActions()
         {
             var index = _tabs?.selectedTabIndex ?? -1;
@@ -705,10 +642,8 @@ namespace BH.Services.Root.Views
             }
         }
 
-        // BY THE PAGE'S OWN SCROLL VIEW, not by a class over the whole screen: `.settings-section`
-        // is authored on four pages and a Query from the root would hand every group every section,
-        // so each button would fold the other pages as well. The name on the ScrollView is
-        // the only thing that separates them - `ui:Tab` carries no name at all.
+        // By the page's own ScrollView name, not a class over the screen: .settings-section is authored on
+        // four pages and a root Query would give every group every section. ui:Tab has no name.
         private FoldoutCollapseGroup BuildSectionGroup(string tab)
         {
             var sections = Root.Q<VisualElement>(tab + "-sections")
@@ -772,32 +707,24 @@ namespace BH.Services.Root.Views
             _profileView.Push();
         }
 
-        // The framerate rows go dead while vsync is on, and this is a readout of an ENGINE rule
-        // rather than a choice this screen makes: Unity ignores Application.targetFrameRate whenever
-        // QualitySettings.vSyncCount is non-zero, so leaving them live would offer a cap that does
-        // nothing. The stored values are untouched, so turning vsync back off restores the policy
-        // the player had - the same discipline PushOrientation keeps on desktop.
-        //
-        // Called on every settings change rather than on the vsync row alone: Reset writes the whole
-        // model at once, and one gate re-evaluated from the model cannot miss a path that did.
+        // Framerate rows go dead while vsync is on - an engine rule (Unity ignores targetFrameRate when
+        // vSyncCount is non-zero). Stored values are untouched. Called on every settings change: Reset writes
+        // the whole model.
         private void PushFramerateEnabled()
         {
             var live = _gameData.Settings.Graphics.Display.VSync == VSyncMode.Off;
 
             _values.Graphics_FramerateTarget.SetEnabled(live);
 
-            // TWO gates on one row, and they answer different questions: vsync decides whether the
-            // engine reads a cap at all, the target above decides whether this particular number is
-            // the cap. Both live here rather than one of them in PushEnabled, because a row written
-            // by two places is a row whose state depends on call order.
+            // TWO gates, two questions: vsync decides whether the engine reads a cap, the target whether this
+            // number is it. Both here: a row written by two places depends on call order.
             _values.Graphics_FixedFramerate.SetEnabled(
                 live && _gameData.Settings.Graphics.FpsTarget == FramerateTarget.Fixed);
         }
 
-        // AFTER Push(), never instead of it: Push writes the STORED value, and on a platform
-        // that honours it that is the right answer. On desktop this then overwrites the control
-        // with the measured one - without touching the stored value, so an orientation chosen on
-        // a phone survives the same settings file being opened on a PC.
+        // AFTER Push(), never instead: Push writes the STORED value. On desktop this overwrites the control
+        // with the measured shape, leaving the stored value so a phone's choice survives opening the file on
+        // a PC.
         private void PushOrientation()
         {
             _values.ShowScreenOrientation(

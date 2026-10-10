@@ -3,13 +3,7 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // The scale AvatarController multiplies EVERY speed by - walking, dashing, the knockback a hit
-    // gives it - which is the whole reason it is one number rather than three settings: a dash that
-    // kept its own speed while the walk was halved would cover a distance the dashSpeed/dashTime
-    // balance was never tuned for.
-    //
-    // The rest of UpdateAvatar is not covered here for the reason ControlInputTests already records
-    // (it needs a live LevelPlayer); this is the half that can be split off and pinned down.
+    // One scale multiplies every speed (walk, dash, knockback); the rest of UpdateAvatar needs a LevelPlayer.
 
     /// <summary>
     /// <see cref="AvatarController.GetSpeedScale"/>: how the player's size and the level's Speed

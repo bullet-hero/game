@@ -5,14 +5,7 @@ using UnityEngine;
 
 namespace BH.Services.Root.Tests
 {
-    // The gate is two fields rather than one, and the second is the one a reader drops: a level that
-    // is LOADED is not a level that is PLAYING, and holding the display awake on the first would keep
-    // a phone lit through a pause menu the player walked away from. The service writes a global the
-    // OS owns, so the two directions are tested rather than the one - a hold that is never handed
-    // back is a battery bug nobody attributes to this file.
-    //
-    // No Screen is touched here: Tick's write is guarded on a change, so `Held` is the whole of the
-    // decision and the engine call is what follows from it.
+    // Loaded is not playing: the display is held awake only while playing, and handed back after.
     public class ScreenWakeTests
     {
         private static ScreenWakeService Service(out PlayData playData)

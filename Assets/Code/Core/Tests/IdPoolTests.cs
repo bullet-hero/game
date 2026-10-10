@@ -6,20 +6,9 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    // A POOL THAT HANDS OUT A DUPLICATE ID IS A CRASH, and the two concrete pools here have each
-    // reached that state a different way. `EffectId` is Guid-backed, so the obvious
-    // `CreateNew() => new()` resolved to `Guid.Empty` every single time - which is `EffectId.Null` -
-    // and every avatar past the first effect threw out of `NativeHashMap.Add` on a duplicate key and
-    // aborted the creation silently. Its own source carries that note; this is the test.
-    //
-    // `InframeObjectIdPool` counts DOWNWARD from `ObjectId.MaxInframeValue`, because an inframe id
-    // has to stay out of the level's own namespace (which mints upward from 1) - a pool that walked
-    // up would collide with authored content the moment a level got large enough, which is exactly
-    // the kind of bug that only appears on somebody else's level.
-    //
-    // The base is a free list, so the third property worth pinning is the one that makes it a POOL
-    // rather than a counter: a returned id comes back out before a new one is minted, and returning
-    // something that was never taken changes nothing.
+    // A duplicate id is a crash: EffectId is Guid-backed (new() was Guid.Empty == Null every time) and
+    // InframeObjectIdPool counts DOWNWARD from ObjectId.MaxInframeValue to stay out of the level's namespace.
+    // The free list returns a returned id before minting; returning an untaken id changes nothing.
 
     /// <summary> BaseIdPool's take/return cycle, and that each concrete pool mints ids that are
     /// genuinely distinct and out of the level's own range. </summary>

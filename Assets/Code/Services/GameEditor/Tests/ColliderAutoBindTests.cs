@@ -5,9 +5,7 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// ColliderAutoBind - the editor's "collider follows shape" mode. Three answers, and the third
-    /// is the one worth a test of its own: picking None must never reach the collider, or the mode
-    /// would delete the hitbox of every invisible wall an author has built.
+    /// ColliderAutoBind: picking None must never reach the collider (it would delete invisible walls).
     /// </summary>
     [TestFixture]
     public class ColliderAutoBindTests

@@ -9,9 +9,8 @@ using NUnit.Framework;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// HierarchyDropRules - what dragging one row of the frame hierarchy onto another does. The
-    /// refusals are what the fixture is mostly about: a drop that is accepted and then does nothing
-    /// is indistinguishable, to the author, from a gesture the editor ignored.
+    /// HierarchyDropRules: the refusals matter, an accepted drop that does nothing reads as an ignored
+    /// gesture.
     /// </summary>
     [TestFixture]
     public class HierarchyDropRulesTests
@@ -111,10 +110,8 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.Easy)]
         public void Resolve_PastTheDepthCap_IsRefused()
         {
-            // One unbroken chain as long as the cap allows, plus a loose PAIR to drop onto its end.
-            // It is the moved subtree HEIGHT that breaches the cap here, not the moved object: the
-            // chain has exactly one level of headroom, so a lone object still fits and one carrying
-            // a child of its own does not.
+            // A chain with one level of headroom plus a loose PAIR: it is the moved subtree HEIGHT that
+            // breaches the cap.
             for (var id = 1; id <= LevelRules.MaxObjectDepth; id++)
                 Add(id, id == 1 ? ObjectId.NullValue : id - 1);
 

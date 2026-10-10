@@ -6,23 +6,9 @@ using Object = UnityEngine.Object;
 
 namespace BH.Services.GameEditor.VideoExport.Audio
 {
-    // THE SOUND WITH EFFECTS, RECORDED IN REAL TIME, WHILE THE FRAMES RENDER. A track's effects run in
-    // Unity's AudioMixer (FMOD DSP), which pure C# cannot reproduce, and AudioRenderer - the offline
-    // capture Unity Recorder uses - gave no samples at all in an IL2CPP player (2026-10-03:
-    // GetSampleCountForCaptureFrame was 0 on 11237 of 11237 frames). So the level's sound plays at
-    // real speed on GamePlayer's audio clock (LevelPlayer.StartAudioClock) - a second timeline that
-    // only the sound follows - while the frames step at the speed of the GPU, and ListenerTap copies
-    // the listener's final mix, keeping the speakers silent.
-    //
-    // ALIGNMENT IS BY CONSTRUCTION. The clock pins a level time to a DSP time when it starts, and the
-    // sound follows dspTime from there, so level time t is DSP time t - offset with one exact offset.
-    // The tap knows the DSP time of its first sample, which turns that into a sample index. The output
-    // latency of a source starting is not corrected - the log line carries the start, and the
-    // sequential pass this replaced measured it at 17 ms (2026-10-03).
-    //
-    // A sequential pass (the level played again after the frames) was the first version: it worked,
-    // and cost the range's whole length on top of the render. It is gone because the clock needs no
-    // second playthrough, not because it was wrong.
+    // The sound WITH effects, recorded in real time while the frames render (AudioMixer/FMOD cannot be
+    // reproduced in C#). Alignment is by construction: level time t is DSP time t - one exact offset. Design
+    // and measurements: Docs/Architecture/VIDEO_EXPORT.md.
 
     /// <summary> One real-time recording of the engine's output, cut to a level-time range. </summary>
     public sealed class EngineAudioPass : IDisposable

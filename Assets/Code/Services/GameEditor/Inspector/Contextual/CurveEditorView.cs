@@ -16,12 +16,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.Inspector.Contextual
 {
     /// <summary>
-    /// Modal editor for a CurveValue - hosts a draggable-point CurveEditCanvas (the actual
-    /// Painter2D graph/interaction) plus a small numeric detail panel for the selected key and
-    /// the Pre/Post Wrap dropdowns. Open(...) returns an IObservable that live-emits a brand-new
-    /// CurveValue on every drag/add/remove/field edit, rather than a single "pick once" value or
-    /// a plain callback delegate - Cancel/Close both just hide (OnCompleted), there's nothing to
-    /// revert since every edit already committed.
+    /// Modal editor for a CurveValue (canvas, selected-key panel, Pre/Post Wrap). Open(...) live-emits a new
+    /// CurveValue per edit; Cancel and Close just hide (OnCompleted).
     /// </summary>
     public class CurveEditorView : View
     {
@@ -105,10 +101,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             detailRow.Add(_valueField);
             content.Add(detailRow);
 
-            // BOTH BELONG TO THE SELECTED KEY, not to the curve, which is what puts them beside the
-            // Time/Value fields rather than beside the Pre/Post Wrap dropdowns at the bottom. They
-            // are also the only two controls here an author can ignore entirely: a curve whose keys
-            // are all smooth and unweighted is exactly the curve this editor used to be able to make.
+            // Both belong to the SELECTED KEY, not the curve, so they sit beside Time/Value rather than
+            // beside the Pre/Post Wrap dropdowns. An author can ignore both entirely.
             _broken = new Toggle(loc.Get("field_common_broken-tangents"));
             binder.BindLabel(_broken, "field_common_broken-tangents");
             _broken.AddToClassList("toggle1");
@@ -198,11 +192,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         }
 
         /// <summary>
-        /// Opens the editor for a CurveValue, returning an IObservable that emits a brand-new
-        /// CurveValue after every drag/add/remove/field edit until Cancel/Close (OnCompleted) or
-        /// until a subsequent Open call supersedes this one (also OnCompleted, since only one
-        /// CurveValue can be open at a time on this shared modal). Subscribe fresh on every call
-        /// to Open, same as any other short-lived UniRx stream.
+        /// Opens the editor; the stream emits a new CurveValue per edit until Cancel/Close or a later Open
+        /// supersedes it (both OnCompleted). Subscribe fresh on every call.
         /// </summary>
         public IObservable<CurveValue> Open(string titleKey, CurveValue current)
         {

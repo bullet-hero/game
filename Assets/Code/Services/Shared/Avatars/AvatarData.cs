@@ -38,21 +38,9 @@ namespace BH.Services.Shared.Avatars
         public EffectId DashEffectId;
         public EffectId DamageEffectId;
 
-        // A FIXED LIST RATHER THAN AN ARRAY, and the reason is what this struct is: it is COPIED in
-        // and out of InframeAvatarService's dictionary every frame (GetAvatar -> SetRun -> SetAvatar),
-        // so a managed array here would be one allocation per avatar that every copy then shares -
-        // which happens to work and hides the moment someone gives a copy its own. Forty ObjectIds
-        // are a hundred and sixty bytes; 512 is the next size Unity.Collections actually defines
-        // (there is no FixedList256Bytes), so that is the one it rides in.
-        // THE BODY AND ITS SHADOW ARE EACH A CONTAINER AND TWENTY-FIVE CELLS. BackgroundId and
-        // BackgroundShadowId used to be the shapes themselves; they hold the squish and the rotation
-        // now, and the cells under them are what is drawn.
-        //
-        // THE SHADOW TEARS WITH THE BODY, using the SAME ranks - a shadow that kept its silhouette
-        // under a torn body reads as a second, whole avatar lying underneath. The body keeps its lost
-        // cells as ghosts, so it is always 25 drawn squares, plus up to 25 of shadow - 50 objects per
-        // avatar, which is what the graphics setting is for: off, both grids collapse to one square
-        // each.
+        // A fixed list, not an array: this struct is COPIED in and out of InframeAvatarService every frame.
+        // Body and shadow are each a container plus 25 cells; the shadow tears off the SAME ranks
+        // (AVATAR_HUD_HISTORY.md).
         [Header("Body")] public FixedList512Bytes<ObjectId> BodyCellIds;
         public FixedList512Bytes<ObjectId> ShadowCellIds;
 
@@ -101,11 +89,7 @@ namespace BH.Services.Shared.Avatars
                 BodyCellIds.Add(inframeObjectIdPool.Get());
             }
 
-            // EVERY SEGMENT IS TAKEN UP FRONT, at MaxSegments, however many the run turns out to
-            // need: the count is a function of the life count, which the launch screen decides
-            // AFTER the avatar exists and a checkpoint respawn can decide again. Taking them lazily
-            // would mean adding inframe objects mid-run, which is the one thing AvatarData's
-            // build/mutate split exists to avoid.
+            // Every segment is taken up front at MaxSegments: the count is decided after the avatar exists.
             HitboxSegmentIds.Clear();
             for (var i = 0; i < HitboxRingMath.MaxSegments; i++)
                 HitboxSegmentIds.Add(inframeObjectIdPool.Get());
@@ -180,23 +164,12 @@ namespace BH.Services.Shared.Avatars
             inframeObjectIdPool.Return(ObjectId);
         }
 
-        // What the scale curves were last WRITTEN with. The curve is a function of the avatar's
-        // scale alone, so comparing against this is what turns a per-frame rewrite into a write on
-        // change - and it has to be a write, not a per-frame one: a curve is baked into GPU memory
-        // on assignment, so re-pushing it every frame is what exhausted the device (see
-        // docs/fixed-issues/EFFECTS_FIXES.md). Between the guard and the version bump, changing the
-        // avatar's scale reaches the particles again, which it had stopped doing when GPU resources
-        // left the per-frame dirty path.
+        // What the scale curves were last WRITTEN with: a curve is baked into GPU memory on assignment, so it
+        // is rewritten on change only. AVATAR_HUD_HISTORY.md
         private float2 _moveCurveScales;
         private float2 _dashCurveScales;
 
-        // THE BODY'S COLOUR, KEPT BECAUSE THE CELLS ARE PAINTED EVERY FRAME. SetSkin is the only
-        // writer; the struct carries it the same way it carries the curve scales above.
-        //
-        // A DAMAGE FLASH USED TO MIX THIS WITH THE SKIN'S DAMAGE COLOUR and is gone: the body
-        // shattering, the knockback and the particle burst all land on the same frame, and a hit
-        // that loud does not need the body to change colour as well. The skin's colorDamageEffect
-        // stays what it always was - the PARTICLES' colour.
+        // The body's colour, kept because the cells are painted every frame; SetSkin is the only writer.
         private float4 _skinBackgroundColor;
         private float4 _skinDashBodyColor;
         private float4 _skinShadowColor;
@@ -239,10 +212,8 @@ namespace BH.Services.Shared.Avatars
 
             var effectDirtyMask2 = new FixedBitArray64();
 
-            // The avatar's curve content is entirely derived - the fade envelope is fixed and the
-            // colour comes from the skin, the scale curve from the avatar's own scale - so it is
-            // built here rather than authored in AvatarSettings. That is also why nothing was lost
-            // when the unmanaged mirrors went: the asset's copies were these same values.
+            // The curve content is entirely derived, so it is built here rather than authored in
+            // AvatarSettings.
             _moveCurveScales = DefaultCurveScales;
             _dashCurveScales = DefaultCurveScales;
             RegisterCurves(MoveEffectId, _moveCurveScales, ref levelState);
@@ -259,10 +230,8 @@ namespace BH.Services.Shared.Avatars
                 Idle(initData.damageEffectState, levelState.Curves, DamageEffectId), initData.damageEffectTransform,
                 timeData, ref levelState);
 
-            // THE SEGMENTS ARE DOTS, not tangential dashes, and that is the author's call rather
-            // than an implementation detail: a dot reads the same at ten segments and at twenty and
-            // needs no rotation to sit on the rim. Both rings are T16 - thin enough to be a line
-            // rather than a band at the radius the sweep takes them to.
+            // Segments are DOTS, not dashes (no rotation needed); both rings are T16, thin enough to be a
+            // line.
             for (var i = 0; i < HitboxSegmentIds.Length; i++)
                 stateBuilder.AddInframeShape(HitboxSegmentIds[i], ObjectId, false,
                     ShapeId.Circle.Fill, ShapeId.Null, initData.hitboxRingTransform, color.white, ref levelState);
@@ -499,10 +468,7 @@ namespace BH.Services.Shared.Avatars
             var moveScales = runData.moveEffectScales * runData.avatarScale;
             var dashScales = runData.dashEffectScales * runData.avatarScale;
 
-            // Per-frame path deliberately: these three are rewritten every single frame from the
-            // avatar's pose, and bumping the state version here would make EffectsProvider replay
-            // the graph from zero on every frame. They already reach the VisualEffect through the
-            // inframe EffectInstance.UpdateMask.
+            // Per-frame path on purpose: a state version bump would replay the graph from zero every frame.
             levelState.EffectInstances.SetStatePerFrame(MoveEffectId, moveState);
             levelState.EffectInstances.SetStatePerFrame(DashEffectId, dashState);
             levelState.EffectInstances.SetStatePerFrame(DamageEffectId, damageState);
@@ -525,10 +491,7 @@ namespace BH.Services.Shared.Avatars
             levelState.Instances.Scales[RightEyeId, 0] = new Float2KeyState(runData.rightEyeScale);
             levelState.Instances.Positions[RightEyeId, 0] = new Float2KeyState(runData.rightEyePosition);
 
-            // THE PUPIL FADES WITH THE EYE THAT HOLDS IT. The text is a child of the eye CONTAINER
-            // rather than of the eye - it must not squash with it, since it is about to carry emoji -
-            // so closing the eye would leave it hanging there, which is what the eyelids used to
-            // cover. Alpha is what replaces them until the emote system lands.
+            // The pupil fades with its eye (a child of the eye CONTAINER, so it does not squash).
             SetEyeTextAlpha(LeftEyeTextId, runData.leftEyeScale.y, ref levelState);
             SetEyeTextAlpha(RightEyeTextId, runData.rightEyeScale.y, ref levelState);
 
@@ -556,20 +519,9 @@ namespace BH.Services.Shared.Avatars
             levelState.Texts.SetText(TextRightBottomId, runData.textRightBottom);
         }
 
-        // TWO WAYS TO DRAW A BODY, AND THE PLAYER PICKS WHICH. With the shatter effect on, the grid
-        // is what the body IS and wholeness takes cells out of it. With it off, the whole grid
-        // collapses to ONE cell at full size and wholeness becomes transparency instead - same
-        // reading, one object, and nothing for a weak device to overdraw. That is the graphics
-        // setting's entire job (GraphicsSettings.Avatar.Render).
-        //
-        // THE RANKS ARE BUILT HERE RATHER THAN BY THE CONTROLLER, because this is the only type that
-        // knows when they are actually needed and the only one that survives between frames without
-        // being copied around; see the cache beside the skin colours.
-        //
-        // THE BODY KEEPS ITS LOST CELLS AS GHOSTS, THE SHADOW DOES NOT. A ghost is what makes health
-        // read as an amount (ShatterGridMath's header); a ghost of a shadow would be a dark square
-        // under a dark square, and a shadow keeping its silhouette under a torn body reads as a second
-        // avatar lying underneath - so the shadow still tears, off the same ranks.
+        // Two ways to draw a body (GraphicsSettings.Avatar.Render): a grid with wholeness taking cells out,
+        // or ONE cell with wholeness as transparency. The ranks are built here, not by the controller. The
+        // shadow tears, the body ghosts its lost cells. AVATAR_HUD_HISTORY.md
 
         private void SetCells(FixedList512Bytes<ObjectId> cellIds, AvatarRunData runData, float4 color,
             bool show, bool ghosts, ref LevelState levelState)
@@ -627,10 +579,8 @@ namespace BH.Services.Shared.Avatars
             }
         }
 
-        // ACTIVE IS THE ONLY WAY A SEGMENT HIDES, and a spent one is NOT hidden: it is drawn in the
-        // dim colour, because the ring's first job is the hitbox and a ring with holes in it stops
-        // doing that job at exactly the health where it matters. What Active turns off is the
-        // segments the run does not use at all - the pool is always MaxSegments long.
+        // Active is the only way a segment hides; a spent one is drawn dim (a holed ring loses the hitbox
+        // reading).
 
         private void SetHitboxRing(AvatarRunData runData, bool show, ref LevelState levelState)
         {
@@ -675,21 +625,8 @@ namespace BH.Services.Shared.Avatars
             => levelState.TextInstances.ClrStates.SetElement(textId, 0,
                 Color4KeyState.GetValue(new float4(1f, 1f, 1f, math.saturate(alpha))));
 
-        // core.render is a per-frame runtime flag owned by AvatarRunData (renderMoveEffect/
-        // renderDashEffect/renderDamageEffect), NOT part of the authored layout - but EffectState
-        // serializes it alongside the rest of the effect config, so AvatarSettings.InitData carries
-        // whatever value the asset was last saved with (dash/move ship as true). Taking it at face
-        // value makes the effect emit from the moment the avatar spawns until the first SetRun
-        // overwrites it, which reads as a full dash burst fired on spawn. SetRun is the only writer
-        // of this flag; every other path into LevelState must strip it.
-        //
-        // core.particleShapeId is the opposite problem: it is [NonSerialized] (a ShapeId is a Guid,
-        // which cannot ride in a struct jobs read - see EffectCoreState), so an EffectState loaded
-        // out of AvatarSettings always arrives as Guid.Empty, i.e. ShapeId.Null. Null now means
-        // "draw no particles" rather than "fall back to the graph's quad", so taking it at face
-        // value would silently delete all three avatar effects. The authored default is restored
-        // here - if an avatar ever needs a real shape, it belongs on AvatarInitData beside the
-        // state, exactly like EffectDataPresetScriptable stores it beside its own.
+        // core.render is owned by AvatarRunData (SetRun is its only writer) and core.particleShapeId loads as
+        // Null ("draw no particles"): both are fixed up here on spawn. AVATAR_HUD_HISTORY.md
 
         /// <summary> Effect state as spawned: authored config, emission off, the default particle
         /// shape, curve hash matching whatever this avatar registered for that effect. </summary>

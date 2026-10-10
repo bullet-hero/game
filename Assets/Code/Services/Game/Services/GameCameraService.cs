@@ -40,10 +40,8 @@ namespace BH.Services.Game.Services
                 return;
             }
 
-            // levelInitialized says the level is loaded, not that the player's native frame state is
-            // still alive: Play-mode exit destroys the root scope (LevelPlayer with it) and this
-            // screen's own scope in an order Unity does not define, so a tick can legitimately land
-            // after the buffers are gone. Same guard shape as BaseInframeService's on LevelState.
+            // levelInitialized does not mean the native frame state is alive: Play-mode exit destroys the
+            // scopes in an undefined order. Same guard shape as BaseInframeService's on LevelState.
             if (!_player.LevelFrameState.Initialized) return;
 
             var cameraTransform = _player.LevelFrameState.FrameInstances.CameraTransform;
@@ -65,22 +63,9 @@ namespace BH.Services.Game.Services
             _cameraColor.Set(color);
         }
 
-        // `camera.rect` IS NOT A TRANSFORM, AND IT IS NOT THE LETTERBOX EITHER, ANY MORE. It decides
-        // the camera's pixel rect, which URP sizes every intermediate target from
-        // (`cameraData.scaledWidth`, via `CreateRenderTextureDescriptor`) - so a viewport derived
-        // from an animating aspect is a new colour, depth and MSAA attachment set every frame, which
-        // the render graph pool can never hit. On Android that cost 30 to 45 ms per frame against 20
-        // for the same letterbox standing still, and the bill lands on the frame AFTER the one that
-        // moved, which is why it read as unattributable for so long.
-        //
-        // So the camera is full-screen and stays full-screen, the authored aspect still goes to
-        // `camera.aspect` - meaning URP renders the level STRETCHED across the whole screen - and
-        // the letterbox is applied by `OverlayUICompositeFeature`, which scales that frame back down
-        // into `LetterboxState.Viewport` and paints the bars around it. The stretch is undone
-        // exactly; the descriptor never moves.
-        //
-        // `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md` is the measurement, including the hypotheses it
-        // refuted - the bars, the write itself, and the fragment cost of drawing the whole screen.
+        // `camera.rect` is not a transform and not the letterbox: URP sizes every target from it, so an
+        // animating aspect reallocates the attachments each frame. The camera stays full-screen and
+        // OverlayUICompositeFeature applies the letterbox. Docs/Issues/CAMERA_LETTERBOX_HISTORY.md
 
         /// <summary> Takes the camera back to the whole screen and keeps it there. Cheap to call
         /// every frame: it writes only when something else has moved the rect. </summary>
@@ -100,32 +85,17 @@ namespace BH.Services.Game.Services
             _camera.rect = LetterboxState.FullScreen;
         }
 
-        // THE LEVEL RENDERS INTO ITS OWN TEXTURE, and the texture is the second half of why the
-        // descriptor never moves: the viewport is the whole target and the target is a fixed size, so
-        // URP's `cameraTargetDescriptor` has nothing left to follow. It is also the only form the
-        // finished frame can take that the composite is able to SAMPLE - the screen itself is an
-        // identity with no RenderTexture behind it, and blitting from it throws inside render graph
-        // (measured: 656 aborted frames in 24 seconds, each leaving the previous one on display).
-        //
-        // SCREEN-SIZED ON PURPOSE. The letterbox rect can never need more, so the texture never has
-        // to grow, and rendering the level at full resolution and scaling it down into a smaller rect
-        // supersamples it rather than costing anything - the whole-screen render was measured at no
-        // cost on this device, `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`.
-        //
-        // Reallocated only when the screen's size or the MSAA sample count changes - a rotation or a
-        // window drag, or the anti-aliasing setting. `OverlayUICompositeFeature.LevelFrame` is published in the same
-        // breath, because a composite holding last resolution's texture would present a stale frame.
+        // The level renders into its own screen-sized texture: the descriptor never moves, and the composite
+        // can only SAMPLE a RenderTexture (blitting the screen throws in render graph). Reallocated only
+        // when screen size or MSAA changes; LevelFrame is published together. CAMERA_LETTERBOX_HISTORY.md
         private void ApplyTarget()
         {
             var width = Screen.width;
             var height = Screen.height;
             if (width <= 0 || height <= 0) return;
 
-            // THE SAMPLE COUNT IS PART OF THE TARGET'S IDENTITY, not only its size: URP takes the
-            // camera's MSAA from this texture, so a target kept across a switch to FXAA would go on
-            // multisampling the whole frame - the exact cost that switch exists to remove on a phone
-            // (`GameSavesFlow.ApplyPlatformGraphics`). One property read a frame; a switch happens in
-            // the settings screen, never mid-frame.
+            // The sample count is part of the target's identity: URP takes the camera's MSAA from this
+            // texture, so a target kept across a switch to FXAA would keep multisampling.
             var samples = ResolveSampleCount();
 
             if (_target != null && _target.width == width && _target.height == height &&
@@ -168,20 +138,9 @@ namespace BH.Services.Game.Services
             return Mathf.Max(1, samples);
         }
 
-        // A SECOND CAMERA EXISTS ONLY TO PRESENT THE FRAME, and it is the piece that makes rendering
-        // the level offscreen legal at all. A camera with a target texture never touches the screen,
-        // so nothing in its own render graph can put the frame there: `activeColorTexture` and
-        // `backBufferColor` both resolve to the texture, and importing the screen by hand resolves to
-        // the Game view's WINDOW in the editor rather than to the surface the game renders at - two
-        // builds were spent on that route, `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`. A camera with no
-        // target of its own has an ordinary URP frame whose colour target IS the screen, so
-        // OverlayUICompositeFeature composites there exactly as it does on every other screen.
-        //
-        // It draws nothing itself - `LevelFramePresenter` strips it down to that, and carries what it
-        // costs. Created in code rather than placed in the scene because it is an implementation
-        // detail of this service's lifetime, and a scene object would outlive it. Its depth puts it
-        // strictly after the level's own camera, which is the whole point of the pair: the frame has
-        // to be finished before anything can present it.
+        // A second camera exists only to present the frame: one with a target texture never touches the
+        // screen, one with none has a URP frame whose colour target IS the screen, where the composite
+        // runs. Created in code, since a scene object would outlive the service. CAMERA_LETTERBOX_HISTORY.md
         private void ApplyPresenter()
         {
             if (_presenter != null) return;
@@ -214,11 +173,8 @@ namespace BH.Services.Game.Services
             // cache saying "the full screen is already applied" would then skip the first real write.
             _rectApplied = false;
 
-            // Reset HERE rather than trusted to the next writer: every other screen shares these
-            // statics, and a level that has gone away must not leave the menu boxed into its aspect
-            // or the composite presenting a texture nothing renders into any more. The camera is
-            // detached from the target BEFORE the texture dies, or URP spends a frame rendering into
-            // a released surface.
+            // Reset here, not trusted to the next writer: these statics are shared with every screen. The
+            // camera is detached BEFORE the texture dies, or URP renders into a released surface.
             LetterboxState.Reset();
             OverlayUICompositeFeature.LevelFrame = null;
 

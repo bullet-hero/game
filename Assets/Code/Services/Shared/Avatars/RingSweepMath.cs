@@ -3,17 +3,8 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Avatars
 {
-    // TWO RINGS, ONE MOTION, OPPOSITE DIRECTIONS. The shield ring CONTRACTS from outside the body
-    // onto it over AvatarRules.DamageTimeout and says how much of the damage grace is left; the ping
-    // ring EXPANDS away from the body and says "this one is me". Both are a radius walked between
-    // two bounds while the alpha fades out, so both are this type and the caller supplies the bounds.
-    //
-    // A CIRCULAR PROGRESS BAR WOULD HAVE BEEN THE OBVIOUS SHIELD, and it is not drawable: there is
-    // no clipping anywhere in the content path and the catalogue's only partial rims are the fixed
-    // Half/Quarter/Eighth sectors, which divide neither a second nor any life count cleanly. A
-    // radius carries the same reading, survives being small on a phone, and costs one shape.
-    //
-    // LOCAL SPACE, like everything else parented to the avatar root - see HitboxRingMath.
+    // Two rings, one motion, opposite directions: the shield contracts onto the body, the ping expands away.
+    // A circular progress bar is not drawable (no clipping). LOCAL space, as HitboxRingMath.
 
     /// <summary>
     /// The contracting shield ring and the expanding ping ring: one sweep, run in either direction.

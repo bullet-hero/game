@@ -4,13 +4,9 @@ using System.IO;
 
 namespace BH.Services.GameEditor.VideoExport.Ffmpeg
 {
-    // THE FIXED PLACES EXIST BECAUSE PATH IS NOT ENOUGH. A GUI app on macOS does not inherit the
-    // shell's PATH (Homebrew's /opt/homebrew/bin is only on it inside a terminal), and winget puts
-    // its shim in a folder that is on PATH only for processes started after the install. So PATH is
-    // searched, and then the places the common installers actually write to.
-    //
-    // A MANUAL PATH IS THE WHOLE ANSWER when one is set: the author pointed at that file, and quietly
-    // using a different ffmpeg found on PATH instead would make "it does not work" undiagnosable.
+    // PATH is not enough: a macOS GUI app does not inherit the shell PATH and winget's shim reaches only
+    // later processes, so the common installer folders are searched too. A manual path is the WHOLE answer
+    // when set - a silent fallback to another ffmpeg makes "it does not work" undiagnosable.
 
     /// <summary> Where ffmpeg is looked for, in order. Pure over its inputs so the order is testable;
     /// <see cref="FileExists"/> is the only IO. </summary>

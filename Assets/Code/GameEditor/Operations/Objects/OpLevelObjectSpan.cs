@@ -7,30 +7,13 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // Replaces the old OpLevelObjectStartFrame/OpLevelObjectEndFrame pair. Those existed only
-    // because the lifetime was two fields, and each of them had to carry the other one around
-    // (_pairedEndFrame/_pairedStartFrame) just to re-insert one interval into Frame2Id - which also
-    // meant dragging both edges of an object took two undo presses to revert.
-    //
-    // The written value is stored as authored, exactly as typed. It is NOT fitted into the parent:
-    // an overhanging span is legal authored data whose overhanging part simply never plays, and
-    // trimming it here is what used to destroy the author's own number the moment a parent shrank
-    // (see Core's FrameSpanFitMath header). What the edit does have to do is re-resolve the whole
-    // subtree into LevelState, inside this same operation, so one edit stays one undo step.
+    // Stored as authored, exactly as typed, NOT fitted into the parent: an overhang is legal and never plays.
+    // The whole subtree is re-resolved into LevelState inside this operation, so one edit stays one undo
+    // step.
 
-    // A PREFAB PLACEMENT'S LENGTH IS AN OVERRIDE, and that is what this operation records for one
-    // rather than refusing it (which is what it used to do). A placement is its template's root
-    // materialized, length included: PrefabRootUtils.ApplyRoot copies Prefab.Root.Span's duration
-    // onto it on every materialize and every load, so a duration written here alone would be undone
-    // by the very next resync. ApplyModifications runs AFTER ApplyRoot in both consumers, so a
-    // Modification keyed (PrefabRoot, PlacementDuration) is what makes the written length stick -
-    // and it is also what makes "revert to the template's length" an ordinary override removal.
-    //
-    // ONLY THE DURATION IS RECORDED, never the whole span. The start, the anchors and the layer
-    // stay the placement's own authored fields, and an override restating one of them would beat
-    // the next ordinary move of the placement, since ApplyModifications runs last. A move therefore
-    // records nothing at all - the comparison in SetValue is what decides that, per application,
-    // so Undo judges by the same number Redo did.
+    // A placement's LENGTH is an override: ApplyRoot copies the template's duration on every materialize/load
+    // and ApplyModifications runs after it, so a (PrefabRoot, PlacementDuration) Modification makes it stick.
+    // Only the DURATION is recorded (start, anchors, layer are its own).
 
     /// <summary> Sets an object's whole authored lifetime at once, re-resolving what it and its
     /// descendants play as. </summary>

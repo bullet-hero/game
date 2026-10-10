@@ -6,17 +6,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Tests
 {
-    // WHAT IS PINNED HERE IS RE-ENTRANCY, not input. A shortcut handler is allowed to change the
-    // world - write a setting, open another screen - and both of those end in `Rebuild`, which
-    // clears the very list the dispatch loop is walking. F11 does exactly that in the shipped game
-    // (`FullscreenToggleService` writes `UserSettings.Graphics.Display`), and it threw
-    // `InvalidOperationException: Collection was modified` out of `Tick` on every press, once per
-    // frame, taking the whole keyboard down with it - including the Escape that would have closed
-    // the error window it raised.
-    //
-    // The device half is deliberately not covered: producing a real key edge needs the Input
-    // System's own test framework and an assembly reference to it, and it would pin Unity's
-    // behaviour rather than ours. `DispatchPress` takes the predicate so this fixture can.
+    // Pins RE-ENTRANCY: a handler that writes a setting Rebuilds the list the dispatch loop walks.
     [TestFixture]
     public class KeybindingsDispatchTests
     {

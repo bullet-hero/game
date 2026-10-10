@@ -7,22 +7,9 @@ using UnityEngine;
 
 namespace BH.Core.Models.Groups
 {
-    // Where a ColorCurves keyframe's eight curves live, and it is a group of its own for exactly
-    // CurvesGroup's reason: BuildPostProcessingJob takes PostProcessingGroup as a field, so that
-    // group has to stay unmanaged, and an AnimationCurve is not. LevelState never enters a job, so
-    // it carries this one at no cost. ColorCurvesKeyState therefore kept only frame/time/ease/active
-    // - the numbers the blend is computed FROM - and holds no curve data at all.
-    //
-    // Keyed by the keyframe's own FRAME, which is legal because PostProcessingEvents.ColorCurveses
-    // is RuleCollectionUnique(Frame) and the runtime mirror is a NativeSortedList keyed the same
-    // way. Moving a keyframe therefore moves its entry, which is why the editor operations that can
-    // move one re-key this too rather than leaving the frame behind.
-    //
-    // NULL IS RESOLVED ON THE WAY IN, not on the way out: an unauthored curve is stored as the
-    // shared neutral for its channel, so nothing downstream ever branches on null and no per-entry
-    // neutral is allocated. The two shared curves are never mutated - they are read by Evaluate and
-    // by nothing else - and handing the same instance to every entry is what makes a level with no
-    // grading cost eight references rather than eight curves per keyframe.
+    // A group of its own for CurvesGroup's reason (PostProcessingGroup must stay unmanaged). Keyed by the
+    // keyframe's FRAME, so operations that move a key re-key it. Null becomes a shared neutral curve on the
+    // way IN.
 
     /// <summary>
     /// Per-keyframe colour grading curves, keyed by frame, in the engine form the provider samples.
@@ -100,11 +87,9 @@ namespace BH.Core.Models.Groups
 
         public void Dispose() => _entries?.Clear();
 
-        // The wrap mode is OVERRIDDEN rather than carried over, and ColorCurvesKey's own header is
-        // where the reasoning lives: a colour curve is sampled on exactly 0..1 and nothing asks what
-        // lies outside, while WrapMode.Default answers a sample at exactly the last key time by
-        // wrapping to the first. The curve editor still shows the field, because CurveValue is
-        // shared with effects, where both modes mean something.
+        // The wrap mode is OVERRIDDEN (see ColorCurvesKey): a colour curve is sampled on exactly 0..1, and
+        // WrapMode.Default wraps a sample at the last key time to the first. CurveValue is shared with
+        // effects.
         private static AnimationCurve Resolve(CurveValue value, ColorCurveChannel channel)
         {
             if (value?.KeyFrames == null || value.KeyFrames.Count == 0) return Neutral(channel);

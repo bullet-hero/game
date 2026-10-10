@@ -4,11 +4,8 @@ using UnityEngine;
 
 namespace BH.Core.Tests
 {
-    // The reader's whole job is answering "can this file be transparent" without decoding it, and
-    // the answer decides which render path every object carrying the image takes. So the cases that
-    // matter are the ones where the ANSWER IS NO while the decoded texture still has an alpha
-    // channel - an ordinary opaque PNG. Real encoder output is used wherever possible rather than
-    // hand-built bytes: Unity's own encoder is what the reader meets in practice.
+    // The cases that matter answer NO while the decoded texture still has alpha (an opaque PNG); real encoder
+    // output is used wherever possible, since Unity's encoder is what the reader meets.
     public class ImageHeaderReaderTests
     {
         private static byte[] EncodePng(TextureFormat format, int width, int height)

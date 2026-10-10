@@ -4,19 +4,9 @@ using BH.SDK.Models.Primitives.Resources;
 
 namespace BH.Services.Shared.Search.Models
 {
-    // What a result POINTS AT, carried without boxing. Every id in the project is either an
-    // IPrimitiveInt or an IPrimitiveGuid (ObjectId/TextureResourceId/FontResourceId/AudioResourceId
-    // and EaseType on the int side, ShapeId/ThemeId/EffectId/PrefabId on the Guid side), so two
-    // fields cover all of them.
-    //
-    // `object Payload` would have been shorter to write and is the reason this type exists: a level
-    // may hold LevelRules.MaxObjects (262 144) entries, and boxing an ObjectId per entry is 262k
-    // allocations on every index rebuild, repeated on every structural edit. The two fields are NOT
-    // overlapped via StructLayout either - saving four bytes is not worth a construct that stops
-    // being obviously correct the first time someone adds a third field.
-    //
-    // Nothing here validates which field a domain uses. The provider that wrote the payload is the
-    // one that reads it back, and a domain never sees another domain's entries.
+    // What a result POINTS AT, unboxed: every id is an IPrimitiveInt or an IPrimitiveGuid, so two fields
+    // cover them. Not `object` (one boxing per entry per rebuild) and not StructLayout-overlapped.
+    // Which field is used is the provider's business; a domain never sees another domain's entries.
 
     /// <summary> The id a search result refers to, as an untyped int/Guid pair. </summary>
     public readonly struct SearchPayload : IEquatable<SearchPayload>

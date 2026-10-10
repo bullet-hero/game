@@ -5,22 +5,9 @@ using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
 {
-    // WHAT THE SPAWNER HALF OF THE GRAPH IS SHAPED LIKE IS A CONTRACT WITH C# CODE, and none of it
-    // is expressible in C#. `EffectTimeData.GetReplayStart` returns nothing to replay for a
-    // non-looping effect past its own LifetimeMax, and that is only correct because the two spawners
-    // are the WHOLE vocabulary and both feed one Initialize that assigns lifetime - a one-shot
-    // really has nothing left. Add a second spawner context, or move the lifetime out of that
-    // Initialize, and the replay shortcut silently starts drawing the wrong thing.
-    //
-    // The activation slots are the other half. `Loop` used to drive them directly, which is the same
-    // shape as the per-frame `SetBool` that answered with ENOMEM on an Adreno 618 (see
-    // Docs/Issues/EFFECTS_HISTORY.md, sections 1-2 and ONESHOT_SPAWN_FIXES). It is gated by the rate
-    // and the count now, and nothing must quietly link an activation again.
-    //
-    // It reads the .vfx as TEXT, like EffectGraphCapacityTests and for the same reason: this is
-    // about what the author wired, and a structural question about the graph has no compiled-side
-    // answer that does not need GamePlayer.Tests to reference the VFX Graph editor assembly.
-    // EffectGraphCompiledTests is the opposite half - it asks the imported artifact.
+    // The spawner half is a contract with C#: GetReplayStart skips a one-shot past its LifetimeMax only
+    // because the two spawners are the WHOLE vocabulary and feed one Initialize that assigns lifetime. No
+    // activation slot may be linked. Reads the .vfx text.
 
     /// <summary> The two effect graphs keep the spawner shape the replay logic is written
     /// against. </summary>
@@ -36,11 +23,9 @@ namespace BH.GamePlayer.Tests
         private const string ParameterClass = "UnityEditor.VFX.VFXParameter";
         private const string SetAttributeClass = "UnityEditor.VFX.Block.SetAttribute";
 
-        // `IsLocal` selects WHICH ASSET a slot runs (EffectsProvider.GetAssetIndex - world and local
-        // are two files), so the parameter of that name inside either graph is connected to nothing
-        // and never pushed. It is exposed only because removing an exposed parameter is an edit to
-        // both assets nobody has made. Delete this entry when that happens; do not add to it without
-        // the same kind of reason, since every name here is a hole in the check below.
+        // IsLocal selects which ASSET a slot runs, so its parameter is wired to nothing and never pushed;
+        // exposed only because removing it means editing both assets. Delete this entry then: every name here
+        // is a hole in the check below.
         private static readonly string[] KnownOrphanParameters = { "IsLocal" };
 
         [TestCase(LocalGraph)]

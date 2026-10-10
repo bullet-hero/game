@@ -9,22 +9,9 @@ using VContainer;
 
 namespace BH.Services.Shared.Storage
 {
-    // WHAT BELONGS IN local.json, and the rule is the whole point of the file: something true ONLY ON
-    // THIS MACHINE. An ffmpeg path is the first tenant - it names a file on this disk and is
-    // meaningless anywhere else, so it must never travel with a profile, and the export parameters
-    // beside it are this machine's habits rather than the player's. Three things follow:
-    //
-    //   NOT settings.json. That file is UserSettings, an SDK model under a generation (Rule 11), and
-    //     it travels with a profile. A field there would be a bump AND would carry a path to a
-    //     machine where it points at nothing.
-    //   NOT an SDK model at all. No generation, no migrator: a section a build cannot read falls back
-    //     to its defaults and is overwritten on the next write. Losing a remembered ffmpeg path costs
-    //     one click; refusing to start over it would cost the whole feature.
-    //   NOT in any ProfileCategory, so profile transfer never sees it.
-    //
-    // SECTIONS, NOT A TYPE. The file is an object of named sections and each feature owns the type of
-    // its own (`ffmpeg`, `video-export`), deserialized on read. That is what lets this sit in
-    // Services.Shared while the types it stores live in the screen assemblies above it.
+    // Only what is true on THIS MACHINE (an ffmpeg path); never in settings.json (SDK model, travels with a
+    // profile) and in no ProfileCategory. An unreadable section falls back to defaults. One named SECTION per
+    // feature, deserialized on read. Why: Docs/Architecture/LOCAL_SETTINGS.md
 
     /// <summary> <c>local.json</c> - machine-local preferences, one named section per feature. </summary>
     public sealed class LocalSettingsService

@@ -7,14 +7,8 @@ using BH.Services.Shared;
 
 namespace BH.Services.GameEditor.Services
 {
-    // A FrameSpan means nothing on its own in the UI: an object's numbers are shown relative to
-    // whatever bounds it, and that is its parent object if it has one and the active scope's whole
-    // timeline if it doesn't. Resolving which is a question about GameData (is Prefab Mode open, and
-    // if so whose template), so it lives in a service rather than being re-derived in every view.
-    //
-    // The scope timeline comes from the ACTIVE scope, which inside Prefab Mode is the template's
-    // own length - its root's span (Prefab.Root) - the same rule GeneratorsView's window clamp
-    // follows.
+    // A span is shown relative to its parent object, or to the ACTIVE scope's timeline (in Prefab Mode the
+    // template's Prefab.Root span). One service because that answer depends on GameData.
 
     /// <summary> Resolves the parent span an object's or audio track's own span is displayed and
     /// fitted against. </summary>
@@ -38,17 +32,9 @@ namespace BH.Services.GameEditor.Services
                 ActiveFrameDuration());
         }
 
-        // THE ROOT'S SPAN IS THE SCOPE'S, so it is the one object this question is answered
-        // differently for - not because it has no span, but because its span IS the answer the
-        // scope gives (a template has exactly one timeline and Prefab.Root.Span is it). Going
-        // through ScopeSpan rather than reading obj.Span keeps the pinned start out of the picture
-        // and skips an anchor resolve against a parent the root does not have. Every other object shows its authored span with an anchored FAR edge
-        // substituted from its parent's (the start stays authored, since a keyframe's Frame is local
-        // to it - see LocalTimelineView's own note).
-        //
-        // It lives here rather than in the timeline that draws it for the reason the type's header
-        // gives: this is where "what is this span inside of" is answered, once, for every surface
-        // that asks.
+        // The root's span IS the scope's: it goes through ScopeSpan, skipping an anchor resolve against a
+        // parent it lacks. Every other object shows its authored span with an anchored FAR edge taken from
+        // its parent (keys are local to the start).
 
         /// <summary> The span an object is DRAWN at - the scope's own timeline for a template root,
         /// its authored span with anchors resolved for anything else. </summary>

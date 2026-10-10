@@ -4,15 +4,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Utils
 {
-    // ONE FIELD, SEEN AS TEXT, because the input window edits text and nothing else. A FloatField,
-    // an IntegerField, a TextField and the editor's two Label-drawn value fields have four different
-    // value types and no common base worth reaching for - what they DO share is that every one of
-    // them can be read as a string and written from one.
-    //
-    // Parsing is INVARIANT CULTURE on purpose, in both directions. A level's numbers travel through
-    // `level.json` and through this window, and a device set to a comma-decimal locale must not be
-    // able to write a value the file cannot hold. The soft keyboard's decimal key is the platform's
-    // own, so a comma typed there is accepted on the way in and normalized here.
+    // One field seen as text: the field types share nothing but string read/write. Parsing is INVARIANT
+    // CULTURE both ways, so a comma-decimal locale cannot write a number level.json cannot hold; a comma
+    // typed on the soft keyboard is accepted and normalized.
 
     /// <summary> One editable field, as the input window sees it: a title, a kind, and text. </summary>
     public interface IFieldInputTarget
@@ -26,12 +20,8 @@ namespace BH.Services.Root.Utils
         /// <summary> True when the field commits on Done alone, false when it follows every keystroke. </summary>
         bool Delayed { get; }
 
-        // A passphrase is the only masked field in the game today, and the window would otherwise
-        // show it in clear text on a bar pinned to the top of the screen - which is strictly worse
-        // than the in-place editing it replaces. It is its OWN answer rather than a FieldInputKind
-        // member because masking is not a keyboard choice: a password takes the ordinary letter
-        // keyboard, and folding the two together would make "which layout" and "hide the glyphs"
-        // one decision that cannot be made independently.
+        // Masked (a passphrase) is its own answer, not a FieldInputKind member: masking is not a keyboard
+        // choice, and folding the two would make "which layout" and "hide the glyphs" one decision.
 
         /// <summary> Whether the field hides what is typed into it. </summary>
         bool Masked { get; }

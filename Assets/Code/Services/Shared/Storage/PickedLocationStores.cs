@@ -3,18 +3,8 @@ using BH.SDK.Services.Content;
 
 namespace BH.Services.Shared.Storage
 {
-    // THE ONE PLACE A PICKER'S ANSWER TURNS INTO SOMETHING READABLE, and that exclusivity is what
-    // makes `FileSystemService` allowed to keep returning a bare `string` at all. The string can lie
-    // about being a path - on Android it is a `content://` uri - and the guard against that is not a
-    // type, it is that everything which opens one comes through here.
-    //
-    // WHAT IT REPLACED were four literals inside `LevelArchiveService`: two `new FileStream(...)`,
-    // one `new DirectoryContentStore(...)` and a `Directory.Exists`. Each was correct and each was a
-    // silent no-op the moment the path it was handed was a uri.
-    //
-    // A PATH ALWAYS TAKES THE DESKTOP BRANCH, even on Android. A build can perfectly well pick up a
-    // real path from its own `persistentDataPath`, and there is no reason to push that through a
-    // document provider; `PickedLocation` is what decides, and it decides on the string alone.
+    // The ONE place a picker's answer becomes readable; that exclusivity is what allows a bare `string`.
+    // A real path ALWAYS takes the desktop branch, even on Android: `PickedLocation` decides on the string.
 
     /// <summary> Opens whatever a file picker handed back - a real path or a native uri. </summary>
     public static class PickedLocationStores

@@ -9,24 +9,9 @@ using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
 {
-    // THE INSPECTOR'S WHOLE ROUTING, AND THE ONE PART OF IT THAT NEEDS NO PANEL. Which foldouts the
-    // Object tab shows is decided here, and two of the decisions look like details until the case
-    // that makes them matter turns up:
-    //
-    //   A MIXED SELECTION KEEPS EVERY TYPE'S BUCKET. Three shapes and one text object show the
-    //     shared Rect fields over all four, the shape foldout over the three and the text foldout
-    //     over the one. Collapsing to "uniform selections only" is the obvious alternative and
-    //     silently removes the shape editors from the commonest mixed selection there is.
-    //
-    //   AN ID THAT NO LONGER RESOLVES IS SKIPPED, NOT REPORTED. A raw canvas click resolves against
-    //     what is RENDERED, which can legitimately not exist in the active scope - an inner template
-    //     object while Prefab Mode is off, most obviously. Throwing there would make clicking the
-    //     viewport a crash.
-    //
-    // The type is read off the MODEL and never off LevelState.Instances.ObjectTypes, for the same
-    // reason: an inner template object selected inside Prefab Mode has no LevelState entry at all.
-    // That is not directly checkable here (this fixture has no LevelState), but it is why `Split`
-    // takes a scope and not a state, and the shape of these tests follows from it.
+    // The Object tab's routing: a mixed selection keeps EVERY type's bucket and an unresolved id is skipped,
+    // not reported. The type is read off the MODEL, since a template object has no LevelState entry
+    // (Docs/Editor/INSPECTOR.md).
 
     /// <summary> SelectionBuckets.Split/Typed: a heterogeneous selection keeps every bucket, buffers
     /// are reused rather than reallocated, and an unresolvable id is skipped. </summary>

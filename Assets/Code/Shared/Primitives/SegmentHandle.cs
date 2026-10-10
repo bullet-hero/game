@@ -2,11 +2,8 @@ using System;
 
 namespace BH.Shared.Primitives
 {
-    // Bare (offset, length) reference into some external buffer - modeled after NativeSlice /
-    // ArraySegment but reduced to just the two numbers. Carries no pointer and does no
-    // dereferencing itself; the owner of the buffer (e.g. NativeBlockAllocator) is the only thing
-    // that knows how to turn this back into actual data, which is what keeps it valid across any
-    // reallocation of that buffer.
+    // Bare (offset, length) into some external buffer; no pointer, no dereferencing. Only the buffer's
+    // owner (e.g. NativeBlockAllocator) turns it back into data, which keeps it valid across reallocation.
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]

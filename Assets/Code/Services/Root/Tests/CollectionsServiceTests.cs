@@ -24,12 +24,7 @@ using UnityEngine.TestTools;
 
 namespace BH.Services.Root.Tests
 {
-    // THE DEVICE HALF OF COLLECTIONS. What a collection holds, how it is planned into a level and how an
-    // archive is laid out are BH.SDK.Tests' (CollectionTests); these pin what only CollectionsService
-    // decides: which folders count, which may be written, what a scan does with a broken source, and
-    // where an import lands. Every case works under its own temporary root, never persistentData.
-    //
-    // [UnityTest] + ToCoroutine rather than a blocking wait - see StatisticsStorePrefetchTests' header.
+    // Only what CollectionsService decides (folders, writes, broken sources, import); the rest is SDK's.
 
     /// <summary> CollectionsService over a writable and a read-only folder of collections. </summary>
     public class CollectionsServiceTests

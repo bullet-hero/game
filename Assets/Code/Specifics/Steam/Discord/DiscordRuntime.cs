@@ -10,24 +10,9 @@ using UnityEngine;
 
 namespace BH.Specifics.Steam.Discord
 {
-    // THE WHOLE DISCORD LIFECYCLE, and it is deliberately the unauthenticated half of the Social SDK:
-    // `SetApplicationId` + `UpdateRichPresence`, never `Connect`. That mode talks over RPC to the
-    // Discord client running on this PC, needs no OAuth and no account linking, and is all a
-    // single-player game has a use for. Nothing here pumps callbacks: the SDK's Unity layer inserts
-    // `Discord_RunCallbacks` into the player loop itself.
-    //
-    // A DISCORD THAT IS NOT RUNNING IS AN ORDINARY STATE, not a fault. The first failed update of a
-    // session is logged once and every later one is silent until a success resets that, so a player
-    // who starts Discord mid-session simply starts showing up on the next screen change.
-    //
-    // UPDATES ARE THROTTLED AND COALESCED. Discord accepts five per twenty seconds; only the LATEST
-    // pending presence is ever sent (`DiscordUpdateThrottle`), and one equal to the last sent is
-    // dropped. A burst of screen changes therefore costs one update, sent when the window opens.
-    //
-    // THE SAME SESSION DISCIPLINE AS `SteamRuntime`, for the same reason: Enter Play Mode's domain
-    // reload is disabled here, so these statics outlive a Play session. `SubsystemRegistration`
-    // resets them, and leaving Play mode (Editor) or quitting (player) clears the presence and
-    // disposes the client - a presence left behind would keep the Editor "playing Bullet Hero".
+    // Unauthenticated half of the Social SDK only (`SetApplicationId` + `UpdateRichPresence`, never
+    // `Connect`). A Discord that is not running is ordinary: the first failure is logged once. Updates are
+    // throttled and coalesced; statics reset on SubsystemRegistration. Why: BUILD_SPECIFICATIONS.md
 
     /// <summary> Owns the Discord client and shows the presence it is handed. </summary>
     public static class DiscordRuntime

@@ -33,14 +33,9 @@ namespace BH.Services.Shared.ViewsUnmanaged
         }
     }
 
-    // ONE WINDOW FOR BOTH BROWSERS, registered app-wide beside LevelDeleteView and for the same two
-    // reasons: the menu cannot see Services.GameEditor, and the editor's browser is drawn inside a panel
-    // that a window of its own would render underneath. Like every root-registered unmanaged view it
-    // implements IInitializable and nothing may AddChild it - see Services/Shared/CLAUDE.md.
-    //
-    // IT EDITS THE CALLER'S FILTER IN PLACE AND SAYS SO AFTER EVERY CHANGE. There is no Apply: the list
-    // behind the backdrop is the preview, and Done reads how many levels it holds. Whichever browser
-    // opened the window owns it until it closes, which is what IsOpenFor answers.
+    // One window for both browsers, app-wide beside LevelDeleteView (the menu cannot see Services.GameEditor;
+    // the editor's browser panel would cover its own). IInitializable, nothing AddChilds it. It edits the
+    // caller's filter IN PLACE (no Apply; the list behind is the preview); IsOpenFor says whose it is.
 
     /// <summary> The level browser's Filters window. </summary>
     public class LevelFiltersView : View, IInitializable

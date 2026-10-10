@@ -5,29 +5,9 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    // WHY A TAB STRIP NEEDS TELLING TO LOOK AGAIN. `TabView` decides whether to show its two scroll
-    // arrows in `UpdateButtons`, and the only thing that calls it is a `GeometryChangedEvent` on the
-    // TabView's own header container or on its viewport - which early-outs unless the RECT SIZE
-    // moved. Both of those are stretched by the layout around them, so on a docked panel neither
-    // ever changes width again after the screen is first laid out.
-    //
-    // What DOES change is what is inside the strip: a tab header is measured from its caption, the
-    // caption arrives from a localized binding that resolves off an Addressable table, and the font
-    // it is measured in is not the final one until its glyphs are in the atlas. So the headers are
-    // re-measured a frame or more after the first layout, the container they overflow keeps exactly
-    // the width it had, and the answer TabView is still showing was computed from the measurement
-    // before last. On the Settings screen that read as a pair of arrows on a strip that fits, which
-    // went away the moment anything else on the screen resized - clicking a tab, for instance.
-    //
-    // THE RULE IS TABVIEW'S OWN, RESTATED RATHER THAN REACHED. `UpdateButtons` is private and the
-    // arrows' `display` is written INLINE, which beats every USS rule, so there is no way to answer
-    // this from a stylesheet and no supported way to ask the TabView to answer it again. Dispatching
-    // a synthetic GeometryChangedEvent at it would work and was rejected: that event bubbles to
-    // every ancestor with rects describing an element none of them asked about. Restating two
-    // comparisons is smaller and says what it does.
-    //
-    // WHAT IS WATCHED IS EACH TAB HEADER, not the container - a header's own rect is exactly the
-    // thing that moves when its caption is re-measured, and it is the signal TabView does not have.
+    // TabView shows its arrows from UpdateButtons, called only when a rect SIZE moves; headers re-measure
+    // after captions and fonts load without moving the container, so the arrows go stale. TabView's two
+    // comparisons are restated off each header's rect (private; a synthetic event would bubble).
 
     /// <summary> Keeps a TabView's scroll arrows in step with a strip whose CONTENT is re-measured
     /// after the strip itself has stopped changing size. </summary>
@@ -60,10 +40,8 @@ namespace BH.Services.Shared.UI
             return ScrollableWidth(stripWidth, frameWidth) > Threshold;
         }
 
-        // The left arrow has a second condition of its own, and it is the reason this is not one
-        // answer for both: a strip that overflows but has not been scrolled yet has nothing to the
-        // left of it. TabView scrolls by translating the header container, so a strip at its start
-        // sits at x = 0 and every scrolled position is negative.
+        // The left arrow also needs a scrolled strip: TabView scrolls by translating the container, so x = 0
+        // is the start.
 
         /// <summary> Whether the PREVIOUS arrow is worth showing, given the strip's own translation. </summary>
         public static bool NeedsPrevious(bool needsArrows, float translateX)
@@ -98,16 +76,8 @@ namespace BH.Services.Shared.UI
 
         private void OnTabHeaderGeometry(GeometryChangedEvent evt) => Refresh();
 
-        // MEASURED OFF THE HEADERS, NOT OFF THE CONTAINER. The container is stretched to the frame by
-        // the layout around it, so its own rect never reports the overflow - the tab headers inside
-        // it are what stick out, and the right-most edge of them is how far the strip really
-        // reaches. TabView asks `VisualElement.boundingBox` for the same number, and that property
-        // is internal to UnityEngine.UIElements; the union of the children IS what it computes.
-        //
-        // Deliberately read off `layout` rather than off anything transformed: TabView scrolls the
-        // strip by TRANSLATING the container, so a measure that saw the translate would answer a
-        // different width at every scroll position - and the question here is how wide the strip is,
-        // which does not change when it is scrolled.
+        // Measured off the HEADERS' union (the container is stretched, TabView's boundingBox is internal),
+        // off `layout` not transformed rects: the scroll translate would change the answer per position.
 
         /// <summary> How far the strip's content reaches inside the container, in points. </summary>
         private float StripWidth()

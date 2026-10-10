@@ -12,19 +12,8 @@ using UnityEngine;
 
 namespace BH.Core.Editor.Shapes
 {
-    // ONE PASS PRODUCES EVERYTHING, and that is the point of the rewrite. Adding a shape used to be
-    // two disconnected halves: its collider was assembled by hand in a scene through
-    // Unity.U2D.Physics.PhysicsComposer and pasted into a new asset, and a separate baker then built
-    // a render mesh from whatever that asset ended up holding. Nothing tied the two together, and
-    // nothing checked that either one was the shape anybody meant.
-    //
-    // Now the geometry comes from ShapeCatalogService - engine-agnostic, tested on its own - and
-    // this walks its output once, writing the entry and its mesh side by side into a single asset.
-    // Both consumers therefore read the same numbers by construction rather than by convention.
-    //
-    // PhysicsComposer has not been thrown away; it moved to where a second opinion belongs. A test
-    // rebuilds a sample of the catalogue through it and compares - the bake is expected to be right
-    // on its own, and a disagreement is a test failure rather than a step in the bake.
+    // One pass writes every entry and its mesh side by side, so both read the same numbers by construction.
+    // Why: Docs/Architecture/SHAPE_GENERATION.md
 
     /// <summary> Regenerates the built-in shape library and the ShapeId constants that name it. </summary>
     public static class ShapePresetGenerator
@@ -76,10 +65,7 @@ namespace BH.Core.Editor.Shapes
                     failed++;
                 }
 
-                // Should always be zero: ShapeGeometryUtils.Sanitize normalizes winding on the way
-                // out of the catalogue. A non-zero number means geometry reached here by some other
-                // route, and the symptom is a shape rendering with holes where the culled triangles
-                // were - which reads as broken geometry rather than as a winding problem.
+                // Should be zero (Sanitize fixes winding); non-zero reads as holes in the shape.
                 var backFacing = ShapeMeshUtils.CountBackFacing(vertices, indices);
                 if (backFacing > 0)
                 {
@@ -169,12 +155,7 @@ namespace BH.Core.Editor.Shapes
             Debug.Log($"[{nameof(ShapePresetGenerator)}] Wrote '{relative}'.");
         }
 
-        /// <summary>
-        /// Checks the library against the catalogue that produced it: same shapes, same ids, same
-        /// names, nothing missing and nothing extra. What the old authoring window's audit did, with
-        /// the one rule it could not survive - "id equals slot plus one" - replaced by decoding the
-        /// id and asking whether it agrees with the entry it sits on.
-        /// </summary>
+        /// <summary> Checks the library against the catalogue: same shapes, ids and names. </summary>
         public static string Audit(ShapePresetLibraryScriptable library)
         {
             if (library == null) return "No library to audit.";
