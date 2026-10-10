@@ -34,6 +34,9 @@ namespace BH.GameEditor.Operations.Objects
 
         private bool _recursive;
 
+        // Collect refused (not a placement, or another placement's copy): nothing is cached.
+        public override bool WasRefused => _cached.Count == 0;
+
         public void Init(ObjectId objectId, bool recursive = false)
         {
             ObjectId = objectId;

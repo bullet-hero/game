@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BH.Core;
 using BH.GameEditor.Base;
@@ -17,18 +18,26 @@ namespace BH.GameEditor.Tests
         {
             private List<string> _journal;
             private string _name;
+            private bool _throws;
+            private bool _refuses;
 
-            public TestOp Init(List<string> journal, string name)
+            public TestOp Init(List<string> journal, string name, bool throws = false, bool refuses = false)
             {
                 _journal = journal;
                 _name = name;
+                _throws = throws;
+                _refuses = refuses;
                 return this;
             }
 
             public override string OperationNameKey => $"test_op_{_name}";
+            public override bool WasRefused => _refuses;
 
             public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
-                => _journal.Add($"redo:{_name}");
+            {
+                if (_throws) throw new InvalidOperationException($"redo:{_name} threw");
+                if (!_refuses) _journal.Add($"redo:{_name}");
+            }
             public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
                 => _journal.Add($"undo:{_name}");
         }
@@ -150,6 +159,52 @@ namespace BH.GameEditor.Tests
             child.Redo(null, null, ref state);
 
             Assert.AreEqual(new[] { "redo:a" }, journal.ToArray());
+        }
+
+        // Atomic over exceptions: whatever ran before the throw is undone in reverse, and the caller still
+        // sees the exception - LevelEditor.Execute retracts the node on it.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Redo_AChildThrowing_UndoesTheOnesBeforeIt_AndRethrows()
+        {
+            var journal = new List<string>();
+            var group = new OpGroup();
+            group.Init("op_test");
+            group.Add(Op(journal, "a"));
+            group.Add(Op(journal, "b"));
+            group.Add(new TestOp().Init(journal, "c", throws: true));
+
+            var state = default(LevelState);
+            Assert.Throws<InvalidOperationException>(() => group.Redo(null, null, ref state));
+
+            Assert.AreEqual(new[] { "redo:a", "redo:b", "undo:b", "undo:a" }, journal.ToArray());
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void WasRefused_OnlyWhenEveryChildRefused()
+        {
+            var journal = new List<string>();
+
+            var allRefused = new OpGroup();
+            allRefused.Init("op_test");
+            allRefused.Add(new TestOp().Init(journal, "a", refuses: true));
+            allRefused.Add(new TestOp().Init(journal, "b", refuses: true));
+            Assert.IsTrue(allRefused.WasRefused, "a group of refusals changed nothing");
+
+            var mixed = new OpGroup();
+            mixed.Init("op_test");
+            mixed.Add(new TestOp().Init(journal, "a", refuses: true));
+            mixed.Add(Op(journal, "b"));
+            Assert.IsFalse(mixed.WasRefused, "one applied child is a change worth a history step");
+
+            var empty = new OpGroup();
+            empty.Init("op_test");
+            Assert.IsTrue(empty.WasRefused);
         }
     }
 }

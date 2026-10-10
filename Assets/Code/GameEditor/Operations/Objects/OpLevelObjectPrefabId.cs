@@ -19,6 +19,9 @@ namespace BH.GameEditor.Operations.Objects
 
         private PrefabId _value;
         private PrefabId _cachedValue;
+        private bool _refused;
+
+        public override bool WasRefused => _refused;
 
         public void Init(ObjectId objectId, PrefabId value)
         {
@@ -31,6 +34,7 @@ namespace BH.GameEditor.Operations.Objects
             ObjectId = ObjectId.Null;
             _value = PrefabId.Null;
             _cachedValue = PrefabId.Null;
+            _refused = false;
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
@@ -38,6 +42,7 @@ namespace BH.GameEditor.Operations.Objects
             var scope = TargetScope ?? level.Game;
             var placement = (PrefabObject)scope.Objects[ObjectId];
             _cachedValue = placement.PrefabId;
+            _refused = false;
 
             // THE ONE PLACE A PREFAB EDGE IS ADDED: existing edges were refused here if they closed a loop,
             // so one edge is the whole check. A cyclic template materializes NOTHING: refused (no-op Redo).
@@ -48,6 +53,7 @@ namespace BH.GameEditor.Operations.Objects
                     $"Prefab {_value.value} placed under object {ObjectId.value} would make a " +
                     "template place itself - refused");
                 _value = _cachedValue;
+                _refused = true;
                 return;
             }
 
@@ -56,6 +62,8 @@ namespace BH.GameEditor.Operations.Objects
 
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
+            if (_refused) return;
+
             var scope = TargetScope ?? level.Game;
             var placement = (PrefabObject)scope.Objects[ObjectId];
             Apply(level, ref levelState, placement, scope, _cachedValue);

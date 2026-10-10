@@ -36,23 +36,12 @@ using vertoker.CollisionDetection2D;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Hit-tests gizmo handles (GizmosOverlayService's own render objects) against raw pointer
-    /// input (EditorInputCameraView) and turns a grab-drag-release gesture into exactly the
-    /// keyframe operations the rest of the editor already uses (OpKeyXxx / OpKeyXxxValue - see
-    /// GameEditor's Base/KeyframeOperation and KeyframeValueOperation).
-    ///
-    /// No custom "live override" render path is needed: while dragging, every tick writes the
-    /// live value straight into the object's own native keyframe slot (bypassing the operation/
-    /// undo system entirely, matching "dragging itself creates no operation") - the ordinary
-    /// per-frame Simulate call then picks it up and both the object and GizmosOverlayService's
-    /// handles move accordingly. Only on release does a real operation get executed.
+    /// Hit-tests gizmo handles; a grab-drag-release becomes the usual OpKeyXxx operations. A drag writes
+    /// live values into the native keyframe slot (no undo); only the release executes one.
     /// </summary>
     public class GizmosInputService : IInitializable, IDisposable
     {
-        // Tunable hit-test margins, exposed on EditorSettings (GizmosHitTestConfig) instead of
-        // hardcoded consts so the author can adjust feel without touching code - the exact right
-        // amount of padding/margin depends on real handle sizes on screen (author's own testing),
-        // not something derivable from the geometry alone.
+        // Margins live on EditorSettings, not as consts: the right padding depends on real handle sizes.
         [Serializable]
         public struct HitTestConfig
         {
@@ -222,17 +211,9 @@ namespace BH.Services.GameEditor.Services
             var worldDelta = e.WorldPosition - drag.StartWorldPosition;
             var snapConfig = _settings.Gizmos.SnapConfig;
             var snap = _gizmosMode.SnapEnabled;
-            // The magnet stays the switch; the grid only says how FAR apart the stops are. A visible
-            // grid whose lines a drag ignored would be the more confusing of the two, so while it is
-            // up the step is its own (half a cell - see GridMath.SnapStep), and the asset's tuned
-            // constant is what applies when there is no grid to line up with.
-            //
-            // The cell is the one the ZOOM resolved, not the authored one, and it is resolved here
-            // rather than read off GridOverlayService: ResolveLevels is pure, so two callers of it
-            // cannot disagree, while a value published by whichever service ticked first can be a
-            // frame stale. Which of the two decades a drag lines up with is the struct's own answer
-            // (SnapCell) - the fine one while it still reads as a grid, the coarse one once it has
-            // faded past half, so nothing ever snaps to lines the author cannot see.
+            // The magnet stays the switch, the grid only sets the STEP (half a cell, GridMath.SnapStep).
+            // The cell is the zoom-resolved one via pure ResolveLevels, not read off GridOverlayService.
+            // Docs/Editor/VIEWPORT_OVERLAYS.md, "Snapping".
             var positionStep = snapConfig.positionStep;
             if (_gridMode.Enabled)
             {
@@ -308,14 +289,9 @@ namespace BH.Services.GameEditor.Services
                     drag.CurrentFloat2 = snap ? GizmosMath.SnapFloat2(value, snapConfig.anchorPivotStep) : value;
                     break;
                 }
-                // ANCHORS ARE NORMALIZED AGAINST THE PARENT, NEVER AGAINST THE OBJECT, and handing
-                // this the object's own transform was a feedback loop rather than merely a wrong
-                // scale: an anchor edit RESIZES the object it is on, so the next pointer move divided
-                // the same world delta by a different size and landed somewhere else - the value
-                // oscillated on every mouse move while still settling near the right place on
-                // release. `WorldDeltaToAnchorDelta`'s parameter is named `parent` for this reason;
-                // Pivot below is the one that genuinely takes `self`, since a pivot is defined inside
-                // the object's own rotated box.
+                // Anchors normalize against the PARENT, never the object: an anchor edit resizes the
+                // object, so the next pointer move would divide by another size and oscillate.
+                // Pivot takes `self`: it lives in the object's own box.
                 case GizmosMode.Anchors:
                 {
                     var anchorParent = ResolveParentTransform(drag.ObjectId, ref levelFrameState);
@@ -382,11 +358,8 @@ namespace BH.Services.GameEditor.Services
 
         // ==================== Hit-testing ====================
 
-        // Only Center and Ring ever reach the precise real-collider path below - ShaftX/ShaftY/
-        // AxisX/AxisY are all covered by the one combined arrow rect instead (see TryHitTest).
-        // Ring uses the plain filled Circle collider, not the thin Circle_T16 it's drawn with -
-        // the whole disc is grabbable, not just a thin band near the rendered ring (visual is
-        // untouched, this only affects what counts as a hit).
+        // Only Center and Ring reach the real-collider path (shafts are one combined rect, see TryHitTest).
+        // Ring uses the filled Circle collider, not the drawn Circle_T16: the whole disc is grabbable.
         private static ShapeId ColliderIdFor(GizmoHandlePart part)
             => part == GizmoHandlePart.Ring ? ShapeId.Circle.Fill : ShapeId.Square.Fill;
 
@@ -399,11 +372,8 @@ namespace BH.Services.GameEditor.Services
             _ => part,
         };
 
-        // Center/Ring is checked in its own pass BEFORE the axis shafts, for every object - Center
-        // is the smaller, more precise target that visually sits "inside" the arrows' own combined
-        // rect footprint (see TryHitShaft), so a click meant for the middle should always resolve to
-        // it rather than to whichever shaft's rect happens to also reach that far in. AxisX/AxisY
-        // are never queried at all (covered entirely by their own ShaftX/ShaftY's combined rect).
+        // Center/Ring is tested BEFORE the shafts for every object: the smaller target sits inside the
+        // arrows' combined rect, so a click meant for the middle must win. AxisX/AxisY are never queried.
         private bool TryHitTest(float2 worldPosition, out ObjectId objectId,
             out GizmoHandlePart part, out AnchorPoint anchorPoint)
         {
@@ -469,20 +439,9 @@ namespace BH.Services.GameEditor.Services
             return true;
         }
 
-        // Combined rect covering the WHOLE arrow (shaft + its own head/box - AxisX/AxisY are never
-        // tested separately, see TryHitTest) in the shaft's own axis-aligned local space (transform.
-        // rotation here is only ever the parent/object's own composed rotation, never an extra local
-        // one - see GizmosShapeFactory.BuildShaftTransform). "along" is the length axis (local X for
-        // ShaftX, local Y for ShaftY), "across" is the thickness axis (the other one). Width across
-        // is the shaft's own thickness times config.hitSizeOffset.x (padding - the rendered shaft is
-        // only ~0.1-0.12 world units thick, a couple screen pixels, effectively unclickable at exact
-        // size). Length extends past the shaft's own tip (config.hitSizeOffset.y times thickness) so
-        // the head/box sitting there is fully covered too - never extends on the origin side.
-        //
-        // CollisionDetection.PointRectangle(px, py, rx, ry, rw, rh) takes (rx, ry) as the rect's
-        // CENTER, not a corner (px in [rx-rw/2, rx+rw/2]) - passing the corner there (as an earlier
-        // version of this method did) silently shifted the whole test rect by half its own size,
-        // which is why clicks that were visibly inside the drawn arrow were still logged as misses.
+        // One rect covers the WHOLE arrow in the shaft's local space: thickness * hitSizeOffset.x across,
+        // hitSizeOffset.y * thickness past the tip (covers the head), never behind the origin.
+        // CollisionDetection.PointRectangle takes the rect CENTER, not a corner.
         private static bool TryHitShaft(float2 worldPosition, RectTransform2D transform,
             GizmoHandlePart shaftPart, HitTestConfig config) //, out string debug)
         {
@@ -507,13 +466,8 @@ namespace BH.Services.GameEditor.Services
             return hit;
         }
 
-        // Same pipeline every real texture object uses for click-testing (CollisionPointShapeJob):
-        // cheap AABB early-out, then PointTriangle against the shape's real collider triangles
-        // (CollisionUtils.LocalToGlobalFast) - only Center/Ring ever reach this (ShaftX/ShaftY/
-        // AxisX/AxisY are all covered by TryHitShaft's combined rect instead, see TryHitTest).
-        // Scale is inflated (config.colliderInflate) so the clickable region is a bit larger than
-        // the exact authored collider preset (which is intentionally inset a bit versus the
-        // rendered quad for real gameplay collision).
+        // Same pipeline as CollisionPointShapeJob: AABB early-out, then PointTriangle on the real collider.
+        // Scale is inflated (config.colliderInflate): the authored preset is inset from the rendered quad.
         private static bool TryHitCollider(float2 worldPosition, RectTransform2D transform,
             GizmoHandlePart part, HitTestConfig config, ref LevelState levelState) //, out string debug)
         {

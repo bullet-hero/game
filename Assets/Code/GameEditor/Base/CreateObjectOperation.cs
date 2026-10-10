@@ -57,18 +57,22 @@ namespace BH.GameEditor.Base
 
         public ObjectId CreatedObjectId => _objectCache.Initialized ? _objectCache.Get().ObjectId : ObjectId.Null;
 
+        public override bool WasRefused => _refused;
+
         public void Init(int startFrame)
         {
             _startFrame = startFrame;
             _requestedLayer = ValueRules.DefaultLayer;
             _parentId = ObjectId.Null;
         }
+
         public void Init(int startFrame, ObjectId parentId)
         {
             _startFrame = startFrame;
             _requestedLayer = ValueRules.DefaultLayer;
             _parentId = parentId;
         }
+
         // Right-click-to-create: the free-layer search starts at the clicked lane instead of DefaultLayer.
         // `ignoredLayerOwners` (objects FOLDED out of that timeline) count as free: hidden rows read empty,
         // and climbing over them dropped a new object far below a folded prefab. Overlap there is legal.
@@ -80,6 +84,7 @@ namespace BH.GameEditor.Base
             _parentId = parentId;
             _ignoredLayerOwners = ignoredLayerOwners;
         }
+
         /// <summary> Creation at a chosen position - the viewport's own "create it here", which
         /// seeds one Position keyframe on the new object's first frame. </summary>
         public void Init(int startFrame, ObjectId parentId, float2 position)
@@ -89,6 +94,7 @@ namespace BH.GameEditor.Base
             _parentId = parentId;
             _startPosition = position;
         }
+
         public override void Reset()
         {
             _startFrame = FrameRules.NoFrame;

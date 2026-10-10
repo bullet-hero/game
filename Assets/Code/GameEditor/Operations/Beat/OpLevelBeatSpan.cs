@@ -23,6 +23,8 @@ namespace BH.GameEditor.Operations.Beat
 
         public override string OperationNameKey => "op_level_beat_span";
 
+        public override bool WasRefused => !_applied;
+
         public void Init(int startFrame, FrameSpan span)
         {
             StartFrame = startFrame;

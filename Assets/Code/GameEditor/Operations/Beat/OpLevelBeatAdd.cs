@@ -29,6 +29,8 @@ namespace BH.GameEditor.Operations.Beat
 
         public override string OperationNameKey => "op_level_beat_add";
 
+        public override bool WasRefused => _refused;
+
         public void Init(FrameSpan span, float bpm, float offset, int beatsPerBar)
         {
             Span = span;
@@ -36,6 +38,7 @@ namespace BH.GameEditor.Operations.Beat
             Offset = offset;
             BeatsPerBar = beatsPerBar;
         }
+
         public void Init(FrameSpan span) =>
             Init(span, LevelRules.DefaultBpm, 0f, LevelRules.DefaultBeatsPerBar);
 
@@ -59,6 +62,7 @@ namespace BH.GameEditor.Operations.Beat
                 BHLogger.LogWarning($"Beat segment {Span} overlaps an existing one - nothing added.");
                 return;
             }
+
             if (beats.Count >= LevelRules.MaxBeatEvents)
             {
                 _refused = true;

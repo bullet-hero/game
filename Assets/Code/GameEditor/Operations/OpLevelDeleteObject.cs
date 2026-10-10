@@ -28,6 +28,10 @@ namespace BH.GameEditor.Operations
         private PrefabObject _owningPlacement;
         private ObjectId _owningInnerId;
 
+        private bool _refused;
+
+        public override bool WasRefused => _refused;
+
         // The heaviest operation (the reason the budget exists): a placement caches itself plus every
         // materialized child. _owningPlacement is not counted, it is still in the level.
         public override int RetainedObjects =>
@@ -57,12 +61,14 @@ namespace BH.GameEditor.Operations
             _cachedChildren = null;
             _owningPlacement = null;
             _owningInnerId = ObjectId.Null;
+            _refused = false;
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
+            _refused = false;
 
             // A TEMPLATE'S ROOT CANNOT BE DELETED: it is not in Objects (Prefab.Root) so the line below would
             // throw, and a rootless template materializes onto nothing. Refused here too (a disabled button
@@ -70,6 +76,7 @@ namespace BH.GameEditor.Operations
             if (ObjectId == ObjectId.PrefabRoot)
             {
                 BHLogger.LogError<OpLevelDeleteObject>("A prefab template's root cannot be deleted - refused");
+                _refused = true;
                 return;
             }
 
@@ -107,6 +114,8 @@ namespace BH.GameEditor.Operations
 
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
+            if (_refused) return;
+
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
             var framerate = level.Settings.Fps;

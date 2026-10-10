@@ -27,8 +27,9 @@ namespace BH.Services.GameEditor.Utils
 
         public int Count => _children.Count;
 
-        /// <summary> What <see cref="Commit"/> executed: the lone child, else the group; null until then.
-        /// Callers folding a selection change into the batch write snapshots onto it. </summary>
+        /// <summary> What <see cref="Commit"/> executed: the lone child, else the group. Null until then and
+        /// when it was refused (released). Callers folding a selection change write snapshots onto it.
+        /// </summary>
         public LevelEditorOperation Committed { get; private set; }
 
         internal GroupBuilder(LevelEditor editor, OperationPool pool, GameData gameData, string nameKey)
@@ -61,7 +62,8 @@ namespace BH.Services.GameEditor.Utils
             _pool.Release(operation);
         }
 
-        /// <summary> Applies everything accumulated. Returns false when there was nothing to do. </summary>
+        /// <summary> Applies everything accumulated. False when there was nothing to do, or when
+        /// <see cref="LevelEditor.Execute"/> refused it. </summary>
         public bool Commit()
         {
             if (_committed) return false;
@@ -77,8 +79,9 @@ namespace BH.Services.GameEditor.Utils
 
             if (_children.Count == 1)
             {
-                Committed = _children[0];
-                _editor.Execute(Committed, _gameData);
+                var single = _children[0];
+                if (!_editor.Execute(single, _gameData)) return false;
+                Committed = single;
                 return true;
             }
 
@@ -90,8 +93,8 @@ namespace BH.Services.GameEditor.Utils
             for (var i = 0; i < _children.Count; i++)
                 group.Add(_children[i]);
 
+            if (!_editor.Execute(group, _gameData)) return false;
             Committed = group;
-            _editor.Execute(group, _gameData);
             return true;
         }
 

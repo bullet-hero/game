@@ -7,6 +7,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
 using BH.Shared.Collections;
+using BH.Shared.Logging;
 using BH.SDK.Rules;
 
 namespace BH.GameEditor.Base
@@ -49,6 +50,11 @@ namespace BH.GameEditor.Base
         // mirrors the no-op so the pair stays symmetric.
         private bool _moveSkipped;
         public bool MoveSkipped => _moveSkipped;
+
+        // Add onto an occupied frame, Remove or Move of a frame holding no key: no write at all.
+        private bool _refused;
+
+        public override bool WasRefused => _refused || _moveSkipped;
 
         // The track's ModificationFields id. The recorded value is the WHOLE keyframe list (a track-level
         // override): Add/Remove/Move change which elements exist. The key CAN address one keyframe; none
@@ -94,6 +100,7 @@ namespace BH.GameEditor.Base
             SourceFrame = FrameRules.NoFrame;
             _removedCache = null;
             _moveSkipped = false;
+            _refused = false;
 
             _modifiedPlacement = null;
             _modifiedKey = default;
@@ -124,21 +131,42 @@ namespace BH.GameEditor.Base
             // (only a placement's MATERIALIZED copy is ever added to LevelState) - the change reaches
             // the canvas via PrefabMaterializer.Resync instead (see EditorExtensions).
             var syncLevelState = scope == level.Game;
+            var keyframes = GetKeyframes(obj);
+            _refused = false;
+            _moveSkipped = false;
 
             switch (Action)
             {
                 case KeyframeAction.Add:
+                    if (FindIndexByFrame(keyframes, Frame) >= 0)
+                    {
+                        Refuse($"object {ObjectId.value} already has a keyframe on frame {Frame}");
+                        break;
+                    }
+
                     InsertKeyframe(obj, framerate, Frame, BuildNewKeyframe(obj, Frame), syncLevelState, ref levelState);
                     break;
                 case KeyframeAction.Remove:
+                    if (FindIndexByFrame(keyframes, Frame) < 0)
+                    {
+                        Refuse($"object {ObjectId.value} has no keyframe on frame {Frame}");
+                        break;
+                    }
+
                     _removedCache = RemoveKeyframe(obj, Frame, syncLevelState, ref levelState);
                     break;
                 case KeyframeAction.Move:
                 {
                     // The target frame holds a DIFFERENT keyframe: two at one Frame break FindIndexByFrame's
                     // binary search and leave two indistinguishable native entries. No-op instead.
-                    _moveSkipped = SourceFrame != Frame && FindIndexByFrame(GetKeyframes(obj), Frame) >= 0;
+                    _moveSkipped = SourceFrame != Frame && FindIndexByFrame(keyframes, Frame) >= 0;
                     if (_moveSkipped) break;
+
+                    if (FindIndexByFrame(keyframes, SourceFrame) < 0)
+                    {
+                        Refuse($"object {ObjectId.value} has no keyframe on frame {SourceFrame}");
+                        break;
+                    }
 
                     var moved = RemoveKeyframe(obj, SourceFrame, syncLevelState, ref levelState);
                     moved.Frame = Frame;
@@ -147,11 +175,15 @@ namespace BH.GameEditor.Base
                 }
             }
 
+            if (WasRefused) return; // nothing changed: no override to record, no verdict to resync
+
             RecordModification(level, obj);
             if (ResyncsShaderVerdict && syncLevelState) ShapeVerdictResync.Resync(level.Game, ObjectId, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
+            if (WasRefused) return; // Redo wrote nothing - mirror that no-op here
+
             var scope = TargetScope ?? level.Game;
             var obj = (TObject)scope.GetObject(ObjectId);
             var framerate = level.Settings.Fps;
@@ -167,8 +199,6 @@ namespace BH.GameEditor.Base
                     break;
                 case KeyframeAction.Move:
                 {
-                    if (_moveSkipped) break; // Redo never moved anything - mirror that no-op here
-
                     var moved = RemoveKeyframe(obj, Frame, syncLevelState, ref levelState);
                     moved.Frame = SourceFrame;
                     InsertKeyframe(obj, framerate, SourceFrame, moved, syncLevelState, ref levelState);
@@ -193,6 +223,12 @@ namespace BH.GameEditor.Base
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         private void RevertModification() => ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);
+
+        private void Refuse(string reason)
+        {
+            _refused = true;
+            BHLogger.LogWarning($"{OperationNameKey} refused: {reason}");
+        }
 
         // ==================== shared sorted List<TKeyframe> + native group primitives ====================
 

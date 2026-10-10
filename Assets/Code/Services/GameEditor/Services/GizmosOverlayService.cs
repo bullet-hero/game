@@ -20,12 +20,8 @@ using UnityEngine;
 
 namespace BH.Services.GameEditor.Services
 {
-    /// <summary> One created inframe render object belonging to a gizmo handle set, and which part
-    /// of the gizmo it represents (for GizmosInputService's hit-testing/drag). Layer is its own
-    /// individually-allocated LayerPolicy.DefaultGizmos slot - every piece (shaft, head, center,
-    /// ring, ...) gets a DISTINCT layer, not one shared per handle set, so overlapping pieces of
-    /// the SAME gizmo (e.g. a shaft and its own head meeting at the tip, or the center square
-    /// sitting near both axis handles) never clip/z-fight against each other. </summary>
+    /// <summary> One inframe render object of a gizmo handle set and which part it is (for
+    /// GizmosInputService). Each piece owns a DISTINCT LayerPolicy.DefaultGizmos layer. </summary>
     public readonly struct GizmoHandleInstance
     {
         public readonly ObjectId InframeId;
@@ -43,20 +39,8 @@ namespace BH.Services.GameEditor.Services
     }
 
     /// <summary>
-    /// Draws the active-mode gizmo handles for every selected+in-frame object, mirroring
-    /// InframeSelectionService's per-object Reconcile shape but generalized to N handle pieces per
-    /// mode instead of always-4. Runs regardless of pause (BaseInframeService), same as the
-    /// selection border - only the ABILITY TO DRAG is gated on pause, by GizmosInputService.
-    ///
-    /// Handles are parented to the selected object itself (LevelStateBuilder.AddInframeShape's
-    /// parentId), exactly like MarchingLinesPool's dashes - the engine composes their world
-    /// transforms, and GizmosInputService hit-tests each handle's own GlobalTransforms entry. The
-    /// object's scale is cancelled per piece (GizmosShapeFactory's `unscale`), never inherited.
-    ///
-    /// No separate "live drag override" mechanism is needed: GizmosInputService writes a drag's
-    /// live value directly into the same native keyframe slot the final operation will commit (see
-    /// that class), so the next Tick's ordinary Simulate already reflects it in GlobalTransforms -
-    /// this class just always reads GlobalTransforms as normal.
+    /// Draws the active-mode handles of every selected+in-frame object; runs regardless of pause (only
+    /// dragging is gated). Parented to the object: Docs/Editor/VIEWPORT_OVERLAYS.md.
     /// </summary>
     public class GizmosOverlayService : BaseInframeService
     {
@@ -145,12 +129,8 @@ namespace BH.Services.GameEditor.Services
             _handles.Clear();
         }
 
-        // The handles were authored against a desktop viewport and read as oversized in every one
-        // since - a phone's viewport is a fraction of the screen, and a handle wide enough to cover
-        // the object it is dragging is worse than one that is slightly hard to grab. Halving here
-        // rather than in GizmosShapeFactory's per-mode constants keeps every mode in proportion with
-        // every other, and rather than in Gizmos.Scale's default because that number is the AUTHOR's
-        // (a settings file already written keeps its 1 and would not have moved).
+        // Halved here so every mode stays in proportion (handles read oversized on a phone). Not in
+        // Gizmos.Scale's default: that number is the AUTHOR's, and a written settings file keeps its 1.
         private const float BaseScale = 0.5f;
 
         private float ComputeSizeMultiplier()
@@ -177,10 +157,8 @@ namespace BH.Services.GameEditor.Services
             for (var i = 0; i < frameIds.InstanceCount; i++)
                 _framePresentIds.Add(frameIds.Ids[i]);
 
-            // Read as empty inside Prefab Mode: SelectedIds then holds the open TEMPLATE's ids, which
-            // are unique only within that scope and can numerically equal a level object's, so a
-            // handle built off one would grab the wrong object. Reading it as empty rather than
-            // returning early lets the teardown below clear what the transition left behind.
+            // Empty inside Prefab Mode: SelectedIds then holds the TEMPLATE's ids, unique only there, so
+            // a handle could grab a level object. Not an early return: the teardown below must still run.
             var selectionApplies = GameData.ActivePrefabId == null;
 
             _toRemoveBuffer.Clear();

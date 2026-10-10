@@ -42,16 +42,8 @@ using BH.Services.Shared.Search.Models;
 namespace BH.Services.GameEditor.InspectorKey
 {
     /// <summary>
-    /// Root of the keyframe inspector (inspector-keyframe-tab) - Bind/Unbind pattern like
-    /// InspectorView, but driven by KeySelectionService/KeyId instead of SelectionService/ObjectId.
-    /// The "keyframe-core" wrapper (base fields) is hidden until something is selected (mirrors
-    /// BaseInspectorObjectView's Hide/Show).
-    ///
-    /// EVERY track the selection touches is bound and visible at once, not one - a selection can
-    /// legitimately span Position and Rotation, several objects, and even the object/audio/event
-    /// domains together, and showing only the last-clicked key's track would hide most of what the
-    /// author just selected. That is the same "one foldout per group, all visible" shape
-    /// InspectorEffectView already uses.
+    /// Root of the keyframe inspector (inspector-keyframe-tab), driven by KeySelectionService/KeyId; the
+    /// "keyframe-core" wrapper stays hidden until a key is selected. EVERY selected track is bound at once.
     /// </summary>
     public class InspectorKeyView : View
     {
@@ -120,10 +112,8 @@ namespace BH.Services.GameEditor.InspectorKey
             _prev = root.Q<Button>("keyframe-prev");
             _next = root.Q<Button>("keyframe-next");
 
-            // The Frame row is FrameKeyView's template now, not EditorScreen.uxml's own markup, so
-            // it lines up with the span block above it column for column. The ease button stays
-            // authored where it was and moves into the view's slot - same reparenting
-            // InspectorRectView does with the span's override slot.
+            // The Frame row is FrameKeyView's template, aligned with the span block above it; the ease button
+            // is reparented into the view's slot, as InspectorRectView does with the span's override slot.
             _frameView = new FrameKeyView(settings.Templates.FrameKeyView)
             {
                 FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Fps : 0,
@@ -434,11 +424,8 @@ namespace BH.Services.GameEditor.InspectorKey
             RefreshBaseFields();
         }
 
-        // Undo/Redo (and any other Execute) routes through AnyApplied same as a fresh edit - the
-        // bound track leaves must be re-Bind()'ed here or their displayed values go stale whenever
-        // the operation that changed them wasn't their own edit (e.g. an Undo reverting a value this
-        // view never itself pushed). Every leaf's Bind is safe/cheap to call again while already
-        // bound (same reasoning as every object inspector's refresh). Deferred while hidden.
+        // Undo/Redo reaches this through AnyApplied too: the bound leaves must re-Bind() or their values go
+        // stale after an edit that was not their own. Bind is cheap to repeat. Deferred while hidden.
         private void OnOperationApplied()
         {
             if (_selectedKeys.Count == 0) return;
@@ -500,10 +487,8 @@ namespace BH.Services.GameEditor.InspectorKey
                 : key.Frame;
         }
 
-        // Editing the frame MOVES a keyframe, and Frame is unique per track
-        // (RuleCollectionUnique) - typing one number for several selected keys would collapse them
-        // onto each other and silently drop all but one. Shown as a dash and disabled instead; the
-        // relative tool for moving several keys at once is the timeline drag.
+        // Editing the frame MOVES a keyframe and Frame is unique per track (RuleCollectionUnique): one number
+        // for several keys would collapse them. A dash and disabled instead; the timeline drag moves many.
         private void RefreshFrameField()
         {
             if (TryGetSingleKey(out var key))
@@ -592,16 +577,12 @@ namespace BH.Services.GameEditor.InspectorKey
 
         // ==================== Prev/Next keyframe navigation (keyframe-prev/keyframe-next buttons) ====================
 
-        // Every domain (object/audio -> LocalTimelineView, event -> EventsTimelineView) already
-        // maintains its own KeyId <-> (frame, lane) picture for whatever it currently shows - see
-        // ITimelineKeyNavigation - so navigation here never needs its own copy of "sorted frames
-        // per track", just picks which of the two timelines is relevant to the bound key's domain.
+        // Each domain's timeline already holds its KeyId <-> (frame, lane) picture (ITimelineKeyNavigation),
+        // so navigation only picks the one for the bound key's domain.
         private ITimelineKeyNavigation ResolveTimeline(KeyId key) => key.IsEventKey ? _eventsTimeline : _localTimeline;
 
-        // Navigation replaces the selection with ONE neighbour, so it only makes sense from one
-        // key - offering it for a multi-selection would silently throw the rest away.
-        // The ARROWS are not text: they say which way the button moves the playhead, and they read
-        // the same in every language. Only the word beside each one is translated.
+        // Navigation replaces the selection with ONE neighbour, so it is offered for a single key only.
+        // The arrows are not text: they say which way the playhead moves and read the same in every language.
         private string PrevText => "◀ " + _loc.Get("editor_keyframe_prev");
         private string NextText => _loc.Get("editor_keyframe_next") + " ▶";
 
@@ -663,12 +644,8 @@ namespace BH.Services.GameEditor.InspectorKey
             return _gameData.Level.Audio.Tracks.GetValueOrDefault(audioId);
         }
 
-        // Reuses the existing STRUCTURAL Move operation (Assets/Code/GameEditor/Operations/Keyframes)
-        // - editing the frame moves where the keyframe sits, it doesn't touch its payload/Ease.
-        // Reads _frameField.value (the live field), NOT evt.newValue - ChangeEvent<T> is pooled by
-        // UI Toolkit and its fields get reset once the event finishes dispatching, so reading
-        // evt.newValue after the AsyncRunner's debounce delay reads stale/reset data (always 0) -
-        // same reasoning InspectorRectView's span field already follows.
+        // Reuses the structural Move operation: the payload and Ease are untouched. Reads _frameField.value,
+        // NOT evt.newValue - UI Toolkit pools ChangeEvent, so after the debounce delay it reads 0.
         private UniTask OnFrameChanged(ChangeEvent<int> evt, CancellationToken token)
         {
             if (!TryGetSingleKey(out var key)) return UniTask.CompletedTask;
@@ -687,9 +664,8 @@ namespace BH.Services.GameEditor.InspectorKey
                 var eventOperation =
                     (ILevelKeyframeOperation)_operationPool.Get(LevelKeyOperationTypes.GetStructural(track));
                 eventOperation.InitMove(key.Frame, newEventFrame);
-                _editor.Execute((LevelEditorOperation)eventOperation, _gameData);
-
-                if (eventOperation.MoveSkipped)
+                // False = refused (the target frame was taken) and released: MoveSkipped is reset by then.
+                if (!_editor.Execute((LevelEditorOperation)eventOperation, _gameData))
                 {
                     _frameField.SetValueWithoutNotify(key.Frame);
                     return UniTask.CompletedTask;
@@ -716,9 +692,7 @@ namespace BH.Services.GameEditor.InspectorKey
                     (IAudioKeyframeOperation)_operationPool.Get(
                         AudioKeyOperationTypes.GetStructural((KeyTrack)key.Track));
                 audioOperation.InitMove(key.AsAudioId, key.Frame, newAudioFrame);
-                _editor.Execute((LevelEditorOperation)audioOperation, _gameData);
-
-                if (audioOperation.MoveSkipped)
+                if (!_editor.Execute((LevelEditorOperation)audioOperation, _gameData))
                 {
                     _frameField.SetValueWithoutNotify(key.Frame);
                     return UniTask.CompletedTask;
@@ -731,13 +705,8 @@ namespace BH.Services.GameEditor.InspectorKey
 
             if (!_gameData.ActiveObjectScope.TryGetObject(key.AsObjectId, out var boundObject))
                 return UniTask.CompletedTask;
-            // A FRAME IS A CELL AND A DURATION IS A BOUNDARY, so the last LOCAL frame a keyframe can
-            // sit on is `FrameRules.LastFrameOf(FrameDuration)` - an object 600 frames long holds
-            // frames 1..600, and 601 is the
-            // end boundary rather than a frame of it. Both this and the audio branch above clamped to
-            // the duration itself, which let the inspector place a keyframe one past the end of the
-            // thing it belongs to; the event branch had it right all along. See the root CLAUDE.md's
-            // "Frames, spans and the timeline".
+            // A frame is a cell: the last local frame is FrameRules.LastFrameOf(FrameDuration), not the
+            // duration (root CLAUDE.md, "Frames, spans and the timeline").
             var duration = boundObject.Span.FrameDuration;
             var newFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, FrameRules.LastFrameOf(duration));
             if (newFrame == key.Frame)
@@ -750,12 +719,10 @@ namespace BH.Services.GameEditor.InspectorKey
                 (IKeyframeOperation)_operationPool.Get(
                     KeyOperationTypes.GetStructural((KeyTrack)key.Track, boundObject));
             operation.InitMove(key.AsObjectId, key.Frame, newFrame);
-            _editor.Execute((LevelEditorOperation)operation, _gameData);
-
             // Target frame already held a different keyframe on this track - the operation
             // rejected the move (RuleCollectionUnique), so nothing actually moved. Reset the field
             // instead of re-selecting a KeyId no keyframe exists at.
-            if (operation.MoveSkipped)
+            if (!_editor.Execute((LevelEditorOperation)operation, _gameData))
             {
                 _frameField.SetValueWithoutNotify(key.Frame);
                 return UniTask.CompletedTask;
@@ -810,11 +777,8 @@ namespace BH.Services.GameEditor.InspectorKey
             foreach (var key in keys) _keySelection.Deselect(key);
         }
 
-        // Cross-track by design: a selection spanning Position and Rotation gets ONE undo step, so
-        // the batch is owned here and every bound track only ADDS to it (IInspectorKeyTrackView
-        // .AddSetEase). That is the one place the operation layer's GroupBuilder reaches into a view
-        // interface, and it is deliberate - the alternative is a service owning the batch for a
-        // single caller.
+        // Cross-track by design: a Position+Rotation selection is ONE undo step, so the batch is owned here
+        // and every bound track only ADDS to it (IInspectorKeyTrackView.AddSetEase).
         private void OnEaseClicked(ClickEvent evt)
         {
             if (_selectedKeys.Count == 0) return;

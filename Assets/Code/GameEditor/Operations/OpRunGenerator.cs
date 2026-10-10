@@ -44,6 +44,8 @@ namespace BH.GameEditor.Operations
         /// throwing, so a caller checks this before selecting/reporting. </summary>
         public bool HasChanges => _log is { Count: > 0 };
 
+        public override bool WasRefused => !HasChanges;
+
         /// <summary> groupName non-empty wraps everything the run creates in one container object of
         /// that name, splitLayers gives each created object its own layer (both are
         /// GeneratorContext features) - part of the run, so they land in this same undo step. </summary>
@@ -131,14 +133,16 @@ namespace BH.GameEditor.Operations
         {
             var scope = TargetScope ?? level.Game;
             if (scope == level.Game)
-                return new GeneratorContext(level, FrameSpan.FromBounds(_startFrame, _endFrame), _parent, _layer, _seed, _selection,
+                return new GeneratorContext(level, FrameSpan.FromBounds(_startFrame, _endFrame), _parent, _layer, _seed,
+                    _selection,
                     _groupName, _splitLayers);
 
             if (_generator.Requirements.HasFlag(GeneratorRequirements.LevelScope)) return null;
 
             var counter = TargetCounter ?? (IObjectIdCounter)level.Settings;
             return new GeneratorContext(scope, counter, level.Settings, level.Resources,
-                FrameSpan.FromBounds(_startFrame, _endFrame), _parent, _layer, _seed, _selection, _groupName, _splitLayers);
+                FrameSpan.FromBounds(_startFrame, _endFrame), _parent, _layer, _seed, _selection, _groupName,
+                _splitLayers);
         }
     }
 }

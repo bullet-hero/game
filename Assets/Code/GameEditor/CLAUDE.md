@@ -46,6 +46,13 @@ else - a fresh `Execute` fires `AnyApplied` alone, so anything that must follow 
 there. `OperationBuffer.BufferUpdated` fires AFTER the operation has run (`LevelEditor` calls
 `NotifyApplied`), never when the pointer merely moves, so a listener reads the edited level.
 
+**`Execute` never leaves a failed edit in the history.** It still records BEFORE it applies (the
+object-budget lag, `OperationGraph.RetainedObjects`), and takes the node back with
+`OperationGraph.TryRetractLast` when `Redo` throws (logged, rethrown) or the operation reports
+`WasRefused` - the way an operation declines (no write, `Undo` a no-op). Either way it releases the
+operation, fires no signal and returns `false`, so a caller reads nothing off it afterwards.
+`OpGroup.Redo` is atomic over exceptions, and a group is refused only when every child is.
+
 **Caller-side pattern** (from `Services.GameEditor` or elsewhere):
 ```csharp
 var op = operationPool.Get<OpLevelObjectName>();

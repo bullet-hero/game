@@ -19,6 +19,9 @@ namespace BH.GameEditor.Operations.Objects
         private ObjectId _newParentId;
         private ObjectId _cachedOldParentId;
         private int _cachedOldLayer;
+        private bool _refused;
+
+        public override bool WasRefused => _refused;
 
         // Parent and the compensated Layer are overridden atomically; wired by hand, as this is not an
         // EditObjectOperation leaf.
@@ -40,6 +43,7 @@ namespace BH.GameEditor.Operations.Objects
             _newParentId = ObjectId.Null;
             _cachedOldParentId = ObjectId.Null;
             _cachedOldLayer = 0;
+            _refused = false;
 
             _modifiedPlacementParent = null;
             _modifiedKeyParent = default;
@@ -53,6 +57,7 @@ namespace BH.GameEditor.Operations.Objects
         {
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
+            _refused = false;
 
             // A TEMPLATE'S ROOT has no parent inside its template and is not in Objects (Prefab.Root): the
             // lookup below would throw. Refused here as well as greyed in the inspector: a disabled button
@@ -61,6 +66,7 @@ namespace BH.GameEditor.Operations.Objects
             {
                 BHLogger.LogError<OpLevelObjectParent>("A prefab template's root cannot be reparented - refused");
                 _newParentId = ObjectId.Null;
+                _refused = true;
                 return;
             }
 
@@ -77,6 +83,7 @@ namespace BH.GameEditor.Operations.Objects
                     $"Reparenting {ObjectId.value} would make a chain deeper than " +
                     $"{LevelRules.MaxObjectDepth} - refused");
                 _newParentId = _cachedOldParentId;
+                _refused = true;
                 return;
             }
 
@@ -109,6 +116,8 @@ namespace BH.GameEditor.Operations.Objects
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
+            if (_refused) return;
+
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
 

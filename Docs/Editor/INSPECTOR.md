@@ -157,6 +157,19 @@ looks like in the Object tab is in `PREFAB_MODE.md`; the search engine behind th
   representative's frame, and `Frame` is unique per track (`RuleCollectionUnique`), so the losers
   would silently overwrite each other. `KeyTrackTargets` has three shapes because the domains differ
   in what owns a keyframe (a `RectObject`, a `LevelTrack`, nothing); the owner travels WITH the frame.
+- **The Frame field MOVES a keyframe** (the structural Move operation; payload and Ease untouched) and
+  reads the live `_frameField.value`, never `evt.newValue`: UI Toolkit pools `ChangeEvent`, so after the
+  debounce delay the event reads back as 0. A multi-selection shows a dash and disables it, because
+  one number for several keys would collapse them onto each other; the timeline drag is the tool for
+  that. The last LOCAL frame a key may take is `FrameRules.LastFrameOf(FrameDuration)`, not the duration.
+- **Undo/Redo reaches the view through `AnyApplied`**, so every bound leaf re-`Bind`s (cheap to repeat)
+  or shows values it never pushed. A change of ease is cross-track by design: a Position+Rotation
+  selection is ONE undo step, the batch is owned by `InspectorKeyView` and each track only adds to it
+  (`IInspectorKeyTrackView.AddSetEase`). Every selected track is bound and visible at once.
+- **Color** serves `ShapeObject.Colors` and `TextObject.Colors` (same wire key, two ids), so a selection
+  can straddle both; the representative decides the mode, targets of the other kind are dropped, and the
+  corner colours are written to every bound key as an ABSOLUTE value (the shape follows the
+  representative too). The override toggle reads "any of the two".
 - **Rotation's arrow is the ROLL.** `CircularAngleView` draws Min, Max and the value this keyframe
   actually rolls. The midpoint is a number the level never uses (randomness is addressed, root
   `CLAUDE.md`), so averaging pointed at an angle the object never takes. The caller resolves the roll

@@ -4,6 +4,7 @@ using BH.Core.Models.Interfaces;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.Shared.Collections;
+using BH.Shared.Logging;
 using BH.SDK.Rules;
 
 namespace BH.GameEditor.Base
@@ -41,6 +42,11 @@ namespace BH.GameEditor.Base
         private bool _moveSkipped;
         public bool MoveSkipped => _moveSkipped;
 
+        // Same refusal as KeyframeOperation: Add onto an occupied frame, Remove/Move of an empty one.
+        private bool _refused;
+
+        public override bool WasRefused => _refused || _moveSkipped;
+
         public void InitAdd(int frame)
         {
             Action = KeyframeAction.Add;
@@ -67,6 +73,7 @@ namespace BH.GameEditor.Base
             SourceFrame = FrameRules.NoFrame;
             _removedCache = null;
             _moveSkipped = false;
+            _refused = false;
         }
 
         /// <summary> Localization key for Action == Add. See leaves' overrides for the naming
@@ -93,13 +100,28 @@ namespace BH.GameEditor.Base
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var framerate = level.Settings.Fps;
+            var keyframes = GetKeyframes(level);
+            _refused = false;
+            _moveSkipped = false;
 
             switch (Action)
             {
                 case KeyframeAction.Add:
+                    if (FindIndexByFrame(keyframes, Frame) >= 0)
+                    {
+                        Refuse($"the track already has a keyframe on frame {Frame}");
+                        break;
+                    }
+
                     InsertKeyframe(level, framerate, Frame, BuildNewKeyframe(level, Frame), ref levelState);
                     break;
                 case KeyframeAction.Remove:
+                    if (FindIndexByFrame(keyframes, Frame) < 0)
+                    {
+                        Refuse($"the track has no keyframe on frame {Frame}");
+                        break;
+                    }
+
                     _removedCache = RemoveKeyframe(level, Frame, ref levelState);
                     break;
                 case KeyframeAction.Move:
@@ -107,8 +129,14 @@ namespace BH.GameEditor.Base
                     // Same duplicate-frame guard as KeyframeOperation/AudioKeyframeOperation - see
                     // KeyframeOperation.Redo's own comment on why a same-frame collision is a no-op
                     // rather than silently overwriting.
-                    _moveSkipped = SourceFrame != Frame && FindIndexByFrame(GetKeyframes(level), Frame) >= 0;
+                    _moveSkipped = SourceFrame != Frame && FindIndexByFrame(keyframes, Frame) >= 0;
                     if (_moveSkipped) break;
+
+                    if (FindIndexByFrame(keyframes, SourceFrame) < 0)
+                    {
+                        Refuse($"the track has no keyframe on frame {SourceFrame}");
+                        break;
+                    }
 
                     var moved = RemoveKeyframe(level, SourceFrame, ref levelState);
                     moved.Frame = Frame;
@@ -119,6 +147,8 @@ namespace BH.GameEditor.Base
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
+            if (WasRefused) return; // Redo wrote nothing - mirror that no-op here
+
             var framerate = level.Settings.Fps;
 
             switch (Action)
@@ -131,14 +161,18 @@ namespace BH.GameEditor.Base
                     break;
                 case KeyframeAction.Move:
                 {
-                    if (_moveSkipped) break; // Redo never moved anything - mirror that no-op here
-
                     var moved = RemoveKeyframe(level, Frame, ref levelState);
                     moved.Frame = SourceFrame;
                     InsertKeyframe(level, framerate, SourceFrame, moved, ref levelState);
                     break;
                 }
             }
+        }
+
+        private void Refuse(string reason)
+        {
+            _refused = true;
+            BHLogger.LogWarning($"{OperationNameKey} refused: {reason}");
         }
 
         // ==================== shared sorted List<TKeyframe> + NativeSortedList<int,TKeyState> primitives ====================

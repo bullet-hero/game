@@ -26,11 +26,15 @@ namespace BH.GameEditor.Operations.Objects
 
         public override string OperationNameKey => "op_level_object_slip";
 
+        // Every early return leaves the delta at zero, the prefab refusals and a clamp to nothing alike.
+        public override bool WasRefused => _appliedDelta == 0;
+
         public void Init(ObjectId objectId, int deltaFrame)
         {
             ObjectId = objectId;
             DeltaFrame = deltaFrame;
         }
+
         public override void Reset()
         {
             ObjectId = ObjectId.Null;

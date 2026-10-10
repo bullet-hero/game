@@ -15,12 +15,12 @@ namespace BH.Services.GameEditor.Utils
     public static class EditorExtensions
     {
         // Pins TargetScope/TargetCounter to the active scope (level.Game, or the template in Prefab Mode) for
-        // the operation's WHOLE life, replays included: set on the FIRST Execute only (see
-        // LevelEditorOperation.TargetScope). Other placements resync in LevelEditor.ResyncIfPrefabScoped.
-        public static void Execute(this LevelEditor editor, LevelEditorOperation operation, GameData gameData)
+        // the operation's WHOLE life, replays included (LevelEditorOperation.TargetScope). False = locked
+        // out or refused, and the operation is already released: read nothing off it afterwards.
+        public static bool Execute(this LevelEditor editor, LevelEditorOperation operation, GameData gameData)
         {
             PinScope(operation, gameData);
-            editor.Execute(operation, gameData.Level, gameData.MetaInfo.Meta, ref gameData.LevelState);
+            return editor.Execute(operation, gameData.Level, gameData.MetaInfo.Meta, ref gameData.LevelState);
         }
 
         // Recursive: an OpGroup's children read `TargetScope ?? level.Game` themselves, and an unpinned child
@@ -113,27 +113,29 @@ namespace BH.Services.GameEditor.Utils
 
         // Selection as a side effect of THIS operation, folded into its undo step (SelectionSnapshotBefore/
         // After). Only for a genuine consequence; a manual click elsewhere uses SelectionService.Select.
-        public static void ExecuteAndSelect(this LevelEditor editor, LevelEditorOperation operation, GameData gameData,
+        public static bool ExecuteAndSelect(this LevelEditor editor, LevelEditorOperation operation, GameData gameData,
             SelectionService selection, ObjectId newSelection)
         {
             var before = SnapshotObjectSelection(selection);
-            editor.Execute(operation, gameData); // clears both snapshot fields first - see its own comment
+            // Clears both snapshot fields first - see its own comment. False: released, select nothing.
+            if (!editor.Execute(operation, gameData)) return false;
             operation.SelectionSnapshotBefore = before;
             selection.DeselectAll();
             selection.Select(newSelection);
             operation.SelectionSnapshotAfter = new[] { newSelection };
+            return true;
         }
 
         // The N-object form (a paste). What to select is a CALLBACK, not a list: a paste mints its ids inside
         // its first Redo, so nothing can name them until Execute has returned.
-        public static void ExecuteAndSelect(this LevelEditor editor, LevelEditorOperation operation, GameData gameData,
+        public static bool ExecuteAndSelect(this LevelEditor editor, LevelEditorOperation operation, GameData gameData,
             SelectionService selection, Func<IReadOnlyList<ObjectId>> resolveNewSelection)
         {
             var before = SnapshotObjectSelection(selection);
-            editor.Execute(operation, gameData); // clears both snapshot fields first - see its own comment
+            if (!editor.Execute(operation, gameData)) return false;
 
             var newSelection = resolveNewSelection();
-            if (newSelection == null || newSelection.Count == 0) return;
+            if (newSelection == null || newSelection.Count == 0) return true;
 
             operation.SelectionSnapshotBefore = before;
             selection.DeselectAll();
@@ -146,45 +148,48 @@ namespace BH.Services.GameEditor.Utils
             }
 
             operation.SelectionSnapshotAfter = after;
+            return true;
         }
 
-        public static void ExecuteAndSelectKey(this LevelEditor editor, LevelEditorOperation operation,
+        public static bool ExecuteAndSelectKey(this LevelEditor editor, LevelEditorOperation operation,
             GameData gameData,
             KeySelectionService keySelection, KeyId newSelection)
         {
             var before = SnapshotKeySelection(keySelection);
-            editor.Execute(operation, gameData); // clears both snapshot fields first - see its own comment
+            if (!editor.Execute(operation, gameData)) return false;
             operation.SelectionSnapshotBefore = before;
             keySelection.DeselectAll();
             keySelection.Select(newSelection);
             operation.SelectionSnapshotAfter = new[] { newSelection };
+            return true;
         }
 
-        // For a MOVE that can be a no-op (KeyframeOperation.MoveSkipped): wasSkipped is a callback, knowable
-        // only after Execute. A skip leaves selection untouched and writes no snapshot-after, so the undo
-        // step folds in no selection change that never happened.
-        public static void ExecuteAndReselectKeyUnlessSkipped(this LevelEditor editor, LevelEditorOperation operation,
+        // For a MOVE that can be a no-op (KeyframeOperation.MoveSkipped). A lone skipped move is refused and
+        // released, so Execute is false before wasSkipped is asked; wasSkipped covers a composite whose own
+        // children skip. A skip leaves selection and both snapshots untouched.
+        public static bool ExecuteAndReselectKeyUnlessSkipped(this LevelEditor editor, LevelEditorOperation operation,
             GameData gameData,
             KeySelectionService keySelection, KeyId oldSelection, KeyId newSelection, Func<bool> wasSkipped)
         {
             var before = SnapshotKeySelection(keySelection);
-            editor.Execute(operation, gameData); // clears both snapshot fields first - see its own comment
-            if (wasSkipped()) return; // no selection change happened - leave both fields null (no-op to apply)
+            if (!editor.Execute(operation, gameData)) return false;
+            if (wasSkipped()) return true; // no selection change happened - leave both fields null
 
             operation.SelectionSnapshotBefore = before;
             keySelection.Deselect(oldSelection);
             keySelection.Select(newSelection);
             operation.SelectionSnapshotAfter = new[] { newSelection };
+            return true;
         }
 
         // The batch form. Only the ONE executed operation carries the snapshots (UndoWithSelection reads only
         // the top-level one). applySelectionChange runs after Commit, when MoveSkipped is knowable; an all-
-        // skipped batch leaves selection and both snapshots untouched.
+        // skipped batch is refused, so Commit is false and selection and both snapshots stay untouched.
         public static bool CommitAndReselectKeys(this GroupBuilder builder, KeySelectionService keySelection,
             Action applySelectionChange)
         {
             var before = SnapshotKeySelection(keySelection);
-            if (!builder.Commit()) return false;
+            if (!builder.Commit() || builder.Committed == null) return false;
 
             applySelectionChange();
 

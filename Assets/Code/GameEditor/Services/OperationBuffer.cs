@@ -89,6 +89,11 @@ namespace BH.GameEditor.Services
             _graph.Add(operation);
         }
 
+        /// <summary> Takes back the node the last <see cref="Add"/> recorded - see
+        /// <see cref="OperationGraph.TryRetractLast"/>. The caller owns the operation again on true.
+        /// </summary>
+        public bool TryRetractLast() => _graph.TryRetractLast();
+
         public LevelEditorOperation Undo()
         {
             TryUndo(out var operation);

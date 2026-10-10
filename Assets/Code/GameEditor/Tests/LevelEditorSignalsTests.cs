@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using BH.Core;
 using BH.Core.Models.Controls;
 using BH.Core.Services;
+using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
@@ -11,6 +14,7 @@ using BH.SDK.Models.SettingGroups;
 using NUnit.Framework;
 using UniRx;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace BH.GameEditor.Tests
 {
@@ -20,6 +24,31 @@ namespace BH.GameEditor.Tests
     public class LevelEditorSignalsTests
     {
         private const int StartFrame = 20;
+
+        // Parameterless: OperationPool's static constructor instantiates every LevelEditorOperation.
+        private class FailingOp : LevelEditorOperation
+        {
+            public bool Throws;
+            public bool Refuses;
+
+            public override string OperationNameKey => "test_op_LevelEditorSignalsTests";
+            public override bool WasRefused => Refuses;
+
+            public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
+            {
+                if (Throws) throw new InvalidOperationException("test failure");
+            }
+
+            public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
+            {
+            }
+
+            public override void Reset()
+            {
+                Throws = false;
+                Refuses = false;
+            }
+        }
 
         private static OperationPool MakePool()
         {
@@ -105,6 +134,68 @@ namespace BH.GameEditor.Tests
 
             CollectionAssert.AreEqual(new[] { StartFrame + 1, StartFrame, StartFrame + 1 }, seen,
                 "each notification reads the state its own step produced, once per step");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Execute_AThrowingOperation_LeavesNoHistory_AndRethrows()
+        {
+            var level = BuildLevel(out var scope, out var obj);
+            using var pool = MakePool();
+            using var buffer = new OperationBuffer(pool, new GameEditorSettings(), PlatformKind.Desktop);
+            using var editor = new LevelEditor(buffer, pool);
+
+            var levelState = default(LevelState);
+            editor.Execute(Move(pool, scope, obj.ObjectId), level, null, ref levelState);
+            var before = buffer.Graph.Current;
+
+            var signals = 0;
+            using var anySub = editor.AnyApplied.Subscribe(_ => signals++);
+            using var bufferSub = buffer.BufferUpdated.Subscribe(_ => signals++);
+
+            var failing = pool.Get<FailingOp>();
+            failing.Throws = true;
+
+            LogAssert.Expect(LogType.Error, new Regex("threw"));
+            Assert.Throws<InvalidOperationException>(() => editor.Execute(failing, level, null, ref levelState));
+
+            Assert.AreSame(before, buffer.Graph.Current);
+            Assert.IsEmpty(before.Children, "the node recorded for the failed edit is gone");
+            Assert.AreEqual(0, signals);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Execute_ARefusedOperation_ReturnsFalse_AndLeavesNoHistory()
+        {
+            var level = BuildLevel(out var scope, out var obj);
+            using var pool = MakePool();
+            using var buffer = new OperationBuffer(pool, new GameEditorSettings(), PlatformKind.Desktop);
+            using var editor = new LevelEditor(buffer, pool);
+
+            var levelState = default(LevelState);
+            Assert.IsTrue(editor.Execute(Move(pool, scope, obj.ObjectId), level, null, ref levelState));
+            var before = buffer.Graph.Current;
+
+            var signals = 0;
+            using var anySub = editor.AnyApplied.Subscribe(_ => signals++);
+            using var bufferSub = buffer.BufferUpdated.Subscribe(_ => signals++);
+
+            var refused = pool.Get<FailingOp>();
+            refused.Refuses = true;
+
+            Assert.IsFalse(editor.Execute(refused, level, null, ref levelState));
+            Assert.AreSame(before, buffer.Graph.Current);
+            Assert.IsEmpty(before.Children);
+            Assert.AreEqual(0, signals);
+            Assert.AreEqual(1, buffer.UndoCount, "the one real edit is still there");
+
+            Assert.IsTrue(editor.Execute(Move(pool, scope, obj.ObjectId), level, null, ref levelState));
+            Assert.AreEqual(2, signals, "an ordinary edit after it signals exactly as before");
         }
     }
 }

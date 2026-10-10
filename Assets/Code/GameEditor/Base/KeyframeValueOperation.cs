@@ -7,6 +7,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
 using BH.Shared.Collections;
+using BH.Shared.Logging;
 using BH.SDK.Rules;
 
 namespace BH.GameEditor.Base
@@ -39,6 +40,11 @@ namespace BH.GameEditor.Base
         // it first, same reasoning EditObjectOperation's OperationValueCached already relies on.
         private TKeyframe _previousKeyframe;
 
+        // Redo found no keyframe on Frame: nothing written, nothing cached, Undo mirrors the no-op.
+        private bool _refused;
+
+        public override bool WasRefused => _refused;
+
         // See KeyframeOperation's own doc comment on ModificationField - same whole-track-override
         // machinery, just triggered from an in-place value edit instead of Add/Remove/Move.
         protected virtual int ModificationField => ModificationFields.None;
@@ -65,6 +71,7 @@ namespace BH.GameEditor.Base
             Frame = FrameRules.NoFrame;
             NewKeyframe = null;
             _previousKeyframe = null;
+            _refused = false;
 
             _modifiedPlacement = null;
             _modifiedKey = default;
@@ -80,13 +87,22 @@ namespace BH.GameEditor.Base
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var obj = Apply(NewKeyframe, level, ref levelState);
+            _refused = !TryApply(NewKeyframe, level, ref levelState, out var obj);
+            if (_refused)
+            {
+                BHLogger.LogWarning(
+                    $"{OperationNameKey} refused: object {ObjectId.value} has no keyframe on frame {Frame}");
+                return;
+            }
+
             RecordModification(level, obj);
             ResyncShaderVerdict(level, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            Apply(_previousKeyframe, level, ref levelState);
+            if (_refused) return;
+
+            TryApply(_previousKeyframe, level, ref levelState, out _);
             RevertModification();
             ResyncShaderVerdict(level, ref levelState);
         }
@@ -98,12 +114,13 @@ namespace BH.GameEditor.Base
             ShapeVerdictResync.Resync(level.Game, ObjectId, ref levelState);
         }
 
-        private TObject Apply(TKeyframe keyframe, Level level, ref LevelState levelState)
+        private bool TryApply(TKeyframe keyframe, Level level, ref LevelState levelState, out TObject obj)
         {
             var scope = TargetScope ?? level.Game;
-            var obj = (TObject)scope.GetObject(ObjectId);
+            obj = (TObject)scope.GetObject(ObjectId);
             var list = GetKeyframes(obj);
             var index = FindIndexByFrame(list, Frame);
+            if (index < 0) return false;
 
             _previousKeyframe = list[index];
             list[index] = keyframe;
@@ -112,7 +129,7 @@ namespace BH.GameEditor.Base
             // PrefabMaterializer.Resync instead (see EditorExtensions).
             if (scope == level.Game)
                 GetGroup(ref levelState).SetElement(ObjectId, index, ToState(keyframe, level.Settings.Fps));
-            return obj;
+            return true;
         }
 
         // Whole-track override, same reasoning as KeyframeOperation.RecordModification.

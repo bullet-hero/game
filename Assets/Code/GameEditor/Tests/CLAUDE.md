@@ -64,6 +64,8 @@ layer-wide conventions. This file is folder-local.
   someone later "hardens" the write path with a clamp, the first of those is what says no.
 - `Tests/RawVersionUtilsTests.cs` - the label's format, that an ordinary model has none, that it is
   **not inherited** from a base, and that the three nested envelopes under `Level` all report one.
+- `Tests/OperationRefusalTests.cs` - `WasRefused` on the refusing operations: the Redo writes nothing,
+  says so, and `Reset` clears it (what `LevelEditor.Execute` retracts on).
 - `Tests/ModificationRecorderTests.cs` - `ModificationRecorder`'s `TryFind`/`Record`/`Revert` triad,
   including the scope-relative-id trap.
 - Coverage priority per root CLAUDE.md: the sorted-list/native-collection helpers in `Base/` and any

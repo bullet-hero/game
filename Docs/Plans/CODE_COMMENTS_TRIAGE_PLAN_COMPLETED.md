@@ -6,10 +6,9 @@ and no knowledge that lived in a removed comment is lost: each fact either stays
 form, or lands in the one doc that owns its subsystem, or is provably a restatement of something
 already written.
 
-Written 2026-10-10 at gv 1.2.0. **Progress (2026-10-10):** phase 0 done; phase 1 done everywhere except
-the files that held the author's work in flight at the time (gizmos, `InspectorKeyView`,
-`InspectorKeyColorView`, `LocalTimelineView`, `StateValuesExtensionsTests`) and the vendored
-`FastNoise.cs` - `comment_worklist.py` lists exactly those. Phase 2 not started.
+Written 2026-10-10 at gv 1.2.0. **Completed 2026-10-10**: all three phases. `comment_worklist.py`
+lists only the vendored `FastNoise.cs`; `Shared.Tests`' `CommentLimitTests` passes; Broad EditMode
+7155/7155. Units ran in parallel sessions, which is why U4 forbids the Edit tool and U6 compiles once.
 
 ## Context
 

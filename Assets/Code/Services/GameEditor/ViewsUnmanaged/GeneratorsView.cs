@@ -568,12 +568,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var operation = _operationPool.Get<OpRunGenerator>();
             operation.Init(_current, _parametersByKey[_current.NameKey], _startFrame.value, _endFrame.value,
                 GeneratedParentId(), _layer.value, (uint)_seed.value, before, GroupName(), SplitLayers());
-            _editor.Execute(operation, _gameData);
+            var applied = _editor.Execute(operation, _gameData);
 
             // Selecting what was just generated is a consequence of the run, so it folds into the
-            // run's OWN undo step (see LevelEditorOperation.SelectionSnapshotBefore/After) rather
-            // than becoming a separate, separately-undoable selection change.
-            var created = operation.CreatedIds;
+            // run's OWN undo step (see LevelEditorOperation.SelectionSnapshotBefore/After). A run that
+            // produced nothing is refused and released, so nothing is read off it then.
+            var created = applied ? operation.CreatedIds : Array.Empty<ObjectId>();
             if (created.Count > 0)
             {
                 var after = new ObjectId[created.Count];

@@ -6,6 +6,7 @@ using BH.SDK.Models.Audio;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
+using BH.Shared.Logging;
 using BH.SDK.Rules;
 
 namespace BH.GameEditor.Base
@@ -35,6 +36,11 @@ namespace BH.GameEditor.Base
 
         private TKeyframe _previousKeyframe;
 
+        // Redo found no keyframe on Frame: nothing written, nothing cached, Undo mirrors the no-op.
+        private bool _refused;
+
+        public override bool WasRefused => _refused;
+
         public void Init(AudioId audioId, int frame, TKeyframe newKeyframe)
         {
             AudioId = audioId;
@@ -49,6 +55,7 @@ namespace BH.GameEditor.Base
             Frame = FrameRules.NoFrame;
             NewKeyframe = null;
             _previousKeyframe = null;
+            _refused = false;
         }
 
         public override string OperationNameKey => "op_keyframe_edit";
@@ -56,18 +63,29 @@ namespace BH.GameEditor.Base
         public override string Describe(Level level) => OperationDetails.Join(
             "audio #" + AudioId.value, OperationDetails.Frame(Frame));
 
-        public override void Redo(Level level, LevelMeta meta, ref LevelState levelState) => Apply(NewKeyframe, level, ref levelState);
-        public override void Undo(Level level, LevelMeta meta, ref LevelState levelState) => Apply(_previousKeyframe, level, ref levelState);
+        public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            _refused = !TryApply(NewKeyframe, level, ref levelState);
+            if (_refused)
+                BHLogger.LogWarning(
+                    $"{OperationNameKey} refused: audio {AudioId.value} has no keyframe on frame {Frame}");
+        }
+        public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            if (!_refused) TryApply(_previousKeyframe, level, ref levelState);
+        }
 
-        private void Apply(TKeyframe keyframe, Level level, ref LevelState levelState)
+        private bool TryApply(TKeyframe keyframe, Level level, ref LevelState levelState)
         {
             var track = level.Audio.Tracks[AudioId];
             var list = GetKeyframes(track);
             var index = FindIndexByFrame(list, Frame);
+            if (index < 0) return false;
 
             _previousKeyframe = list[index];
             list[index] = keyframe;
             GetGroup(ref levelState).SetElement(AudioId, index, ToState(keyframe, level.Settings.Fps));
+            return true;
         }
 
         private static int FindIndexByFrame(List<TKeyframe> list, int frame)

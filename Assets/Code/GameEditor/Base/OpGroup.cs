@@ -52,6 +52,18 @@ namespace BH.GameEditor.Base
             }
         }
 
+        // Empty, or every child declined: the group changed nothing. Some refusing is still an applied group.
+        public override bool WasRefused
+        {
+            get
+            {
+                for (var i = 0; i < _children.Count; i++)
+                    if (!_children[i].WasRefused)
+                        return false;
+                return true;
+            }
+        }
+
         public void Init(string nameKey)
         {
             _nameKey = nameKey;
@@ -70,10 +82,22 @@ namespace BH.GameEditor.Base
             _nameKey = null;
         }
 
+        // Atomic over exceptions: a child throwing undoes the ones before it, in reverse, then rethrows. A
+        // child that throws halfway keeps its own partial write - only whole children are rolled back.
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            for (var i = 0; i < _children.Count; i++)
-                _children[i].Redo(level, meta, ref levelState);
+            var i = 0;
+            try
+            {
+                for (; i < _children.Count; i++)
+                    _children[i].Redo(level, meta, ref levelState);
+            }
+            catch
+            {
+                for (var k = i - 1; k >= 0; k--)
+                    _children[k].Undo(level, meta, ref levelState);
+                throw;
+            }
         }
 
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)

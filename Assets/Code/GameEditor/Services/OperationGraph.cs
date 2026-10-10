@@ -28,6 +28,11 @@ namespace BH.GameEditor.Services
         private OperationNode _savedNode;
         private bool _savedNodeEvicted;
 
+        // What the most recent Add overwrote, for TryRetractLast; cleared by anything that moves Current.
+        private OperationNode _lastAdded;
+        private OperationNode _lastAddedPreviousPreferred;
+        private bool _lastAddedForked;
+
         /// <summary> How many nodes the graph holds before it starts evicting. </summary>
         public int Capacity { get; }
 
@@ -131,6 +136,7 @@ namespace BH.GameEditor.Services
         public OperationNode Add(LevelEditorOperation operation)
         {
             var forking = Current.Children.Count > 0;
+            var previousPreferred = Current.PreferredChild;
 
             var node = new OperationNode
             {
@@ -148,8 +154,39 @@ namespace BH.GameEditor.Services
             Current = node;
             _all.Add(node);
 
+            _lastAdded = node;
+            _lastAddedPreviousPreferred = previousPreferred;
+            _lastAddedForked = forking;
+
             Trim();
             return node;
+        }
+
+        // The Add half of a failed Execute. Not a full rewind: the id counter keeps moving, and whatever Trim
+        // evicted inside that Add stays evicted - the next edit would have taken it anyway.
+
+        /// <summary> Removes the node the most recent Add stepped onto, while it is still Current and
+        /// childless. Does not release its operation - the caller owns it again on true. </summary>
+        public bool TryRetractLast()
+        {
+            var node = _lastAdded;
+            if (node == null || node != Current || node.Children.Count > 0) return false;
+
+            // Trim may have slid the root onto the node itself, which also released its operation.
+            var parent = node.Parent;
+            if (parent == null) return false;
+
+            parent.Children.Remove(node);
+            parent.PreferredChild = parent.Children.Contains(_lastAddedPreviousPreferred)
+                ? _lastAddedPreviousPreferred
+                : parent.Children.Count > 0 ? parent.Children[^1] : null;
+            if (_lastAddedForked && _laneCounter == node.Lane) _laneCounter--;
+
+            Current = parent;
+            _all.Remove(node);
+            node.Reset();
+            ForgetLastAdded();
+            return true;
         }
 
         /// <summary> Steps back one operation, handing back the one to revert. </summary>
@@ -164,6 +201,7 @@ namespace BH.GameEditor.Services
             operation = Current.Operation;
             Current.Parent.PreferredChild = Current;
             Current = Current.Parent;
+            ForgetLastAdded();
             return true;
         }
 
@@ -178,6 +216,7 @@ namespace BH.GameEditor.Services
 
             Current = Current.PreferredChild;
             operation = Current.Operation;
+            ForgetLastAdded();
             return true;
         }
 
@@ -192,6 +231,7 @@ namespace BH.GameEditor.Services
             isUndo = false;
 
             if (target == null || target == Current || !Contains(target)) return false;
+            ForgetLastAdded();
 
             // Target below us: descend into the child that leads to it, and make that the preferred
             // branch - a jump means "this line is the one I am on now", the same way a checkout does.
@@ -281,6 +321,7 @@ namespace BH.GameEditor.Services
 
             _idCounter = 0;
             _laneCounter = 0;
+            ForgetLastAdded();
 
             Root = new OperationNode { Id = _idCounter++, Time = DateTime.Now };
             Current = Root;
@@ -307,6 +348,14 @@ namespace BH.GameEditor.Services
             _all.Clear();
             _protected.Clear();
             _removed.Clear();
+            ForgetLastAdded();
+        }
+
+        private void ForgetLastAdded()
+        {
+            _lastAdded = null;
+            _lastAddedPreviousPreferred = null;
+            _lastAddedForked = false;
         }
 
         private OperationNode FindChildOnPathTo(OperationNode target)

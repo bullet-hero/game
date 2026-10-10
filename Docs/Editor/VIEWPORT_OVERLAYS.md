@@ -216,6 +216,29 @@ matrix math.
 - **Every division in `GizmosMath` is signed and zero-safe** (`SafeDivide`): a mirrored parent is
   undone by dividing by its negative extent, and a zero extent (a group node's zero
   `defaults.size`, a scale animated through zero) answers no change instead of infinity.
+- **Anchors normalize against the PARENT, never the object.** An anchor edit resizes the object it is
+  on, so dividing the world delta by the object's own size makes the next pointer move divide by a
+  different size: the value oscillates on every move and still settles near the right place on
+  release. Pivot is the one mode that takes the object (`self`), since a pivot lives in its own
+  rotated box.
+- **Hit-testing** (`GizmosInputService`): Center and Ring are tested in their own pass BEFORE the
+  shafts, for every object, because the small Center sits inside the arrows' combined rect and a click
+  meant for the middle must win. `AxisX`/`AxisY` are never queried: `ShaftX`/`ShaftY` carry one rect
+  over the WHOLE arrow in the shaft's local space (thickness x `hitSizeOffset.x` across, the drawn shaft
+  being a couple of pixels; `hitSizeOffset.y` x thickness past the tip, to cover the head; nothing
+  behind the origin). `CollisionDetection.PointRectangle` takes the rect CENTER, not a corner. Center
+  and Ring alone take the real-collider path (the same pipeline as `CollisionPointShapeJob`: AABB
+  early-out, then `PointTriangle`), with the scale inflated by `colliderInflate` because the authored
+  collider preset is inset from the rendered quad; Ring tests the filled `Circle` collider, not the
+  drawn `Circle_T16`, so the whole disc is grabbable.
+- **`BaseScale` is 0.5 and lives in `GizmosOverlayService`**: the handles read oversized on a phone's
+  viewport. Halving there keeps every mode in proportion, which `GizmosShapeFactory`'s per-mode
+  constants would not, and it cannot move into `Gizmos.Scale`'s default, because that number is the
+  author's (a written settings file keeps its 1).
+- **Inside Prefab Mode the overlay reads the selection as empty**: `SelectedIds` then holds the open
+  TEMPLATE's ids, unique only in that scope, so one could equal a level object's id and a handle would
+  grab the wrong object. It is read as empty rather than returned from early, so the teardown clears
+  what the transition left behind.
 
 - `GizmosModeService` - single source of truth: `ActiveMode` (`GizmosMode`: None/Position/Rotation/
   Scale/Size/Anchors/Pivot, the 7 mutually-exclusive `gizmos-*` toolbar buttons in `EditorView`) plus

@@ -37,6 +37,11 @@ namespace BH.GameEditor.Operations.Objects
         private readonly Dictionary<ObjectId, RectObject> _leftSnapshots = new();
         private readonly List<RectObject> _movedWhole = new();
 
+        // Every early return in Redo comes before the first write, so a refusal changed nothing.
+        private bool _refused;
+
+        public override bool WasRefused => _refused;
+
         public override string OperationNameKey => "op_level_object_split";
 
         public void Init(ObjectId objectId, int cutFrame)
@@ -51,6 +56,7 @@ namespace BH.GameEditor.Operations.Objects
             _createdCache.Reset();
             _leftSnapshots.Clear();
             _movedWhole.Clear();
+            _refused = false;
         }
 
         /// <summary> What the cut created - valid right after Execute, for re-selecting it. </summary>
@@ -61,6 +67,7 @@ namespace BH.GameEditor.Operations.Objects
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
             var framerate = level.Settings.Fps;
+            _refused = true;
 
             if (!scope.Objects.TryGetValue(ObjectId, out var root)) return;
 
@@ -105,6 +112,7 @@ namespace BH.GameEditor.Operations.Objects
                 _createdCache.Set(created);
             }
 
+            _refused = false;
             MakeLeftHalves(scope, sides, syncLevelState, framerate, ref levelState);
 
             if (syncLevelState)

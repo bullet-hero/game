@@ -32,23 +32,13 @@ using BH.Services.Shared.ViewsUnmanaged;
 namespace BH.Services.GameEditor.Timelines
 {
     /// <summary>
-    /// Timeline for editing the keyframes of a SINGLE bound thing at a time - either a RectObject
-    /// (SelectionService) or a LevelTrack/audio track (AudioSelectionService), same lifecycle idea
-    /// as InspectorView/InspectorKeyView, but as its own BaseTimelineView instead of a plain View.
-    /// The two domains are mutually exclusive (selecting one deselects the other, see
-    /// OnObjectSelected/OnAudioTrackSelected) since only one thing's tracks can be shown at once.
-    /// Reuses the same virtualization/query machinery as LevelTimelineView; unlike it, lanes here
-    /// are field tracks (KeyTrack), not object layers, and items are small point markers
-    /// (Width = a fixed small frame constant, centered on the exact keyframe) rather than clips
-    /// spanning a duration.
+    /// Keyframe timeline of ONE bound RectObject or audio LevelTrack (mutually exclusive). Lanes are
+    /// KeyTrack fields, items point markers.
     /// </summary>
     public class LocalTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource,
         ITimelineKeyNavigation, ITimelineMarkerSource
     {
-        // Visual width of a point marker, in frame-units вЂ” TimelineItemsDrawer sizes/positions
-        // items purely in frame-space (pixels = Width/StartX * pixelsPerFrame * scale), so a
-        // "point" is just a very narrow clip, geometrically centered on its real Frame via
-        // StartX = Frame - PointWidthFrames/2 (zero drawer changes needed for this)
+        // A point is a very narrow clip centered on its Frame (StartX = Frame - PointWidthFrames/2).
         private const float PointWidthFrames = 1f;
 
         private static readonly KeyTrack[] RectTracks =
@@ -116,10 +106,8 @@ namespace BH.Services.GameEditor.Timelines
 
         private LevelTrack _boundAudioTrack;
 
-        // RectObject and LevelTrack both implement IFrameBounds (one FrameSpan) - this is
-        // the one bound-thing-agnostic reference used for frame-range math (GetBoundDurationFrames,
-        // the time-arrow<->PlayData conversion), so that math doesn't need its own IsAudioBound
-        // branch on top of the ones already needed for track lists/keyframe collection/CRUD.
+        // One IFrameBounds (RectObject and LevelTrack both implement it) for frame-range math, so that math
+        // needs no IsAudioBound branch of its own.
         private IFrameBounds _boundBounds;
         private readonly FrameSpanContextService _spanContext;
         private readonly ILocalizedText _text;
@@ -127,27 +115,15 @@ namespace BH.Services.GameEditor.Timelines
 
         private int _dataVersion;
 
-        // Per-LANE (not per-object) "prefab-related" flag, recomputed every RebuildTracks - drives
-        // GetItemTint. Tint means "this track is still exactly what the template says" (inherited),
-        // NOT "this track has been overridden" - the same sense as the clip-level tint in the two
-        // object timelines. The rule itself lives in PrefabTintRules.IsTrackInherited, which all
-        // three surfaces share; what it comes to here is that a lane is tinted while some placement
-        // owns the track and has no override stored for it - the outer placement for a materialized
-        // child, the placement ITSELF for its own template-owned half. The moment a keyframe is
-        // added/edited/moved on the track (or the whole list gets rewritten), the operation stores a
-        // whole-track override and the tint drops. Identical inside Prefab Mode and outside it: the
-        // scope asked is ActiveObjectScope, which is the active template while inside one, so a
-        // nested placement's flattened children answer there exactly as they do in the level.
-        // Never true for audio (a Prefab scope only ever holds RectObject-derived objects).
+        // Per-LANE flag, recomputed every RebuildTracks, drives GetItemTint: tinted = still what the
+        // template says (inherited), not overridden. Rule: PrefabTintRules.IsTrackInherited
+        // (Docs/Editor/PREFAB_MODE.md). Never true for audio.
         private bool[] _laneIsPrefabRelated = Array.Empty<bool>();
 
         private bool IsAudioBound => _boundAudioId.IsValid();
 
-        // ObjectId.PrefabRoot IS NOT A VALID LEVEL ID AND IS STILL A BOUND OBJECT - the one place
-        // that distinction is load-bearing in this view. IsValid() means "an id the level can mint"
-        // and the template's root is a reserved address instead (see ObjectId.PrefabRoot), so the
-        // plain IsValid() test here answered false for it: the whole timeline stayed swapped out
-        // for its placeholder while the root was perfectly well bound, with tracks and all.
+        // ObjectId.PrefabRoot is a reserved address, not IsValid(), and still a BOUND object
+        // (Docs/Editor/PREFAB_MODE.md).
         private bool IsObjectBound => _boundObjectId.IsValid() || _boundObjectId == ObjectId.PrefabRoot;
         private bool IsBound => IsObjectBound || IsAudioBound;
 
@@ -270,10 +246,8 @@ namespace BH.Services.GameEditor.Timelines
             _placeholder.style.display = IsBound ? DisplayStyle.None : DisplayStyle.Flex;
             SetChromeVisible(IsBound);
 
-            // Prefab Mode has no live preview, so there is no clock for the playhead to scrub -
-            // both conversions below already refuse to run there (OnArrowFrameChanged). Every
-            // bind and unbind passes through here, and entering or leaving the mode is one of
-            // them, so this is where the arrow follows the mode.
+            // Prefab Mode has no live preview, so no clock to scrub: the arrow follows the mode on every
+            // bind.
             _timeArrowDrawer.Visible = _gameData.ActivePrefabId == null;
         }
 
@@ -298,10 +272,7 @@ namespace BH.Services.GameEditor.Timelines
         private void OnObjectSelected(ObjectId objectId)
         {
             if (_gameData.Level == null) return;
-            // ActiveObjectScope, so a template's own object arrives here like any other - the
-            // selection is scope-relative and PrefabTimelineView no longer binds this view by hand.
-            // TryGetObject rather than Objects[..] because ObjectId.PrefabRoot is a FIELD of the
-            // template and never an entry in that dictionary (see Prefab.Root).
+            // TryGetObject, not Objects[..]: ObjectId.PrefabRoot is a FIELD of the template (Prefab.Root).
             if (!_gameData.ActiveObjectScope.TryGetObject(objectId, out var obj)) return;
 
             BindObjectImpl(objectId, obj);
@@ -318,11 +289,7 @@ namespace BH.Services.GameEditor.Timelines
 
         private void BindObjectImpl(ObjectId objectId, RectObject obj)
         {
-            // A real OnAdd of the id already bound (it is still selected and was added again, e.g.
-            // re-picked in the hierarchy) is not a new binding: treating it as one would wipe the
-            // keyframe selection below for no change at all. Edits no longer arrive here -
-            // SelectionService.ReaffirmSelection replays on OnReaffirm, which this view ignores, and
-            // RebuildData re-reads a replaced instance itself.
+            // Re-adding the already bound id is not a new binding: it would wipe the keyframe selection.
             if (_boundObjectId == objectId) return;
 
             _audioSelection.DeselectAll(); // mutual exclusion - only one domain's tracks shown at once
@@ -425,11 +392,8 @@ namespace BH.Services.GameEditor.Timelines
             return _gameData.Level.Audio.Tracks.GetValueOrDefault(audioId);
         }
 
-        // AN ANCHORED EDGE MOVES WITH THE PARENT AND THE AUTHORED NUMBER DOES NOT, and a TEMPLATE
-        // ROOT has neither - FrameSpanContextService.GetShownSpan is where both answers live now,
-        // beside the scope timeline it needs for the second one. It used to be inlined here and the
-        // ruler missed the first: shrinking a parent from 120 to 90 moved the inspector's Duration
-        // while this timeline went on drawing 120 frames of lane for an object that stops at 90.
+        // An anchored edge follows the parent and a template root has no authored span of its own:
+        // FrameSpanContextService.GetShownSpan answers both.
         private FrameSpan ShownSpan()
         {
             // An audio track has no parent to follow and is not an object at all.
@@ -459,10 +423,8 @@ namespace BH.Services.GameEditor.Timelines
             MarkDirty();
         }
 
-        // Everything here is in the bound thing's own LOCAL frame space, which is what this whole
-        // timeline is drawn in - a global marker frame fed in raw would snap keys to nonsense. The
-        // beat grid is already local by the time it gets here (RebuildMarkers rebased it), which is
-        // what keeps the drawn grid and the snapped one from ever disagreeing.
+        // Everything is in the bound thing's LOCAL frame space; the beat grid arrives already rebased
+        // (RebuildMarkers), so the drawn grid and the snapped one agree.
         protected override void CollectSnapFrames(List<int> buffer)
         {
             base.CollectSnapFrames(buffer); // the arrow is already local, see OnArrowFrameChanged
@@ -483,17 +445,13 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Markers ====================
 
-        // Level-global marker frames -> this timeline's own local frame space, dropping everything
-        // the bound thing doesn't span. No Prefab Mode branch is needed (unlike the time-arrow
-        // conversions above, which DO carry one): EnterPrefabMode deselects everything and
-        // SelectionService refuses to select while it is active, so nothing is ever bound here in
-        // Prefab Mode and this simply never runs. Mirrors CollectSnapFrames' own conversion.
+        // Level-global marker frames -> this timeline's local space, dropping what the bound thing doesn't
+        // span. No Prefab Mode branch: EnterPrefabMode deselects and selection is refused there. Mirrors
+        // CollectSnapFrames.
         private void RebuildMarkers()
         {
-            // Guarded on IsBound as well as on the level. This used to be reached only from
-            // RebuildTracks, which checks both before calling - OnBeatGridChanged now calls it too,
-            // and the beat-grid buttons can be pressed with nothing bound at all, where
-            // _boundBounds is null and there is no span to rebase into.
+            // Guarded on IsBound too: OnBeatGridChanged calls this with nothing bound, where _boundBounds
+            // is null.
             if (_gameData.Level == null || !IsBound || _boundBounds == null)
             {
                 _markers.Clear();
@@ -501,11 +459,8 @@ namespace BH.Services.GameEditor.Timelines
                 return;
             }
 
-            // ShownSpan(), not the authored one, so the grid and the markers land in the same
-            // frame space the ruler above them is sized in (GetBoundDurationFrames reads the same
-            // answer). For a template root the authored span is the empty default and rebasing into
-            // it left the whole grid collapsed into one frame; for an object with an anchored end
-            // it is the parent's edge, which is what the ruler already drew.
+            // ShownSpan(), not the authored one: a template root's authored span is the empty default, and
+            // an anchored end is the parent's edge - the frame space the ruler is sized in.
             var bound = ShownSpan();
             _beats.RebuildLocal(bound);
             TimelineMarkerMath.CollectLocal(_gameData.Level.Game.Events.Markers, bound, _markers);
@@ -519,10 +474,9 @@ namespace BH.Services.GameEditor.Timelines
             if (IsBound) RebuildTracks();
         }
 
-        // AN EDIT CAN REPLACE OR REMOVE THE BOUND OBJECT WITHOUT THE SELECTION CHANGING. A type change
-        // swaps the instance under the same id and a delete removes it, and nothing re-announces the
-        // selection afterwards (SelectionService.OnReaffirm is a visual channel this view does not
-        // listen to), so the binding is re-read from the id on every rebuild the edit causes.
+        // An edit can REPLACE or REMOVE the bound object with the selection unchanged (type change, delete)
+        // and nothing re-announces it (OnReaffirm is visual only), so every rebuild re-reads the binding
+        // from the id.
 
         /// <summary> Re-reads the bound object by id: unbinds when it is gone, rebinds its tracks when
         /// the instance was replaced. Audio bindings are left alone. </summary>
@@ -567,17 +521,9 @@ namespace BH.Services.GameEditor.Timelines
             RecomputeLaneTints();
             RebuildMarkers();
 
-            // +PointWidthFrames of scroll-content padding at the end, NOT reflected in
-            // _timeArrowDrawer.MaxFrame (grid lines/labels/arrow still only ever show real frames
-            // up to duration) - a point is drawn centered on its frame (StartX = Frame -
-            // PointWidthFrames/2, see below), so a point sitting exactly at the last frame visually
-            // overhangs past the scroll content's own [0, duration] bounds by half a point width.
-            // Without this padding, at "fit all frames" zoom the content width lands EXACTLY on the
-            // viewport width - a razor's-edge case where the ScrollView's own "does this need a
-            // scrollbar" boundary jitters a pixel or two on relayout. The SAME padding is mirrored
-            // BEFORE frame 0 via startPadFrames (BaseTimelineView.StartPadFrames) - that one also
-            // properly un-clips a point sitting exactly on frame 0 (TimelineItemsDrawer/
-            // TimeArrowDrawer both draw into that space), not just avoid scrollbar jitter.
+            // +PointWidthFrames of scroll padding at the end, NOT in _timeArrowDrawer.MaxFrame: a point on
+            // the last frame overhangs by half its width, and a content width EXACTLY the viewport's makes
+            // the scrollbar jitter. Mirrored before the first frame via BaseTimelineView.StartPadFrames.
             SetSizeHorizontal(GetBoundDurationFrames(),
                 startPadFrames: Mathf.CeilToInt(PointWidthFrames),
                 endPadFrames: Mathf.CeilToInt(PointWidthFrames));
@@ -599,16 +545,9 @@ namespace BH.Services.GameEditor.Timelines
                     _items[id] = item;
                     BindItem(id, keyId);
 
-                    // Local ids are ephemeral - regenerated from scratch on every rebuild (any
-                    // Add/Remove/Move, including Undo/Redo, triggers a full RebuildTracks via
-                    // LevelEditor.AnyApplied), so a given numeric id can end up pointing at a
-                    // completely different keyframe than before. TimelineItemsDrawer._selectedIds
-                    // is keyed by that same ephemeral id and never learns about the remapping on
-                    // its own, so without this explicit resync a stale :checked could bleed onto
-                    // an unrelated point - e.g. Undo-ing a deleted keyframe brings it back with a
-                    // freshly (re)assigned id that happens to match one still marked selected from
-                    // before it was removed, even though KeySelectionService was never told to
-                    // (re)select it.
+                    // Local ids are ephemeral: regenerated on every rebuild (Add/Remove/Move, Undo/Redo),
+                    // so a number can name another keyframe. TimelineItemsDrawer._selectedIds never learns
+                    // of that, hence this resync, or a stale :checked bleeds onto an unrelated point.
                     _itemsDrawer.SetItemSelected(id, _keySelection.IsSelected(keyId));
                 }
             }
@@ -639,12 +578,9 @@ namespace BH.Services.GameEditor.Timelines
                 return;
             }
 
-            // A Prefab-scoped object (Prefab Mode) has no LevelState entry of its own - only a
-            // placement's MATERIALIZED copy is ever added to LevelState (see KeyframeOperation.
-            // Redo's syncLevelState comment) - read keyframe frames straight off the SDK model's own
-            // List<TKeyframe> fields instead, which every keyframe CRUD op keeps up to date
-            // regardless of scope. The selection is scope-relative, so any object bound while
-            // ActivePrefabId is set is unconditionally template-scoped.
+            // A Prefab-scoped object has no LevelState entry (only a placement's materialized copy does),
+            // so read frames off the SDK model's List<TKeyframe> fields, which every keyframe CRUD op keeps
+            // current. Anything bound while ActivePrefabId is set is template-scoped.
             if (_gameData.ActivePrefabId != null)
             {
                 CollectFramesFromModel(track, buffer);
@@ -755,10 +691,9 @@ namespace BH.Services.GameEditor.Timelines
             if (!IsBound || drag.deltaFrame == 0) return;
             var duration = GetBoundDurationFrames();
 
-            // One drag is one undo step for every key it moved, and the re-selection it causes is
-            // folded into that same step - the batch form of ExecuteAndReselectKeyUnlessSkipped.
-            // The moves are collected first because MoveSkipped ("target frame already occupied")
-            // is only knowable once the batch has run, and a skipped key must keep its old KeyId.
+            // One drag is one undo step, re-selection included. Moves are collected first: MoveSkipped
+            // (target frame occupied) is knowable only after the batch ran, and a skipped key must keep its
+            // old KeyId.
             using var group = _levelEditor.BeginGroup(_operationPool, _gameData);
             var moves =
                 new List<(IKeyframeOperation objectOp, IAudioKeyframeOperation audioOp, KeyId oldId, KeyId newId)>();
@@ -798,12 +733,9 @@ namespace BH.Services.GameEditor.Timelines
             });
         }
 
-        // A keyframe carries no menu of its own, for the reason a clip carries none - see
-        // BaseTimelineView.OpenContextMenu. Deleting one is Delete, on the selection.
-        // SELECTION PLUS MARQUEE, which is the one place the points-have-no-span rule does not
-        // reach: a box selects rather than edits, so it needs no span at all - and this is the
-        // surface it is worth the most on, frames by tracks being a grid where taking forty
-        // keyframes costs forty clicks otherwise.
+        // A keyframe has no menu of its own (BaseTimelineView.OpenContextMenu): delete is Delete on the
+        // selection. Marquee is the one place points-have-no-span does not reach: a box selects, it does
+        // not edit.
 
         /// <summary> Selection and Marquee - a keyframe point has no span for Edges or Scissors. </summary>
         protected override TimelineToolModeMask SupportedModes
@@ -861,17 +793,9 @@ namespace BH.Services.GameEditor.Timelines
                 _keySelection.Select(keyId);
             }
 
-            // AFTER the selection, never before, and that ordering is the whole of it: the Keyframe
-            // tab is hidden while its own placeholder is up, and EditorPanelsService polls that and
-            // moves the selection off a hidden tab. Asking for the tab before the inspector has been
-            // told there is a key therefore landed on whatever tab was available instead - which is
-            // why the FIRST click of a session opened the panel on the wrong tab and every later one
-            // looked correct. Gated on the key actually being selected, so the click that toggles a
-            // key OFF opens nothing.
-            //
-            // A gesture aimed AT the panel, like EventsTimelineView's identical line and unlike
-            // KeySelectionService.OnAdd, which EditorPanelsService routes through
-            // SelectionAutoOpenActive so that prev/next in the inspector reopens nothing.
+            // AFTER the selection, never before: the Keyframe tab is hidden while its placeholder is up
+            // (PanelTabRequest, Docs/Editor/EDITOR_VIEWS.md). Gated on the key being selected: toggling OFF
+            // opens nothing.
             if (_keySelection.IsSelected(keyId))
                 _panels.SetRightPanelTab(RightPanelTab.Keyframe);
         }
@@ -983,22 +907,13 @@ namespace BH.Services.GameEditor.Timelines
             SyncArrowFromPlayData();
         }
 
-        // The arrow here is drawn in the SAME local frame-space as everything else on this
-        // timeline (FrameRules.MinFrame .. LastFrameOf(FrameDuration), see RebuildTracks/
-        // GetBoundDurationFrames) - PlayData.timeLevel is always a GLOBAL level time, so it has to
-        // be converted through the bound object's/audio track's own span start each way, same as
-        // the runtime itself does (see FrameMath.GetGlobalFloat2 -> FrameUtils.ToLocalFrame/
-        // ToGlobalFrame). Neither direction may spell the time<->frame conversion by hand:
-        // PlayerService already owns it, and a raw `time * framerate` counts an ELAPSED distance
-        // rather than a frame - which is how the cursor ended up one frame short of the timeline's
-        // own end while the inspector's own field reached it.
+        // The arrow is in this timeline's LOCAL frame space; PlayData.timeLevel is GLOBAL, so convert
+        // through the bound span start via PlayerService, never by hand: a raw time * framerate counts an
+        // ELAPSED distance, not a frame.
         private void OnArrowFrameChanged(int frame)
         {
-            // A template-scoped bound object's span start is local to the template's own timeline,
-            // not a real level-absolute frame (see PrefabMaterializer.ApplyPlacementFrameOffset's own
-            // comment) - converting it through here would scrub the shared level clock to a
-            // nonsensical position. Prefab Mode has no live preview any more (see PrefabTimelineView's
-            // own header comment) - skip the sync entirely while bound to template-scoped content.
+            // A template-scoped span start is local to the template's timeline, not level-absolute, and
+            // Prefab Mode has no live preview: skip the sync while bound to template-scoped content.
             if (_gameData.Level == null || !IsBound || _gameData.ActivePrefabId != null) return;
 
             var framerate = _gameData.Level.Settings.Fps;
@@ -1015,11 +930,9 @@ namespace BH.Services.GameEditor.Timelines
 
             var globalFrame = _playData.frameLevel;
             var boundStartFrame = _boundBounds.Span.StartFrame;
-            // ToLocalFrame asserts its RESULT (frame - startFrame) isn't negative, so the global
-            // playhead has to be clamped up to the bound thing's own span start BEFORE the
-            // subtraction whenever the playhead sits earlier than its clip - clamping the local
-            // frame afterwards (as done below for the upper bound) is too late, it would still
-            // throw first. Mirrors OnArrowFrameChanged's pre-clamp for the opposite conversion.
+            // ToLocalFrame asserts a non-negative RESULT, so clamp the global playhead UP to the span start
+            // BEFORE subtracting; clamping the local frame afterwards is too late. Mirrors
+            // OnArrowFrameChanged.
             var clampedGlobalFrame = math.max(globalFrame, boundStartFrame);
             var frame = math.clamp(FrameUtils.ToLocalFrame(clampedGlobalFrame, boundStartFrame),
                 FrameRules.MinFrame, FrameRules.LastFrameOf(GetBoundDurationFrames()));

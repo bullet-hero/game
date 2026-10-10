@@ -61,19 +61,40 @@ namespace BH.GameEditor
             _anyApplied.Dispose();
         }
 
-        // A REFUSED OPERATION IS RELEASED, NEVER JUST DROPPED. Every caller rents from OperationPool
-        // before calling this (GroupBuilder.Commit included), so returning early without releasing
-        // leaks that instance out of its pool permanently.
-        public void Execute(LevelEditorOperation operation, Level level, LevelMeta meta, ref LevelState levelState)
+        // A REFUSED OPERATION IS RELEASED, NEVER JUST DROPPED: every caller rents from OperationPool first.
+        // Recorded BEFORE Redo (the budget lag, OperationGraph.RetainedObjects); a throw or a refusal
+        // retracts the node again, so neither leaves a history step behind.
+
+        /// <summary> Applies and records <paramref name="operation"/>. False when it was locked out or
+        /// refused - the operation is released then, so the caller must not read it afterwards. </summary>
+        public bool Execute(LevelEditorOperation operation, Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (IsLocked)
             {
                 _operationPool.Release(operation);
-                return;
+                return false;
             }
 
             _operationBuffer.Add(operation);
-            operation.Redo(level, meta, ref levelState);
+
+            try
+            {
+                operation.Redo(level, meta, ref levelState);
+            }
+            catch (Exception exception)
+            {
+                BHLogger.LogError<LevelEditor>($"Execute {operation.OperationNameKey} threw: {exception}");
+                Retract(operation);
+                throw;
+            }
+
+            if (operation.WasRefused)
+            {
+                BHLogger.Log<LevelEditor>($"Refused {operation.OperationNameKey}");
+                Retract(operation);
+                return false;
+            }
+
             ResyncIfPrefabScoped(operation, level, ref levelState);
             _appliedCount++;
 
@@ -86,6 +107,14 @@ namespace BH.GameEditor
 
             BHLogger.Log<LevelEditor>($"Execute {operation.OperationNameKey}");
             _anyApplied.OnNext(operation);
+            return true;
+        }
+
+        // Released only when the node really left the graph: a node Trim already made the root has had its
+        // operation released by the graph, and a second release would hand one instance out twice.
+        private void Retract(LevelEditorOperation operation)
+        {
+            if (_operationBuffer.TryRetractLast()) _operationPool.Release(operation);
         }
 
         public LevelEditorOperation Redo(Level level, LevelMeta meta, ref LevelState levelState)

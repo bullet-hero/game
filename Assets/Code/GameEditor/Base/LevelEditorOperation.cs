@@ -60,6 +60,12 @@ namespace BH.GameEditor.Base
         /// undo. Zero for everything that caches only ids and values. </summary>
         public virtual int RetainedObjects => 0;
 
+        // Read by LevelEditor.Execute right after the first Redo: a refusal is retracted from the history
+        // instead of leaving a step that undoes nothing.
+
+        /// <summary> True when the last Redo changed nothing because the operation declined. </summary>
+        public virtual bool WasRefused => false;
+
         public virtual void Reset()
         {
         }

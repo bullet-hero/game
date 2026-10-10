@@ -27,6 +27,9 @@ namespace BH.GameEditor.Operations.Objects
         private OperationValueCached<PrefabObject> _placementCache;
         private readonly List<RectObject> _packed = new();
 
+        // Build refused (nothing to pack, or no ids left): nothing is cached.
+        public override bool WasRefused => !_prefabCache.Initialized;
+
         /// <summary> The placement created - valid right after Execute, for re-selecting it. </summary>
         public ObjectId CreatedObjectId =>
             _placementCache.Initialized ? _placementCache.Get().ObjectId : ObjectId.Null;

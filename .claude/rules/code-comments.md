@@ -34,7 +34,9 @@ doc already holds.
   keep each to a line.
 - **A comment line is at most 110 characters**, indentation included - the width the tree already
   wraps at. A line limit met by widening lines is not met.
-- **There are no exceptions.** Text that does not fit is doc material, not a longer comment.
+- **There are no exceptions** but vendored files (`FastNoise.cs`). Text that does not fit is doc
+  material, not a longer comment. `Shared.Tests`' `CommentLimitTests` fails on a block over the line
+  limits (it does not measure width).
 
 ## No history in code
 

@@ -94,10 +94,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _gameData = gameData;
             _binder = binder;
 
-            // Two fields, not one: ShapeObject.Colors and TextObject.Colors share the wire key
-            // "clr" but are separate declarations and so separate ids. Both are passed because one
-            // view serves both object types, and a given ObjectId is only ever one of them - so at
-            // most one of the two can ever be found, and the toggle reads "any of these".
+            // Two fields: ShapeObject.Colors and TextObject.Colors share the wire key "clr" but are separate
+            // ids. One view serves both, so at most one is ever found; the toggle reads "any of these".
             var overrideToggle = new Toggle { label = "Override" };
             _foldout.Add(overrideToggle);
             _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, ModificationFields.ShapeColors, ModificationFields.TextColors);
@@ -133,10 +131,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             }
         }
 
-        // One KeyTrack.Color serves both TextObject and ShapeObject, so a selection can straddle the
-        // two - and their keyframes are different types edited through different operations. The
-        // representative decides the mode and the rest of that mode's targets come along; targets of
-        // the OTHER kind are dropped rather than silently edited through the wrong operation.
+        // KeyTrack.Color serves both object types and their keyframes are different types: the
+        // representative decides the mode, targets of the OTHER kind are dropped, never edited wrongly.
         public void Bind(IReadOnlyList<ObjectKeyTarget> targets)
         {
             _targets.Clear();
@@ -409,10 +405,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             group.Commit();
         }
 
-        // The corner colours the author sees are written to every bound keyframe as an ABSOLUTE
-        // value, and the SHAPE follows the representative too: applying a 4-corner gradient to a
-        // selection that held single-colour keys is a legitimate "make them all this" edit, not an
-        // error. Only the Frame is taken from each target, because a keyframe carries its own.
+        // Corner colours are written to every bound keyframe as an ABSOLUTE value, and the SHAPE follows
+        // the representative too (a gradient over single-colour keys is valid). Only Frame is per target.
         private void AddEdits(GroupBuilder builder)
         {
             if (_mode == Mode.Text)

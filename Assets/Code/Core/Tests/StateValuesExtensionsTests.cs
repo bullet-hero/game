@@ -11,15 +11,8 @@ using Unity.Mathematics;
 
 namespace BH.Core.Tests
 {
-    // HOW ONE KEYFRAME BECOMES ONE VALUE. Everything FrameMath resolves goes through these
-    // extensions - a keyframe carries a tagged union (a literal, a range, a circle, a theme
-    // reference) and this is the only place that tag is read. Nothing above it can tell a wrong
-    // answer from a right one: a random value that lands outside its authored range is still a
-    // number, and the frame renders.
-    //
-    // Randomness is ADDRESSED, not drawn (see root CLAUDE.md, "Determinism"), so every test here
-    // asks for the same key twice and gets the same answer - that is the property the whole
-    // reproducibility promise rests on, and it is asserted rather than assumed.
+    // The only place a keyframe's tagged union is read. Randomness is addressed (root CLAUDE.md): every test
+    // asks for one key twice and expects one answer.
 
     public class StateValuesExtensionsTests
     {
@@ -200,17 +193,7 @@ namespace BH.Core.Tests
         // Circles
         // ------------------------------------------------------------------------------------
 
-        // A REGRESSION THESE TWO TESTS FOUND, and the reason they are written as two rather than
-        // as one. GetFloat2's RandomCircle branch called BHMath.PointInCircle(x, y, ANGLE,
-        // DISTANCE) while that method's signature is (x, y, DISTANCE, ANGLE) - the two arguments
-        // were swapped at the only call site in the project. The offset it produced was therefore
-        // (angle * cos(distance), angle * sin(distance)): bounded by PI rather than by the
-        // authored radius, aimed by the distance, and non-zero even at radius 0.
-        //
-        // Nothing could have reported it: a wrong point in a circle is still a point, the level
-        // plays, and BHMath.PointInCircle itself was correct all along (Shared.Tests pins it with
-        // the arguments in the documented order). So both halves are stated separately - the
-        // degenerate case, which is exact, and the bound, which is what the feature means.
+        // Two tests on purpose: radius 0 is exact, and the bound is the authored radius, not PI.
 
         /// <summary> A circle of radius zero is a point - the centre the author placed. </summary>
         [Test]
@@ -420,14 +403,8 @@ namespace BH.Core.Tests
         }
 
         // ------------------------------------------------------------------------------------
-        // Uniform variants - ONE roll shared by every component
+        // Uniform variants - ONE roll shared by every component, so (0,0)..(1,10) always gives y == x * 10
         // ------------------------------------------------------------------------------------
-        //
-        // The property that separates them from their per-component siblings is a RELATION between
-        // the components rather than a value: every component sits at the same t along its own
-        // range, so a range of (0,0)..(1,10) can only ever produce y == x * 10. A per-component
-        // roll satisfies that with probability zero, which is what makes the pair of tests below a
-        // real check rather than a restatement of the implementation.
 
         private static Float2KeyState Uniform2(float2 min, float2 max) =>
             new(new Vector2Lerp(min.x, min.y, max.x, max.y),

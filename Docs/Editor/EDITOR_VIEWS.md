@@ -978,6 +978,17 @@ the way back so a caption does not blink one pixel of a resize drag away.
   panel answers the same way: the shortcuts are polled without focus and would otherwise be live while the
   author looks at something else. The magnet is global state with a button on every tab, folding applies
   to the two object-TREE tabs only; neither is a tool.
+- **Local timeline facts** (`LocalTimelineView`): local keyframe ids are EPHEMERAL, regenerated on every
+  rebuild (Add/Remove/Move, Undo/Redo), so `TimelineItemsDrawer._selectedIds` is resynced from
+  `KeySelectionService` or a stale `:checked` bleeds onto an unrelated point. The edit that replaces or
+  removes the bound object leaves the selection unchanged and announces nothing, so every rebuild
+  re-reads the binding from the id. Points are drawn centered on their frame, so the scroll content has
+  `PointWidthFrames` of padding at both ends (not in the arrow's `MaxFrame`): without it, "fit all
+  frames" lands the content width exactly on the viewport's and the scrollbar jitters. The time arrow
+  lives in local frame space and converts through the bound span start via `PlayerService`, never a raw
+  `time * framerate` (an elapsed distance, not a frame); the global playhead is clamped UP to the span
+  start BEFORE `ToLocalFrame`, which asserts a non-negative result. The beat grid is rebased into
+  `ShownSpan()` (a template root's authored span is the empty default).
 - **`ExpansionButtonClasses`**: three states cannot ride on `:checked`, so the fold button wears one of
   three classes (one arrow rotated: up, a quarter turn left, upside down; neutral, amber, blue). The class
   goes on the button and the style on its child `.collapse-cycle__icon`, because `rotate` turns a whole

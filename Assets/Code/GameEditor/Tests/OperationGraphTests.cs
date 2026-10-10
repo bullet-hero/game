@@ -470,5 +470,74 @@ namespace BH.GameEditor.Tests
                 Is.EquivalentTo(new[] { mainOperation, branchOperation }),
                 "both the line and the branch came back from the pool");
         }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void RetractLast_AfterAPlainAdd_RestoresTheParent()
+        {
+            using var pool = MakePool();
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
+            var added = AddMany(graph, pool, 2);
+
+            graph.Add(pool.Get<GraphTestOp>());
+            Assert.IsTrue(graph.TryRetractLast());
+
+            Assert.AreSame(added[1], graph.Current);
+            Assert.IsEmpty(added[1].Children);
+            Assert.IsNull(added[1].PreferredChild);
+            Assert.AreEqual(3, graph.Count, "root plus the two that stayed");
+            Assert.IsFalse(graph.CanRedo);
+        }
+
+        // A FORKING Add took a new lane and stole PreferredChild from the branch the author had left; a
+        // retraction gives both back, so the next fork gets the very lane the retracted one had.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void RetractLast_AfterAForkingAdd_RestoresPreferredChildAndTheLane()
+        {
+            using var pool = MakePool();
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
+            var added = AddMany(graph, pool, 2);
+            graph.TryUndo(out _);
+
+            var retracted = graph.Add(pool.Get<GraphTestOp>());
+            var retractedLane = retracted.Lane;
+            Assert.IsTrue(graph.TryRetractLast());
+
+            Assert.AreSame(added[0], graph.Current);
+            Assert.AreSame(added[1], added[0].PreferredChild, "redo follows the branch it followed before");
+            CollectionAssert.AreEqual(new[] { added[1] }, added[0].Children);
+
+            var next = graph.Add(pool.Get<GraphTestOp>());
+            Assert.AreEqual(retractedLane, next.Lane);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void RetractLast_RefusesAnythingButTheChildlessLastAdd()
+        {
+            using var pool = MakePool();
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
+            Assert.IsFalse(graph.TryRetractLast(), "nothing was added yet");
+
+            var added = AddMany(graph, pool, 2);
+            graph.TryUndo(out _);
+            Assert.IsFalse(graph.TryRetractLast(), "Current is no longer the last added node");
+            Assert.AreSame(added[0], graph.Current);
+
+            graph.TryRedo(out _);
+            Assert.IsFalse(graph.TryRetractLast(), "a step back onto it is not the Add itself");
+
+            Assert.IsTrue(graph.Add(pool.Get<GraphTestOp>()) != null);
+            Assert.IsTrue(graph.TryRetractLast());
+            Assert.IsFalse(graph.TryRetractLast(), "one Add retracts once");
+            Assert.AreSame(added[1], graph.Current);
+        }
     }
 }
