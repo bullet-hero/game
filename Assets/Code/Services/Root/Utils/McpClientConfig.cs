@@ -31,8 +31,8 @@ namespace BH.Services.Root.Utils
         /// <summary> The server as the development publish command leaves it, under the project folder.
         /// </summary>
         public static string EditorCommand(AgentOs os, string projectRoot, Architecture architecture)
-            => Path.GetFullPath(Path.Combine(projectRoot, "Assets", "Plugins", "BH.SDK", "Mcp~", "bin~",
-                "publish", RuntimeId(os, architecture), BinaryName(os)));
+            => Path.GetFullPath(Path.Combine(projectRoot, AgentServerFiles.RepositoryFolder, "bin", "publish",
+                RuntimeId(os, architecture), BinaryName(os)));
 
         /// <summary> The client config JSON that launches <paramref name="command"/> against
         /// <paramref name="endpointPath"/>. </summary>

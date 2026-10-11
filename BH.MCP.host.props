@@ -1,0 +1,7 @@
+<Project>
+  <!-- Read by BH.MCP/BH.MCP.csproj: the MCP server compiles against this project's SDK, never its own
+       BH.SDK submodule. Docs/Architecture/LEVEL_MCP.md, "The server in a build". -->
+  <PropertyGroup>
+    <BhSdkDir>$(MSBuildThisFileDirectory)Assets/Plugins/BH.SDK/</BhSdkDir>
+  </PropertyGroup>
+</Project>

@@ -10,9 +10,20 @@ namespace BH.Services.Shared.Agent
     /// <summary> The MCP server binary's name, runtime identifier and place inside a built player. </summary>
     public static class AgentServerFiles
     {
-        /// <summary> The server's name: its file name without extension, as <c>BH.SDK.Mcp.csproj</c>'s
+        /// <summary> The server's name: its file name without extension, as <c>BH.MCP.csproj</c>'s
         /// <c>AssemblyName</c> gives it. </summary>
         public const string ProductName = "Bullet Hero MCP";
+
+        /// <summary> The server's repository (submodule <c>bullet-hero/mcp</c>), relative to the project root.
+        /// </summary>
+        public const string RepositoryFolder = "BH.MCP";
+
+        /// <summary> The server project, relative to the project root. </summary>
+        public const string ProjectFile = RepositoryFolder + "/BH.MCP.csproj";
+
+        /// <summary> The file in the project root that points the server at the game's own SDK (BhSdkDir).
+        /// </summary>
+        public const string HostPropsFile = "BH.MCP.host.props";
 
         /// <summary> The folder grouping the per-architecture servers inside a macOS bundle. </summary>
         public const string MacFolder = "mcp";

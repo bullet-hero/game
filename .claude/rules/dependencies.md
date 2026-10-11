@@ -21,6 +21,10 @@ See `.gitmodules`. All separate repos, all owned by the same author:
 - `Assets/Plugins/UnityIntervalTree`
 - `Assets/Plugins/UnityCollisionDetection2D`
 - `DocsPublic` - the public docs (root `CLAUDE.md`, Project overview)
+- `BH.MCP` - the MCP server ([bullet-hero/mcp](https://github.com/bullet-hero/mcp)), outside `Assets/`
+  so Unity never sees it. It has a `BH.SDK` submodule of its own for its standalone build; here that
+  one stays uninitialized (no `--recursive` needed), because the root `BH.MCP.host.props` points the
+  server at `Assets/Plugins/BH.SDK` instead
 
 **Changes meant to be reusable belong upstream, not as local patches.**
 
@@ -81,12 +85,12 @@ and the Android linker cannot see that.
 
 `com.unity.sharp-zip-lib` was removed from `manifest.json` when this landed - it was never referenced.
 
-## NuGet of the MCP server (`Assets/Plugins/BH.SDK/Mcp~/BH.SDK.Mcp.csproj`)
+## NuGet of the MCP server (`BH.MCP/BH.MCP.csproj`)
 
 A fifth place packages live, outside every arrangement above: the level-editing bridge's MCP server
-is a **net8 executable in a tilde folder**, so Unity never imports it, and its packages are plain
-`PackageReference`s restored by `dotnet` - never `packages.config`, never `Packages/manifest.json`,
-never in the player. `ModelContextProtocol` 2.2.0 and `Microsoft.Extensions.Hosting` 10.0.12 were
+is a **net8 executable in its own submodule outside `Assets/`**, so Unity never imports it, and its
+packages are plain `PackageReference`s restored by `dotnet` - never `packages.config`, never
+`Packages/manifest.json`, never in the player. `ModelContextProtocol` 2.2.0 and `Microsoft.Extensions.Hosting` 10.0.12 were
 chosen by the author on 2026-10-10; the test project adds only NUnit, as `BH.SDK.Tests` does.
 
 - **The trim rule.** The shipped binary is published trimmed (`TrimMode=partial`, set in the project and

@@ -53,8 +53,8 @@ namespace BH.Services.Root.Tests
         public void EditorCommand_PointsAtThePublishFolder()
         {
             var root = Path.GetFullPath("project");
-            var expected = Path.GetFullPath(Path.Combine("project", "Assets", "Plugins", "BH.SDK", "Mcp~",
-                "bin~", "publish", "win-x64", "Bullet Hero MCP.exe"));
+            var expected = Path.GetFullPath(Path.Combine("project", "BH.MCP", "bin", "publish", "win-x64",
+                "Bullet Hero MCP.exe"));
 
             Assert.AreEqual(expected, McpClientConfig.EditorCommand(AgentOs.Windows, root, Architecture.X64));
         }

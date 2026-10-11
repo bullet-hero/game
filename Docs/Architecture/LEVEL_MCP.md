@@ -3,8 +3,9 @@
 Design facts behind the MCP bridge that the code cannot say by itself. What the author and a player
 read (connecting a client, what the AI may do, the settings, the `ai/` folder) is the public page
 `DocsPublic/en/docs/2_editor/5_workflow/7_ai-assistant.md`. The wire contract is the SDK's `Agent/`
-(`AgentProtocol`, `AgentErrorCode`, `AgentRules`); the server's own README is
-`Assets/Plugins/BH.SDK/Mcp~/README.md`; the music analysis is the SDK's `Docs/MUSIC.md`. The folder
+(`AgentProtocol`, `AgentErrorCode`, `AgentRules`); the server is its own repository,
+[bullet-hero/mcp](https://github.com/bullet-hero/mcp), checked out as the `BH.MCP` submodule, and its
+README is `BH.MCP/README.md`; the music analysis is the SDK's `Docs/MUSIC.md`. The folder
 files (`Services/Shared/Agent/CLAUDE.md`, `Services/GameEditor/Agent/CLAUDE.md`,
 `GameEditor/Agent/CLAUDE.md`, the SDK's `Agent/CLAUDE.md`) carry the per-type traps.
 
@@ -16,7 +17,7 @@ writes only through `LevelEditorOperation`s, so every change is live, undoable a
 ## Where each layer lives
 
 ```
-MCP client --stdio--> Bullet Hero MCP (net8, Assets/Plugins/BH.SDK/Mcp~)
+MCP client --stdio--> Bullet Hero MCP (net8, BH.MCP submodule)
                         | reads <persistentDataPath>/mcp/endpoint.json (port, token, pid)
                         | TCP on loopback, one JSON-RPC 2.0 object per line
                         v
@@ -171,10 +172,17 @@ removes everything reached only through reflection, which decides how the server
 - **Every tool parameter type is listed in `ToolJsonContext`** (source-generated `System.Text.Json`
   metadata, passed to every `WithTools<T>`). A trimmed binary has no reflection-based JSON, and a type
   missing there crashes the server at start, not at the call.
-- **The publish shape is set in `BH.SDK.Mcp.csproj`** whenever a runtime identifier is given, never as
+- **The publish shape is set in `BH.MCP.csproj`** whenever a runtime identifier is given, never as
   `-p:` flags: a command-line property is global, reaches the netstandard SDK through the
   ProjectReference, and fails there (NETSDK1124). The command is
-  `dotnet publish Assets/Plugins/BH.SDK/Mcp~/BH.SDK.Mcp.csproj -c Release -r <rid> -o <dir>`.
+  `dotnet publish BH.MCP/BH.MCP.csproj -c Release -r <rid> -o <dir>`.
+- **Inside the game the server compiles against the game's SDK**, not its own `BH.SDK` submodule:
+  `BH.MCP.csproj` looks for a `BH.MCP.host.props` in a folder above its repository, and the one in the
+  project root sets `BhSdkDir` to `Assets/Plugins/BH.SDK/`. A build prints which SDK it took. So a
+  shipped server always speaks the protocol its game ships; the nested `BH.SDK` stays uninitialized
+  here and is only for the server's standalone build. A protocol change is three repositories (SDK
+  messages, the server tool, the game handler and both submodule pointers), and a breaking one raises
+  `AgentProtocol.Version`, which `hello` compares.
 - **stdout is the MCP transport**: every log line goes to stderr.
 
 The server holds no docs: `guide_get` asks the game, which serves the pages `GuideBuildStep` rendered
@@ -192,7 +200,7 @@ from DocsPublic into `StreamingAssets` during the build (`AgentGuideManifest`).
    in `Services/GameEditor/Agent` (registered by `EditorAgentHandlers`, its write guards from
    `AgentWriteGuards`, a write inside `BeginAiWrite()` and through `LevelEditor.Execute`), a
    screen-independent one in `Services.Root`. A refusal is thrown as `AgentException`.
-4. **The server tool**: a method on the area's class under `Mcp~/Tools/`,
+4. **The server tool**: a method on the area's class under `BH.MCP/Tools/`,
    `[McpServerTool(Name = "area_verb")]` with a `[Description]` on the method and on every parameter
    (what, units, cost), forwarding through `BridgeTool.ForwardAsync`. A new class goes into
    `Program.cs` (`WithTools<T>(toolJson)`) and into `ToolTests`' class list; a new parameter type into
@@ -218,8 +226,9 @@ writes exactly where the player looks (`AgentServerLayoutTests`).
 | `StandaloneOSX` | `osx-arm64`, `osx-x64` | `<Game>.app/Contents/Resources/mcp/<rid>/Bullet Hero MCP` |
 | anything else | none | mobile, consoles and the web carry no server |
 
-- **Preprocess refuses** a server-carrying target when the bundled `dotnet` or the server project is
-  missing, because only preprocess can stop the player being written.
+- **Preprocess refuses** a server-carrying target when the bundled `dotnet`, the server project
+  (`AgentServerFiles.ProjectFile`) or `AgentServerFiles.HostPropsFile` is missing, because only
+  preprocess can stop the player being written.
 - **Postprocess publishes** each runtime identifier into the project's `Temp/AgentServer/<rid>` and
   copies only the binary into the player (the publish folder also holds a `.pdb` and the SDK's XML
   docs). Build servers are off for the call, so no MSBuild node outlives it holding the redirected
@@ -227,7 +236,7 @@ writes exactly where the player looks (`AgentServerLayoutTests`).
   logged in full through `BHLogger` and thrown as `BuildFailedException` quoting the output's tail:
   the player is already written then, so the build is marked failed rather than shipped without its
   server.
-- **In the Editor** Copy client config points at `Mcp~/bin~/publish/<rid>/`, which the README's
-  development publish command fills.
+- **In the Editor** Copy client config points at `BH.MCP/bin/publish/<rid>/`, which the README's
+  publish command fills (run from `BH.MCP/`).
 - A macOS build carries both architectures, so one bundle serves Apple silicon and Intel; the player
   picks by `RuntimeInformation.OSArchitecture`. Signing and notarising the macOS server is not done.

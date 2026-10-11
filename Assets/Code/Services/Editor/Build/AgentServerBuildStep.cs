@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using BH.Services.Shared.Agent;
 using BH.Shared.Logging;
 using UnityEditor;
 using UnityEditor.Build;
@@ -18,9 +19,6 @@ namespace BH.Services.Editor.Build
     /// </summary>
     public sealed class AgentServerBuildStep : IPreprocessBuildWithReport, IPostprocessBuildWithReport
     {
-        /// <summary> The server project, relative to the project root. </summary>
-        public const string ProjectFile = "Assets/Plugins/BH.SDK/Mcp~/BH.SDK.Mcp.csproj";
-
         /// <summary> How long one <c>dotnet publish</c> may run, a cold NuGet restore included. </summary>
         public static readonly TimeSpan PublishTimeout = TimeSpan.FromMinutes(10);
 
@@ -40,10 +38,17 @@ namespace BH.Services.Editor.Build
                     $"The MCP server is published with the Editor's bundled dotnet, which is missing: {dotnet}. " +
                     "Reinstall this Editor version, or build a target that carries no server.");
 
-            var project = Path.Combine(ProjectRoot(), ProjectFile);
+            var project = Path.Combine(ProjectRoot(), AgentServerFiles.ProjectFile);
             if (!File.Exists(project))
                 throw new BuildFailedException(
-                    $"The MCP server project is missing: {project}. Check out the BH.SDK submodule.");
+                    $"The MCP server project is missing: {project}. Run: git submodule update --init " +
+                    AgentServerFiles.RepositoryFolder);
+
+            // Without it the server would compile against its own BH.SDK submodule, not this game's SDK.
+            var hostProps = Path.Combine(ProjectRoot(), AgentServerFiles.HostPropsFile);
+            if (!File.Exists(hostProps))
+                throw new BuildFailedException(
+                    $"{hostProps} is missing: the MCP server would not compile against this project's SDK.");
         }
 
         public void OnPostprocessBuild(BuildReport report)
@@ -65,7 +70,8 @@ namespace BH.Services.Editor.Build
 
             // No -p: flags (the csproj sets the shipped shape whenever -r is given); no build servers,
             // whose node processes would outlive the call holding the redirected streams open.
-            var arguments = $"publish \"{Path.Combine(root, ProjectFile)}\" -c Release -r {output.RuntimeId} " +
+            var arguments = $"publish \"{Path.Combine(root, AgentServerFiles.ProjectFile)}\" " +
+                            $"-c Release -r {output.RuntimeId} " +
                             $"-o \"{staging}\" --disable-build-servers";
             var run = Run(DotNet(), arguments, root);
 

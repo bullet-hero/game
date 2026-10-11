@@ -3,7 +3,7 @@
 Read `Assets/Code/Services/Shared/CLAUDE.md` first - it carries the layer's mental model and conventions.
 This file is folder-local.
 
-The game's half of the MCP bridge: a loopback TCP listener that an MCP server process (SDK `Mcp~/`)
+The game's half of the MCP bridge: a loopback TCP listener that an MCP server process (the `BH.MCP` submodule)
 connects to. The plan is `Docs/Plans/LEVEL_MCP_PLAN.md`; the wire contract (method names, error codes,
 limits, the endpoint file) is the SDK's `Agent/`, never restated here. **Registered in `RootScope`**, so
 one bridge serves every screen; the editor adds its handlers while its scope lives.
