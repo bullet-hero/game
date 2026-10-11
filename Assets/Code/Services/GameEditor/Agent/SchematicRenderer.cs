@@ -44,6 +44,7 @@ namespace BH.Services.GameEditor.Agent
     public sealed class SchematicRenderer
     {
         private const float FillAlpha = 0.5f;
+        private const int LabelRowTries = 3;
 
         private static readonly (float2, float2, float2)[] UnitQuad =
         {
@@ -58,6 +59,7 @@ namespace BH.Services.GameEditor.Agent
         private readonly GameData _gameData;
 
         private readonly List<int> _order = new();
+        private readonly List<int4> _placedLabels = new();
         private readonly List<(float2, float2, float2)> _triangles = new();
         private readonly Dictionary<ShapeId, List<(float2 A, float2 B)>> _outlines = new();
         private Raster _coverage;
@@ -269,6 +271,7 @@ namespace BH.Services.GameEditor.Agent
             var text = AgentVisionMath.Contrast(background);
             var shadow = text.r == 0 ? new Pixel(255, 255, 255, 160) : new Pixel(0, 0, 0, 160);
             var height = PixelFont.MeasureHeight();
+            _placedLabels.Clear();
 
             foreach (var shapeIndex in _order)
             {
@@ -282,11 +285,20 @@ namespace BH.Services.GameEditor.Agent
                     continue;
                 }
 
+                // Two labels drawn over each other read as one wrong id; a label with no free row is
+                // counted as not drawn, so the legend says so.
                 var label = "#" + built.FrameIds.Ids[index].value;
-                var x = (int)centre.x - PixelFont.MeasureWidth(label) / 2;
-                var y = (int)centre.y - height / 2;
-                PixelFont.Draw(raster, label, x + 1, y + 1, shadow);
-                PixelFont.Draw(raster, label, x, y, text);
+                var width = PixelFont.MeasureWidth(label);
+                var at = new int2((int)centre.x - width / 2, (int)centre.y - height / 2);
+                if (!AgentVisionMath.TryPlaceLabel(_placedLabels, at, new int2(width + 1, height + 1), raster.Height,
+                        LabelRowTries, out var position))
+                {
+                    image.LabelsSkipped++;
+                    continue;
+                }
+
+                PixelFont.Draw(raster, label, position.x + 1, position.y + 1, shadow);
+                PixelFont.Draw(raster, label, position.x, position.y, text);
                 image.Labels++;
             }
         }

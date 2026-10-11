@@ -10,9 +10,9 @@ namespace BH.Services.Shared.Agent
     /// <summary> The MCP server binary's name, runtime identifier and place inside a built player. </summary>
     public static class AgentServerFiles
     {
-        /// <summary> The server's name: its file name without extension, as <c>BH.MCP.csproj</c>'s
+        /// <summary> The server's file name without extension, as <c>BH.MCP.csproj</c>'s
         /// <c>AssemblyName</c> gives it. </summary>
-        public const string ProductName = "Bullet Hero MCP";
+        public const string BaseName = "mcp";
 
         /// <summary> The server's repository (submodule <c>bullet-hero/mcp</c>), relative to the project root.
         /// </summary>
@@ -29,7 +29,7 @@ namespace BH.Services.Shared.Agent
         public const string MacFolder = "mcp";
 
         /// <summary> The server's file name on <paramref name="os"/>. </summary>
-        public static string BinaryName(AgentOs os) => os == AgentOs.Windows ? ProductName + ".exe" : ProductName;
+        public static string BinaryName(AgentOs os) => os == AgentOs.Windows ? BaseName + ".exe" : BaseName;
 
         /// <summary> The .NET runtime identifier of <paramref name="os"/> and
         /// <paramref name="architecture"/>. </summary>

@@ -48,6 +48,7 @@ namespace BH.Services.Shared.Agent
         private readonly AgentHandlerRegistry _registry;
         private readonly Subject<AgentBridgeState> _stateChanged = new Subject<AgentBridgeState>();
         private readonly Subject<bool> _stoppedChanged = new Subject<bool>();
+        private readonly Subject<string> _callFailureChanged = new Subject<string>();
 
         private AgentLocalSettings _settings = new AgentLocalSettings();
         private Run _run;
@@ -55,6 +56,8 @@ namespace BH.Services.Shared.Agent
         private bool _inFlight;
         private bool _stopped;
         private string _lastError;
+        private string _callFailure;
+        private volatile string _lastCallFailure;
 
         public AgentBridgeService(LocalSettingsService local, AgentHandlerRegistry registry)
         {
@@ -81,12 +84,19 @@ namespace BH.Services.Shared.Agent
         /// </summary>
         public Func<string> SessionIdSource { get; set; }
 
-        /// <summary> True after the author pressed Stop: every handshake is refused until
-        /// <see cref="AllowClients"/>. Not stored; switching the bridge off clears it too. </summary>
+        /// <summary> True after the author pressed Stop: every handshake is refused until the bridge is
+        /// switched off. Not stored. </summary>
         public bool Stopped => _stopped;
 
         /// <summary> Raised on the main thread whenever <see cref="Stopped"/> changes. </summary>
         public IObservable<bool> StoppedChanged => _stoppedChanged;
+
+        /// <summary> Why the client's last call ended <c>internal</c> (an exception or a timeout), or null once a
+        /// call succeeds again or the client goes. A refusal (stale, busy...) is not a failure. </summary>
+        public string CallFailure => _callFailure;
+
+        /// <summary> Raised on the main thread whenever <see cref="CallFailure"/> changes. </summary>
+        public IObservable<string> CallFailureChanged => _callFailureChanged;
 
         public void Start()
         {
@@ -105,15 +115,12 @@ namespace BH.Services.Shared.Agent
         }
 
         /// <summary> Disconnects the client, cancels its call in flight and refuses every new handshake with
-        /// <see cref="AgentErrorCode.Stopped"/> until <see cref="AllowClients"/>. Main thread. </summary>
+        /// <see cref="AgentErrorCode.Stopped"/> until the bridge is switched off. Main thread. </summary>
         public void StopClients()
         {
             SetStopped(true);
             _run?.DropClient();
         }
-
-        /// <summary> Lets clients connect again after <see cref="StopClients"/>. Main thread. </summary>
-        public void AllowClients() => SetStopped(false);
 
         private void SetStopped(bool stopped)
         {
@@ -135,10 +142,22 @@ namespace BH.Services.Shared.Agent
             }
 
             var state = run == null ? AgentBridgeState.Off : run.ThreadState;
+            if (state != AgentBridgeState.Connected) _lastCallFailure = null;
+            PublishCallFailure(_lastCallFailure);
+
             if (state == _state) return;
 
             _state = state;
             _stateChanged.OnNext(state);
+        }
+
+        // A call may finish off the main thread; its outcome is published from Tick.
+        private void PublishCallFailure(string failure)
+        {
+            if (_callFailure == failure) return;
+
+            _callFailure = failure;
+            _callFailureChanged.OnNext(failure);
         }
 
         public void Dispose()
@@ -148,6 +167,8 @@ namespace BH.Services.Shared.Agent
             _stateChanged.Dispose();
             _stoppedChanged.OnCompleted();
             _stoppedChanged.Dispose();
+            _callFailureChanged.OnCompleted();
+            _callFailureChanged.Dispose();
         }
 
         private void Reconfigure()
@@ -234,7 +255,14 @@ namespace BH.Services.Shared.Agent
                 response = Fail(call.Request.Id, ToError(e));
             }
 
-            if (_run == run) _inFlight = false;
+            if (_run == run)
+            {
+                _inFlight = false;
+                _lastCallFailure = response.Error?.Data?.Code == AgentErrorCode.Internal
+                    ? response.Error.Message
+                    : null;
+            }
+
             call.Done.TrySetResult(response);
         }
 
@@ -245,6 +273,14 @@ namespace BH.Services.Shared.Agent
 
             if (!_registry.TryGet(request.Method, out var handler))
             {
+                // The editor registers most methods while its scope lives; it names the session while it does.
+                if (SessionIdSource == null)
+                {
+                    return Fail(request.Id, AgentErrorCode.NoEditor, AgentProtocol.JsonRpcCode.Application,
+                        $"{request.Method} needs the level editor, which is not open. Open it with " +
+                        "app_navigate \"--editor\", then call again.");
+                }
+
                 return Fail(request.Id, new AgentRpcError
                 {
                     Code = AgentProtocol.JsonRpcCode.MethodNotFound,
@@ -330,6 +366,7 @@ namespace BH.Services.Shared.Agent
         {
             private const int HandshakeTimeoutMs = 5000;
             private const int ThreadJoinMs = 2000;
+            private const int PollMs = 50;
 
             private static readonly TimeSpan CallGuard =
                 TimeSpan.FromSeconds(AgentRules.CallTimeoutSeconds + 10);
@@ -370,7 +407,7 @@ namespace BH.Services.Shared.Agent
             {
                 Cts.Cancel();
 
-                // Stop() makes the blocked AcceptTcpClient throw SocketException(Interrupted): expected.
+                // A Pending() after Stop() throws InvalidOperationException: expected, the loop leaves on it.
                 try
                 {
                     _listener.Stop();
@@ -380,6 +417,8 @@ namespace BH.Services.Shared.Agent
                 }
 
                 CloseClient();
+
+                // The accept loop polls, so it leaves within PollMs; the timeout only guards a stuck socket.
                 _acceptThread?.Join(ThreadJoinMs);
 
                 while (Queue.TryDequeue(out var call)) call.Done.TrySetResult(null);
@@ -407,6 +446,8 @@ namespace BH.Services.Shared.Agent
                 }
             }
 
+            // Polls, never blocks in AcceptTcpClient: under IL2CPP a stopped listener does not wake a blocked
+            // accept, so Stop() on the main thread would wait out the whole join timeout.
             private void AcceptLoop()
             {
                 var token = Cts.Token;
@@ -417,9 +458,16 @@ namespace BH.Services.Shared.Agent
 
                     try
                     {
+                        if (!_listener.Pending())
+                        {
+                            Thread.Sleep(PollMs);
+                            continue;
+                        }
+
                         client = _listener.AcceptTcpClient();
                     }
-                    catch (SocketException) when (token.IsCancellationRequested)
+                    catch (Exception e) when (token.IsCancellationRequested && (e is SocketException ||
+                                                  e is InvalidOperationException))
                     {
                         break;
                     }
@@ -469,6 +517,8 @@ namespace BH.Services.Shared.Agent
                 }
             }
 
+            // Reads only what Poll says is there, for the same reason the accept loop polls: a closed
+            // socket does not wake a blocked Read, and Stop must free the one client slot.
             private void Serve(TcpClient client, CancellationToken clientToken)
             {
                 var token = Cts.Token;
@@ -478,16 +528,23 @@ namespace BH.Services.Shared.Agent
                     using (client)
                     {
                         client.NoDelay = true;
-                        client.ReceiveTimeout = HandshakeTimeoutMs;
 
+                        var socket = client.Client;
                         var stream = client.GetStream();
                         var framer = new AgentLineFramer();
                         var lines = new List<string>();
                         var buffer = new byte[64 * 1024];
                         var authorised = false;
+                        var handshakeDeadline = Environment.TickCount + HandshakeTimeoutMs;
 
-                        while (!token.IsCancellationRequested)
+                        while (!token.IsCancellationRequested && !clientToken.IsCancellationRequested)
                         {
+                            if (!socket.Poll(PollMs * 1000, SelectMode.SelectRead))
+                            {
+                                if (!authorised && Environment.TickCount - handshakeDeadline > 0) break;
+                                continue;
+                            }
+
                             var read = stream.Read(buffer, 0, buffer.Length);
                             if (read == 0) break;
 
@@ -506,8 +563,6 @@ namespace BH.Services.Shared.Agent
                             {
                                 keep = HandleLine(line, stream, ref authorised, token, clientToken);
                                 if (!keep) break;
-
-                                if (authorised && client.ReceiveTimeout != 0) client.ReceiveTimeout = 0;
                             }
 
                             if (!keep) break;
@@ -639,8 +694,8 @@ namespace BH.Services.Shared.Agent
                 if (Refusing)
                 {
                     return Fail(request.Id, AgentErrorCode.Stopped, AgentProtocol.JsonRpcCode.Application,
-                        "The author pressed Stop in the editor. Ask them to press Allow on the editor's AI badge " +
-                        "before connecting again.");
+                        "The author pressed Stop in the editor. Ask them to switch MCP off and on in Settings > " +
+                        "Game Editor before connecting again.");
                 }
 
                 return null;

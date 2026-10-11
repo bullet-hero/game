@@ -52,7 +52,18 @@ compiles on every platform and never starts on mobile (`Application.isMobilePlat
 - **Framing.** UTF-8, one object per line, at most `AgentProtocol.MaxMessageBytes`
   (`AgentLineFramer`, byte-based, so a character split across reads is safe).
 - **One client at a time.** A second connection is answered `busy` and closed. The badge's Stop drops
-  the client, cancels its call and refuses every handshake `stopped` until Allow; not stored.
+  the client, cancels its call and refuses every handshake `stopped` until the MCP setting is switched
+  off (or the game restarts); not stored.
+- **The badge** (`AgentBadgeView`, under the viewport's search row, in a `viewport-tools-keep` row the
+  tools toggle never folds) exists only while a client is connected and not stopped: the word `AI`,
+  green idle, amber while a write or capture runs (`AgentPresence`), red while the client's last call
+  ended `internal` (`AgentBridgeService.CallFailure`, published from `Tick`); the state in words is its
+  tooltip, its one button the Stop cross.
+- **A method the registry lacks is `no_editor` while no editor scope lives** (`SessionIdSource` is null
+  then), with a pointer to `app_navigate "--editor"`; inside the editor it is `not_found`.
+- **Both socket threads poll** (`Pending()`, `Socket.Poll`), because under IL2CPP a closed socket does
+  not wake a blocked accept or read: a blocking accept makes switching MCP off wait out the accept
+  thread's whole join on the main thread, a visible hitch.
 
 ## The main-thread queue
 
@@ -220,7 +231,10 @@ removes everything reached only through reflection, which decides how the server
 - **The server has its own version** (`pv`, `<Version>` in `BH.MCP.csproj`), released from its
   repository by a `pv<X.Y.Z>` tag (its README, "Versions and releases"). Those binaries are for use
   outside the game; a game build always publishes its own copy from the submodule.
-- **stdout is the MCP transport**: every log line goes to stderr.
+- **stdout is the MCP transport**: every log line goes to stderr, which only the client that started the
+  server sees, and to the shared `<persistentDataPath>/mcp/logs/server.log`, one line per tool call.
+  Started by hand (stdin not redirected), the server is a viewer of that file instead of a server that
+  waits on the keyboard. The server's README, "Logs".
 
 The server holds no docs: `guide_get` asks the game, which serves the pages `GuideBuildStep` rendered
 from DocsPublic into `StreamingAssets` during the build (`AgentGuideManifest`).
@@ -258,9 +272,9 @@ writes exactly where the player looks (`AgentServerLayoutTests`).
 
 | Build target | Runtime identifiers | Binary |
 |---|---|---|
-| `StandaloneWindows64` | `win-x64` | `<folder of the .exe>/Bullet Hero MCP.exe` |
-| `StandaloneLinux64` | `linux-x64` | `<folder of the executable>/Bullet Hero MCP` |
-| `StandaloneOSX` | `osx-arm64`, `osx-x64` | `<Game>.app/Contents/Resources/mcp/<rid>/Bullet Hero MCP` |
+| `StandaloneWindows64` | `win-x64` | `<folder of the .exe>/mcp.exe` |
+| `StandaloneLinux64` | `linux-x64` | `<folder of the executable>/mcp` |
+| `StandaloneOSX` | `osx-arm64`, `osx-x64` | `<Game>.app/Contents/Resources/mcp/<rid>/mcp` |
 | anything else | none | mobile, consoles and the web carry no server |
 
 - **Preprocess refuses** a server-carrying target when the bundled `dotnet`, the server project

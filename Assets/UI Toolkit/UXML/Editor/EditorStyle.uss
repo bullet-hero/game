@@ -590,8 +590,10 @@
 
 /* ==================== The AI badge (AgentBadgeView) ====================
 
-   Beside the viewport tool toggle, in the one row that never folds away, so Stop stays reachable
-   with every tool hidden. Link blue while a client is connected, warning amber while it works. */
+   Under the search row, in a row the viewport tool toggle keeps (viewport-tools-keep), so Stop
+   stays reachable with every tool hidden. Shown only while a client is connected. The word is "AI"
+   in every language; the state is its colour - green idle, amber working, red when the last call
+   failed - and the words are its tooltip. The button is a cross: it stops the client. */
 #container .agent-badge {
     flex-direction: row;
     align-items: center;
@@ -599,14 +601,18 @@
     padding-left: var(--size-border-space);
 }
 #container .agent-badge__label {
-    color: var(--color-link);
-    -unity-text-align: middle-left;
+    color: var(--color-success);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
 }
 #container .agent-badge--working .agent-badge__label {
     color: var(--color-warning);
 }
+#container .agent-badge--failed .agent-badge__label {
+    color: var(--color-error);
+}
 #container .agent-badge__button {
-    height: 100%;
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&guid=f10b49c664575ec4cb4e714c4a45d9c0&type=3#Clear");
 }
 
 /* ============================================================

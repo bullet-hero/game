@@ -12,14 +12,19 @@ namespace BH.Services.GameEditor.Agent
     {
         /// <summary> Left edge of the world rect. </summary>
         public readonly float MinX;
+
         /// <summary> Bottom edge of the world rect. </summary>
         public readonly float MinY;
+
         /// <summary> Width of the world rect. </summary>
         public readonly float Width;
+
         /// <summary> Height of the world rect. </summary>
         public readonly float Height;
+
         /// <summary> Image width in pixels. </summary>
         public readonly int PixelWidth;
+
         /// <summary> Image height in pixels. </summary>
         public readonly int PixelHeight;
 
@@ -97,6 +102,38 @@ namespace BH.Services.GameEditor.Agent
         /// <summary> Whether two closed boxes share any point. </summary>
         public static bool Overlaps(float2 aMin, float2 aMax, float2 bMin, float2 bMax)
             => aMin.x <= bMax.x && bMin.x <= aMax.x && aMin.y <= bMax.y && bMin.y <= aMax.y;
+
+        /// <summary> Where a label of <paramref name="size"/> wanted at <paramref name="at"/> (its top-left
+        /// pixel) can go without touching one already <paramref name="placed"/>: there, or up to
+        /// <paramref name="tries"/> rows lower. False when every row is taken or leaves the image. </summary>
+        public static bool TryPlaceLabel(List<int4> placed, int2 at, int2 size, int imageHeight, int tries,
+            out int2 position)
+        {
+            for (var attempt = 0; attempt <= tries; attempt++)
+            {
+                position = new int2(at.x, at.y + attempt * (size.y + 1));
+                if (position.y + size.y > imageHeight) break;
+
+                var box = new int4(position.x, position.y, position.x + size.x, position.y + size.y);
+                var free = true;
+
+                foreach (var other in placed)
+                {
+                    if (box.x > other.z || other.x > box.z || box.y > other.w || other.y > box.w) continue;
+
+                    free = false;
+                    break;
+                }
+
+                if (!free) continue;
+
+                placed.Add(box);
+                return true;
+            }
+
+            position = at;
+            return false;
+        }
 
         /// <summary> The mean of four corner colours, one per matrix column. </summary>
         public static float4 MeanColor(in float4x4 corners)

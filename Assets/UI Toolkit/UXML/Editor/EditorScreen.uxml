@@ -228,12 +228,6 @@
                                                 </Bindings>
                                             </ui:Button>
                                         </ui:VisualElement>
-                                        <!-- The AI badge (AgentBadgeView): in this row because it never hides, so Stop stays
-                                             reachable. Hidden until a client connects; its texts are set from C#. -->
-                                        <ui:VisualElement picking-mode="Ignore" name="agent-badge" class="container1 agent-badge" style="display: none;">
-                                            <ui:Label text="AI connected" name="agent-badge-label" picking-mode="Ignore" class="text1 runtime-text agent-badge__label"/>
-                                            <ui:Button text="Stop" name="agent-badge-stop" class="btn1 runtime-text agent-badge__button"/>
-                                        </ui:VisualElement>
                                     </ui:VisualElement>
                                     <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-direction: row;">
                                         <ui:Button name="editor-settings" tooltip="Editor settings - how the editor itself behaves, plus the author's guide" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings&quot;);">
@@ -286,6 +280,15 @@
                                             </Bindings>
                                             <ui:VisualElement picking-mode="Ignore" class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Other.svg?fileID=7388822144124034973&amp;guid=0301e7a17941ebc49a042eafcbc903f0&amp;type=3#Other&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                                         </ui:Button>
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <!-- The AI badge (AgentBadgeView), under the search row. Its row is kept when the
+                                     viewport tools fold (viewport-tools-keep), so Stop stays reachable. Hidden until
+                                     a client connects; the status is the label's colour, the words its tooltip. -->
+                                <ui:VisualElement picking-mode="Ignore" name="" class="viewport-tools-keep" style="flex-grow: 1; flex-direction: row-reverse;">
+                                    <ui:VisualElement picking-mode="Ignore" name="agent-badge" class="container1 agent-badge" style="display: none;">
+                                        <ui:Label text="AI" name="agent-badge-label" class="text1 runtime-text agent-badge__label"/>
+                                        <ui:Button name="agent-badge-stop" class="btn-icon1 editor-tool agent-badge__button"/>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>

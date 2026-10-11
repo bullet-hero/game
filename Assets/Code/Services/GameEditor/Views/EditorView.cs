@@ -59,6 +59,8 @@ namespace BH.Services.GameEditor.Views
         /// <summary> Marks <c>save</c> while there are unsaved edits. See EditorStyle.uss. </summary>
         private const string SaveDirtyClass = "save--dirty";
 
+        private const string ViewportToolsKeepClass = "viewport-tools-keep";
+
         private readonly GameData _gameData;
         private readonly PlayerService _playerService;
         private readonly PlayData _playData;
@@ -1043,7 +1045,8 @@ namespace BH.Services.GameEditor.Views
         }
 
         // The right cluster is hidden AROUND the toggle, the only way back: hide every sibling on the path
-        // from its row up to the cluster root (the row is a grandchild of the cluster).
+        // from its row up to the cluster root (the row is a grandchild of the cluster), except a
+        // viewport-tools-keep row, which holds the AI badge's Stop.
         private void HideRightClusterAroundToggle(DisplayStyle display)
         {
             if (_viewportToolsRight == null || _viewportToolsToggleRow == null) return;
@@ -1064,7 +1067,7 @@ namespace BH.Services.GameEditor.Views
             {
                 foreach (var sibling in node.parent.Children())
                 {
-                    if (sibling == node) continue;
+                    if (sibling == node || sibling.ClassListContains(ViewportToolsKeepClass)) continue;
                     sibling.style.display = display;
                 }
             }

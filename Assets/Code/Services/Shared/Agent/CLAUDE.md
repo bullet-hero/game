@@ -29,14 +29,18 @@ build step and Copy client config both resolve through it.
 - **`Application.persistentDataPath` and `Application.version` are read in `StartListening`**, on the main
   thread, and nowhere else. Socket threads touch no Unity API but `BHLogger`.
 - **Never starts on mobile**, whatever the settings say (`Application.isMobilePlatform`).
-- **`TcpListener.Stop()` makes the blocked `AcceptTcpClient` throw `SocketException`**: expected, and a
-  clean shutdown only while the run's token is cancelled.
+- **Both socket threads poll, never block** (`Pending()` before accept, `Socket.Poll` before read): under
+  IL2CPP a closed socket does not wake a blocked accept or read, so `Stop()` waited out its whole join on
+  the main thread (a visible hitch on switching MCP off), and a dropped client could keep the one client slot.
+  The throw a `Pending()` makes after `Stop()` is a clean shutdown only while the run's token is cancelled.
 - **One client at a time.** A second connection is answered `busy` and closed from the accept thread.
 - **The endpoint file is deleted only when it still carries this run's token**, so a second game instance
   that took the file over keeps it.
 - **Stop is `StopClients`** (the editor's AI badge): the client is dropped, its call in flight cancelled through
-  the per-client token, and every later handshake refused `stopped` until `AllowClients` or until the bridge is
-  switched off. Not stored.
+  the per-client token, and every later handshake refused `stopped` until the bridge is switched off (the badge
+  hides while stopped, so it offers no Allow). Not stored.
+- **`CallFailure` is written off the main thread and published from `Tick`**: a call may finish on a pool
+  thread, and the badge subscribing to it is UI.
 - **Settings change through `Apply`**, which writes the `mcp` section of `local.json` and restarts the
   listener when `Enabled` or a fixed `Port` changed. `local.json` is not an SDK model: no generation.
   The only caller is `Services.Root`'s `McpSettingsView`; `LocalSettingsService` has no change event.

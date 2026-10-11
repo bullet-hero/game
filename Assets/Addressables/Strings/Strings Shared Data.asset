@@ -14491,28 +14491,12 @@ MonoBehaviour:
     m_Key: editor_level_load-cancelled-kept
     m_Metadata:
       m_Items: []
-  - m_Id: 41941239283572736
-    m_Key: editor_agent-badge_allow
-    m_Metadata:
-      m_Items: []
-  - m_Id: 41941239317127168
-    m_Key: editor_agent-badge_allow-tooltip
-    m_Metadata:
-      m_Items: []
   - m_Id: 41941239317127169
     m_Key: editor_agent-badge_connected
     m_Metadata:
       m_Items: []
-  - m_Id: 41941239317127170
-    m_Key: editor_agent-badge_stop
-    m_Metadata:
-      m_Items: []
   - m_Id: 41941239317127171
     m_Key: editor_agent-badge_stop-tooltip
-    m_Metadata:
-      m_Items: []
-  - m_Id: 41941239317127172
-    m_Key: editor_agent-badge_stopped
     m_Metadata:
       m_Items: []
   - m_Id: 41941239317127173

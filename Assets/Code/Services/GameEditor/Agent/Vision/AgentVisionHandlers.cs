@@ -293,7 +293,7 @@ namespace BH.Services.GameEditor.Agent.Vision
         {
             var view = image.View;
             var labels = image.LabelsSkipped > 0
-                ? $"{image.Labels} labels, {image.LabelsSkipped} more not drawn"
+                ? $"{image.Labels} labels, {image.LabelsSkipped} more not drawn (crowded: pass a smaller region)"
                 : $"{image.Labels} labels";
 
             return string.Format(CultureInfo.InvariantCulture,

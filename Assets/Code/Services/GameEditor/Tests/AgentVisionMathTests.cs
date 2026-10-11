@@ -172,5 +172,37 @@ namespace BH.Services.GameEditor.Tests
             AtlasLayout.Capacity(64, 64, 4, 11, out var small, out _, out _);
             Assert.Less(small, 64, "a cell shrinks when a whole one does not fit");
         }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void TryPlaceLabel_MovesAClashingLabelDownARow_AndGivesUpWhenNoRowIsFree()
+        {
+            var placed = new List<int4>();
+            var size = new int2(20, 7);
+
+            Assert.IsTrue(AgentVisionMath.TryPlaceLabel(placed, new int2(10, 10), size, 100, 1, out var first));
+            Assert.AreEqual(new int2(10, 10), first);
+
+            Assert.IsTrue(AgentVisionMath.TryPlaceLabel(placed, new int2(15, 12), size, 100, 1, out var second));
+            Assert.AreEqual(new int2(15, 20), second, "one row lower: the height plus a pixel");
+
+            Assert.IsFalse(AgentVisionMath.TryPlaceLabel(placed, new int2(12, 11), size, 100, 1, out _));
+            Assert.IsTrue(AgentVisionMath.TryPlaceLabel(placed, new int2(60, 10), size, 100, 1, out var apart));
+            Assert.AreEqual(new int2(60, 10), apart);
+            Assert.AreEqual(3, placed.Count);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TryPlaceLabel_NeverMovesALabelOffTheImage()
+        {
+            var placed = new List<int4> { new(0, 90, 30, 97) };
+
+            Assert.IsFalse(AgentVisionMath.TryPlaceLabel(placed, new int2(5, 92), new int2(20, 7), 100, 3, out _));
+        }
     }
 }
