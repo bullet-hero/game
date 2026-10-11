@@ -133,8 +133,11 @@ single source of truth for left/right/bottom panel open state + which tab
     child is still laid out, and half of the editor's per-frame work is skipped by asking whether an
     ancestor is displayed. The pixel value of a drag (`FramePixels`) differs for the bottom panel: the
     fixed timeline strip comes off the height before either vertical share resolves.
-  - **The loop range uses the RESOLVED span**, not the authored one (see the entry in the folder's
-    `CLAUDE.md`): `FrameSpanContextService.GetShownSpan`; an audio track keeps its own span (no parent to
-    anchor against). The selected object is looked up in `ActiveObjectScope` through `TryGetObject`: in
+  - **The loop range uses the RESOLVED span**, not the authored one (`UpdateLoopRange` through
+    `FrameSpanContextService.GetShownSpan`, `EDITOR_SERVICES.md`): an anchored child follows its
+    parent's edge, so autoplay read from `obj.Span` looped over numbers the Local timeline was not
+    drawing - the last 60 frames of a lengthened prefab child never ran, and a child of a parent shrunk
+    under it played longer than it plays. The ruler, the scrub and the loop come out of one derivation.
+    An audio track keeps its own span (no parent to anchor against). The selected object is looked up in `ActiveObjectScope` through `TryGetObject`: in
     Prefab Mode the id is the template's own and may coincide with a level id, and a template's root is
     a field that answers no dictionary lookup.

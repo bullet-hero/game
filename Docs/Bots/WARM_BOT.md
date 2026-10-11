@@ -38,7 +38,7 @@ seed is a different route, which is why the seed is in the route's own key.
 
 ```
 Assets/Code/GamePlayer/Bots/Warm/
-    WarmBake.cs                 the four-phase state machine, sliced across frames
+    WarmBake.cs                 the five-phase state machine, sliced across frames
     WarmBotSettings.cs          the tunables (+ Assets/Settings/Game/WarmBotSettings.asset)
     WarmMath.cs                 slots, the memory cap, the cost function, reach
     Models/                     WarmRuntimeSettings, WarmBakeContext, WarmBakeKey, WarmSlot,
@@ -66,7 +66,7 @@ thousands used once. Waypoints are **uniformly strided**, so the follower's fram
 O(1); a repair pass rewrites positions in place and never changes which frames exist. A `WarmSlot`
 keeps only what the plan cannot recompute once its grid is rasterized (the frame state is far too big
 to keep per slot): the camera (a cell index is a different world point in every slot), the avatar's
-size and speed, its visibility (a hidden avatar cannot be hit) and whether controls are enabled (the
+size and speed, its visibility (drawn or not - a hidden avatar is hit all the same) and whether controls are enabled (the
 plan must not steer through a stretch where the level takes them away). Waypoint positions are world
 space for the same camera reason, and a route is waypoints in level time rather than an input sequence
 because inputs replay only at the delta time they were recorded at and cannot be repaired locally.
@@ -131,7 +131,7 @@ level is a weaker promise, and the bake says so.
 
 For each planning slot: `LevelFrameStateBuilder.BuildGeometry` into one scratch frame state, then
 `RasterizeClearanceGridJob` - **the reflex bot's own rasterizer, used verbatim** - into that slot's
-clearance grid. Two bots planning against two subtly different fields is exactly how one of them ends
+clearance grid; the bake reads `ReflexMath` too rather than restating any of it. Two bots planning against two subtly different fields is exactly how one of them ends
 up wrong in a way nobody can reproduce in the other.
 
 **A slot is an interval, and it is sampled as one** (`SweepSubSamples`, 3). Sampling a slot once is
@@ -693,8 +693,8 @@ by asking what the verifier's ten hits have in common rather than by charging th
   it was short of new questions. Now up to eight marks accumulate across a window's hypotheses and
   each applies within two slots of where it happened. Also measured neutral at seed 1234.
 
-- **The replay applies the game's three gates, in the game's order.** A hidden avatar has no radius; a
-  dashing one has its radius zeroed by `GameAvatarService`; one inside its damage timeout has the
+- **The replay applies the game's gates, in the game's order.** A hidden avatar keeps its radius
+  (`WarmBakeContext.RadiusAt` ignores visibility, as `AvatarController.CollisionRadius` does); a dashing one has its radius zeroed by `GameAvatarService`; one inside its damage timeout has the
   collision IGNORED by `GameCycleService` rather than merely survived. Damage lands before the step, as
   in the game (`AvatarController.Damage` is called inside `Simulate` and the knockback it starts is
   spent by the step that follows in the same tick); the shove is aimed once from the collision point and

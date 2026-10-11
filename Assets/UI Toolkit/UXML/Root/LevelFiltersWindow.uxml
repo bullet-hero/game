@@ -6,7 +6,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/LevelFiltersStyle.uss"/>
 
     <!-- Every text here is written by LevelFiltersView from the table, so every element carrying one
-         is runtime-text and none has a binding. See Assets/Addressables/CLAUDE.md, section 11. -->
+         is runtime-text and none has a binding. See Docs/Architecture/LOCALIZATION.md, section 11. -->
     <ui:VisualElement name="level-filters-view" class="safe-area-bleed nav-layer" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
         <ui:VisualElement name="window" class="background bg1 level-filters-window">
             <ui:Label text="Filters" name="level-filters-title" class="text1 runtime-text level-filters-title"/>

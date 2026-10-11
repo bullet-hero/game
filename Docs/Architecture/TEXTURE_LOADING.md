@@ -25,6 +25,13 @@ author a device's memory budget; a player must never be asked what a picture dep
   which REPLACED a single `Wrap` under new keys (`wrap_u`/`wrap_v`) - so a level written before them
   reads back as `Auto`/`Auto`/`Auto`/`Auto`/`Clamp`/`Clamp`, and a level that had authored a repeat
   needed one re-save (the format still changed in place then, before 1.0.0 - Rule 11).
+  **`TextureDecoder` is the only place in this project that writes a wrap mode** (split out of
+  `Assets/Code/Core/Utils/CLAUDE.md`), which is why the editor's `SetTextureWrap` reimports rather than
+  poking `Texture2D.wrapModeU` on the registry's live texture: a second writer could disagree with the
+  first, and a reload would silently revert it. It writes the two axes SEPARATELY
+  (`wrapModeU`/`wrapModeV`, authored per axis since a strip that tiles along one axis is ordinary
+  content) - never `wrapMode`, which sets all three at once and would flatten the pair into whatever U
+  said.
   **`Alpha = Opaque` is an unchecked CLAIM**, unlike `ShaderType.Auto`, whose contract is that it
   never changes how a level looks: a wrong one flattens an authored fade. The editor's per-row
   readout is what makes that visible rather than mysterious.

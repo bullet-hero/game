@@ -48,11 +48,10 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// <summary> The key a route baked under this context carries. </summary>
         public WarmBakeKey Key => new(Seed, Framerate, FrameDuration);
 
-        /// <summary> The avatar's collision radius under a slot's own Player tracks. </summary>
+        /// <summary> The avatar's collision radius under a slot's own Player tracks. Visibility does not
+        /// enter: a hidden avatar is hit all the same (AvatarController.CollisionRadius). </summary>
         public float RadiusAt(in WarmSlot slot)
-            => slot.PlayerVisible
-                ? AvatarRules.AvatarScale * slot.PlayerSize * AvatarRules.CollisionScale
-                : 0f;
+            => AvatarRules.AvatarScale * slot.PlayerSize * AvatarRules.CollisionScale;
 
         /// <summary> Its walking speed under them. </summary>
         public float WalkSpeedAt(in WarmSlot slot)

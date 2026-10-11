@@ -261,15 +261,19 @@ namespace BH.GameEditor.Base
         protected abstract NativeSortedList<int, TKeyState> GetGroup(ref LevelState levelState);
         protected abstract TKeyState ToState(TKeyframe keyframe, int framerate);
 
-        /// <summary> New keyframe's value = nearest existing neighbor's value (copied), or a fresh
-        /// TKeyframe() default if the track is empty. Override only for a leaf that needs a
-        /// level-wide (not per-track) default - see OpGameKeyTheme. </summary>
+        /// <summary> New keyframe's value = nearest existing neighbor's value (copied), or
+        /// <see cref="BuildEmptyTrackKeyframe"/> if the track is empty. Override only for a leaf that
+        /// needs a level-wide (not per-track) default - see OpGameKeyTheme. </summary>
         protected virtual TKeyframe BuildNewKeyframe(Level level, int frame)
         {
             var nearest = FindNearest(GetKeyframes(level), frame);
-            var keyframe = nearest != null ? nearest.Copy() : new TKeyframe();
+            var keyframe = nearest != null ? nearest.Copy() : BuildEmptyTrackKeyframe();
             keyframe.Frame = frame;
             return keyframe;
         }
+
+        /// <summary> The first key of an empty track. Override where the runtime's empty-track
+        /// fallback is not TKeyframe's own default, so adding a key changes nothing on screen. </summary>
+        protected virtual TKeyframe BuildEmptyTrackKeyframe() => new();
     }
 }

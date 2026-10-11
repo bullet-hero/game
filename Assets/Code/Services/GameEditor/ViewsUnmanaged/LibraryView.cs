@@ -39,7 +39,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 {
     // The Library tab of the editor home: everything this device can import into a level, with no level open.
     // Built in code in an empty host (rows are known only at runtime); a row is a button on Style.uss'
-    // .list-row1 and its secondary buttons stop the press. Edits and the busy slot: ViewsUnmanaged/CLAUDE.md.
+    // .list-row1 and its secondary buttons stop the press. Edits, busy slot: Docs/Editor/EDITOR_VIEWS.md.
 
     /// <summary> The editor home screen's Library tab. </summary>
     public sealed class LibraryView : View

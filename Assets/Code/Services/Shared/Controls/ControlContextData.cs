@@ -53,10 +53,14 @@ namespace BH.Services.Shared.Controls
         /// when the authored one is free. See ControlService.OverrideHoldButton.</summary>
         public readonly MouseButton? HoldButtonOverride;
 
+        /// <summary>Whether the avatar takes no control this frame (the level switched it off or hid
+        /// it). A driver then steers nothing, and a press that BEGINS now stays dead until released.</summary>
+        public readonly bool SteeringBlocked;
+
         public ControlContextData(ControlsSettings settings, in RectTransform2D cameraRect,
             float2 avatarPosition, float2 cursorTarget, float deltaTime, Camera camera,
             PanelSettings panel, VisualElement uiSurface = null, KeyBindingMask claimedKeys = default,
-            MouseButton? holdButtonOverride = null)
+            MouseButton? holdButtonOverride = null, bool steeringBlocked = false)
         {
             Settings = settings;
             CameraRect = cameraRect;
@@ -68,6 +72,7 @@ namespace BH.Services.Shared.Controls
             UiSurface = uiSurface;
             ClaimedKeys = claimedKeys;
             HoldButtonOverride = holdButtonOverride;
+            SteeringBlocked = steeringBlocked;
         }
 
         /// <summary>Whether a screen position can be mapped into the world at all this frame.</summary>

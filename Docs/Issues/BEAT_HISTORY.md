@@ -169,4 +169,4 @@ and an unused entry costs nothing: `editor_beat_tab`, `editor_inspector-beat-app
 tooltip, `editor_inspector-beat-taps_status`, `editor_inspector-beat-taps_count`.
 
 Keys were written straight into the table and the CSV exported afterwards, never added by importing
-the CSV - see `Assets/Addressables/CLAUDE.md` §7 for the measurement behind that rule.
+the CSV - see `Docs/Architecture/LOCALIZATION.md` §7 for the measurement behind that rule.

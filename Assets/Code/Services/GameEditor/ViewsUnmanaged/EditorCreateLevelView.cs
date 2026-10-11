@@ -189,8 +189,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
 
         // The host half of GeneratorRequirements.ExternalAnalysis: the audio file, picked natively. Its
-        // length is read AT PICK TIME (AudioDurationReader; .mp3 yields 0 = unknown, so the generator's
-        // default), since creation moves a staged file.
+        // length is read AT PICK TIME (AudioDurationReader; 0 = unknown, so the generator's default),
+        // since creation moves a staged file.
         private void AddExternalInputControls(object parameters)
         {
             AddArchiveControl(parameters);

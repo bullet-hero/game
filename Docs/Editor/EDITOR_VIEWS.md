@@ -100,6 +100,12 @@ has no shortcut, and Ctrl+G is Pack, its inverse.
 - **The Add menu** is one button, not six "+" icons that needed a legend. Its rows are the registered
   commands, so menu, palette and shortcuts cannot name an action differently; Audio is behind a
   separator because it adds a track rather than an object. It is anchored under the button.
+  `add-object` replaced six toolbar buttons (`add-shape`/`add-effect`/`add-text`/`add-rect`/
+  `add-prefab`/`add-audio`), six copies of the same Plus icon with a different corner glyph - six
+  slots spent saying "create" once, plus a legend to learn. It opens the shared context menu
+  (`EditorView.OnAddObject`), so it drops like a dropdown, and its rows are
+  `EditorContextMenuItems.OfCommand` over the six `EditorCommandIds.AddXxx` that the palette and the
+  shortcuts already run.
   `PlacePrefab` asks for the template first and is ONE undo step: the import (staged by
   `LevelPrefabsService`) plus the placement and materialization, which are one operation because a
   placement's `ObjectId` is minted inside its own Redo (`OpLevelCreatePrefabObject`).
@@ -141,6 +147,12 @@ has no shortcut, and Ctrl+G is Pack, its inverse.
   the selection on every push and pop and `OnAnySelectionChanged` leaves the mode once empty. The
   button is disabled with nothing selected, polled from `Tick` (checked follows Ctrl) and written only
   on change, since a text write costs layout plus text shaping.
+  **The `multi-select-status` toolbar button is one instance of ONE control, not a status line of its
+  own** - label, checked state and action all come from `Services/SelectionSummaryService`, exactly
+  as they do for the same control inside every context menu: `Select (N)` / `No Selection`, and
+  `:checked` only while `IsMultiSelectNow`. It is polled from `EditorView.Tick` as well as pushed
+  from the selection/mode events, since the checked state follows Ctrl rather than the mode - the
+  same per-frame-write cost the timeline drawers guard against.
 - **The 8 `gizmos-*` buttons are a radio group** (`gizmos-selection` = `GizmosMode.None`), not a
   `ButtonMaskGroupWrapper` (independent toggles); `gizmos-magnet` is separate.
 
@@ -194,7 +206,18 @@ has no shortcut, and Ctrl+G is Pack, its inverse.
 - **A hold is the finger's secondary press** and opens the context menu (multi-select is one of its
   items, `EditorInputRoles.ResolveHold`); the press is still consumed so the release does not also
   select. One shared scheduled item, since only a single-pointer press can be a hold.
-- **Framing** (`FocusRect`, see the folder `CLAUDE.md`): a target is CONTAINED, never fitted by the
+- **The three roles are `Entry.Pans`/`Entry.Interacts`/`Entry.Selects`**, assigned once on
+  pointer-down from the `Utils/EditorInputRoles` table (pure, so it is testable at all - a
+  `PointerDownEvent` cannot be constructed in EditMode); a press with none of the three is dropped
+  before it ever becomes an entry. The right button goes to the preview avatar when one exists and to
+  the **context menu** when one does not (`EditorInputRoles.ResolveSecondaryPress`, watched through a
+  `SecondaryPressGesture` rather than folded into the pointer state machine - a press with no role
+  must never become an `Entry`). Touch is taken only while the preview player exists AND the author
+  steers it: `EditorAvatarService.RefreshTouchOwnership` pushes `SetAvatarOwnsTouch` on avatar
+  create/destroy and on a settings change, and while it holds the second finger of a pinch never
+  becomes an entry either. A bot-driven preview (`GameEditor.Player.BotControl`) reads no touch, so
+  it leaves the viewport alone. A pen sides with the mouse, not the finger.
+- **Framing** (`FocusRect`): a target is CONTAINED, never fitted by the
   shorter axis, because the game camera letterboxes into the level's authored aspect and anything
   less than the whole camera rect on screen shows the author less than the player sees (a
   `ScreenLimit` of None makes the two answers identical, which hid the difference).
@@ -202,6 +225,39 @@ has no shortcut, and Ctrl+G is Pack, its inverse.
   none, being a boundary judged by eye. The clamp is the one every pan and pinch obeys
   (`ValueRules.MinZoom` is 0, so a zero-size camera or object is ordinary data), and the off-centre
   offset is measured against the half-size that survived it.
+
+### Framing into the panel, not the screen (`EditorInputCameraView.FocusRect`)
+
+Every "show me this" jump - **Ping** (`PingSelectionService`) and **Ping Camera**
+(`EditorView.OnCameraClicked` → `FocusCamera`) - lands its target inside **`input-panel`**, the hole
+the docked panels leave, rather than inside the screen. Both go through the one private
+`FocusRect(center, size, margin)`, which is where the whole decision lives; nothing else in
+`ViewsUnmanaged` moves the camera by jumping.
+
+- **The camera is still full-screen, and that is deliberate.** Level content keeps rendering
+  underneath the panels - they are drawn OVER it - so shrinking `camera.rect` to the panel would
+  black out everything behind the inspector and the timelines. This is a framing decision alone:
+  which world point sits at the panel's centre, and how much of the world fits across it.
+- **Two pure calls carry it**, both in `Core`'s `CameraMath`: `CalculateContainHeightViewport`
+  (full-screen camera height that fits a target whole inside a normalized sub-rect) and
+  `CalculateViewportCenterPosition` (the camera position that puts the target at that sub-rect's
+  centre). They are two calls rather than one because the height is **clamped** between them by
+  `UserSettings.GameEditor.Camera.MinSize`/`MaxSize`, and the off-centre offset has to be measured
+  against the half-size that survived the clamp. Covered by `Core.Tests/CameraMathTests`.
+- **`input-camera` and `input-panel` are separate elements answering separate questions.** The view's
+  own `Root` is `input-camera`: full-screen, `safe-area-ignore`, the surface pointers are read on (a
+  press behind an open panel never reaches it anyway). `input-panel` is injected alongside it and is
+  read for its `worldBound` alone - hence `EditorScope` registers this view by hand with **named**
+  parameters, since `RegisterViewUnmanaged`'s `WithParameter(element)` binds by type and the two
+  `VisualElement`s would collide.
+- **`ResolveViewportRect` normalizes against `PanelSettings.GetResolutionUI()`** - the same
+  full-screen reference every pointer mapping here uses - and flips Y exactly once (UI Toolkit
+  measures from the top, a viewport rect from the bottom). It falls back to the whole screen for any
+  answer it cannot trust: no element, a NaN `worldBound` (before the first layout pass), or a
+  zero-sized panel. That fallback IS the pre-panel behaviour, so a degenerate layout frames the whole
+  screen instead of putting the camera somewhere arbitrary.
+- Nothing is read per frame: the rect is resolved at the moment of the jump, so opening or minimizing
+  a panel needs no notification and the next press is already correct.
 
 ## Creating and opening levels
 
@@ -212,8 +268,9 @@ has no shortcut, and Ctrl+G is Pack, its inverse.
   write; availability is handed to `BusyButtonView` because two writers of it overwrite each other.
 - **The audio input is the host half of `GeneratorRequirements.ExternalAnalysis`.** The song's length
   is read AT PICK TIME from its container header (`AudioDurationReader`: a few reads for .ogg and
-  .wav, nothing for .mp3, whose exact length needs a frame-by-frame walk; 0 reaches the generator as
-  "unknown" and it uses its default - a deliberate trade). It cannot wait for creation: by then a
+  .wav; an .mp3 answers from its Xing/Info/VBRI header, or else by walking every frame header, 4 bytes
+  each, which is exact for CBR and VBR alike). Only an unreadable file reaches the generator as 0,
+  "unknown", and gets `AudioFileLevelGenerator`'s default length. It cannot wait for creation: by then a
   staged file has moved and a `content://` document has no path.
 - **A picked song is STAGED when the path is not real.** `gen_level_audio_file` keeps an
   `AbsolutePath` resource, which a `content://` document cannot be (the `ACTION_OPEN_DOCUMENT` grant
@@ -309,8 +366,125 @@ has no shortcut, and Ctrl+G is Pack, its inverse.
 
 ## Frame hierarchy tree (`FrameHierarchyView`)
 
-The fold/expansion model, the drag-reparent rules, the inframes preference, the row sizing and the
-signature-gated rebuild are in `ViewsUnmanaged/CLAUDE.md`. What is not:
+### Rebuild, expansion, reparenting, row sizing
+
+- **`FrameHierarchyView` rebuilds on a composition signature, not on every simulated frame.** Its
+  `SetRootItems` + `RefreshItems` rebinds every visible row, and each rebind writes a `Label`'s text,
+  so the cost lands in UI Toolkit layout + text shaping rather than in anything the view appears to
+  do. `ComputeFrameSignature` fingerprints exactly what the tree is built from (ids, types,
+  parenting, the inframe filter); anything else a row shows (the `Active` checkbox, and object names
+  once they stop being derived from the id) is invisible to it and is covered by the
+  `LevelEditor.AnyApplied` / `PlayerService.LevelInitialized` subscriptions that invalidate it
+  outright. Extend both together.
+- **What the author has UNFOLDED survives that rebuild, and it is stored as a MODE plus its
+  exceptions** (`Models/HierarchyExpansion`, `Tests/HierarchyExpansionTests`). `SetRootItems` builds
+  the row identities from scratch, resetting expansion exactly as it resets selection, so without
+  `RestoreExpansion` a tree the author had opened into snaps shut on the next edit; it re-applies
+  expansion between `SetRootItems` and `RefreshItems`, in the same suppressed window
+  `ResyncTreeSelection` uses and for the same reason. Five things about the shape are decisions:
+  - **A `HashSet` of nodes that DISAGREE with the base, never a flag per row.** The fold button
+    (`hierarchy-expansion-cycle`, left of the panel's `?` - ONE button, not a pair of arrows) is
+    then ONE write plus a `Clear`, and the restore costs O(exceptions) rather than O(rows) on a level
+    with 19k objects. The invariant - the set never holds a node whose state equals its base - is
+    what makes `IsExpanded` one lookup, and it is what those tests pin.
+  - **THE BASE IS PER KIND, not one bool.** The button cycles three rungs (`Models/ExpansionMode`:
+    Expanded / Partial / Collapsed, always three steps), and a rung resolves to an `ObjectTypeMask`
+    where a bit PRESENT means that kind opens by itself - `All` and `None` at the ends,
+    `GameEditorSettings.Interface.ExpansionMask` in the middle. Every read and write goes through
+    `LevelState.Instances.ObjectTypes` for the row's kind (`IsRowExpanded`/`SetRow`), and the camera
+    and local-player rows, which are in no such map, take the kindless overload and follow "is this
+    rung showing anything at all". `RestoreExpansion` keeps the O(exceptions) path on the two END
+    rungs and walks `_childrenRegistry` on the middle one, since there is no single ExpandAll to
+    start from when the answer differs per row.
+  - **HOLDING the button opens `ExpansionMaskView`**, which edits that middle rung's mask.
+    **`EditorView` has to `AddChild` it**: registered in `EditorScope` but adopted by nobody,
+    `InitializeImpl` never runs, and since `View.Show` does not require initialization the window
+    OPENS - empty, its toggles being built in that method, with a dead close button and a dead
+    backdrop, Escape the only way out. Every unmanaged view here fails exactly this way;
+    `ContextMenuView`/`DangerousActionView` are the two that must NOT be adopted, for the opposite
+    reason (see "Adoption of unmanaged views"). `LongPressGesture` does not consume the press, so the
+    click behind it is swallowed by a flag - without it one hold would open the window AND cycle the
+    mode.
+  - **`_suppressExpansionSync` is `_suppressSelectionSync`'s twin.** `ExpandItem`/`CollapseItem`/
+    `ExpandAll` all raise `itemExpandedChanged` exactly as a click on the arrow does, so without it a
+    restore records itself and one Expand All fills the set with every node in the tree. That event
+    is also the ONLY capture point - the arrow, the left/right keys and the buttons all reach it - and
+    an alt-click reports a whole subtree as one change on its root, which is why
+    `isAppliedToAllChildren` walks the descendants.
+  - **IT IS NOT THIS VIEW'S FIELD.** `Services/ExpansionService` owns it, because the object
+    timelines fold by the same state (`Docs/Editor/TIMELINES.md`, "Folding a subtree out of the
+    timeline") and two surfaces reading one author gesture cannot each keep a copy. Three things
+    follow: the view reads `Expansion` per access rather than caching it (a cached reference would
+    survive an entry into Prefab Mode and fold rows of a scope it was never about - the service keeps
+    a separate pair per scope, since a template numbers its objects from one exactly as the level
+    does); every write here ends in ONE `Notify()`, raised after a whole subtree is recorded rather
+    than inside `Set`, because an alt-click reports thousands of rows; and the view rebuilds on
+    `Changed`, which is how the tree's arrows follow a fold made on a timeline while
+    `GameEditorSettings.Interface.SyncTimelineExpansion` is on. That setting is the whole of what it
+    decides - with it on, `ExpansionService.Timeline` hands out this view's own instance.
+  - **The row menu carries a Fold in Timeline row while the two are NOT synced**, and only then:
+    synced, this row's own arrow already is that control, and a second way to press it beside the
+    first explains only that the author forgot the setting.
+- **Expansion is session state and a level load clears it** (`OnLevelInitialized`), which is also the
+  only sweep the set gets: a node whose object was deleted keeps its entry until then, costing one
+  hash entry and answering nobody, since the tree never asks about a row it does not have. Nothing is
+  written to the level or to `settings.json` - what is unfolded is a property of the view, not of
+  the content.
+- **A ROW IS DRAGGED ONTO ANOTHER TO REPARENT IT**, which is the tree drawing its own edit: what a
+  reparent does is move a row under another one. `Utils/HierarchyDropRules` (pure, tested) decides
+  what a given drop does; `FrameHierarchyView`'s drag region owns the pointer state machine. Four
+  things about it are decisions rather than defaults:
+  - **A mouse and a pen only.** A finger's vertical drag is how the list scrolls and the rows ARE the
+    vertical axis, so the two gestures cannot be told apart here, and the hold that would
+    disambiguate them is already the context menu. On a phone the parent is changed from the
+    inspector's Parent row.
+  - **The press is not consumed, the movement is.** The tree still selects a row on pointer-down -
+    a drag that began by clearing the selection would carry whatever was selected BEFORE. Only travel
+    past `Selection.LongPressMoveThreshold` (the same number a hold tolerates, so one movement can
+    never be both) captures the pointer, which is also what stops the tree scrolling under a drag.
+  - **Dropping on empty space unparents**, and the tree itself carries the highlight for it
+    (`hierarchy-tree--drop-root`) since there is no row to light. A refused drop is shown while the
+    button is still down (`hierarchy-row--drop-refused`) rather than being answered with silence
+    after it is released.
+  - **A multi-selection moves as one undo step** (`GroupBuilder`), and a child dragged alongside its
+    own parent is dropped from the payload - it travels with that parent already.
+- **Inframes are OFF, and it is a preference rather than a panel toggle.**
+  `GameEditorSettings.Interface.RenderInframes` (SDK, per-device `settings.json`, default false)
+  decides whether the objects an effect SPAWNS get rows of their own - engine-owned rows that cannot
+  be selected or edited and that appear and vanish on their own as the playhead moves, i.e. a
+  diagnostic view of the simulation rather than the content the tree exists to navigate. The panel
+  has no options window, `…` button or title row for it. It is edited on the **Editor Settings**
+  screen (Home), which writes it through the same `FileLoaderService.DebounceSave` +
+  `GameData.SettingsChanged` pair `SettingsView` uses; the hierarchy reads it live and additionally
+  rebuilds on `OnSettingsChanged`, since nothing simulates a frame while a settings screen is open.
+- **A ROW ICON IS FITTED, NOT STRETCHED.** The `logo` element is a glyph-sized square; a
+  `background-size` of two percentages scales the two axes INDEPENDENTLY. Most of these icons are
+  square so nothing shows - but the SVG importer crops a vector image to its own GEOMETRY (the
+  transparent full-viewport rect every file carries is invisible and does not count), so
+  `ObjectCamera` imports as 23x13 and the camera row drew a camera stretched to twice its height.
+  `background-size: contain` is the only value that keeps an aspect ratio, and it costs an 80% inset.
+- **The hierarchy's own styling lives in `UXML/Utils/FrameHierarchyStyle.uss`**, referenced by BOTH
+  `FrameHierarchyButton.uxml` (one row: the Active checkbox's size and centring) and
+  `EditorScreen.uxml` (the `TreeView` those rows sit in: the muted grey selection, the label-coloured
+  expand arrow). Neither file can carry all of it - the row is its own `.uxml` and the tree is not -
+  which is why it is a shared sheet rather than a per-screen one. Per root CLAUDE.md's Rule 6, a new
+  sibling sheet is how this folder gets styling `Style.uss` doesn't cover; don't edit the shared one.
+- **A hierarchy row is sized by its TEXT, and a LEAF KEEPS ITS ARROW'S SLOT.** A row's label is
+  `--size-text-min` (30px) at most; an icon, Active checkbox and arrow of 68, 50 and 60 made the panel
+  read as a list of icons with captions. All three take `--size-hierarchy-glyph`, declared on
+  `#frame-hierarchy-tree` itself (a sheet attached to a subtree has no `:root` to reach), and the row
+  height is `fixed-item-height` in `EditorScreen.uxml`, which no stylesheet can supply - the two are
+  kept in step by hand. Unity lays a leaf's arrow out and merely turns it INVISIBLE
+  (`visibility: hidden` with `display: flex`, measured), and that is the behaviour
+  `FrameHierarchyView.UpdateNesting` restates rather than replaces: collapsing it outright
+  (`display: none`) was tried and made an icon's left edge meaningless, since a leaf spent no arrow
+  and sat a whole glyph left of an expandable sibling at the SAME depth - a nested leaf could line up
+  left of the thing it hangs under. The reserved slot puts every icon at one depth in one column,
+  which is in turn what lets the indent step be HALF a glyph (`--size-hierarchy-indent`, 20px =
+  `UpdateNesting`'s `IndentWidth`): nesting is read off the column, not off the arrow's width, and
+  40px a level ran a third-level row off a docked panel.
+
+### Rows, selection, keyboard, reveal
 
 - **Rows and bindings.** One `Row` per recycled element, created on its first bind and kept in
   `userData`: the lookups and the change-handler registration are per-ELEMENT work, bind/unbind run
@@ -452,7 +626,92 @@ signature-gated rebuild are in `ViewsUnmanaged/CLAUDE.md`. What is not:
   list element and naming). A row is an ENTRY, not an id: the library and a collection may both offer
   an id and differ, and picking imports THAT entry with its closure (`CollectionImportService`).
 
+## Collection surfaces are built in code (Library, Collections, Publication, conflicts)
+
+`LibraryView` (the editor home screen's **Library** tab), `LevelCollectionsView` (Level Settings
+**Collections**), `LevelPublicationView` (Level Settings **Publication**) and `ResourceConflictView`
+each own a host element in the uxml holding at most its header (the title and the `?` hint, so the
+hint keys stay visible to `HintKeyValidator`) and build every row themselves, since every row is a
+list known only at runtime. What follows from that:
+
+- **Text is set from `ILocalizedText` and re-set on `LanguageChanged`** (each view rebuilds), never
+  bound by id - there is no markup to bind. Every key is a FULL literal (`LibraryView.KindKey`,
+  `PublishReportRows.ProfileName`): a prefix concatenated at runtime fails
+  `LocalizationCoverageTests`' grammar check and hides the key from
+  `EveryKeyDeclaredInCode_HasAnEntry`. The one exception is `editor_publish-rule_<kebab>`, which falls
+  back to the analyzer's own message.
+- **Every one must be `AddChild`ed by its parent** (`EditorSettingsView`, `LevelSettingsView`,
+  `EditorView`) or `InitializeImpl` never runs.
+- **The conflict modal has TWO hosts** (`resource-conflict-view` in `EditorScreen.uxml`,
+  `level-resource-conflict-view` in `LevelSettingsScreen.uxml`), because Level Settings covers the
+  editor screen and sibling order is draw order. `ResourceConflictResolver` opens whichever host's
+  ancestors are displayed - which is also why the view must not `DetachWhenHidden`.
+- **`ShareView` is the one share surface** (plain class, built by `ShareViewFactory`): the
+  Publication tab hosts it for the open level, the Library tab in its modal for a collection or a
+  single theme/shape/effect/prefab. It owns the destination choice (the generic search picker, not a
+  dropdown - `SearchDomain.ShareDestination`), the run button and the busy slot; the controls and the
+  check are the destination's (`Services/Share`). The archive export (once on the Dangerous tab) and
+  the Library's export and publish are destinations, not buttons of their own.
+- `PublishReportRows` is the one rendering of a readiness report, used by every share destination;
+  `ResourceRows` is the one enumeration of a `LevelResources` both collection surfaces list.
+- **A row is Style.uss' `.list-row1`**, shared by both list surfaces: a button's ground and radius,
+  `--pressable` when pressing it does something (open a collection, open an editor, show a texture,
+  tick an entry), `--checked` for a ticked entry. Buttons inside it stop the click from reaching the
+  row. An empty list shows `.list-empty1`, laid OVER the scroll view so it is centred in the space the
+  rows would fill. Layout numbers are `library-*` in `EditorSettingsStyle.uss` and `collections-*` in
+  `LevelSettingsStyle.uss`, never inline.
+- **The Library edits entries where they live.** A theme, a shape or an effect opens in the level's own
+  resource editor in DETACHED mode (`OpenDetached`, `ViewsUnmanaged/Resources/CLAUDE.md`), and the
+  result goes to `ResourceLibrary.Put`: the personal library file, or the player's own collection. A
+  Workshop entry opens read only. `Create` saves into the page's target collection, or the personal
+  library when none is picked. A collection's manifest is edited in a modal the view draws itself; so
+  is a texture preview. Audio plays from the row's own button through `AppAudioService`, one track at
+  a time, stopped when the page or the tab changes. `Add file` goes through
+  `CollectionsService.AddMedia`. `Open folder` exists only where `FileSystemService.CanRevealFolder` -
+  desktop. A page whose header would crowd the title (Collections) puts its primary actions on
+  `library-actions`, a row of their own under it.
+
 ## Other tabs
+
+- **What lives in `ViewsUnmanaged/`**: sub-panels registered via `RegisterViewUnmanaged`, whose
+  visibility is driven by their own parent (a `TabView`, or a modal open/close call) - hierarchy
+  view, camera input, log/notifications, level create/open, level metadata/resources tabs, and the
+  views below.
+- **`LevelHistoryView`** (the Level Settings **History** tab) draws the session's operation tree like a
+  git log, newest first, one column per branch, with a click walking the level to that node; rows are
+  hand-built and virtualized by a stock `ListView`, and `HistoryGraphCell` paints ONE row's lanes so
+  nothing off screen is drawn and no single `Painter2D` mesh approaches the 65535-vertex cap
+  `AudioWaveformElement`'s header records.
+- **`BeatWindowView`** is the **Beat window** (`Docs/Editor/TIMELINES.md`, "The Beat window"). It replaced
+  `BeatPanelView`, the left panel's second tab, whose header argued a tapper could not be a modal.
+- **`ClipboardView`** (the serialized-exchange modal): one status line per timeline buffer, plus Clear
+  / **Serialize Copy** (every buffer into `GUIUtility.systemCopyBuffer`) / **Deserialize Paste** (read
+  it back into the buffers and **stop there** - deserializing and pasting are two decisions; Ctrl+V on
+  the timeline the author actually chose is what places anything), plus a **result line** driven off
+  `ClipboardService.Reported`, so an outcome produced with Ctrl+C/V while it is open lands there too.
+  Its deserialize is wrapped in a `try/catch` on purpose ("not our JSON" is the ordinary case). It
+  works only once `EditorView` has `AddChild`ed it; without that the modal opens with every button
+  inert, close included.
+- **`LevelDangerousView`** ("dangerous actions"): level delete opens `Services.Shared`'s
+  `LevelDeleteView`, the one delete window in the game, so the level currently OPEN is deleted by the
+  same question and the same two toggles as any level in a browser (no hand-rolled
+  `delete-level-window` here). Plus the level's own **on-disk file format** - one dropdown + Save per
+  file, `EditorService.SaveLevelAs`/`SaveMetaAs`. They touch the files only: no reload, no
+  resimulation, no selection or undo-stack reset, since the model in memory is already what gets
+  written. Both dropdowns are pushed on every `ShowImpl` from `GameData.MetaInfo`, which
+  creating/loading/converting all move behind this screen's back.
+- **`LevelCoreView`** (Level Settings "Core": Frame Length, Framerate and **two separate seed rows**):
+  - *Seed* is the level's own authored one (`OpLevelSettingsSeed`, undoable, Randomize/Clear; 0 means
+    "reroll every run" and is the default).
+  - *Runtime Seed* is read-only and shows what this editor session actually resolved
+    (`PlayerService.CurrentSeed`, i.e. `LevelState.Settings.Seed`) - a `TextField` rather than an
+    `IntegerField` because it is a `uint`. Refreshed on `PlayerService.LevelInitialized` as well as
+    from `RefreshFields`, since a level load changes it with this screen closed. **Regenerate**
+    (`PlayerService.RegenerateSeed`) rolls a new one for the session only: no operation, no undo, no
+    model write - reloading the level resolves it from scratch again.
+  - `EditorLevelView`, the editor's own launch screen, carries the per-launch seed override that
+    outranks both (its own Randomize/Clear pair, field-only - nothing is committed until Play). The
+    three tiers: `Docs/Architecture/RANDOMNESS.md`.
 
 - **Generators (`GeneratorsView`).** Nothing knows a generator by name (registry, form builder,
   `NameKey`). Parameters are kept per generator while the modal lives; the context block (window,
@@ -534,6 +793,63 @@ signature-gated rebuild are in `ViewsUnmanaged/CLAUDE.md`. What is not:
   freezes the LAST FRAME into `_frozen`: the service reports the next stage BEFORE releasing the
   capture, and a background pointing at a released render texture draws white.
 
+## The Raw tab (`ViewsUnmanaged/Raw`)
+
+The Level Settings **Raw** tab shows the whole persisted model as one tree of `[JsonProperty]` slots.
+`GameEditor`'s `Raw/` folder is the domain half - read `Docs/Editor/RAW_TAB.md` first, especially why
+nothing here validates anything. The decisions in the UI:
+
+- **A `ListView` over a FLAT list of visible rows, not a `TreeView`**, and that is not taste:
+  `TreeView.SetRootItems` wants the whole tree materialized up front, and the Raw tree over a real
+  level is every field of every keyframe of every object. `FrameHierarchyView` can afford a `TreeView`
+  because it only ever shows one frame's objects. Here both the reflection work and the element count
+  stay proportional to what is on screen - the timeline drawers' rule, in a stock container.
+- **Rows are hand-built rather than cloned from a `.uxml`** (the same call `LevelRulesView`'s journal
+  rows make): a row assembled once per POOLED element has nothing to lay out in UI Builder, and a
+  template would need a serialized slot on `EditorSettings` that must be assigned by hand before the
+  tab works at all. One element type, because `ListView.makeItem` is a single factory and two pooled
+  element types break recycling.
+- **A row owns ALL THREE editing controls from creation** (`RawFieldFactory`: a `Toggle`, a
+  `DropdownField` and a `TextField`), and a bind only decides which one is displayed. A control built
+  per bind is rebuilt on every scroll AND on every switch in or out of Edit Mode (a `ListView`
+  recycles its elements) - the row flickers and a focused field loses focus the moment the mode
+  changes. **Read-only is the same row with its controls hidden**, falling back to the summary label;
+  there is no separate "start editing this field" button and no per-node editing set.
+- **Keyboard: all four arrows are handled here, by necessity.** `EditorScope.ConfigureUI` calls
+  `UIFocusUtils.DisableFocusNavigation` on the whole panel, which swallows `NavigationMoveEvent` -
+  exactly the event UI Toolkit's own `KeyboardNavigationManipulator` drives a collection view off, so
+  `ListView`'s built-in up/down does not exist in this project. `RawView` registers one `KeyDownEvent`
+  on the TAB (not the list, so focus anywhere inside it works) in the capture phase, guarded by
+  `UIFocusUtils.IsEditingText` so a focused field keeps its caret keys. Up/down walk the visible rows,
+  right unfolds then steps IN, left folds then steps OUT. The selection is remembered as the NODE,
+  never as a row index - every expand, collapse and structural edit renumbers the visible list.
+- **A versioned aggregate root shows `(v1.0)` beside its name**, in its own dimmed label rather than
+  appended to the name text: it describes the FILE's structure - which envelopes the level is split
+  into (`GameEditor`'s `RawVersionUtils`) - not the field. Absent rows hide the label outright so it
+  costs no width.
+- **`UXML/Utils/RawStyle.uss` exists for exactly one reason**: the default runtime theme hovers a
+  collection item with a near-white background, which leaves the project's light text unreadable, and
+  a `:hover` state is the one thing an inline style cannot express. It reuses the hierarchy tree's own
+  two colours (`--color-background-hovered` / `--color-background-checked`).
+- **Everything that can outlast a frame yields.** The first expansion chunk runs inline so a
+  five-field object opens in the same frame; a dictionary of a hundred thousand objects walks chunk by
+  chunk and stops after `RawRules.ChunksPerExpansion`, leaving the rest behind a `… +N more` row. One
+  `CancellationTokenSource` per visibility, so a closed tab loads nothing in the background.
+- **The override dot is session state, not a prefab override** (`Models/RawTouchedPaths`): filled
+  means "this field was rewritten in this session", hollow means "something under this was". Without
+  the second one a change three levels down a collapsed branch is invisible and a session looks empty.
+  `HasChanges` off the same set is what makes `Apply` **absent** rather than disabled with nothing to
+  commit - an empty commit is a level swap pushed onto the undo stack for no reason.
+- `RawAddView` is the `+` modal, generated per opening from the target slot (candidate types, a key
+  row only for a dictionary, and the new element's own LEAF fields through the same `RawFieldFactory`
+  the tree uses - anything nested keeps its default and is edited in the tree). It lives in
+  `LevelSettingsScreen.uxml` rather than `EditorScreen.uxml` because that screen is a sibling instance
+  drawn OVER the editor screen: a modal declared on the other side opens underneath it, the same
+  effect `LevelSettingsView.OnOpenGeneratorRequested` closes the screen to avoid. That is also why the
+  disclaimer is a permanent in-tab banner rather than the shared `DangerousActionView`, unreachable
+  from this screen. There is **no confirmation checkbox** - the banner is always on screen, and a
+  tickbox that has to be found before the one button below it becomes usable is a step, not a warning.
+
 ## Editor scope and entry point
 
 - The return leg from a played level runs from a STARTABLE (`EditorEntryPoint`): it ends in
@@ -555,6 +871,44 @@ signature-gated rebuild are in `ViewsUnmanaged/CLAUDE.md`. What is not:
   fatigue over hours. The collider overlays are two services (one per selected object, always on; the
   global view behind a session toggle) because "what does this hit" and "what hits anything" are
   different questions.
+- `EditorScope.cs` is the top-level file of the assembly (`Assets/Code/Services/GameEditor/EditorScope.cs`,
+  not under `Services/` despite that also being a subfolder name), the `RootChildLifetimeScope` for this
+  screen. It registers every singleton service/view via
+  `builder.Register<T>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf()`, and `ConfigureUI` wires
+  every UI Toolkit view to its root element name via `RegisterView`/`RegisterViewUnmanaged`
+  (SimpleUITK) - the string given there is the ground truth for which `.uxml` element a view binds to;
+  check it before guessing at UXML element names.
+- `EditorEntryPoint` is an `IAsyncStartable`: it shows `EditorView` + `EditorSettingsView` on scope
+  start and claims `ValueClampReporter` for the editor's lifetime - `Sink` is repointed at
+  `UserLogger.Warn`, and `Enabled` comes from `GameEditorSettings.Interface.LogValueClamps`. Both are
+  restored on `Dispose`: leaving the static pointing at a disposed `UserLogger` would make the next
+  screen's first clamp report into a dead object (the same reset-on-Dispose shape as
+  `EditorAudioMuteService`).
+
+## Conventions every view in this assembly follows
+
+Stated in short in `Assets/Code/Services/GameEditor/CLAUDE.md`; the full rules are here.
+
+- **`OperationPool.Get<TOp>()` + `Init(...)` + `LevelEditor.Execute(op, gameData)`** is the only way
+  UI code should mutate level data - never mutate `GameData.Level`/`LevelState` fields directly.
+  `EditorExtensions.Execute/Undo/Redo` are the `GameData`-shaped overloads used everywhere in this
+  assembly instead of the raw `LevelEditor` signature.
+- **`AsyncRunner<TEvent>`** (`BH.Shared.Async`) wraps every debounced text/number field commit
+  (`InspectorRectView`'s name/frame fields, `LevelMetadataView`, `BaseLevelResourceView`'s Add
+  button) - always read the *field's own current `.value`*, not the event's payload, since UI
+  Toolkit's `ChangeEvent<T>` is pooled and reset by the time a debounced callback runs.
+  `GameEditorSettings.Interface.DirtyFieldDelay` is the shared delay.
+- **`UIFocusUtils.IsEditingText(root)`** (`BH.Services.Shared.Utils`) must guard any polled shortcut
+  handler (Delete, Space, digits 1-7, ...) that isn't itself routed through UI Toolkit focus, or it
+  fires while the author is typing in an unrelated text field. The `Cancel` action is the one
+  exception, and only because `KeybindingsService.SubscribeCancel` carries the guard itself - Escape
+  gives a focused text field up first and closes on the second press.
+- **Per-instance override status is read, never written, from UI code.** Views ask `GameEditor`'s
+  `ModificationRecorder.TryFind(scope, objectId, field, ...)` whether a field/track currently carries
+  an override (`OverrideToggle`, `LocalTimelineView`'s per-track marker via
+  `KeyTrackModificationFields`), and revert through `OpLevelObjectRemoveModifications`/
+  `ClearModifications`. Overrides are *created* only as a side effect of a normal field edit, by the
+  operation's own `ModificationField` - never by UI code writing `placement.Modifications` directly.
 
 ## Models: marching ants, expansion, small types (`Models/`)
 
@@ -802,6 +1156,177 @@ construction. The live sensors stay where they are and hand their answer over as
   entry is the hardest wiring mistake to notice. The five rows are built in one place so the icons are
   shared too (a per-timeline copy had none). Audio is not among them: it adds a track and only the toolbar
   offers it.
+
+### `EditorInputRoles` regions, and the hold
+
+- `Utils/EditorInputRoles` has three regions: **Pointer** (`ResolveViewportRoles`,
+  `ResolveSecondaryPress`, `ResolveHold`, `ResolveSelectionClick`, plus the button constants and
+  `AvatarSteeringButton`), **Keyboard** (`ResolveShortcut`; the keys this screen claims are derived
+  from the live binding by `EditorAvatarService` through `ShortcutKeyBindingMaskBridge`) and **Action
+  priority** (`ResolveDeleteTargets`, `ResolveClipboardDomain`, `ResolveCopyDomain`). Nothing in its
+  signatures is a `VisualElement` or an `InputAction`: `UIFocusUtils` reads the focused element,
+  `EditorAvatarService` knows whether the avatar exists, and each hands its answer over as a `bool`.
+  Covered by `Tests/EditorInputRolesTests`; `ViewportPointerRoles` is the three-flag result the table
+  hands the viewport - data only, no logic.
+- **The preview avatar is the only thing that redistributes ownership, and it reaches exactly one
+  surface.** With an avatar up, the viewport's secondary press is steering and a held finger there is
+  nothing; everywhere else both are the menu, whatever the viewport is doing.
+- **A hold opens the menu on every pointer, mouse included** - the gesture is the same on a phone and
+  on a desktop. The cost is a menu on a paused drag, and `GameEditorSettings.Selection.LongPressDelay`
+  and `LongPressMoveThreshold` are the two numbers it is tuned by. The one exception is a held FINGER
+  in the viewport while the preview avatar exists; a mouse keeps its hold there, since the avatar
+  takes the secondary button and the hold is then the only way into that surface's menu.
+  `HoldRole.MultiSelect` is kept in the enum with no branch returning it, as the record of what a
+  hold once did.
+
+### The context menu (`ContextMenuView`, `ContextMenuAnchor`) and the selection control
+
+- **`ContextMenuView` is `Services.Shared`'s**, hosted by `context-menu-view` in `Root.uxml`'s
+  `overlay-host`, and the editor resolves the very same instance out of the root scope. Declared in
+  `EditorScreen.uxml` it rendered UNDER `EditorSettingsScreen.uxml`, where the editor's own browser
+  lives - the same trap `LevelBackupsView` and `RawAddView` each record. `DangerousActionView` lives
+  there for the same reason. **Nothing in `Services.GameEditor` may `AddChild` either of them**: they
+  initialize themselves through `IInitializable`, and an `EditorView` adoption makes them stop working
+  after the FIRST editor session - `ViewParent.DisposeImpl` calls `ClearChildren`, which disposes every
+  adopted child, while VContainer dispatches `Initialize` once per session, so the second entry re-ran
+  `InitializeImpl` against already-disposed `CompositeDisposable`s, and adding to a disposed composite
+  disposes the subscription on the spot (a dead backdrop AND dead item clicks). Both `DisposeImpl`s
+  `Clear()` rather than `Dispose()` so a re-initialize can work at all, but the adoption itself is the
+  bug. Items are rebuilt per opening, elements pooled, a disabled item shown rather than dropped;
+  `ContextMenuItem.Destructive` draws a row as the red one (the level browser's Delete).
+- **`ContextMenuAnchor` is a snapshot, and that is a correctness rule.** It carries the press in panel
+  space (where to draw) and in the opening surface's own space (what to act on), captured once at the
+  press. The editor keeps running under an open menu - the level plays, so the camera moves; a
+  timeline scrolls - so resolving "here" when the item is finally clicked would create the object
+  somewhere the author never pointed. The surface converts, since only it holds the camera or the
+  scrollers; the menu never interprets it. `Services.Shared`'s `AnchoredPopupLayoutMath` (shared with
+  `Services.Root`'s hint tooltip, which sits BELOW this assembly; tests in `Services.Shared.Tests`)
+  flips the menu at a screen edge rather than sliding it, so no item ends up under the cursor.
+- **A timeline's menu belongs to EMPTY SPACE only.** A press landing on a clip, a keyframe or a beat
+  segment opens nothing (`BaseTimelineView.OpenContextMenu` asks `IsOverItem` →
+  `TimelineItemsDrawer.TryGetItemAt` and returns). Items there are drag targets first - moved,
+  trimmed, slipped, bladed - and a menu competing for the same press competes with the gesture the
+  author came for. **Timeline items have no hold gesture either**: a finger resting on a clip before
+  it moves is the beginning of a drag, not a command, and a hold there would also have to swallow the
+  click that follows it. The hierarchy keeps its hold - a row is not draggable.
+- **Right-clicking a keyframe does not delete it**; Delete goes through the selection, like every
+  other delete.
+- **One selection control, everywhere** (`Services/SelectionSummaryService`). The toolbar's
+  `multi-select-status`, the viewport menu, the level timeline's menu and every hierarchy row's menu
+  show the SAME label - `Select (N)` or `No Selection`, never "Multi select" - and run the SAME action:
+  with something selected it drops the selection, with nothing selected it starts multi-select mode.
+  Mode shows as the control's checked state, not in its text. The button stays enabled with an empty
+  selection (that is when it starts the mode), and multi-select always starts from an empty selection.
+  It lives in its own service because it needs every selection service, which
+  `MultiSelectModeService` cannot take (`MultiSelectModeService` -> `EditorInputCameraView` ->
+  `SelectionService` -> `PrefabModeService` would close a VContainer cycle).
+
+### `HierarchyDropRules` - what a dragged hierarchy row may be dropped on
+
+The pure half of the frame hierarchy's drag-and-drop reparent, written against `IObjectScope` and two
+`ObjectId`s because a `PointerDownEvent` cannot be constructed in EditMode. `Resolve` answers
+`Reparent` / `Unparent` / `Refused`, and the refusals are the content - onto itself, into its own
+subtree (a cycle, which the runtime answers with silence rather than an error), onto the parent it
+already has, and past `LevelRules.MaxObjectDepth`. The camera (-1) and the local player (-2) ARE valid
+targets at level scope and are refused inside Prefab Mode, where `RuleParentObjectIdValid` rejects
+them; `PrefabRoot` (-3) is the exact mirror - accepted INSIDE a template and refused at level scope,
+since it names `Prefab.Root`, a real object with a row of its own
+(`Docs/Issues/PREFAB_ROOT_HISTORY.md`). A root as the DRAGGED id is refused by the `IsValid` test at
+the top. `IsCarriedBy` is the multi-selection half: a child dragged alongside its own parent travels
+with it and is dropped from the payload rather than moved twice. The gesture itself - threshold,
+pointer capture, the highlight classes - is `ViewsUnmanaged/FrameHierarchyView`'s own drag region.
+
+### The rest of `Utils/`
+
+- `AngleUnits` - radians↔display-unit conversion, only at the UI boundary. `GizmosMath`/
+  `GizmosShapeFactory` - "Viewport gizmos" in `Docs/Editor/VIEWPORT_OVERLAYS.md`.
+- **`EditorContextMenuItems`** - one row built out of a registered `EditorCommand`; the item type is
+  `Services.Shared`'s, and `EditorCommandRegistry` could not follow it down there.
+- `GridMath` - the viewport grid's virtualization, its decade resolution and its half-cell snap step,
+  pure, `Tests/GridMathTests`.
+- **`TimelineToolShortcuts`** - which timeline a tool shortcut reaches and whether it can answer: the
+  tool is global, the set of tools is per timeline, and a press the active tab cannot honour does
+  NOTHING rather than falling back onto Selection, which would overwrite the tool chosen for another
+  tab. `Tests/TimelineToolShortcutsTests`.
+- **`PrefabTintRules`** - the one answer three timelines draw in the prefab tint: which ids in a scope
+  came from a template (`CollectPrefabSourced`, each placement plus everything it materialized) and
+  whether one track of one object still reads exactly what its template says (`IsTrackInherited`).
+  **The tint means INHERITED, not overridden**, and it drops the moment an override lands. A
+  placement's OWN seven tracks are in scope: since `Prefab.Root` exists they are written from the
+  template on every resync, so "it is a placement, therefore inherited" would tint a placement the
+  author had already dragged. Nested placements need nothing extra - one inside a template is an
+  ordinary entry in that template's `Objects`. `Tests/PrefabTintRulesTests`.
+- **`TimelineCollapseRules`** - which rows a FOLD takes away, pure, over `IObjectScope`.
+  `CollectHidden`: an object is hidden when any ANCESTOR is folded, never by its own state.
+  `CollectParents`/`HasChildren`: what gets an arrow, the same question as what folding would hide.
+  `ExpandAncestors`: what a reveal runs so Ping still reaches an object inside a fold. **A placement
+  needs no special case** - a materialized child's `ParentObjectId` points at it, so one ancestor walk
+  answers prefabs, nested prefabs and plain parenting alike; reading `placement.ObjectIds` would answer
+  one level deep. Parents resolve through `ObjectScopeExtensions.TryGetObject`, which makes a
+  template's root a parent at all, and an unset `ParentObjectId` is NOT resolved to that root - one
+  interpretation, matching `FrameSpanFitMath`'s. **The early-out is over the MASK, not a bool** -
+  `EffectiveMask == All && ExceptionCount == 0` - since a mode missing one bit folds every object of
+  that kind while no exception has ever been written; there is no early-out for an EMPTY mask, because
+  a root has no parent and so is hidden by nothing, and telling the roots from the rest still takes
+  the walk. `IsExpandedRow` is where the three surfaces that hold only an id - the fold glyph, the fold
+  tint, the double-click - resolve a row's KIND, since the base answer is per kind.
+  `Tests/TimelineCollapseRulesTests`.
+- `KeyTrackModificationFields` - `(KeyTrack, RectObject)` → the `ModificationFields` id the matching
+  `OpKeyXxx` declares as its `ModificationField`; lets `LocalTimelineView` ask "does this track carry a
+  per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation to read
+  a constant off it. `None` for the two audio tracks, which aren't `RectObject`-scoped. **It takes the
+  object**: Colour is two declarations sharing one wire key, so two ids, and the answer depends on
+  which type is bound.
+- `ShapePreviewUtils` - resolves a `ShapeId` to triangles for preview, applies NO offset of its own,
+  and both tiers are dictionary lookups (a linear scan of the 78 game-defined presets does not survive
+  497).
+- `ShapePivotPresetFactory` - the "pivot on this form's centre of mass" buttons the Pivot field's
+  `AlignmentPresetsView` shows; it lives here because only this assembly can reach
+  `ShapePreviewCanvas`, and drawing the real shape is what removed the last reference to the deleted
+  preset atlas.
+- **`InspectorRowActions`** - the `?`+reset pair every inspector field row ends with, and the
+  `MoveActionsIntoHeader` trick a group's own pair needs: a uxml child of a `<ui:Foldout>` lands in its
+  CONTENT, and a button inside the header `Toggle` is fired by that Toggle, so the row is authored in
+  the content and reparented onto the Foldout, where `Style.uss`' `.foldout-actions` lays it over the
+  right end of the 54px header band. Three entry points because the two inspectors build rows in
+  opposite ways - `Wrap` makes a row, `AttachTo` extends one that exists, `WrapField` wraps one already
+  placed by markup, moving the `inspector-fields` gutter onto the new row so the panel keeps one
+  gutter. A captioned block - a `text1` Label directly above the value - puts the pair on the CAPTION
+  line, and the row built for that holds the caption itself: the builders append through the private
+  `AppendPair`, never back through `AttachTo`, which would resolve the same caption again and recurse
+  until the stack ended (`InspectorRowActionsTests` pins it).
+- `EditorExtensions` - `LevelEditor.Execute/Undo/Redo` overloads taking `GameData` directly, and the
+  entry point that pins `TargetScope`/`TargetCounter` on an operation before its first `Execute`
+  (`Docs/Architecture/LEVEL_OPERATIONS.md`, "Prefab Mode / `TargetScope`").
+- `KeyOperationTypes` (`KeyTrack` → structural `OpKeyXxx` `Type`, for the 12 object value tracks),
+  `AudioKeyOperationTypes` (same, for the 2 audio tracks), `LevelKeyOperationTypes`/
+  `LevelKeyValueOperationTypes` (same, for the 27 level-global event tracks - structural vs.
+  in-place-value-edit). **`KeyOperationTypes.GetValue`/`AudioKeyOperationTypes.GetValue` mirror their
+  `GetStructural` twins one-for-one**: a paste adds a keyframe with the structural operation and then
+  writes the copied payload with the value one, so every track a selection can hold has to be
+  reachable, not only the tracks gizmos drag.
+- **`LocalTracks` / `EventTracks`** - the clipboard's track-access pair; they read the SDK MODEL rather
+  than `LevelState`, which separates them from `EventsTimelineView`'s own `CollectFrames` (whose
+  branches answer "what frames exist" for drawing). A copy needs the authored keyframe object itself,
+  and only the model has one. `LocalTracks` covers the 12 per-object tracks plus an audio track's 2
+  (the SDK's own `ObjectTracks` covers the same properties but exposes only frames, and keys off
+  `ObjectTrackMask` rather than this assembly's `KeyTrack`); `EventTracks` covers the 27 level-global
+  ones. Adding an animatable field or an event track means touching these alongside
+  `KeyOperationTypes`/`LevelKeyOperationTypes` and their `*Value` twins.
+- **`EditorFrameUtils`** - the one place that decides which coordinate system the playhead is read
+  in: local to the active placement while the Prefab tab is up, the template's own first frame when
+  Prefab Mode was opened without a placement, global everywhere else. "Create an object here"
+  (`EditorView`) and "paste here" (`ClipboardService`) both need that answer.
+- `GeneratorFormBuilder`/`GeneratorTextService` - the generator system's UI half
+  (`Docs/Editor/GENERATORS.md`). `PanelLayoutMath` - the editor panel frame's share math, the reason
+  `EditorPanelsService`'s sizing is testable at all; `PanelTabMath` - which tab survives a tab going
+  unavailable (`Docs/Editor/PANELS.md`).
+- `ThemeDisplayUtils` - `Exists(gameData, themeId)` checks the runtime
+  `GameData.LevelState.Themes.Matrices`; `TryGetName(...)` is a separate best-effort lookup against
+  game-defined/user-defined resources. A theme can `Exist` without a resolvable name; gating existence
+  on the name lookup makes every game-defined theme read as "not found" - keep the two apart.
+- `UIFocusUtils` (guards polled shortcuts like Delete/Space/Ctrl+C while a text field has focus) is
+  in `Services.Shared/Utils/` - namespace `BH.Services.Shared.Utils`, not this assembly's.
 
 ### Playhead scrubbing (`FrameScrubMath`)
 

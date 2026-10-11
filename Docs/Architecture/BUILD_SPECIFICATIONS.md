@@ -28,7 +28,7 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   `LevelsExplorer` builds it directly). Generic collections rather than a field per store, which is
   the shape this refuses. The two scalars beside them are `SteamAppId`, below, and `DiscordAppId` -
   the Discord application Rich Presence shows under, authored on the three `*_STEAM` specs only,
-  since Discord ships in the Steam builds alone (`Assets/Code/Specifics/CLAUDE.md`, "`Steam/Discord/`").
+  since Discord ships in the Steam builds alone (`Docs/Architecture/STEAM_INTEGRATION.md`, "`Steam/Discord/` - Rich Presence").
 - **A Steam build reads the workshop TWO WAYS, and what the player sees is a setting.**
   `Specifics.Steam`'s `SteamWorkshopLevelSource` is a real `ILevelSource`. It QUERIES the player's
   subscribed items (`Ugc.Query.WhereUserSubscribed`) and appends one entry per installed item's own
@@ -75,7 +75,7 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   (`WorkshopItemClassifier`), so a collection never shows up as a broken level. Uploading is the second
   seam, `Services.Shared`'s `SteamWorkshopPublisher`, installed by the same `SteamWorkshopInstaller`;
   a build without Steam leaves it null and the editor offers grading without the publish button.
-  `Assets/Code/Specifics/CLAUDE.md` carries the identity, tag and limit rules.
+  `Docs/Architecture/STEAM_INTEGRATION.md`, "The Workshop carries two kinds of item", carries the identity, tag and limit rules.
   **`SteamRuntime` is the entire client lifecycle** (`Init`/`Shutdown`, one attempt per session,
   `asyncCallbacks: false`), initialized on the **first question or when `RootScope` has resolved the spec**, whichever comes first - `BuildLevelSources` needs
   a source while the container is still being built, and every `IInitializable` runs after that. It

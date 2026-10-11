@@ -5,8 +5,10 @@ using BH.GameEditor.Agent;
 using BH.GameEditor.Services;
 using BH.SDK.Agent;
 using BH.SDK.Agent.Messages;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Agent.Read;
+using BH.Services.GameEditor.Agent.Steps;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Agent;
@@ -27,16 +29,22 @@ namespace BH.Services.GameEditor.Agent
         private readonly GameData _gameData;
         private readonly EditorAgentSession _session;
         private readonly IAgentWriteGate _gate;
+        private readonly IAgentWorldSpace _worldSpace;
+        private readonly List<ObjectId> _lastAffected = new();
 
         public AgentBatchRunner(LevelEditor editor, OperationPool pool, GameData gameData,
-            EditorAgentSession session, IAgentWriteGate gate)
+            EditorAgentSession session, IAgentWriteGate gate, IAgentWorldSpace worldSpace = null)
         {
             _editor = editor;
             _pool = pool;
             _gameData = gameData;
             _session = session;
             _gate = gate;
+            _worldSpace = worldSpace;
         }
+
+        /// <summary> The objects the last applied batch created or touched; empty after a refusal. </summary>
+        public IReadOnlyList<ObjectId> LastAffected => _lastAffected;
 
         /// <summary> <see cref="Run(EditBatchRequest)"/> for a request given as JSON text. </summary>
         public EditBatchResult RunJson(string requestJson)
@@ -45,13 +53,18 @@ namespace BH.Services.GameEditor.Agent
         /// <exception cref="AgentException"> The batch was not applied; the code says why. </exception>
         public EditBatchResult Run(EditBatchRequest request)
         {
+            _lastAffected.Clear();
             if (request == null)
                 throw new AgentException(AgentErrorCode.InvalidParams, "edit.batch needs its params.");
 
             Check(request);
 
             var level = _gameData.Level;
-            var parsed = AgentBatchParser.Parse(request, level.Settings.Fps, _gameData.MetaInfo.Meta);
+            var parsed = AgentBatchParser.Parse(request, level.Settings.Fps, _gameData.MetaInfo.Meta,
+                Music.AgentTimeContext.Of(level));
+            foreach (var step in parsed.Steps)
+                if (step is KeyStep key)
+                    key.WorldSpace = _worldSpace;
 
             var context = new AgentStepContext(_pool) { PlannedCreates = parsed.Creates };
             var caption = string.IsNullOrWhiteSpace(request.Caption) ? DefaultCaption : request.Caption;
@@ -74,6 +87,9 @@ namespace BH.Services.GameEditor.Agent
             }
 
             if (!applied) throw Refusal(context, parsed);
+
+            foreach (var pair in context.Created) _lastAffected.Add(pair.Value);
+            _lastAffected.AddRange(context.Touched);
 
             AgentBatchWarnings.Collect(context);
             if (_gameData.ActivePrefabId != null) context.Hint(AgentHintKey.PrefabMode);

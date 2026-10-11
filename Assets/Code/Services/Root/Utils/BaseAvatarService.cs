@@ -85,13 +85,13 @@ namespace BH.Services.Root.Utils
         }
 
         /// <summary> This frame's control input for this avatar, or nothing while input is blocked.
-        /// The radius is the avatar's own, and bounds the cursor exactly as it bounds the avatar;
-        /// <paramref name="inDamage"/> is the controller's own knockback window, which the cursor is
-        /// suppressed across - see <see cref="CursorDamageGate"/>. </summary>
-        protected AvatarInput GetInput(float2 avatarPosition, float cursorRadius, bool inDamage)
+        /// The radius is the avatar's own and bounds the cursor; the knockback window suppresses the
+        /// cursor (<see cref="CursorDamageGate"/>), and a level that takes control away drops it. </summary>
+        private AvatarInput GetPlayerInput(AvatarController controller)
         {
             if (!AllowInput) return AvatarInput.None;
-            return Controls.GetInput(avatarPosition, cursorRadius, inDamage);
+            return Controls.GetInput(controller.RunData.avatarPosition, controller.CollisionRadius,
+                controller.InDamage, !controller.TakesControl);
         }
 
         // THE SINGLE SUBSTITUTION POINT. TryGetInput false is ordinary (bot unimplemented, or silent on this
@@ -104,8 +104,7 @@ namespace BH.Services.Root.Utils
             if (AllowSimulation && Bot.TryGetInput(ActiveBot, controller, out var botInput))
                 return botInput;
 
-            return GetInput(controller.RunData.avatarPosition, controller.CollisionRadius,
-                controller.InDamage);
+            return GetPlayerInput(controller);
         }
 
         /// <summary> Runs one frame of the controller against the current input, including the dash. Dash

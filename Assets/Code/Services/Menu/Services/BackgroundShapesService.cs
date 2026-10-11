@@ -87,7 +87,7 @@ namespace BH.Services.Menu.Services
 
             // Which half a shape lands in is decided here (an inframe object has no ShapeObject to resolve).
             // Interleaved, not contiguous, via Knuth's selection sampling: the layer is the loop index, and a
-            // block split is the most favourable early-Z order. Services/Menu/CLAUDE.md
+            // block split is the most favourable early-Z order. Docs/Issues/MENU_BACKGROUND_HISTORY.md
             var remainingOpaque = _settings.lengthOpaque;
 
             for (var i = 0; i < _settings.Total; i++)
@@ -202,7 +202,7 @@ namespace BH.Services.Menu.Services
         [System.Serializable]
         public class Settings
         {
-            // Split because the halves exercise different render paths (GamePlayer/CLAUDE.md), and this is
+            // Split because the halves exercise different render paths (SHAPE_RENDERING.md), and this is
             // the standing overdraw stress scene, where the ratio is worth dialing by hand.
             public int lengthOpaque = 700;
             public int lengthTransparent = 300;

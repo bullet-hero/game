@@ -150,7 +150,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
 
         // For the "clock moved, follow it" direction only: CurrentFrameChanged listeners write
-        // PlayData.timeLevel back, which would snap the clock onto the frame grid (Timelines/CLAUDE.md,
+        // PlayData.timeLevel back, which would snap the clock onto the frame grid (Docs/Editor/TIMELINES.md,
         // "Everything showing the playhead").
 
         /// <summary> Moves the cursor without reporting it as a user edit. </summary>

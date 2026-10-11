@@ -1,8 +1,49 @@
 # Level load and playback driver
 
-`PlayerService` (`Services.Root`) is the frame-simulation driver. Its surface is in
-`Assets/Code/Services/Root/Services/CLAUDE.md`; this file holds the reasons behind the order of its
-steps, which are all invariants a reader editing one of them can break silently.
+`PlayerService` (`Services.Root`, `Services/PlayerService.cs`) is the frame-simulation driver,
+`ITickable`. This file holds its
+surface and the reasons behind the order of its steps, which are all invariants a reader editing one
+of them can break silently. `Assets/Code/Services/Root/Services/CLAUDE.md` keeps a summary.
+
+## The surface
+
+- **Two lifecycles layered on top of each other**: **game** (`InitGame`/`DisposeGame`, once per app
+  session - registers/unregisters game-defined resources, creates/disposes `GameData.LevelState`) and
+  **level** (`InitLevel`/`DisposeLevel`, once per level load - loads level resources, adds/removes the
+  level into `LevelState`, resets `PlayData` loop-range fields).
+- **The level playback state machine**: `Restart`/`Resume`/`Pause`/`Exit`/`Stop`, plus
+  `RestartFrom(frame)`/`SeekFrame(frame)` - the two ways back to a checkpoint, and which one a caller
+  wants is decided by whether the run ENDED: `RestartFrom` goes through `Stop`/`Resume` so everything
+  rebuilt per run is rebuilt, `SeekFrame` moves the playhead of a run that is still going and fires
+  nothing. Exposed as UniRx `Subject`s (`LevelInitialized`/`LevelDisposed`/`LevelStarted`/
+  `LevelStopped`/`LevelSimulated`/`LevelTimeSimulated`) that `BaseLevelInframeService` and
+  screen-level code subscribe to instead of polling `IsInitialized`/`IsStarted`.
+- **`Tick()` always simulates the player every frame** (even before a level is loaded, with an empty
+  `FrameData`) so time-driven UI (menu background, etc.) keeps animating - within the limits under
+  "Ticking and the editor round trip". Loop-range wrapping/pausing (`ApplyLoop`) only applies once
+  `_data.loopRangeActive` is set - only `GameEditor.EditorPanelsService` sets it ("Time conversions").
+- **Per-frame buffers**: `InitLevel` preallocates them for the level being loaded
+  (`LevelCapacityUtils.GetPeakUsage` + the level's own advisory `LevelHints.Limits` hint + an inframe
+  reserve -> `LevelPlayer.EnsureCapacity`), and `DisposeLevel` drops them back (`ResetCapacity`) - see
+  `GamePlayer`'s CLAUDE.md "Frame capacities". This service is also what surfaces
+  `LevelPlayer.CapacityLimitReached` to the player through `UserLogger`, since `GamePlayer` sits below
+  it and cannot reach that.
+- **`ResumeExistingLevel(LevelPlayerInfo)` is the Editor -> Game round-trip fast path** - skips
+  `InitLevel`'s disk/registry reload when the level is already loaded, ties into
+  `GameData.IsEditorRoundTrip` (`Services.Game`'s `GameEntryPoint` is the caller).
+- **Both paths resolve the random seed**, and it is the one thing the fast path cannot skip:
+  `InitLevel` passes `PlayerInfo.Seed` into `LevelStateBuilder.AddLevel` as the highest-priority
+  override, `ResumeExistingLevel` re-resolves `LevelState.Settings.Seed` through
+  `SettingsGroup.ResolveSeed` (the editor session already resolved a different one). See
+  `Core/Models/CLAUDE.md` "Determinism" for the three tiers. `CurrentSeed`/`RegenerateSeed` expose
+  that resolved value to UI (the editor's Core tab shows it read-only): `RegenerateSeed` ignores
+  **both** authored tiers on purpose - it is "roll another one", which would do nothing on a seeded
+  level otherwise - writes only `LevelState`, and is not undoable, since a runtime seed is playback
+  state rather than level content.
+- **`Utils/PlayerUtils.cs`** - two `CreateData` overloads building a `FrameData` from `PlayData` +
+  `TimeData` (+ optional `ref LevelState` for level-scoped framerate/settings lookup). Both clamp
+  `playData.timeLevel` to `>= 0`. This is the only place `FrameData` gets constructed from
+  `PlayData` - `PlayerService.Tick()` is the main caller.
 
 ## Loading
 

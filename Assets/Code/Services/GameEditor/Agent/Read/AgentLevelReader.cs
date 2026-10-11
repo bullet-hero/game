@@ -11,6 +11,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Services.Shapes;
 using BH.SDK.Utils;
+using BH.Services.GameEditor.Agent.Music;
 using BH.Services.GameEditor.Agent.Steps;
 using BH.Services.Shared;
 using BH.Services.Shared.Agent;
@@ -78,9 +79,8 @@ namespace BH.Services.GameEditor.Agent.Read
         public AgentPagedResult Outline(LevelOutlineRequest request)
         {
             var (level, scope) = Open();
-            var fps = level.Settings.Fps;
 
-            var filter = ReadFilter(request.Type, request.Name, request.From, request.To, fps);
+            var filter = ReadFilter(request.Type, request.Name, request.From, request.To, level);
             var start = ReadParent(scope, request.Parent);
             if (request.Depth is < 1)
                 throw new AgentException(AgentErrorCode.InvalidParams, "depth must be at least 1.");
@@ -104,7 +104,7 @@ namespace BH.Services.GameEditor.Agent.Read
         public AgentPagedResult Query(ObjectQueryRequest request)
         {
             var (level, scope) = Open();
-            var filter = ReadFilter(request.Type, request.Name, request.From, request.To, level.Settings.Fps);
+            var filter = ReadFilter(request.Type, request.Name, request.From, request.To, level);
             var parent = ReadParent(scope, request.Parent);
 
             var children = AgentObjectLines.BuildChildren(scope, out _);
@@ -149,13 +149,13 @@ namespace BH.Services.GameEditor.Agent.Read
         public KeysGetResult Keys(KeysGetRequest request)
         {
             var (level, scope) = Open();
-            var fps = level.Settings.Fps;
 
             if (!scope.TryGetObject(new ObjectId(request.Id), out var obj))
                 throw new AgentException(AgentErrorCode.NotFound, $"There is no object #{request.Id}.");
 
-            var from = ReadTime(request.From, fps, "from");
-            var to = ReadTime(request.To, fps, "to");
+            var time = AgentTimeContext.Of(level);
+            var from = ReadTime(request.From, level, time, "from");
+            var to = ReadTime(request.To, level, time, "to");
 
             var names = request.Tracks is { Count: > 0 } ? request.Tracks : ValidTracks(obj);
             var result = new KeysGetResult();
@@ -246,20 +246,22 @@ namespace BH.Services.GameEditor.Agent.Read
             return (_gameData.Level, _gameData.ActiveObjectScope);
         }
 
-        private static ObjectFilter ReadFilter(string type, string name, JToken from, JToken to, int fps)
+        private static ObjectFilter ReadFilter(string type, string name, JToken from, JToken to, Level level)
         {
             string canonical = null;
             if (type != null && !AgentObjectLines.TryParseType(type, out canonical))
                 throw new AgentException(AgentErrorCode.InvalidParams,
                     $"\"{type}\" is not an object type; use one of {string.Join(", ", AgentObjectLines.TypeNames)}.");
 
-            return new ObjectFilter(canonical, name, ReadTime(from, fps, "from"), ReadTime(to, fps, "to"));
+            var time = from == null && to == null ? null : AgentTimeContext.Of(level);
+            return new ObjectFilter(canonical, name, ReadTime(from, level, time, "from"),
+                ReadTime(to, level, time, "to"));
         }
 
-        private static int? ReadTime(JToken token, int fps, string field)
+        private static int? ReadTime(JToken token, Level level, TimeAddressContext time, string field)
         {
             if (token == null || token.Type == JTokenType.Null) return null;
-            if (TimeAddress.TryParseFrame(token, fps, out var frame, out var error)) return frame;
+            if (TimeAddress.TryParseFrame(token, level.Settings.Fps, time, out var frame, out var error)) return frame;
 
             throw new AgentException(AgentErrorCode.InvalidParams, $"{field}: {error}");
         }

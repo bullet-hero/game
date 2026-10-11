@@ -7,7 +7,7 @@ using UnityEngine;
 namespace BH.Shared.Editor
 {
     // FixedBitArray8/16/32/64 share one member shape over different integers: a thin subclass per size,
-    // not a generic/reflection drawer (same duplication as VoxelSpace, see Shared/CLAUDE.md).
+    // not a generic/reflection drawer (same duplication as VoxelSpace, see Shared/Spatial/CLAUDE.md).
     public abstract class FixedBitArrayDrawerBase : PropertyDrawer
     {
         private const float CellSize = 18f;

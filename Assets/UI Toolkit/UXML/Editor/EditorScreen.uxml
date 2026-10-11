@@ -228,6 +228,12 @@
                                                 </Bindings>
                                             </ui:Button>
                                         </ui:VisualElement>
+                                        <!-- The AI badge (AgentBadgeView): in this row because it never hides, so Stop stays
+                                             reachable. Hidden until a client connects; its texts are set from C#. -->
+                                        <ui:VisualElement picking-mode="Ignore" name="agent-badge" class="container1 agent-badge" style="display: none;">
+                                            <ui:Label text="AI connected" name="agent-badge-label" picking-mode="Ignore" class="text1 runtime-text agent-badge__label"/>
+                                            <ui:Button text="Stop" name="agent-badge-stop" class="btn1 runtime-text agent-badge__button"/>
+                                        </ui:VisualElement>
                                     </ui:VisualElement>
                                     <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-direction: row;">
                                         <ui:Button name="editor-settings" tooltip="Editor settings - how the editor itself behaves, plus the author's guide" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings&quot;);">

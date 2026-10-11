@@ -217,5 +217,38 @@ namespace BH.Services.GameEditor.Tests
 
             copy.MetaInfo.LevelDirectory.Delete(recursive: true);
         }
+
+        // ai/ is in no model, so a folder source is listed for it; files breaking AiFolderRules stay behind.
+        [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
+        public IEnumerator CopyOfAFolderLevel_CarriesTheAiContext() => CopyAiContext().ToCoroutine();
+
+        private async UniTask CopyAiContext()
+        {
+            await WriteSourceLevel();
+
+            var ai = _sourceFolder.CreateSubdirectory(FileNames.AiDirectory);
+            File.WriteAllText(Path.Combine(ai.FullName, FileNames.AiContextFile), "# Brief\nA volcano.\n");
+            File.WriteAllText(Path.Combine(ai.FullName, FileNames.AiManifestFile),
+                "{ \"format\": 1, \"share\": true }");
+            File.WriteAllText(Path.Combine(ai.FullName, "script.py"), "print()");
+            ai.CreateSubdirectory("sub");
+            File.WriteAllText(Path.Combine(ai.FullName, "sub", "notes.md"), "nested");
+
+            var copy = await _service.CopyAsync(_source, default);
+
+            Assert.IsTrue(copy.IsValid(), "the copy must be readable");
+
+            var copied = Path.Combine(copy.MetaInfo.LevelDirectory.FullName, FileNames.AiDirectory);
+            Assert.AreEqual("# Brief\nA volcano.\n",
+                File.ReadAllText(Path.Combine(copied, FileNames.AiContextFile)));
+            Assert.IsTrue(File.Exists(Path.Combine(copied, FileNames.AiManifestFile)));
+            Assert.IsFalse(File.Exists(Path.Combine(copied, "script.py")), "only .md and .json travel");
+            Assert.IsFalse(Directory.Exists(Path.Combine(copied, "sub")), "ai/ has no subfolders");
+
+            copy.MetaInfo.LevelDirectory.Delete(recursive: true);
+        }
     }
 }

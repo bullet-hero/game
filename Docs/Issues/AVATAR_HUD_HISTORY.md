@@ -9,7 +9,7 @@ Three readings left the screen edge and went onto the avatar itself: **where the
 avatars is me**, is built but has no caller yet (`Docs/Plans/MULTIPLAYER_PLAN.md`). The eyelids were deleted
 in the same pass, because they had the same root cause as everything else here.
 
-`Assets/Code/Services/Shared/Avatars/CLAUDE.md` is the standing description. This file is why.
+`Docs/Architecture/AVATAR_RENDERING.md` is the standing description. This file is why.
 
 ## The measurement the whole thing rests on
 

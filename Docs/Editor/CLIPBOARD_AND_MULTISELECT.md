@@ -50,7 +50,7 @@ Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
     that template is not, and `RuleParentObjectIdValid` rejects it at level scope outright -
     `ObjectSubtreeUtils.ResolveRootParent` checks every reserved id against the destination now.
   - **The free-layer hunt is scoped to the frames the copies land on**, like every other one
-    (`LayerMath`, "a layer is only taken where something is on it"), and EACH ROOT answers for its
+    (`LayerMath`, "a layer is only taken where something is on it" - `Docs/Architecture/OBJECT_HIERARCHY.md`), and EACH ROOT answers for its
     own span rather than for one window covering the whole selection - two objects copied from
     opposite ends of a level used to make everything between them count as occupied. A paste onto an
     empty stretch of timeline collides with nothing and keeps the layers it was authored with.
@@ -141,6 +141,37 @@ the multi-selection mode. **Ctrl is the only modifier**, everywhere:
   `PrefabModeService` clears the selection on every push and pop.
 
 ## `SelectionService`: traps that are not visible in the call sites
+
+`SelectionService` is the single source of truth for "which objects are selected"
+(`NativeHashSet<ObjectId>`), driven by raw-world-space clicks (`Process`, cycling through overlapping
+hits via `SelectionData`) or programmatically (`Select`/`Deselect`/`SelectAll`).
+
+- **The picker itself is `GamePlayer`'s `OverlapDetectionProvider.PickAll`** - a shape answers with its
+  own drawn shape OR its collider, an effect with the box its particles occupy, everything else (and a
+  shape carrying neither) answers with its rect, skipping inactive objects, and handing back the stack
+  already sorted front to back. `Process` fills the effect-bounds map itself
+  (`LevelPlayer.Effects.CollectBounds`, one `TempJob` map per click, thrown away after) - bounds are a
+  property of the simulation, so one kept between clicks would answer for where the particles WERE.
+- **A bare rect and a prefab placement have no rect to answer with at all** and are selected from the
+  hierarchy or a timeline. `PickInvisibleAABB` does not change that: picking was whole-rect for
+  everything until the shape library made a rect mostly padding, and the author can ask for that back
+  with `GameEditorSettings.Selection.PickInvisibleAABB` (off by default), which
+  `SelectionService.Process` reads per click.
+- **`SelectionData` owns only the WALK through that stack**: a second click at the same point steps
+  one deeper, and it steps only when the point AND the set of objects under it are both unchanged - a
+  click elsewhere, or a stack that moved on under a still cursor, starts from the front again, and the
+  index is bounded by the CURRENT result count rather than the one it was built against. Covered by
+  `Tests/SelectionDataTests`.
+- **Three event channels, and picking the wrong one is a real bug.** `OnAdd`/`OnRemove` (UniRx
+  `Subject`s) fire per id on a real addition/removal. `OnChanged` fires ONCE per real mutation of the
+  set - once for the whole of `SelectAll`/`DeselectAll` - and is what every multi-bind inspector
+  rebuilds off. `OnReaffirm` is the VISUAL replay `ReaffirmSelection()` emits for the existing
+  selection after every edit, without changing it - needed because some listeners drive visuals off
+  literal UI Toolkit panel focus, which unrelated UI interactions can silently steal. Only the three
+  highlight listeners hear it (`LevelTimelineView`, `PrefabTimelineView`, `FrameHierarchyView`);
+  **nothing that binds data may**, since it fires once per selected object on every edit - when it was
+  `OnAdd`, the Local timeline rebound K times per edit. `KeySelectionService`/`AudioSelectionService`
+  carry the `OnAdd`/`OnRemove`/`OnChanged` trio.
 
 - **The set holds ids of `GameData.ActiveObjectScope`, not of the level.** An `ObjectId` is unique
   only within its scope, so a template's inner id can equal an unrelated `Level.Game` id.

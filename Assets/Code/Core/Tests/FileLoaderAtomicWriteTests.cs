@@ -186,6 +186,81 @@ namespace BH.Core.Tests
             Assert.IsTrue(File.Exists(path));
         }
 
+        // The fallback commit cut after its first rename: no document, the old one aside, and the new one
+        // complete under the same tag. The read finishes the commit instead of sweeping the new version.
+        [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public IEnumerator LoadEnvelope_FinishesACommitCutBetweenItsRenames() => FinishesCommit().ToCoroutine();
+
+        private async UniTask FinishesCommit()
+        {
+            var older = Theme("Older");
+            var newer = Theme("Newer");
+            var document = await WriteAndTake(older);
+            File.Move(document, document + ".deadbeef.old");
+            File.Move(await WriteAndTake(newer), document + ".deadbeef.tmp");
+
+            var (loaded, _) = await _fileLoader.LoadEnvelope<ThemeData>(_tempDirectory, BaseName);
+
+            Assert.IsNotNull(loaded, "The complete new version was swept instead of committed.");
+            Assert.AreEqual(newer.ThemeId, loaded.ThemeId);
+            CollectionAssert.IsEmpty(Leftovers());
+        }
+
+        // The same cut with the temporary gone: the aside is the last committed version and goes back.
+        [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public IEnumerator LoadEnvelope_RestoresAnAsideWithNoTemporary() => RestoresAside().ToCoroutine();
+
+        private async UniTask RestoresAside()
+        {
+            var older = Theme("Older");
+            var document = await WriteAndTake(older);
+            File.Move(document, document + ".deadbeef.old");
+
+            var (loaded, _) = await _fileLoader.LoadEnvelope<ThemeData>(_tempDirectory, BaseName);
+
+            Assert.IsNotNull(loaded);
+            Assert.AreEqual(older.ThemeId, loaded.ThemeId);
+            CollectionAssert.IsEmpty(Leftovers());
+        }
+
+        // An aside beside a document is a finished commit that missed its last delete: dropped, document kept.
+        [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public IEnumerator LoadEnvelope_DropsAStaleAside() => DropsStaleAside().ToCoroutine();
+
+        private async UniTask DropsStaleAside()
+        {
+            var current = Theme("Current");
+            var document = await WriteAndTake(current);
+            File.WriteAllText(document + ".deadbeef.old", "the version before");
+
+            var (loaded, _) = await _fileLoader.LoadEnvelope<ThemeData>(_tempDirectory, BaseName);
+
+            Assert.AreEqual(current.ThemeId, loaded.ThemeId);
+            CollectionAssert.IsEmpty(Leftovers());
+        }
+
+        // Writes a theme through the real save and hands back the document's path.
+        private async UniTask<string> WriteAndTake(ThemeData theme)
+        {
+            await _fileLoader.SaveEnvelope(_tempDirectory, BaseName, theme, SerializationType.Json);
+            return Path.Combine(_tempDirectory.FullName, BaseName + SerializationType.Json.ToFileExtension());
+        }
+
+        private string[] Leftovers() => Directory
+            .GetFiles(_tempDirectory.FullName)
+            .Where(path => path.EndsWith(".tmp", StringComparison.Ordinal)
+                           || path.EndsWith(".old", StringComparison.Ordinal))
+            .ToArray();
+
         private static ThemeData Theme(string name = "Test Theme") => new(ThemeId.NewGuid(), name);
 
         private string[] Temporaries() => Directory

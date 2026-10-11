@@ -12,6 +12,33 @@ The service is app-wide (registered in `RootScope`, like the one panel it guards
 pushes its `ShortcutContext` on load and puts it back to `Global` on unload, and `Global` is
 deliberately what is live between two screens.
 
+## The service surface
+
+`KeybindingsService.cs` resolves every shortcut from `UserSettings.Keybindings` on top of
+`Keybindings/ShortcutCatalog`'s shipped defaults and matches against `Keyboard.current` directly. It
+replaced a wrapper over the project-wide `InputActionAsset` (see "Shortcuts are POLLED").
+
+- **API**: `On(shortcutId)` (a UniRx stream - never write a hand-rolled `Subscribe*` here again, see
+  "Dispatch"), `IsHeld(shortcutId)` for modifier shortcuts a wheel or a click qualifies against,
+  `Matches(KeyDownEvent, shortcutId)` for the focus-scoped handlers that must stay on `KeyDownEvent`
+  (the timelines'/hierarchy's arrows), `GetBindings`/`GetDisplay`, `Rebuild()`, and
+  `BeginCapture`/`EndCapture`/`Captured` for the settings screen.
+- **Cancel's two subscriber kinds are two calls**: `SubscribeCancelWindow` for a WINDOW (a screen, a
+  modal, a tool window, the context menu - only the topmost runs) and `SubscribeCancel` for an
+  OBSERVER (`UiSoundRouter`, `MultiSelectModeService`, `EditorEscapeService`, which asks
+  `HasCancelWindow` before deciding the press was meant for it). Observers run first, then the topmost
+  window.
+- **Registered in `RootScope`, app-wide**, and `ITickable` - `.AsImplementedInterfaces()` already picks
+  that up.
+- **`Keybindings/` holds the pure half**: `ShortcutBinding`/`ShortcutId`/`ShortcutContext`/
+  `ShortcutKind`, `ShortcutCatalog`, `ShortcutResolver`, `ShortcutConflictFinder`, `ShortcutFormatter`,
+  `ShortcutKeyNames`/`ShortcutKeyCodes` and `ShortcutKeyBindingMaskBridge` (see "Key tables").
+  **Adding a shortcut means adding a `ShortcutId` const and a `ShortcutCatalog` row**; the
+  `.inputactions` asset is not involved. Renaming an existing id is breaking (see "The catalog").
+- **A `Press` compares modifiers exactly** (`ShortcutBinding`; a `Hold` by subset), so a bare-letter
+  binding does not fire under Ctrl - Ctrl+T is not the `t` tab key. Tap Tempo ships unbound (see
+  "Tabs `q w e r t`" below).
+
 ## The store is sparse
 
 `KeybindingsSettings.Overrides` (SDK) is a `Dictionary<string,string>` of shortcut id to binding

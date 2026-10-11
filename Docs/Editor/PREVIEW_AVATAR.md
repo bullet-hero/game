@@ -2,7 +2,7 @@
 
 `EditorAvatarService` (`Services.GameEditor/Services`) is this screen's `BaseAvatarService`, the sibling
 of `Services.Game`'s `GameAvatarService`. What it claims from the control core and why is below; the
-device and mode model is `Assets/Code/Services/Shared/Controls/CLAUDE.md`.
+device and mode model is `Docs/Architecture/CONTROLS.md`.
 
 ## What it claims, and why each claim is released with the scope
 
@@ -21,6 +21,28 @@ device and mode model is `Assets/Code/Services/Shared/Controls/CLAUDE.md`.
   be panned. The setting is read live, not `Active`: a departure plays with `Active` already false.
   Taking ownership drops the gizmo mode to `None` (`Player.ResetGizmos`), one-way on purpose -
   restoring it on exit would undo a gizmo picked while the player was up.
+
+## The toggle, and the bot
+
+- **The toggle (`editor-player-active`) is also the input-ownership switch**: creating the avatar
+  claims every viewport touch unless the bot drives it (`RefreshTouchOwnership`; the viewport side is
+  `EditorInputCameraView`, in `Docs/Editor/EDITOR_VIEWS.md`, "Viewport input and framing"), emits
+  `TouchOwnershipChanged` for `EditorView`'s on-screen notice, and drops the gizmo mode to `None`
+  (gated by `GameEditorSettings.Player.ResetGizmos` - handles that cannot be grabbed are worse than no
+  handles). Claims are released on `Dispose`, the same shape as the service's `ClaimKeys`/
+  `OverrideHoldButton` pair. `EditorCameraService` is the camera the in-editor playback uses beside it.
+- **The toggle's starting state is `GameEditorSettings.Player.ActiveDefault`, and it is off on every
+  platform** - the editor opens to edit, and on touch the avatar takes the whole viewport the moment
+  it exists. It was once seeded per platform into a fresh settings file (desktop on, mobile off, by
+  `RootEntryPoint` off an `InputPlatformRules` answer); one behaviour everywhere beat a free preview on
+  a mouse, so both the seed and that rule are gone and the field is the author's own from the first
+  launch.
+- **The bot is one bool on this screen, deliberately.** `GameEditorSettings.Player.BotControl` is a
+  toggle, not a `BotKind` picker, and `EditorAvatarService` maps it to `BotKind.Reflex` - a bot here is
+  a way of watching the level you are editing play itself, so the only one that fits is the one that
+  needs nothing prepared and survives a scrub. A baked bot has nothing to replay while the level
+  changes under it, so a dropdown here would be an option with one correct answer. The launch screens
+  (menu + the editor's own Play tab) are where a real `BotKind` is chosen, per run.
 
 ## Input gating
 
@@ -56,4 +78,4 @@ device and mode model is `Assets/Code/Services/Shared/Controls/CLAUDE.md`.
   level is gone. It is guarded on `LevelState.Initialized`: collections may already be disposed.
 - **A video export overrides the avatar** for its duration (none, the reflex bot, or the warm bot
   playing a route) and the author's toggle is put back afterwards. Both directions are immediate,
-  since the export's pre-roll starts the moment the override is set (`VideoExport/CLAUDE.md`).
+  since the export's pre-roll starts the moment the override is set (`Docs/Architecture/VIDEO_EXPORT.md`).

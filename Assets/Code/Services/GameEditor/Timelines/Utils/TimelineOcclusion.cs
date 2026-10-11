@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // Culls what is entirely behind something else (Drawers/CLAUDE.md). Order IS the z-rule: a wider clip
+    // Culls what is entirely behind something else (TIMELINES.md). Order IS the z-rule: a wider clip
     // lies UNDER a narrower one, pinned items are never culled, an element is culled only by elements.
     // Conservative: only an EXACT same span or the merged solid interiors count as cover.
 

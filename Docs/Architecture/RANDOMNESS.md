@@ -44,3 +44,64 @@ The seed resolves in three tiers - launch override (`LevelPlayerInfo.Seed`), the
 `Level.Settings.Seed`, then a freshly generated one; `LevelRules.NullSeed` (0) is "not set" and is the
 default everywhere, so an ordinary level still rerolls on every load. VFX Graph effects are seeded the
 same way through `VisualEffect.startSeed`.
+
+## How `Core` resolves a value at runtime
+
+Moved here from `Assets/Code/Core/Models/CLAUDE.md`, which keeps the summary.
+
+Every `RandomMinMax[Step]`/`RandomRect[Step]`/`RandomCircle`/`Color*MinMax` in a level resolves to a
+number **addressed by what the author typed**, not drawn from a stream. Nothing advances, so order,
+threading and frame skipping change nothing:
+
+```
+value = HashRandom.Hash(seed, frame, layer, startFrame, track, channel)
+```
+
+- **`RandomSource`** (`Core/Models/RandomSource.cs`) is the constant half - `Seed` plus the object's
+  **effective** `Layer` (its own plus every ancestor's) and its span's `StartFrame` (`ForObject`), an
+  audio track's `AudioLayer` plus its span start (`ForTrack`), or neither for level-global event
+  tracks (`Global`). Deliberately **not** `ObjectId`: an id is invisible in the editor and unstable
+  across copy/paste, so an author could never reproduce a roll by reproducing the layout. The
+  effective layer is what an author reads an object's depth as, so two children of different parents
+  differ even when both carry the same local number - and reparenting a subtree rerolls it, which is
+  consistent with a reparent moving the whole thing in draw order. The trade-off is real and
+  intended - two objects sharing an effective layer *and* a start frame draw the same numbers, which
+  one keystroke separates.
+  - At runtime it comes from **`Utils/LayerMath.GetGlobalLayer(objectId, id2ParentId, layers)`**, the
+    native twin of the managed `IObjectScope` overloads. It walks the **model** chain
+    (`LevelState.Ids.Id2ParentId`), not the frame's `ParentFrameIndexes` the way
+    `BuildInstancesParentingJob` does, so an ancestor that is not alive this frame still contributes
+    and a value cannot change just because a parent scrolled out of frame.
+- **`RandomKey`** (`Core/Models/RandomKey.cs`) adds the track and the **keyframe's** frame. A random
+  value is drawn once per keyframe and then interpolated like any other keyframe pair, so it reads as
+  a value the author placed rather than as per-frame noise. `GetShake` is the deliberate exception.
+- **`Utils/RandomTracks.cs`** holds the track ids, banded per family (object / camera /
+  post-processing / audio / effect). **Append, never renumber** - a track id is part of what a level
+  looks like. The effect band is the one exception, and a deliberate one: it is computed from
+  `EffectGameStatic.Index_*` rather than restated, and those constants are grouped for readability
+  and may be renumbered by the author (`Index_ParticleMesh` was inserted at 3, next to
+  `Index_ParticleCount`, shifting everything after it). That reshuffles the random values of effect
+  resource fields - and only those - in levels authored before the change.
+- **`StateValuesExtensions.Get*(in RandomKey)` is the only resolver** - there is no second way to
+  turn a tagged value into a number (`RUNTIME_MODEL.md`, "Two parallel data shapes").
+
+### The seed ladder in code
+
+- **Seed resolution has three tiers**, highest first: the launch override (`LevelPlayerInfo.Seed`,
+  threaded through `LevelStateBuilder.AddLevel(..., seedOverride)`), the level's own
+  `LevelSettings.Seed`, then a freshly generated number. `LevelRules.NullSeed` (0) means "not set" at
+  both authored tiers. `SettingsGroup.Set`/`ResolveSeed` own that ladder, and both authored tiers are
+  `LevelRules.AssertSeedInput`ed rather than clamped - folding an out-of-range number to 0 would turn
+  a pinned run into an unpinned one, which is the failure the ladder exists to prevent. The resolved
+  `SettingsGroup.Seed` is never zero.
+- **`SettingsGroup.GenerateSeed()` is the only place a seed is DRAWN.** Every "Randomize" button and
+  the generated tier alike go through it, so the `[LevelRules.MinValidSeed, MaxValidSeed]` guarantee
+  holds in one place instead of at each call site (a second `Random.Range` spelled out inline is how
+  one of them ends up able to produce `NullSeed`). It is also the **only** `UnityEngine.Random` call
+  left on the playback path, and it runs once per level load. `PlayerService.RegenerateSeed` is the
+  editor-only extra caller: it rerolls `LevelState`'s seed **without** touching the model, so it is
+  not undoable and a reload resolves the ladder from scratch again.
+
+`Shared`'s `HashRandom` is the hash itself (xxHash32 mixing, stateless, Burst-friendly). It replaced
+`FastNoise` white noise, which was a hash underneath but took float coordinates and forced callers to
+separate channels by argument position - hence the deleted `Utils/NoiseUtils.cs`.

@@ -8,7 +8,8 @@ levels listed under a chip of their own - persisted per device, never in `settin
 
 ## Context
 
-Read first, in this order: `Assets/Code/Services/Shared/Levels/CLAUDE.md`,
+Read first, in this order: `Assets/Code/Services/Shared/Levels/CLAUDE.md` and the doc it points to,
+`Docs/Architecture/LEVEL_BROWSER.md` ("Level sources", "The root half", "Search, order, bar"),
 `Assets/Code/Core/Models/Levels/ILevelSource.cs`, `Assets/Code/Services/Root/Services/LevelsExplorer.cs`,
 `RootScope.BuildLevelSources` (`Assets/Code/Services/Root/RootScope.cs`), and
 `Assets/Code/Services/Shared/ViewsUnmanaged/LevelFiltersView.cs` (the window this plan copies the
@@ -69,7 +70,7 @@ Decisions taken in planning, with the reason each one holds:
 
 Must not break:
 
-- the source chip rules in `Levels/CLAUDE.md` (every chip starts on, the last live chip refuses to
+- the source chip rules in `Docs/Architecture/LEVEL_BROWSER.md`, "Search, order, bar" (every chip starts on, the last live chip refuses to
   switch off, muted ids pruned to the sources that exist);
 - the source tint classes `browser-cell--source-<id>` for `builtin` and `workshop`;
 - `LevelWritability` and its tests (`ILevelSource` is NOT changed);
@@ -113,10 +114,10 @@ Modified:
 - `DocsPublic/en/docs/1_game/2_playing-levels.md` and its `ru`/`zh` siblings
 - `Docs/Architecture/LEVEL_FOLDERS.md` (new - the reasons the header comments do not carry, see
   `.claude/rules/code-comments.md`)
+- `Docs/Architecture/LEVEL_BROWSER.md`
+- `Docs/Architecture/COMPOSITION.md`
 - `Assets/Code/Services/Shared/Levels/CLAUDE.md`
 - `Assets/Code/Services/Shared/ViewsUnmanaged/CLAUDE.md`
-- `Assets/Code/Services/Root/Services/CLAUDE.md`
-- `Assets/Code/Services/Root/CLAUDE.md`
 
 No `.asmdef` is created or changed: both test classes go into the existing
 `Services.Shared.Tests` assembly.
@@ -632,7 +633,7 @@ values (use the glossary's terms, `DocsPublic/ru/docs/2_editor/7_reference/1_glo
 | `root_level-folders_verdict-is-a-level` | `Эта папка - уровень. Выберите папку, в которой он лежит` |
 | `settings_other_cache-refused-folder` | `Одна из добавленных папок уровней недоступна, поэтому очистка отменена. Подключите её или уберите из списка` |
 
-`zh.yaml`: translate the English values, following `Assets/Addressables/CLAUDE.md` section 9b and
+`zh.yaml`: translate the English values, following `Docs/Architecture/LOCALIZATION.md` section 9b and
 `DocsPublic/game/zh-glossary.md`. No em dash or en dash anywhere (root Rule 3).
 
 Then `Import Strings (YAML → table)` through the skill. Check: `LocalizationCoverageTests` and
@@ -673,11 +674,17 @@ Do not write the folder cap as a number on the page (it lives in code; the in-ga
 - `Assets/Code/Services/Shared/ViewsUnmanaged/CLAUDE.md`: one bullet for `LevelFoldersView`
   (root-registered like the Filters window, desktop only through `CanUseRawPaths`, takes the busy slot
   around a registry write).
-- `Assets/Code/Services/Root/Services/CLAUDE.md`: in the `LevelsCache`/`LevelsExplorer` bullet, the
-  sources now come from `LevelSourceRegistry` and `Fetch` walks a snapshot; in the
-  `LevelCacheCleanupService` bullet, the second refusal (`FolderUnavailable`).
-- `Assets/Code/Services/Root/CLAUDE.md`: add `LevelSourceRegistry` to the "content and browsing" item
-  of the composition list, and `LevelFoldersView` to the `ConfigureSharedUI` list.
+- `Docs/Architecture/LEVEL_BROWSER.md`, "The root half: cache, explorer, delete, cleanup": in the
+  `LevelsExplorer.Fetch` bullet, the sources now come from `LevelSourceRegistry` and `Fetch` walks a
+  snapshot; in the `LevelCacheCleanupService` bullet, the second refusal (`FolderUnavailable`). In
+  "Level sources", one line pointing at `Docs/Architecture/LEVEL_FOLDERS.md`.
+- `Docs/Architecture/COMPOSITION.md`: add `LevelSourceRegistry` to the "content and browsing" item
+  of "Registration order", and `LevelFoldersView` to the list in "What every screen shares is
+  registered once, in `RootScope.ConfigureSharedUI`".
+- `Assets/Code/Services/Root/Services/CLAUDE.md` and `Assets/Code/Services/Root/CLAUDE.md` are
+  summaries now: touch them only if the registry adds a trap a session editing that folder must not
+  miss, and then as one line with a pointer. Explanations never go into a per-folder `CLAUDE.md`
+  (`.claude/rules/code-comments.md`, the `new-claude-md` skill).
 
 Write no counts that move (Conventions: "one number, one owner") - name `LevelFolderRules.MaxFolders`
 instead of 16.

@@ -50,6 +50,7 @@ namespace BH.Services.Shared.Controls
         private int _sampledFrame = -1;
         private int _reportedFrame = -1;
         private int _steeredFrame = -1;
+        private bool _steeringBlocked;
 
         private float2 _cursorTarget;
         private float2 _avatarPosition;
@@ -295,6 +296,7 @@ namespace BH.Services.Shared.Controls
             _sampledFrame = -1;
             _reportedFrame = -1;
             _steeredFrame = -1;
+            _steeringBlocked = false;
             _hasCursor = false;
             _cursorKnown = false;
             _cursorOwner = null;
@@ -313,10 +315,15 @@ namespace BH.Services.Shared.Controls
         /// once and the answer is derived from that. <paramref name="cursorRadius"/> is the avatar's own
         /// collision radius, which the cursor is clamped by - see <see cref="ResolveCursor"/>.
         /// <paramref name="inDamage"/> is the avatar's knockback window - see <see cref="CursorDamageGate"/>.
+        /// <paramref name="blocked"/>: the avatar takes no control - no input, no dash, no cursor.
         /// </summary>
-        public AvatarInput GetInput(float2 avatarPosition, float cursorRadius = 0f, bool inDamage = false)
+        public AvatarInput GetInput(float2 avatarPosition, float cursorRadius = 0f, bool inDamage = false,
+            bool blocked = false)
         {
+            _steeringBlocked = blocked;
             var input = Steer(avatarPosition, cursorRadius, inDamage);
+            if (blocked) return AvatarInput.None;
+
             return !input.DashPressed && AnyDash() ? input.WithDash() : input;
         }
 
@@ -338,6 +345,14 @@ namespace BH.Services.Shared.Controls
 
             EnsureSampled();
             ReportUsage();
+
+            // Sampled all the same, so the drivers see every press begin; the cursor is dropped, not moved.
+            if (_steeringBlocked)
+            {
+                _hasCursor = false;
+                _damageGate.Reset();
+                return AvatarInput.None;
+            }
 
             var device = _resolver.Resolve(settings, IsPresent);
             if (!device.HasValue)
@@ -434,7 +449,7 @@ namespace BH.Services.Shared.Controls
 
             var data = new ControlContextData(settings, ViewRect, _avatarPosition,
                 _cursorTarget, Time.deltaTime, _camera, _panel, _uiSurface, _claimedKeys,
-                _holdButtonOverride);
+                _holdButtonOverride, _steeringBlocked);
 
             foreach (var device in ControlDeviceCatalog.Devices)
             {

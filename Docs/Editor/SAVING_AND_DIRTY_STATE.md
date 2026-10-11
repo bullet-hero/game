@@ -42,6 +42,15 @@ Straddles `Services/` and `ViewsUnmanaged/`.
   - Covered by `Tests/UnsavedChangesViewTests` (which answers are offered, what they are called, and
     every path out that is not a button press). The guard itself is out of EditMode's reach for
     `MultiSelectModeService`'s reason - it needs `EditorService`, i.e. the whole service graph.
+- **`EditorService.WriteCaptured` (the tail of every save) is the only place
+  `OperationBuffer.ResetDirty()` is called.** When that call sat in `EditorView.OnSaveClicked` and
+  nowhere else, a save started from Quit, Play, a format change or the modal left `LevelDirtyService`
+  saying clean while `OperationBuffer` still marked the node. One writer, one answer, whoever started
+  the save.
+- **The save button wears the dirty flag** (`EditorView`'s `save--dirty`, tinted `--color-warning` by
+  `EditorStyle.uss`). `LevelDirtyService.IsDirty` existed with nothing drawing it, so the modal was the
+  first time an author heard there was anything to lose. Pushed from `Changed` **and** read back on
+  build, since the service outlives this view.
 
 ## `AutosaveService`
 
@@ -57,7 +66,9 @@ the editor's autosave, and it is POLICY only: the timer, the dirty flag and
   **does not take the busy slot**, unlike every `EditorService` entry point, because it writes
   somewhere a save cannot collide with and greying the toolbar on a timer is the interruption the
   save path was rewritten to avoid. It only waits for the slot, since a load or a delete is
-  repointing the level underneath it.
+  repointing the level underneath it. One autosave is ONE snapshot and ONE serialization, both taken
+  here and handed to the save that follows (`EditorService.TryCaptureSave`/`SerializeCaptured`/
+  `SaveCaptured`).
 
 An autosave is a save AND a copy, reported as one line, and the order is the recovery story: the copy
 goes first, so the backup holds the state BEFORE the save overwrote `level.*` - the file an author
@@ -78,7 +89,47 @@ The freeze is the snapshot alone, measured at 31 ms on a 3.2 MB level and 124 ms
 taken synchronously with nothing to press during it. Serializing the LIVE level instead would turn any concurrent edit
 into `Collection was modified` or a torn file.
 
+## Every write in the editor takes the busy slot
+
+Stated in short in `Assets/Code/Services/GameEditor/CLAUDE.md`; the full rules are here.
+
+- **EVERY write in `Services.GameEditor` takes the busy slot, whether or not it goes through
+  `EditorService`.** The service's own entry points always did; what did not were the paths a view
+  does its own file IO from - `ShareView`'s archive export, `BaseLevelResourceView`'s reimport, the
+  four `Level*View` exports into the device library, and `LevelMetadataView`'s logo pair. Each was a
+  double-click away from two concurrent writes to one path, and the library exports additionally
+  passed their own "does this file exist yet" check twice, filing the entry in the library list two
+  times over. A row button inside a `ListView` is pooled and rebound, so for those the slot is the
+  WHOLE guard - there is no fixed button for a `BusyButtonView` to grey.
+- **A button wired to an `AsyncRunner` checks `IsBusy` in front of it too.** `CallAsync` cancels the
+  run in flight BEFORE it invokes the body, so a gate sitting only inside the body lets a second
+  press abandon a write already running and then refuse to replace it - strictly worse than refusing
+  the press outright, and for the archive export it left a `.tar.gz` truncated by the `FileMode
+  .Create` that had already opened it. `LevelDangerousView.DeleteLevel` is the shape.
+- **A write that greys a button gets its availability THROUGH `BusyButtonView`, never beside it.**
+  That wrapper takes an optional `available` predicate and exposes `Refresh()` for when the answer
+  changes (`ShareView`'s run button, whose predicate is the destination's own check;
+  `EditorCreateLevelView`'s Create). A screen calling `SetEnabled` itself alongside one is the bug
+  that shape exists to remove: the two writers overwrote each other, so a panel refreshed mid-save
+  re-enabled a greyed button and the release at the end of a write enabled one that was never usable
+  on this platform. The level browser has no button at all - a level is opened by choosing a row -
+  so `EditorLevelsView` disables the whole `ListView` instead.
+
 ## `EditorService`: the save path and the level lifecycle
+
+`EditorService` is the level lifecycle - `LoadLevelAsync`/`CreateLevelAsync`/`Save`/`Delete` - plus
+wiring `OperationBuffer`'s undo/redo events to force a player resimulate.
+
+- **`Save` is the only place the level's advisory per-frame capacity hint is recomputed**
+  (`LevelCapacityUtils.GetPeakUsage` → `Level.Hints.Limits`), and `Initialize` flips
+  `LevelPlayer.RoutineCapacityGrowth` on for the editor's lifetime (objects are created live here, so
+  outgrowing the per-frame buffers is routine rather than an emergency) - the same reset-on-Dispose
+  shape as `EditorAudioMuteService`/`EditorPostProcessingService`. See `GamePlayer`'s `CLAUDE.md`,
+  "Frame capacities".
+- **What the save-time validation costs and says**: it runs on the thread pool AFTER the file is on
+  disk because it costs ~850 ms on the largest level here, and by then nothing waits on it. It reports
+  through `UserLogger` - `WarnKey` on errors, `InfoKey` otherwise, a distinction worth anything only
+  since eight rules stopped being Error. The rest of the rule is the validation bullet below.
 
 - **A save writes a SNAPSHOT, not the live level.** Operations mutate `Level` in place on the main
   thread while `SerializeEnvelope` walks it on a pool thread (a `Collection was modified`, or a torn
@@ -131,8 +182,11 @@ into `Collection was modified` or a torn file.
   already what is written, so no reload, resimulation or undo entry. Protection must also move the
   session's cached passphrase (or the next autosave writes a file nobody can open) and `MetaInfo`'s flag
   (or the save after writes the level back in the clear). Do not reopen the level "for consistency".
-- **Cancel is offered only on the reading paths** (open, restore): an abandoned load leaves no level
-  open, a state the editor starts in. Create and Delete write files - stopping either halfway leaves a
+- **Cancel is offered only on the reading paths** (open, restore). The open level is disposed only
+  once the new file has READ (`LoadLevelInternal`), so a file that will not open - missing, damaged,
+  newer, a wrong passphrase - and a cancel during reading leave the open level open
+  (`editor_level_load-cancelled-kept`); a cancel during building leaves no level open, a state the
+  editor starts in. Create and Delete write files - stopping either halfway leaves a
   folder that is neither the old thing nor the new one - and Save raises no loading screen at all.
 - **`HasOpenLevel` is the session's own answer** to "is a level open": nothing clears `MetaInfo` or
   `Level` on the way out of the editor, so both survive a scope switch and every "is this the open one"
@@ -151,3 +205,34 @@ into `Collection was modified` or a torn file.
   (`EditorService.DenormaliseDuration`, shared with `LevelDurationSyncService`) because the level
   browser reads metadata only: it converts with `ToSecondsCount`, since `ToTime` answers the instant
   the last frame begins, one frame short.
+
+## Metadata that follows an edit (`LevelDurationSyncService`, `LevelLogoService`)
+
+- **`LevelDurationSyncService`** mirrors `Level.Settings` into `LevelMeta.LevelDuration` on every
+  `OperationBuffer.BufferUpdated`, so the length metadata carries follows an EDIT rather than a save.
+  Following the save alone, and into the COPY the save serializes, left the file right and everything
+  reading memory wrong for the rest of the session, which the editor's own level list shows directly
+  (`LevelsCache.Clear(metaInfo)` re-seeds itself from the open level's in-memory `MetaInfo`) and
+  `LevelCopyService` writes into a brand new copy. `EditorService.DenormaliseDuration` is the one
+  derivation both callers use; it is a frame COUNT, not a frame's time. Dirties nothing:
+  metadata.json is written by the same Save that writes level.json.
+- **`LevelLogoService`** sets, clears and reloads the open level's cover image. The credit record
+  (`ResourceType.LevelLogo`) follows the file in one `GroupBuilder` with `OpMetaLevelLogo`: a new image
+  gets a fresh hash-only record unless it holds that hash, clearing the cover drops it.
+
+## The backups browser (`LevelBackupsView`)
+
+`ViewsUnmanaged/LevelBackupsView`, opened from the Dangerous Zone tab beside Delete level. Three
+things about it are decisions:
+
+- **The list reads file NAMES only** - a level is seconds of deserialization, and the timestamp in
+  the name is the question the author is asking.
+- **The confirmation is a sibling element declared AFTER it** in `LevelSettingsScreen.uxml`, since
+  sibling order is draw order and the shared `DangerousActionView` lives in `EditorScreen.uxml`, which
+  this screen covers.
+- **A row IS the button** rather than a label with one beside it, with `clickable` REPLACED per bind -
+  rows are pooled, so an added callback would keep firing for the file the row used to hold.
+
+Restoring itself is `EditorService.RestoreBackupAsync` - a file copy plus an ordinary reload under one
+busy slot; see `Docs/Issues/AUTOSAVE_HISTORY.md` section 8 for why the three file steps happen in that
+order.

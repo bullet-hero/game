@@ -12,7 +12,7 @@ namespace BH.Services.Root.Services
 {
     // One registration on the panel root; it PICKS rather than reading evt.target (a disabled element
     // gets no pointer events). Touch gets a long press and yields to tooltip-press-taken; nothing is
-    // consumed. Why: Assets/Code/Services/Root/ViewsUnmanaged/CLAUDE.md
+    // consumed. Why: Docs/Architecture/HINTS_AND_TOOLTIPS.md
 
     /// <summary> Draws the `tooltip` of whatever control the pointer is resting on. </summary>
     public class TooltipRouter : IInitializable, IDisposable

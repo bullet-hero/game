@@ -47,7 +47,9 @@ with no key to press to get it back.
 Authoring aid, drawn in the viewport behind the level's own content: an infinite world-space grid
 whose cell is one world unit at the default zoom. Like the gizmos it is made of ordinary inframe
 render objects - nothing here is a Unity Editor gizmo - and like them it keeps drawing while
-playback is paused (`BaseInframeService`).
+playback is paused (`BaseInframeService`). It is deliberately not folded into `GizmosModeService`:
+the grid is drawn whichever handle is active, and it is the one overlay that also answers an INPUT
+question (what a position drag snaps onto).
 
 - **The split between session and preference is the same one the gizmos already have.** Whether the
   lines are on screen right now is the current VIEW (`Services/GridModeService`, session state,
@@ -167,7 +169,8 @@ render objects like the grid and the gizmos, and both drawing while playback is 
 Settings → Game Editor → Player → **Show What The Bot Sees**: the reflex bot's clearance field,
 the cell it is heading for and how far it believes it can get, drawn in the viewport. The bot itself
 is `GamePlayer`'s (`Bots/Reflex/`) and its record is `Docs/Bots/REFLEX_BOT.md` §8 - what
-belongs here is why the overlay is shaped the way it is.
+belongs here is why the overlay is shaped the way it is. It is not part of the gizmo/collider/grid
+mode set: it answers to four preferences on `GameEditorSettings.Player`, not to a viewport mode.
 
 - **It COMPUTES NOTHING.** Every number is read back off the lookahead the decision came from, so
   what is on screen and what the bot acted on cannot disagree. Same rule `ColliderOverlayService`
@@ -285,3 +288,37 @@ matrix math.
   length can't disturb Scale's numbers. Every `Build*` takes a `sizeMultiplier` that
   `GizmosOverlayService` recomputes each `Tick` from the camera's `orthographicSize` +
   `GameEditorSettings.Gizmos.Scale`, keeping constant **on-screen** size at any zoom.
+
+## The selection border (`InframeSelectionService` + `MarchingLinesPool`)
+
+- **`MarchingLinesPool`** is the shared "marching ants" dashed-line renderer both
+  `InframeSelectionService` (object selection outline) and `InframeCameraRectService` (camera bounds
+  overlay) build their overlays out of; it owns the actual inframe render objects, callers only hold
+  `MarchingLineChildrenHandle`s. Thickness and dash step are **per line**, which is what lets the
+  selection border give its four edges four different ones. Why the dash count ignores the offset is
+  in `EDITOR_VIEWS.md`, "Models".
+- **The border is drawn at a constant on-screen weight**: `InframeSelectionService` multiplies
+  `EditorSettings.InframeSelectionLine[Thickness|StepLength]` by the camera's zoom (the same
+  `orthographicSize / CameraDragViewportSettings.DefaultSize` factor gizmos and the grid use) and
+  divides the selected object's own `scale` back out, per axis - the dashes are that object's
+  CHILDREN, so `RectTransform2D.Apply` would otherwise multiply their weight by it. Both settings
+  therefore read as "how wide on screen at the default zoom", not "how wide in the level".
+- **Its `size` is deliberately not divided out**: the border has to describe the rect - except for an
+  EFFECT, which is outlined by the box its particles occupy instead (`BoxOf`, the same answer the
+  picker gives, so what an author clicks and what they then see outlined are one box). That box
+  carries an OFFSET as well as a size, since particles go wherever they were emitted rather than
+  staying centred on the emitter, and the service remembers the last one each selected effect was seen
+  at - a scrub reinitializes the graph, so the frame after one has no particles to measure and the
+  border would otherwise blink out and back. A bare rect and a prefab placement keep their zero and
+  outline nothing worth seeing; they are selected from the hierarchy.
+- **Each corner is covered by exactly one strip**, and opposite edges run the SAME way rather than
+  around the perimeter: dashes are cut from a strip's own start, so walking the outline in a circle
+  gave the four edges a four-fold rotational symmetry with no mirror in it - which at one or two
+  dashes an edge is a swastika and nothing else. See `SelectionBorderMath` (`EDITOR_VIEWS.md`,
+  "Selection border") and `Docs/Issues/OBJECT_SIZE_DEFAULTS_HISTORY.md`.
+- **The geometry is `Utils/SelectionBorderMath`** (covered by `Tests/SelectionBorderMathTests`),
+  including the `MaxDashesPerStrip` cap - zooming in shrinks the world-space step, so a level-sized
+  object would otherwise be cut into unboundedly many dashes, each a real inframe object.
+- Both `InframeSelectionService` and `InframeCameraRectService` subclass `BaseInframeService`
+  (`Services.Root.Utils`) and read `defaults.xxx` as the fallback for zero-keyframe slices - see
+  `Docs/Architecture/KEYFRAME_FALLBACKS.md`.

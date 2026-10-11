@@ -4,6 +4,7 @@ using BH.Core.Models.KeyStates;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
 using BH.SDK.Models.Keyframes;
+using BH.SDK.Rules;
 using BH.Shared.Collections;
 
 namespace BH.GameEditor.Operations.LevelKeyframes
@@ -17,5 +18,8 @@ namespace BH.GameEditor.Operations.LevelKeyframes
         protected override string AddNameKey => "op_key_player_visible_add";
         protected override string RemoveNameKey => "op_key_player_visible_remove";
         protected override string MoveNameKey => "op_key_player_visible_move";
+
+        // Lockstep: PlayerFrameData.DefaultVisible, what an empty track plays as.
+        protected override BoolKey BuildEmptyTrackKeyframe() => new(true, FrameRules.MinFrame);
     }
 }

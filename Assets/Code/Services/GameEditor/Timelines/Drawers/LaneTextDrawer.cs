@@ -33,7 +33,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly HashSet<int> _needed = new();
         private readonly List<int> _releaseBuffer = new();
 
-        // The font follows the lane's height and the template carries no best-fit (Drawers/CLAUDE.md, "A
+        // The font follows the lane's height and the template carries no best-fit (TIMELINES.md, "A
         // lane label is a name or a number"): shrinking the glyphs would keep the Ellipsis from ever firing.
         private const float FontHeightRatio = 0.6f;
         private const float MinFontSizePx = 8f;

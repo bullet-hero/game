@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace BH.Services.Root.Tests
 {
     // Placement of nav-visible: never written to the panel root, outgoing layer cleared.
-    // Why: Services/CLAUDE.md (.nav-visible).
+    // Why: Docs/Architecture/UI_NAVIGATION.md (.nav-visible).
 
     /// <summary> That the focus-ring class sits on the active layer and on registered ring scopes,
     /// never on the panel root, and that it is cleared off a layer that stops being active. </summary>

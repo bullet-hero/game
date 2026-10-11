@@ -309,7 +309,7 @@ holds the transform. Three reasons it beats the alternatives:
 
 - Every shape has one, and it is where the baked geometry actually sits: `CollisionUtils
   .LocalToGlobalFast` maps local `0` to exactly `RectTransform2D.GetCenterPoint()`, and a shape's
-  geometry is fitted to its bounding box (`Assets/Code/Core/CLAUDE.md`, "Shapes: geometry and the two render paths").
+  geometry is fitted to its bounding box (`Docs/Architecture/SHAPE_GEOMETRY.md`, "Geometry").
 - The nearest EDGE was the obvious competitor and is wrong for composite shapes: the nearest edge of
   the triangle the avatar happens to be in is frequently an INTERNAL one shared with the next
   triangle, so pushing out through it pushes the avatar deeper into the same shape.

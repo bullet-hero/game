@@ -61,7 +61,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
             return math.min(offset, math.max(0f, widthPx));
         }
 
-        // A reveal owes a READABLE edge, not a start (Drawers/CLAUDE.md): the SMALLEST scroll that leaves
+        // A reveal owes a READABLE edge, not a start (TIMELINES.md): the SMALLEST scroll that leaves
         // enough of the item, toward the nearer edge; one already showing enough does not move. The margin
         // is in pixels: what must fit is text.
 

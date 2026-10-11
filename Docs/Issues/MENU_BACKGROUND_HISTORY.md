@@ -7,9 +7,9 @@ The main menu used to draw exactly one thing behind its buttons - a thousand rot
 one of three choices, and the new default is a **live arena**: a real avatar, played by the real
 reflex bot, dodging hazards emitted in real time as **inframe objects**.
 
-This file is the design record. `Assets/Code/Services/Menu/CLAUDE.md` carries the folder-local
-description of what shipped; read `Docs/Bots/README.md` for the bot contract and
-`Assets/Code/Core/CLAUDE.md` ("Inframe objects") for what an inframe object is.
+This file is the design record, and §10 describes the services as shipped
+(`Assets/Code/Services/Menu/CLAUDE.md` keeps the summary); read `Docs/Bots/README.md` for the bot
+contract and `Docs/Architecture/RUNTIME_MODEL.md` ("Inframe objects") for what an inframe object is.
 
 ---
 
@@ -330,3 +330,86 @@ Play mode, Menu screen:
    watch the line the bot logs in the **menu** against the one it logs in a **game run**. The menu's
    horizon must read as full at one slot and its build count as zero; the game run must read exactly
    as it did before this change. Put the interval back to 0 afterwards.
+
+## 10. The services as shipped
+
+Moved here from `Assets/Code/Services/Menu/CLAUDE.md`, which keeps the summary and links here.
+
+`GamePlayer.Tests`' `ReflexProfileTests` pins that `ReflexProfile.Game` did not move when
+`MenuArena` was added - the menu's tuning must never reach a real run.
+`UserSettings.Interface.MenuBackground` (SDK `MenuBackgroundKind`: `None`/`Shapes`/`Bot`, default
+**`Bot`**) picks what draws behind the buttons.
+
+- **`Services/MenuBackgroundService.cs`** - the router. Compares the setting against what is live
+  **every `Tick`** and swaps, which is needed rather than tidy: Settings is opened FROM the menu, so
+  a mode picked in the dropdown has to land while the dropdown is still on screen. Same shape
+  `SafeAreaService` uses. A background is **switched**, never rebuilt - `IMenuBackground` is
+  `Activate`/`Deactivate`/`Tick`, and whatever an implementation allocated for itself is taken once
+  and kept for the session. Both backgrounds are registered `AsSelf()` only in `MenuScope`, so
+  VContainer never initializes or ticks the one the player did not pick.
+- **`Services/BackgroundBotService.cs`** - the arena, and the project's demo of an **inframe level**:
+  hazards are inframe objects carrying a real `ColliderId`, emitted while the player watches, with no
+  file and no authored content anywhere. It loads an EMPTY level all the same, and only for the
+  avatar - `PlayerService.AllowInput` (without which `BaseAvatarService` never asks the bot for a
+  frame), `LevelSimulated`, an advancing clock, and `AddLevel`'s `AddCompositeShapes`, which is what
+  registers every shape preset's triangles and therefore what makes a preset `ShapeId` usable as a
+  hitbox. All four come from `_data.levelInitialized`, and `InitLevel` is the only thing that sets it
+  (§4). **No loop range**: a wrap moves the playhead backwards, and a monotonic clock at 60 fps takes
+  hours to reach `MaxFrameDuration`. The hazard pool, the one Burst motion job and the
+  `IHazardSpawner` the attacks call are `Services.Shared`'s `ArenaHazardField`; this service owns
+  one. **Two rules about `GameData`**: it claims a synthetic `LevelMetaInfo` only when none is valid,
+  and clears one only when the live meta is still its own - `LevelView.Close` records what
+  forgetting that costs.
+- **`Services/MenuAvatarService.cs`** - `GameAvatarService` minus checkpoints and respawn.
+  `ActiveBot` is the constant `BotKind.Reflex` (the arena is not a launch and offers no choice) and
+  `AllowInput` is **false**, which is what stops the click that opens Settings from also walking the
+  avatar. It needs no gate of its own: the only level the menu ever loads is the arena's, so with any
+  other background selected `PlayerService` raises none of the events it subscribes to.
+- **The attacks, the hazard pool and their numbers live in `Services.Shared/Arena/`** - shared with
+  the sandbox screen, whose side panel fires the same presets by hand.
+  `Services.Shared/Arena/CLAUDE.md` carries the preset notes. `BackgroundBotService` keeps only what
+  is the MENU's: the empty level, the claimed meta, the bot, and a director firing waves on its own.
+- **The bot in the menu is REACTIVE, not predictive, and every number in `ArenaSettings` is tuned
+  around it** (§2, §3). An inframe object holds one keyframe per field, so it stands in the same
+  place in every built future frame and the reflex ring sees K identical snapshots. That is why the
+  menu runs `ReflexProfile.MenuArena` (`RingSlots = 1`, so no future frame is ever built), why
+  hazards are slow and sparse, why the concurrency cap is hard, why `Aimed` is the slowest preset,
+  and why `Bloom` exists at all - a ring growing from a point is the one hazard that needs no lead
+  time to leave. A hit is decorative: `LifeCount` is 0 (`Immortality`) and nothing subscribes to
+  `GameDeath`.
+
+### `Services/BackgroundShapesService.cs` - the shapes, and the overdraw stress scene
+
+Spawns `_settings.Total` random rotating shapes as decorative background (parented to
+`ObjectId.Camera` via `_builder.AddInframeShape`, so they render/move with the menu camera).
+
+- **Drawn bare and tinted**, picked at random out of `GameResources.ShapePresets`, and that is what
+  makes this scene measure the right thing: the cost it exists to produce is fragment overdraw, and
+  a textured quad's transparent padding is exactly what real geometry removed. A library that has
+  not been generated yet resolves to `ShapeId.Null` - draws nothing, visible and harmless - rather
+  than throwing, because the presets are generated output and a menu that cannot open is a bad way
+  to learn that.
+- **No longer the default** - `MenuBackgroundKind.Bot` is - and stays reachable through the dropdown
+  because it is the project's standing overdraw stress scene, which is why the ratio is a dialable
+  pair rather than one number (see `GamePlayer`'s CLAUDE.md, "The opaque/transparent split").
+- **The count is split by render path**: `lengthOpaque` and `lengthTransparent` take the opaque and
+  transparent paths; the class defaults are 700/300 but the shipped `MenuScope.prefab` currently
+  carries **0/1000**, so read the prefab before quoting a ratio.
+- **They are interleaved**, not split into two contiguous blocks: the layer is the loop index, so a
+  contiguous split would draw every opaque shape in front of every transparent one - the most
+  favourable order early-Z can possibly get, and nothing a real level reproduces. The interleave is
+  Knuth's selection sampling (`_random.NextFloat() * remainingTotal < remainingOpaque`), which still
+  lands on exactly `lengthOpaque` opaque shapes.
+- **The opaque half is generated at alpha 1** on purpose: an opaque material does not blend, so a
+  lower authored alpha would be ignored at draw time and the stored colour would be a lie.
+- **Pool sizing is its own job here**: the menu loads no level, so `PlayerService`'s preallocation
+  never runs, and `Create` therefore calls `LevelPlayer.EnsureCapacity` itself with the counts it is
+  about to spawn - without that the pools discovered the background one frame after it existed,
+  costing a reallocation plus a "grown mid-playback" warning on every entry into the menu.
+- Subclasses `BaseInframeService` (`Services.Root.Utils`) - same base class `Services.GameEditor`'s
+  selection/camera-bounds overlays use - and implements `Create`/`Update`/`Destroy` against
+  `LevelState`/`LevelFrameState`, with the actual per-shape rotation done in a Burst
+  `IJobParallelFor`. `Transform`/rotation math here follows the same `defaults.xxx`-fallback
+  convention documented in root CLAUDE.md, even though every shape here always sets an explicit
+  transform (no empty-keyframe case in practice, but the type still flows through
+  `RectTransform2D`/`FrameMath`-adjacent code).

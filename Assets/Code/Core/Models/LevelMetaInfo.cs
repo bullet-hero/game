@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using BH.Core.Models.Primitives;
+using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Serialization.Serializers;
@@ -63,6 +64,14 @@ namespace BH.Core.Models
         /// placeholder carrying only the LevelId. Nothing may write that placeholder anywhere. </summary>
         public readonly bool NewerFile;
 
+        /// <summary> The folder's metadata was missing or unreadable, so <see cref="Meta"/> is a placeholder
+        /// (<see cref="OfMissingMeta"/>). Only the editor's repair may write it. </summary>
+        public readonly bool MetaMissing;
+
+        /// <summary> The folder holds no level document, plain or encrypted. Never true together with
+        /// <see cref="MetaMissing"/>. </summary>
+        public readonly bool LevelMissing;
+
         /// <summary> The stub listed for a folder whose metadata is newer than this build. </summary>
         public static LevelMetaInfo OfNewerFile(DirectoryInfo levelDirectory)
         {
@@ -70,7 +79,19 @@ namespace BH.Core.Models
             if (Guid.TryParse(levelDirectory.Name, out var guid)) meta.LevelId = new LevelId(guid);
 
             return new LevelMetaInfo(levelDirectory, levelDirectory.FullName, meta, null, ResourceId.Null,
-                SerializationType.Json, SerializationType.Json, false, default, true);
+                SerializationType.Json, SerializationType.Json, false, default, true, false, false);
+        }
+
+        /// <summary> The stub listed for a folder that holds a level document and no readable
+        /// metadata. </summary>
+        public static LevelMetaInfo OfMissingMeta(DirectoryInfo levelDirectory, bool levelProtected,
+            DateTime modifiedUtc)
+        {
+            var meta = LevelMetaRepair.CreatePlaceholder(levelDirectory);
+
+            return new LevelMetaInfo(levelDirectory, levelDirectory.FullName, meta, null, ResourceId.Null,
+                SerializationType.Json, SerializationType.Json, levelProtected, modifiedUtc,
+                newerFile: false, metaMissing: true, levelMissing: false);
         }
 
         public LevelMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta,
@@ -78,7 +99,7 @@ namespace BH.Core.Models
             SerializationType metaFormat = SerializationType.Json, bool levelProtected = false,
             DateTime modifiedUtc = default)
             : this(levelDirectory, levelDirectory?.FullName, meta, null, ResourceId.Null,
-                levelFormat, metaFormat, levelProtected, modifiedUtc, false)
+                levelFormat, metaFormat, levelProtected, modifiedUtc, false, false, false)
         {
         }
 
@@ -87,7 +108,7 @@ namespace BH.Core.Models
             SerializationType metaFormat = SerializationType.Json, bool levelProtected = false,
             DateTime modifiedUtc = default)
             : this(levelDirectory, levelDirectory?.FullName, meta, logo, logoResourceId,
-                levelFormat, metaFormat, levelProtected, modifiedUtc, false)
+                levelFormat, metaFormat, levelProtected, modifiedUtc, false, false, false)
         {
         }
 
@@ -96,14 +117,16 @@ namespace BH.Core.Models
             SerializationType levelFormat = SerializationType.Json,
             SerializationType metaFormat = SerializationType.Json)
             : this(null, baseLocation, meta, logo, logoResourceId, levelFormat, metaFormat,
-                levelProtected: false, modifiedUtc: default, newerFile: false)
+                levelProtected: false, modifiedUtc: default, newerFile: false, metaMissing: false,
+                levelMissing: false)
         {
         }
 
         /// <summary> The one that actually assigns; every other ctor and With* routes here. </summary>
         private LevelMetaInfo(DirectoryInfo levelDirectory, string baseLocation, LevelMeta meta,
             Texture logo, ResourceId logoResourceId, SerializationType levelFormat,
-            SerializationType metaFormat, bool levelProtected, DateTime modifiedUtc, bool newerFile)
+            SerializationType metaFormat, bool levelProtected, DateTime modifiedUtc, bool newerFile,
+            bool metaMissing, bool levelMissing)
         {
             LevelDirectory = levelDirectory;
             BaseLocation = baseLocation;
@@ -115,6 +138,8 @@ namespace BH.Core.Models
             LevelProtected = levelProtected;
             ModifiedUtc = modifiedUtc;
             NewerFile = newerFile;
+            MetaMissing = metaMissing;
+            LevelMissing = levelMissing;
         }
 
         // Level.json's format is only known once LevelLoaderService.LoadLevel resolves it (after
@@ -122,27 +147,37 @@ namespace BH.Core.Models
         // resolved format over without re-specifying every other field.
         public LevelMetaInfo WithLevelFormat(SerializationType levelFormat) =>
             new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, levelFormat, MetaFormat,
-                LevelProtected, ModifiedUtc, NewerFile);
+                LevelProtected, ModifiedUtc, NewerFile, MetaMissing, LevelMissing);
 
         // Its counterpart, used when the author converts an already-created level to another format
         // (EditorService.SaveMetaAs): the file on disk moved, so what this struct claims about it has
         // to move with it, or the next ordinary Save would write the old format back.
         public LevelMetaInfo WithMetaFormat(SerializationType metaFormat) =>
             new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, LevelFormat, metaFormat,
-                LevelProtected, ModifiedUtc, NewerFile);
+                LevelProtected, ModifiedUtc, NewerFile, MetaMissing, LevelMissing);
 
         // Same shape again for protection added or removed: the next Save reads this flag to pick the file to
         // write, and a stale one would write a protected level in the clear.
         public LevelMetaInfo WithLevelProtection(bool levelProtected) =>
             new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, LevelFormat, MetaFormat,
-                levelProtected, ModifiedUtc, NewerFile);
+                levelProtected, ModifiedUtc, NewerFile, MetaMissing, LevelMissing);
 
         // Same shape for a REWRITE of the file: nothing re-reads it (LevelsCache keeps the open level's
         // info), so a save that did not move this would leave the browser ordering by when the author opened
         // it.
         public LevelMetaInfo WithModifiedUtc(DateTime modifiedUtc) =>
             new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, LevelFormat, MetaFormat,
-                LevelProtected, modifiedUtc, NewerFile);
+                LevelProtected, modifiedUtc, NewerFile, MetaMissing, LevelMissing);
+
+        /// <summary> This info with the level document marked present or absent. </summary>
+        public LevelMetaInfo WithLevelMissing(bool levelMissing) =>
+            new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, LevelFormat, MetaFormat,
+                LevelProtected, ModifiedUtc, NewerFile, MetaMissing, levelMissing);
+
+        /// <summary> This info with a real metadata document in place of the placeholder. </summary>
+        public LevelMetaInfo WithRepairedMeta(LevelMeta meta, SerializationType metaFormat) =>
+            new(LevelDirectory, BaseLocation, meta, Logo, LogoResourceId, LevelFormat, metaFormat,
+                LevelProtected, ModifiedUtc, NewerFile, false, LevelMissing);
 
         // The logo is the one part of this struct that can change while a level is open (the editor
         // lets the author set it), and it is a pair - a Texture is meaningless without the
@@ -152,7 +187,7 @@ namespace BH.Core.Models
         /// (null, ResourceId.Null) for "no logo". </summary>
         public LevelMetaInfo WithLogo(Texture logo, ResourceId logoResourceId) =>
             new(LevelDirectory, BaseLocation, Meta, logo, logoResourceId, LevelFormat, MetaFormat,
-                LevelProtected, ModifiedUtc, NewerFile);
+                LevelProtected, ModifiedUtc, NewerFile, MetaMissing, LevelMissing);
 
         public bool Equals(LevelMetaInfo other)
         {
@@ -165,7 +200,9 @@ namespace BH.Core.Models
                    && MetaFormat == other.MetaFormat
                    && LevelProtected == other.LevelProtected
                    && ModifiedUtc == other.ModifiedUtc
-                   && NewerFile == other.NewerFile;
+                   && NewerFile == other.NewerFile
+                   && MetaMissing == other.MetaMissing
+                   && LevelMissing == other.LevelMissing;
         }
 
         public override bool Equals(object obj) => obj is LevelMetaInfo other && Equals(other);
@@ -173,6 +210,6 @@ namespace BH.Core.Models
         public override int GetHashCode() => HashCode.Combine(
             HashCode.Combine(LevelDirectory, BaseLocation, Meta, Logo,
                 LogoResourceId, LevelFormat, MetaFormat, LevelProtected),
-            ModifiedUtc, NewerFile);
+            ModifiedUtc, NewerFile, MetaMissing, LevelMissing);
     }
 }

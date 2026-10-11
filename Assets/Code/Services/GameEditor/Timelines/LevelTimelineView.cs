@@ -422,7 +422,7 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         // Resizes the authored span via OpLevelObjectSpan (a drag and a typed number are one edit). A start
-        // trim retimes the content (Timelines/CLAUDE.md), EXCEPT a placement: its content is the shared
+        // trim retimes the content (Docs/Editor/TIMELINES.md), EXCEPT a placement: its content is the shared
         // template's, so the in-point moves by the same delta (PlacementTrimMath).
         private void OnItemEdgeDragged((int id, TimelineItemEdge edge, int deltaFrame) drag)
         {
@@ -503,7 +503,7 @@ namespace BH.Services.GameEditor.Timelines
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);
 
         // A LEVEL SURFACE: while a template is open it neither reads nor writes the selection, whose ids
-        // then mean template ids (Timelines/CLAUDE.md, "A LEVEL SURFACE MUST GUARD ITSELF").
+        // then mean template ids (Docs/Editor/TIMELINES.md, "A LEVEL SURFACE MUST GUARD ITSELF").
         private bool SelectionApplies => _gameData.ActivePrefabId == null;
 
         private void OnTimelineItemClicked(int id)

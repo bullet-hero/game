@@ -1,8 +1,8 @@
 # Search engine
 
 One query pipeline in `Services.Shared/Search/`, shared by the editor (command palette, resource
-pickers) and the menu's level browser. The surfaces, the four filter axes and the provider rules are
-in `Assets/Code/Services/GameEditor/Services/Search/CLAUDE.md`; this file holds the reasons behind
+pickers) and the menu's level browser. The editor's three surfaces and the provider rules are in
+`Docs/Editor/SEARCH_PROVIDERS.md`, the four filter axes below; this file holds the reasons behind
 the engine's shapes, which the code carries only as one-line pointers.
 
 ## Contracts
@@ -78,6 +78,50 @@ the engine's shapes, which the code carries only as one-line pointers.
   above the grid), Shift steps back, and the sector list is the union over forms so the button does
   not change length as the form steps. Axis names are prose and take keys; values are the
   catalogue's own words.
+
+## The four filter axes, as the editor uses them
+
+Four axes because they answer four different questions:
+
+- **Domain** - which collection an entry came from. One per entry, a mask per query, locked by a
+  picker (`SearchQuery.LockedDomains`; a lock may only ever NARROW - see `SearchQueryParser`).
+- **`SearchContentKind`** - which kind of level content it is (the five `ObjectType`s plus
+  AudioTrack). Deliberately NOT the domain axis: a picker asking for an object asks for an object,
+  not for a subtype, while content search asks exactly the other question. Only
+  `ObjectSearchProvider` and `AudioTrackSearchProvider` answer it; everything else leaves it `None`,
+  and a NARROWED mask drops a `None` - outside the question, not the zeroth answer to it.
+- **`SearchOrigin`** - whose resource it is: `Game`, `Level` or `Library`, two-state per chip like
+  the kinds (all on, narrow by switching one off; switching the last off turns them all back on).
+  Set by the eight resource providers alone; a narrowed mask drops a `None` entry, the same rule.
+  The chips **and the badge** are offered only where `ISearchProvider.OfferedOrigins` holds MORE THAN
+  ONE tier - `SearchFilterBar` hides a group of fewer than two chips, and
+  `BaseSearchProvider.OriginBadge` blanks the badge under the same condition, so "Level" never
+  appears on every row of a domain that has nothing else. That test counts BITS rather than
+  comparing against `SearchOriginMask.All`, which is the one thing the third tier broke: a domain
+  offering two of three tiers is exactly the prefab case. **A provider therefore names its tiers
+  explicitly** (`Game | Level`) - the five that used to declare `All` would otherwise have started
+  offering a Library chip that empties their list. A one-tier domain declares its real tier
+  (`Texture` → `Level`, `Ease` → `Game`) rather than `None`: the day the game ships a texture of its
+  own, that one line is the whole change. Neither palette offers it - neither searches a resource.
+  The Library tier itself is `Docs/Editor/SEARCH_PROVIDERS.md`.
+- **`SearchTag`** - what state it is in, three-state per chip (off / require / exclude). `InFrame`
+  and `Disabled` are resolved per query rather than indexed (`ISearchLiveTagSource`). Four declared
+  tags (`Unused`, `HasOverrides`, `Opaque`, `Transparent`) are set by nothing yet and so are offered
+  by nothing: a chip that can only ever empty the list reads as the search being broken.
+
+**The shape picker has a fourth axis of its own** (`ShapeFacetFilter` + `Views/Search/ShapeFacetBar`),
+and it exists because 497 built-in shapes is the only collection here big enough that typing a name
+is not always the fastest way in. Four buttons - Form, Sector, Thickness, Invert - each CYCLING through
+its values, Shift stepping back; thirty chips would have taken the room the grid needs. Every option
+list is enumerated from `ShapeCatalogService`, never written out, which is the whole point of an id
+that IS its parameters: a new form or thickness rung appears in the button on its own. A composite
+(level-authored) shape decodes to nothing, so it survives an unset filter and no other - and the
+decode lives in `ShapeSearchProvider` (`ISearchScopedFilter`), never in `SearchQuery`, which stays
+pure enough to test against the whole catalogue without a level.
+
+`SearchFilterBar` builds its chips **per opening** (`Configure(kinds, tags)`) rather than drawing
+everything it knows while each surface hides what does not apply - that is what replaced the old
+`SetDomainsVisible`, and what keeps an unanswerable filter off every surface at once.
 
 ## Index and ranking
 

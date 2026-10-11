@@ -22,7 +22,7 @@ layer-wide conventions. This file is folder-local.
   no asmdef changes. `LongHoverGesture` is the hover twin of `LongPressGesture` (above) and a
   separate type on purpose: the rules INVERT (there `PointerLeave` is
   deliberately not a cancel, here it IS the cancel; there `PointerDown` arms, here it cancels), and
-  touch refuses to arm at all since a finger has no hover. Read `Services/Root/ViewsUnmanaged/CLAUDE.md`,
+  touch refuses to arm at all since a finger has no hover. Read `Docs/Architecture/HINTS_AND_TOOLTIPS.md`,
   "Hints", for the whole design.
 
 - **`Elements/EnumMaskEditor.cs`** - a flags enum as a column of toggles, one per DECLARED SINGLE

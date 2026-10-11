@@ -153,5 +153,40 @@ namespace BH.Core.Tests
         }
 
         #endregion
+
+        #region HasLevelDocument
+
+        [TestCase("level.json")]
+        [TestCase("level.blob")]
+        [TestCase("level.json.gpg")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void HasLevelDocument_FindsAPlainOrEncryptedLevel(string fileName)
+        {
+            File.WriteAllText(Path.Combine(_tempDirectory.FullName, fileName), "{}");
+            Assert.IsTrue(PathUtils.HasLevelDocument(_tempDirectory));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void HasLevelDocument_IsFalse_WithOnlyMetadata()
+        {
+            File.WriteAllText(Path.Combine(_tempDirectory.FullName, "metadata.json"), "{}");
+            Assert.IsFalse(PathUtils.HasLevelDocument(_tempDirectory));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void HasLevelDocument_IsFalse_ForNoFolder()
+        {
+            Assert.IsFalse(PathUtils.HasLevelDocument(null));
+        }
+
+        #endregion
     }
 }

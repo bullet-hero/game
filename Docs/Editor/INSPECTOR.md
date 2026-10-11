@@ -1,12 +1,74 @@
 # Inspector tabs and modals: design facts
 
 The decisions behind the right-panel inspectors (`Assets/Code/Services/GameEditor/Inspector`,
-`InspectorKey`, `InspectorEffect`, `InspectorAudio`) that the code cannot say by itself. The routing,
-registration and the multi-edit rules are in the folders' `CLAUDE.md` files; what a template root
-looks like in the Object tab is in `PREFAB_MODE.md`; the search engine behind the pickers is
-`Docs/Architecture/SEARCH.md`.
+`InspectorKey`, `InspectorEffect`, `InspectorAudio`) that the code cannot say by itself. The routing
+and the multi-edit rules of `Inspector/` and `InspectorKey/` are below (their folders' `CLAUDE.md`
+files keep the summary); what a template root looks like in the Object tab is in `PREFAB_MODE.md`;
+the search engine behind the pickers is `Docs/Architecture/SEARCH.md`.
+
+## Shared shapes: Bind/Unbind and pickers
+
+- **Bind/Unbind pattern**: any view that shows "whatever is currently selected" (`InspectorRectView`
+  and siblings via `BaseInspectorObjectView<T>`, `InspectorEffectView`, `InspectorAudioView`,
+  `InspectorKeyView`'s track leaves via `IInspectorKeyTrackView`/`IInspectorAudioKeyTrackView`/
+  `IInspectorEventKeyTrackView`) exposes `Bind(targets)`/`Unbind()`, guarded by an `IsBind` check,
+  and is driven from the parent view - never by directly polling selection state.
+- **Contextual pickers** (`Inspector/Contextual/*`) all share one shape: `Open(...)` populates a
+  grid/list and shows the view; `Pick(value)` hides first, then invokes the callback once;
+  Cancel/Close just hide with no callback. Copy this shape for any new picker.
+- **A "None" row picking `Null` is a `SearchFixedOption` the caller passes in
+  `SearchPickerRequest.ExtraOptions` - the caller decides, and it defaults to off**, because whether
+  Null is legal is a property of the *field*, not of the picker: `ShapeObject.ColliderId` and a
+  spawning generator's `Collider` treat Null as decoration, `ShapeObject.ShapeId` Null is an invisible
+  hitbox and `ShapeObject.TextureResourceId` Null is the *default* (an untextured shape - the SDK
+  dropped that field's `[RuleIPrimitiveIntNotNull]` for it), and a generator's clip parameter reads
+  Null as "nothing to visualize", but `LevelTrack.AudioResourceId` carries
+  `[RuleIPrimitiveIntNotNull]`, so `InspectorAudioView` leaves it off.
 
 ## Object tab (`Inspector/`)
+
+**Routing.** `InspectorView` routes to one or more `BaseInspectorObjectView<TObject>` leaves by
+`ObjectType`: every object type binds `InspectorRectView` as its base fields, and Shape/Effect/Text/
+**Prefab** objects additionally bind their own type-specific leaf.
+
+- **`InspectorShapeView`** is a `ShapeObject`'s leaf: shape/texture/collider pickers (the shape and
+  collider rows share ONE `SearchPickerView` opened on `SearchDomain.Shape` - same values, same two
+  collections), the `ShaderType` dropdown (`inspector-shape-shader`), and next to it a **read-only**
+  resolved label (`inspector-shape-shader-resolved`, "Auto → Opaque"/"Auto → Transparent") read
+  straight off `LevelState.ShapeInstances.Shaders` - the same map the renderer consumes, never a
+  re-derivation, since a label that disagrees with the pixels is the exact bug it exists to prevent.
+- **The shape row leads with a link toggle, `inspector-shape-link`**: while it is on, picking a shape
+  writes that same id into `ColliderId` as well, so a hitbox follows the silhouette without a second
+  trip through the collider picker. Four things about it are decisions: it is a **mode, not a value**
+  - `UserSettings.GameEditor.Interface.LinkColliderToShape`, per device, so `ShapeObject` grew no
+  field and the level file did not change; it is a **modifier of one action** - only an explicit pick
+  reaches it, and editing the collider on its own (either its picker or the `inspector-collision`
+  toggle) is untouched; it **never consults the collision toggle**, so a collider that was Null is
+  switched on; and **picking None never carries over** (`Utils/ColliderAutoBind`,
+  `Tests/ColliderAutoBindTests`), since a Null `ShapeId` beside a real `ColliderId` IS how an
+  invisible hitbox is authored. `OnShapePicked` is therefore the one picker handler that builds its
+  own `GroupBuilder` rather than going through `ExecuteForAll` - two operation types, one undo step,
+  because undoing half of it would leave a hitbox nobody authored.
+- **`InspectorPrefabView`** is a placed `PrefabObject`'s leaf: an id-reference button to pick which
+  `Prefab` template it points at, a read-only inner→materialized `ObjectId` list, the placement's own
+  `Modifications` list - one row per per-instance override, value rendered via plain `ToString()`,
+  clicking a row selects the object it targets, each row's `x` runs
+  `OpLevelObjectRemoveModifications` and "Clear All" runs `OpLevelObjectClearModifications` - and
+  "Edit Prefab"/"Save & Close Prefab" buttons calling
+  `PrefabModeService.EnterPrefabMode`/`ExitPrefabMode`.
+- **`InspectorPrefabModeView` lives in this folder but is a tab root of its own**
+  (`inspector-prefab-mode-tab`, a fifth alongside `Inspector`/`InspectorKey`/`InspectorEffect`/
+  `InspectorAudio`): the *active template's* own resource-level settings (`PrefabId`, the root's
+  `Name`, the root's own span length) plus a collapsed-by-default list of every object in it, each
+  clickable to select via `PrefabTimelineView.SelectObject` - the ordinary scope-relative selection,
+  which inside a template holds that template's own ids. A row REPLACES the selection rather than
+  adding to it: the list is a jump-to surface, not a picking one. Shown only while
+  `PrefabModeService.IsActive`; a placeholder covers it otherwise, same as every other "nothing to
+  show yet" tab here.
+- Also here: `InspectorObjectEffectView` (a duplicate quick-params box for `EffectObject`, linked
+  to/from `InspectorEffectView`'s "To Object" button) and `TextAlignmentGridWrapper` (Text object's
+  3x3 alignment picker, manually-`new`'d like `Services.Shared`'s
+  `ButtonMaskGroupWrapper`/`ToggleImageButtonWrapper`).
 
 - **Binds a SET by id, never by reference.** `OpLevelChangeObjectType` REPLACES the `RectObject`
   instance, so a cached reference goes stale on an ordinary edit. `BaseInspectorObjectView.Objects`
@@ -92,6 +154,17 @@ looks like in the Object tab is in `PREFAB_MODE.md`; the search engine behind th
 
 ## Modal pickers and editors (`Inspector/Contextual/`)
 
+The per-resource selectors (`ParentSelectorView`, `TextureSelectorView`, `ShapeSelectorView`,
+`AudioSelectorView`, `PrefabSelectorView`, `ThemeSelectorView` and the rest) are gone -
+`SearchPickerView` replaced them all; it is not a sibling of the modals below but the engine every
+resource pick is built on (`SEARCH_PROVIDERS.md`). `ThemeRefSelectorView` is the one left that follows
+the `Open(...)` / grid-of-cells / `Pick()` pattern: it implements `GameEditor`'s `IThemeRefPicker`
+(`Open(globalFrame, currentIndex, onPicked)`), see "ThemeRef picking" below. Three **break** that
+convention - don't copy their shape for a new "pick once" selector: `CurveEditorView`/
+`GradientEditorView` (`Open(...)` returns an `IObservable<T>` that live-emits on every drag/edit, not
+a single commit) and `StringLocalizedEditorView` (live-applies per-entry edits, per its own doc
+comment).
+
 - **`CurveEditorView`**: the Broken and Weighted tangent toggles belong to the SELECTED KEY, so they
   sit beside Time/Value rather than beside the Pre/Post Wrap dropdowns; an author can ignore both
   entirely.
@@ -146,6 +219,85 @@ looks like in the Object tab is in `PREFAB_MODE.md`; the search engine behind th
     front.
 
 ## Keyframe tab (`InspectorKey/`)
+
+### Routing and multi-edit
+
+- **`InspectorKeyView` routes through three dictionaries by three interfaces, not one**:
+  `Dictionary<KeyTrack, IInspectorKeyTrackView>` (Position/Rotation/Scale/Size/AnchorMin/AnchorMax/
+  Pivot/Color/UV/FontSize plus TextObject's own Fillment/Appearing, the per-object value tracks),
+  `Dictionary<KeyTrack, IInspectorAudioKeyTrackView>` (Volume, StereoPan), and
+  `Dictionary<KeyTrack, IInspectorEventKeyTrackView>` (CameraPosition/Rotation/Zoom/Pivot/Shake,
+  Marker, Checkpoint, ScreenLimit, Background, Theme, the `InspectorKey/Tracks/PostProcessing/*`
+  tracks, PlayerVisible/Control/Collision via the generic `InspectorEventKeyBoolTrackView`, and
+  PlayerSize/PlayerSpeed via the generic `InspectorEventKeyPlayerFloatTrackView`).
+  `Utils/KeySelectionGrouping.Split` is what branches three ways on `key.IsEventKey`/`key.IsAudioKey`/
+  else, once per rebind, into one bucket per (domain, `KeyTrack`) - extracted so it is testable at all
+  (`Tests/KeySelectionGroupingTests`).
+- **EVERY track the selection touches is bound and visible at once**, not one. A selection can hold
+  Position and Rotation keys, keys of several different objects, and object/audio/event keys together;
+  showing only the last-clicked key's track would hide most of what the author just selected.
+  Structurally this is `InspectorEffectView`'s "one foldout per group, all visible" shape. Each track
+  view binds a SET (`IReadOnlyList<ObjectKeyTarget>` / `AudioKeyTarget` / bare frames - see
+  `Tracks/KeyTrackTargets.cs`), and the owner travels WITH the frame because one selection can span
+  several owners, which a single "current object" field cannot express.
+- **The Ease picker is cross-track, so it does not execute - it fills a batch.**
+  `IInspectorKeyTrackView.AddSetEase(GroupBuilder, EaseType)` (and the audio/event twins) only ADD to a
+  builder `InspectorKeyView` owns, so a selection spanning Position and Rotation becomes ONE undo step.
+  This is the single place the operation layer's `GroupBuilder` reaches into a view interface; it is
+  deliberate, the alternative being a service owning the batch for one caller. `CurrentEase` is
+  `EaseType?` for the same reason every other multi-editable read is nullable - null means the bound
+  keyframes disagree, and the button dims rather than showing one of them.
+- **Multi-editing: bind a SET, drive it off `OnChanged`, fan edits out through one undo step.** Three
+  rules make the difference between working and subtly wrong:
+  - **Subscribe `OnChanged`, never `OnAdd`/`OnRemove`.** A per-id bind path rebinds once per selected
+    id; `OnChanged` fires once per real mutation and never from a reaffirm. Every rebind is
+    additionally coalesced onto the next frame (`Root.schedule.Execute`), so the `DeselectAll` + N ×
+    `Select` storm an Undo produces costs one rebind rather than N + 1.
+  - **Hold targets by id, re-resolve on read** - the Object tab's first rule above
+    (`BaseInspectorObjectView.Objects`), for the same `OpLevelChangeObjectType` reason.
+  - **The "already this value" check moves INSIDE the fan-out**, per target
+    (`EditorExtensions.ExecuteForEach`'s `Func<TOp,TTarget,bool>` overload). Checking only the
+    representative suppresses a legitimate "make them all 8" whenever the first one already was 8 -
+    the single most repeated bug shape across the ~60 call sites this touched.
+- **What a disagreement looks like is `MixedValueUI`'s call, not each view's.** `BaseField<T>`
+  descendants get UIElements' own `showMixedValue`; hand-drawn controls (colour wheel, alignment
+  grids, a `Button` standing in for a resource picker, a `Painter2D` preview) get the project's
+  `.mixed-value` class and, where they show text, the em dash (`MixedValueUI.Dash`). Per-component where
+  the control has components: `IMixedAware.SetMixed(ValueMixedMask)` marks X/Y/Z/W and the variant
+  dropdown independently, because three positions sharing X and differing in Y must read as the number
+  beside a dash, not as two dashes. Write the VALUE first and the flag second, and clear the flag when
+  the targets agree - a control left flagged shows a dash over a good value forever.
+- **Generic keyframe value tracks** (Position/Rotation/Scale/Size/Anchors/Pivot) all subclass
+  `InspectorKeyValueTrackView<TValue, TKeyframe, TValueViewImpl>` - only implement
+  `GetKeyframes`/`ExtractValue`/`BuildKeyframe`. Color, UV and FontSize are hand-rolled
+  (`InspectorKeyColorView`, `InspectorKeyUVView`, `InspectorKeyFontSizeView`) because their payload
+  shape isn't a single polymorphic value.
+- **ThemeRef picking**: `Color3ValueView`/`Color4ValueView` and any `InspectorEventKeyXxxView`/track
+  view that edits a themeable color take an injected `GameEditor.Composites.Values.IThemeRefPicker`.
+  `EditorScope` registers the concrete implementation, `ThemeRefSelectorView`, via
+  `RegisterViewUnmanaged<ThemeRefSelectorView>` - since that helper does `.AsSelf()
+  .AsImplementedInterfaces()` (`Services.Shared`'s `ScopeExtensions`), one registration satisfies both
+  the concrete-type injection (`InspectorKeyView`) and the `IThemeRefPicker` injection
+  (`InspectorEffectColorView`, `Color4ValueView`, ...) - there is no separate bridge/static-lookup
+  class. The static bridge `Composites/Values/ThemeRefPickerBridge.cs` it replaced is deleted; don't
+  reintroduce one.
+- **A numeric field whose SDK rule has real bounds is a `BoundedFieldRow`, not a bare `FloatField`.**
+  The `InspectorKey/Tracks/PostProcessing/*` leaves are the worked example: each one with a number to
+  edit builds its rows (ColorCurves, LiftGammaGain and ShadowsMidtonesHighlights edit curves and
+  colours and have none) from `PostProcessingRules` (`new BoundedFieldRow("Intensity",
+  ValueRange.Of(Bloom.IntensityMin, Bloom.IntensityMax), settings.MaxSliderSpan,
+  settings.DirtyFieldDelay, "Bloom.Intensity")`), subscribes to `ValueChanged` and reads `.Value` -
+  the row owns the debounce, so these views carry no `AsyncRunner` of their own.
+  `InspectorAudioEffectGroupView`'s `FieldSpec` is the older declarative form of the same idea and
+  stays as it is; anything new uses the row. Still on bare fields, and next in line: the `*ValueView`
+  family (Position/Scale/Size/Anchors/Pivot/Zoom take no range at all yet), `InspectorRectView`'s
+  Layer, `InspectorEventKeyScreenLimitView`, `InspectorEffectCoreView`/`ConfigView`
+  (`InspectorEventKeyCameraShakeView` has moved onto the row).
+- **Rotation is stored/processed in radians everywhere except the UI boundary** - only
+  `InspectorKeyRotationView` (via `Utils/AngleUnits`) converts to/from
+  `GameEditorSettings.Interface.RotationDisplayUnit` (details below).
+
+### Per-track decisions
 
 - **A leaf's `Unbind` is unconditional.** `KeyTrackMultiEdit.Collect` clears the bound list before it
   resolves anything, so a `Bind` whose keyframes are all gone (a delete, an Undo) reaches its own

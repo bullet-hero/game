@@ -48,15 +48,15 @@ more familiar.
 | Area | Choice | Where the reasoning lives |
 |---|---|---|
 | Engine | Unity 6, latest stable (not LTS) | - |
-| Architecture | Unity ECS + Jobs + Burst | `Assets/Code/GamePlayer/CLAUDE.md` |
-| Rendering | Unity Entities Graphics; level content draws through exactly **two** materials, opaque and transparent, with per-shape baked geometry | `Assets/Code/Core/CLAUDE.md` |
+| Architecture | Unity ECS + Jobs + Burst | `Docs/Architecture/FRAME_SIMULATION.md` |
+| Rendering | Unity Entities Graphics; level content draws through exactly **two** materials, opaque and transparent, with per-shape baked geometry | `Docs/Architecture/SHAPE_GEOMETRY.md`, `Docs/Architecture/SHAPE_RENDERING.md` |
 | Pipeline | URP - a custom SRP was considered and is not justified; URP's post-processing templates would have to be reimplemented | - |
-| Effects | Unity VFX Graph, treated as optional | `Assets/Code/GamePlayer/CLAUDE.md` |
-| Text | UniText (`media.lightside.unitext`). **TextMeshPro is gone** - no component, no asset, `Assets/TextMesh Pro` deleted; `com.unity.ugui` survives only as a transitive dependency, so the `TMPro` namespace still compiles and that is not a usage | `Assets/Code/GamePlayer/CLAUDE.md` |
-| Anti-aliasing | **MSAA**, with FXAA offered; **TAA/STP deliberately not offered at all** (ghosting behind fast bullets is a readability problem, and the jitter fights the Glitch effects). HDR ships **off** everywhere | `Assets/Code/Services/Root/CLAUDE.md` |
+| Effects | Unity VFX Graph, treated as optional | `Docs/Architecture/EFFECTS_PLAYBACK.md` |
+| Text | UniText (`media.lightside.unitext`). **TextMeshPro is gone** - no component, no asset, `Assets/TextMesh Pro` deleted; `com.unity.ugui` survives only as a transitive dependency, so the `TMPro` namespace still compiles and that is not a usage | `Docs/Architecture/TEXT_RENDERING.md` |
+| Anti-aliasing | **MSAA**, with FXAA offered; **TAA/STP deliberately not offered at all** (ghosting behind fast bullets is a readability problem, and the jitter fights the Glitch effects). HDR ships **off** everywhere | `Docs/Architecture/ENGINE_SETTINGS.md` |
 | Colour space | **Gamma, deliberately** - the whole colour path is pass-through (zero sRGB/linear conversions project-wide), nothing here is lit, and an authored colour is the colour on screen. Reversing it repaints every existing level | `Docs/Issues/COLOR_SPACE_HISTORY.md` |
 | Collision | custom (`vertoker.CollisionDetection2D`) | package repo |
-| UI | UI Toolkit, rendered **into its own render texture** and composited by a renderer feature - an overlay panel does not survive URP post-processing either way | `Assets/Code/Services/Root/CLAUDE.md` |
+| UI | UI Toolkit, rendered **into its own render texture** and composited by a renderer feature - an overlay panel does not survive URP post-processing either way | `Docs/Architecture/COMPOSITION.md`, `Docs/Issues/UI_OVERLAY_HISTORY.md` |
 | Camera effects | standard URP post-processing templates | - |
 
 ## Rules
@@ -330,7 +330,7 @@ Read the row that matches the question you arrived with.
 | Why does Android ship Vulkan plus a GLES3 fallback? Where did the black screen come from? | `Docs/Issues/ANDROID_GRAPHICS_API_HISTORY.md` |
 | Can the player turn the phone over? Who decides the axis? | `Docs/Architecture/SCREEN_ORIENTATION.md` |
 | How is a keyboard shortcut resolved and rebound? | `Docs/Architecture/KEYBINDINGS.md` |
-| How is the avatar steered? What are the four devices and three modes? | `Assets/Code/Services/Shared/Controls/CLAUDE.md` |
+| How is the avatar steered? What are the four devices and three modes? | `Docs/Architecture/CONTROLS.md` |
 | What sound does a control make, and who decides? | `Docs/Architecture/INTERFACE_SOUND.md` |
 | **What is every avatar parameter, and what does the dash do?** | the `avatar.*` keys of `DocsPublic/values.yaml` - **the source of truth**, everything else is built to match it; `DocsPublic/en/docs/1_game/6_avatar.md` (+ `7_damage.md`) renders them and says what they mean |
 | How does the avatar move? Why can't those constants be retuned? | `Docs/Architecture/AVATAR_MOVEMENT.md` |
@@ -340,6 +340,7 @@ Read the row that matches the question you arrived with.
 | Which of the three version numbers do I raise, and how? | the `version-bump` skill → `Docs/VERSION-BUMP.md` |
 | How is the game assembled? Why is there one `PanelRenderer`? | `Docs/Architecture/COMPOSITION.md` |
 | How does undo/redo branch? What is the History tab? | `Docs/Architecture/OPERATION_GRAPH.md` |
+| How does an AI co-author drive the editor? | `Docs/Architecture/LEVEL_MCP.md` |
 | Which submodule, vendored plugin, UPM or NuGet package, and which trap? | `.claude/rules/dependencies.md` - loads with the manifest |
 | How is a level image decoded? Who decides the format? | `Docs/Architecture/TEXTURE_LOADING.md` |
 | What is a bot allowed to do, and how is it measured? | `Docs/Bots/README.md` |
@@ -349,11 +350,16 @@ Read the row that matches the question you arrived with.
 | What does an object with no keyframes for a field use? Why is the default size zero? | `Docs/Architecture/KEYFRAME_FALLBACKS.md` |
 | What was changed in the level format before 1.0.0, and what did release close? (a closed record) | `Docs/Issues/LEVEL_MODEL_ANALYSIS.md` |
 | Could this ship in a browser, and what would it cost? | `Docs/Issues/WEBGL_ANALYSIS.md` |
-| Where does the beat grid come from, and what reads it? | `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md` |
-| Where does a lost run come back to? | `Assets/Code/Services/Game/CLAUDE.md` |
-| What does the menu draw behind its buttons? | `Assets/Code/Services/Menu/CLAUDE.md` |
+| Where does the beat grid come from, and what reads it? | `Docs/Editor/TIMELINES.md`, "The Beat window" |
+| Where does a lost run come back to? | `Docs/Architecture/CHECKPOINTS.md` |
+| What does the menu draw behind its buttons? | `Docs/Issues/MENU_BACKGROUND_HISTORY.md` (section 10 is what shipped) |
 | What has a player done, and where is it kept? | `Assets/Code/Services/Shared/Statistics/CLAUDE.md` |
-| How does a prefab placement diverge from its template? | `Assets/Plugins/BH.SDK/Models/Resources/CLAUDE.md` |
+| How does a prefab placement diverge from its template? | `Assets/Plugins/BH.SDK/Docs/PREFAB_PLACEMENT.md` |
+| What happens in one simulated frame, and why can't a buffer be resized freely? | `Docs/Architecture/FRAME_SIMULATION.md` |
+| What is in `LevelState`, which group owns what, and why is it not unmanaged? | `Docs/Architecture/RUNTIME_MODEL.md` |
+| How does a timeline tool, fold, ruler format or drawer work? | `Docs/Editor/TIMELINES.md` |
+| How do UI strings work end to end - the copies, the tools, the test locks? | `Docs/Architecture/LOCALIZATION.md` (the traps: `Assets/Addressables/CLAUDE.md`) |
+| Which model code is generated, and how do `Update` and `Pull` differ? | `Assets/Plugins/BH.SDK/Docs/MODEL_CONTRACT.md` |
 
 ### Layers
 

@@ -101,3 +101,16 @@ origin to one.
   like everything else here and shared by the two surfaces that answer it: the inspector's span block
   and the Local timeline's own length (a private copy of that answer drew 120 frames of ruler for an
   object stopping at 90). An UNANCHORED edge outside its parent keeps showing what the author typed.
+
+## A level's length and a cut
+
+Split out of `Assets/Code/Core/Utils/CLAUDE.md`, which keeps the summary and links here.
+
+- **`FrameDurationMath`** answers "how long is this level, really". Everything it offers is derived
+  from ONE scan for the last occupied frame (`GetLastContentFrame`, which answers `FrameRules.NoFrame`
+  for a level holding nothing) - the length through `FrameRules.CountOf`, the exclusive end by adding
+  one. That shape is deliberate: three functions each doing their own ±1 is what made this the easiest
+  place in the project to put an off-by-one. Per-object keyframes are deliberately not scanned: their
+  `Frame` is LOCAL to the owning object, so the object's own span already bounds them.
+- **`ObjectSplitMath`** - where an object sits relative to a cut frame (`SplitSide`), for the editor's
+  blade.

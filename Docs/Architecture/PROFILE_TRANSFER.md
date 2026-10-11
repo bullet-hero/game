@@ -1,8 +1,20 @@
 # Profile transfer: the whole player in one zip
 
-The orchestrator is `ProfileTransferService` (`Services.Root/Services/ProfileTransfer/`); the format and
-the pure halves are the SDK's `Services/Profile`. The summary of the flow is in
-`Assets/Code/Services/Root/Services/CLAUDE.md`; this file keeps the reasons behind its rules.
+The orchestrator is `ProfileTransferService` (`Services.Root/Services/ProfileTransfer/`), with
+`ViewsUnmanaged/ProfileTransferView.cs`/`ProfileTransferWindowView.cs` on Settings > Other; the
+format and the pure halves (layout, manifest, reader/writer, merge planner, `StatisticsMerge`) are
+the SDK's `Services/Profile`. This file keeps the flow and the reasons behind its rules; the plan is
+`Docs/Plans/PROFILE_TRANSFER_PLAN*.md`.
+
+**The flow in short.** An import unpacks into `profile-backups/staging/`, refuses the whole archive
+if any document is newer than this build, builds the final trees there, writes the ONE backup
+(`profile-backups/profile-backup.zip`) and only then swaps by rename (`ProfileSwap`, journalled,
+rolled back on failure and again at boot by `RootEntryPoint` BEFORE settings are read). Every file the
+feature writes on the device lives under `profile-backups/` - never `temporaryCachePath`; the SAF
+transport's own staged copies (`Specifics.Android`) are the one exception. **Settings are not
+swapped**: they arrive through `GameData.PullSettings` and a save. **Statistics are suspended**
+(`StatisticsStore.SuspendWrites`) across the swap and reloaded inside it. A merge asks a second,
+risk-naming question between two loading sessions, since the loading screen draws above every modal.
 
 ## Why it exists
 

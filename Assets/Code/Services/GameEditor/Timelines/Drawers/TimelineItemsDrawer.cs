@@ -467,7 +467,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             return id == _dragItemId || _selectedIds.Contains(id) || _carriedIds.Contains(id);
         }
 
-        // ALPHA IS NOT A FEATURE OF A TIMELINE ITEM (Drawers/CLAUDE.md): every source's tint is taken for
+        // ALPHA IS NOT A FEATURE OF A TIMELINE ITEM (TIMELINES.md): every source's tint is taken for
         // its RGB and drawn opaque, or TimelineOcclusion would be unsound.
 
         /// <summary> The colour item <paramref name="id"/> draws in, always fully opaque. Null =
@@ -521,7 +521,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
 
         // A clip narrower than a few glyphs cannot show its name, and the label is the most expensive thing
-        // on the element (Drawers/CLAUDE.md, "A label is a third threshold"). `display` invalidates layout,
+        // on the element (TIMELINES.md, "A label is a third threshold"). `display` invalidates layout,
         // so the flag is written only when it flips.
 
         /// <summary> Shows a clip's label only where there is room for one. Returns whether it is
@@ -594,7 +594,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
 
         // CLICKING THE SAME POINT AGAIN GOES ONE DEEPER, as in the viewport (Models/SelectionData);
-        // otherwise overlapping clips and zoomed-out markers would be unreachable (Timelines/CLAUDE.md).
+        // otherwise overlapping clips and zoomed-out markers would be unreachable (TIMELINES.md).
 
         /// <summary> The item this click resolves to, walking the stack under the cursor. </summary>
         private bool TryResolveItemAt(float2 contentPosition, int lane, out int itemId)
@@ -1137,7 +1137,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     Content = this.Q<VisualElement>("timeline-item-content");
                 }
 
-                // A clip clips, its container rounds (Drawers/CLAUDE.md): a rounded element needs a stencil
+                // A clip clips, its container rounds (TIMELINES.md): a rounded element needs a stencil
                 // mask and breaks the batch. This square element clips; `timeline-item-clipper` takes the
                 // radius off it. A point marker has no label or content slot, so it takes no clip.
                 if (Text != null || Content != null)

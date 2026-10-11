@@ -1,4 +1,4 @@
-# CLAUDE.md - Assets/Code/Shared
+# CLAUDE.md - `Assets/Code/Shared`
 
 This file is scoped to the `Shared` asmdef - the bottom layer of the dependency stack (rootNamespace
 `BH`, everything lives directly under `BH.Shared` or a sub-namespace). It has **no dependents below
@@ -34,67 +34,36 @@ that folder.
 | `UI/` | none - the colour wheel (`ColorWheelView`), shared by the editor's value views and the settings screen |
 | `Utils/` | `Utils/CLAUDE.md` |
 
-## What lives at the namespace root (no subfolder)
+## The namespace root (no subfolder)
 
-Small, frequently-`using`'d types that don't warrant their own folder - all under `BH.Shared`
-directly, except `alignment`, `defaults`, `color`/`color2` and `constants`, which are `BH.SDK` now
-(`Assets/Plugins/BH.SDK/UnityExtensions/`) under the same names (files are lowercase to mirror
-`Unity.Mathematics` naming, e.g. `float2`/`int2`):
+Each type in full: `Docs/Architecture/SHARED_LAYER.md`. `alignment`, `defaults`, `color`/`color2`
+and `constants` are `BH.SDK` (`Assets/Plugins/BH.SDK/UnityExtensions/`) under the same lowercase
+names; the rest is `BH.Shared` directly.
 
-- **`BHMath.cs`** - `static partial class BHMath`, the project's math helper library on top of
-  `Unity.Mathematics.math` (rotation - five of whose primitives now delegate to `BH.SDK.Math2D`, see
-  `Transforms/` - lerp/clamp variants, angle math in both radians and degrees,
-  `Approximately` overloads with/without epsilon). `long2`/`long3`/`long4`/`ulong2`/`ulong3`/`ulong4`
-  each add a `BHMath` partial with constructors/hash/shuffle - same generated shape as Unity's own
-  `int2`/`uint2`/etc, just extended to 64-bit (Unity.Mathematics doesn't ship long/ulong vector
-  types). Don't hand-edit the swizzle/operator boilerplate in these files if regenerating.
-- **`alignment.cs`** - named `float2` presets for anchor/pivot points, in two groups. The nine
-  rectangular ones (`center_middle`, `left_bottom`, ...) span `(0,0)` to `(1,1)` and are what a rect
-  HAS. The rest - `rightTriangle`, `equilateral3/5/7/9/11` - are the pivot that rotates a built-in
-  shape about its **centre of mass**, and only the six forms whose centre of mass is not their box
-  centre have one; every even-sided polygon and the circle balance on `center_middle` exactly.
-  **Their meaning reversed** when the shape library was regenerated: the geometry used to be centred
-  on each polygon's circumcentre and these moved it onto its bounding box, and now the geometry is
-  AABB-centred and these move the pivot the other way. It is one offset seen from either end, so the
-  numbers barely changed - they are exact now (`ShapeCatalogService.GetCentroidPivot`), where the
-  previous hand-computed set drifted in the fifth decimal. A test pins them against the generated
-  geometry rather than against each other.
-- **`defaults.cs`** - the canonical fallback values (`position`, `size`, `rotation`, `color`, `uv`,
-  ...) for when a per-object keyframe collection is empty. **This is still the name to read**, and
-  what `Docs/Architecture/KEYFRAME_FALLBACKS.md` points at - any code reading
-  a zero-length keyframe slice directly must fall back to the matching `defaults.xxx` field. Seven
-  of its eight TRANSFORM fields delegate to `BH.SDK.TransformDefaults`, which is where the structs
-  that need them live; see `Transforms/` below.
-- **`color.cs`** / **`color2.cs`** - `float4`/`(float4,float4)` named-color presets (CSS-style color
-  table plus a few project-specific ones like `softRed`/`softBlue`/`yellowNice`). Purely constant
-  lookup tables, safe to skim past.
-- **`constants.cs`** - currently just `jobInnerBatchCount` (mirrors `CollectionHelper.CacheLineSize`)
-  for sizing `IJobParallelFor` batches consistently across `GamePlayer` jobs.
-- **`FastNoise.cs`** - vendored third-party noise library (MIT, Jordan Peck) ported to
-  `Unity.Mathematics`. Treat as a black box; don't restructure, only consume `GetNoise`/fractal
-  variants. **No longer on the playback path**: level randomness moved to `Utils/HashRandom` (see
-  below), so this is now only used by the ad-hoc scripts under `Assets/Code/Test/`.
-- **`FpsCounter.cs`** - plain interval-averaged FPS counter (`Update()` each frame, reads `FPS`).
-- **`InstanceIdManager.cs`** - `IDisposable` allocator for reusable positive `int` instance ids
-  (`NativeBitArray` + free-list `NativeQueue<int>`), grow-only `Resize`. `0` is always invalid/unset.
-  Used wherever GamePlayer/GameEditor need a stable small-int id instead of an `ObjectId`/GUID.
+- **`BHMath`** - math on top of `Unity.Mathematics.math`, plus `long2`..`ulong4` partials (64-bit
+  vectors Unity does not ship). Don't hand-edit the generated swizzle/operator boilerplate.
+- **`alignment`** - nine rectangular anchor/pivot presets, and six centre-of-mass pivots
+  (`rightTriangle`, `equilateral3/5/7/9/11`) for the AABB-centred built-in shapes, exact from
+  `ShapeCatalogService.GetCentroidPivot` and pinned by a test against the generated geometry.
+- **`defaults`** - **the name to read** for an empty keyframe slice (`defaults.xxx`,
+  `Docs/Architecture/KEYFRAME_FALLBACKS.md`).
+- **`constants.jobInnerBatchCount`** - `IJobParallelFor` batch size across `GamePlayer` jobs.
+- **`FastNoise`** - vendored (MIT), a black box, **not on the playback path** - level randomness is
+  `Utils/HashRandom`.
+- **`InstanceIdManager`** - reusable positive `int` ids, grow-only; `0` is always invalid/unset.
+- `color`/`color2` (constant colour tables) and `FpsCounter` are safe to skim past.
 
-## `Transforms/` - GONE, and where it went
+## `Transforms/` is gone
 
-`Transform2D` and `RectTransform2D` are `BH.SDK.Transforms` now
-(`Assets/Plugins/BH.SDK/UnityExtensions/Transforms/`). Nothing about either struct changed -
-same fields, same `Apply` composition, same `ApplyTo` overloads - only which assembly owns them, so
-every call site took one `using` and nothing else. `Shared` references `BH.SDK.UnityExtensions`
-for them.
+`Transform2D`/`RectTransform2D` are `BH.SDK.Transforms`; two things here DELEGATE to the SDK so each
+fact has one source (`Docs/Architecture/SHARED_LAYER.md`):
 
-Two things DELEGATE, so there is still one source of truth for each:
+- `defaults`' seven transform fields read `BH.SDK.TransformDefaults` - **`size` does NOT**: it is
+  zero, where `TransformDefaults.Size` is `(1, 1)`.
+- `BHMath`'s five rotation primitives call `BH.SDK.Math2D` but stay extension methods here; the SDK's
+  are plain statics, since a second `RotateVector(this float2, …)` would be ambiguous project-wide.
 
-- **`defaults`' transform fields** (`position`, `layer`, `rotation`, `scale`, `anchor_min`,
-  `anchor_max`, `pivot`) read `BH.SDK.TransformDefaults`. `size` is the eighth and does NOT - it is
-  zero, where `TransformDefaults.Size` is `(1, 1)` (`Docs/Architecture/KEYFRAME_FALLBACKS.md`).
-  `defaults` itself, with `alignment` and `color`, is `BH.SDK` too (`UnityExtensions/`), a separate
-  type from `TransformDefaults`.
-- **`BHMath`'s five rotation primitives** (`RotateVector`, `RotateVectorFast`, `GetVector`, `GetVectorFast`,
-  `RotateZ`) call `BH.SDK.Math2D`. They keep their extension-method form here; the SDK's are plain
-  statics, because a second `RotateVector(this float2, …)` would be ambiguous in every file that has
-  both namespaces in scope - which is most of the project.
+## Docs
+
+- `Docs/Architecture/SHARED_LAYER.md` - what each root type and each `Utils/` helper is, and why.
+- `Docs/Architecture/NATIVE_COLLECTIONS.md` - the collections: per-type tour, measurements, reasons.

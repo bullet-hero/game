@@ -554,6 +554,13 @@
                     </ui:Label>
                     <ui:VisualElement name="metadata-level-ai" class="inspector-fields" style="flex-grow: 0;">
                         <ui:DropdownField name="metadata-level-ai-generated" class="dropdown1" style="width: 100%;"/>
+                        <!-- Shown only while the level has an ai folder; writes ai/manifest.json, not an operation. -->
+                        <ui:Toggle text="Share AI context with this level" name="metadata-level-ai-share" tooltip="Pack the level&apos;s ai folder into exported archives and Workshop uploads" class="toggle1" style="display: none;">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(42010260276240384)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(42010260322377728)"/>
+                            </Bindings>
+                        </ui:Toggle>
                     </ui:VisualElement>
                     <ui:Label text="Level Authors" class="text1">
                         <Bindings>

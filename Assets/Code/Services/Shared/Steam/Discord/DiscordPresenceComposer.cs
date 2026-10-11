@@ -53,7 +53,7 @@ namespace BH.Services.Shared.Steam.Discord
 
     // What a friend may see, decided here and tested; no in-game switch (Discord owns the off switch). The
     // limits are Discord's activity limits: one field over rejects the whole update, so they are enforced
-    // here. Privacy, button ranking, line splitting: Assets/Code/Specifics/CLAUDE.md, "Steam/Discord/".
+    // here. Privacy and the presence rules: Docs/Architecture/STEAM_INTEGRATION.md.
 
     /// <summary> Turns what the player is doing into the Rich Presence text Discord shows. </summary>
     public static class DiscordPresenceComposer

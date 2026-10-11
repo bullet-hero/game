@@ -2,8 +2,9 @@
 
 The reasons behind the reusable UI in `Services.Shared`: `UI/` (wrappers and faces over bound
 controls), `Elements/` (custom controls and gestures), `ViewsUnmanaged/` (app-wide modals) and the
-settings plumbing in `Utils/`. The per-folder `CLAUDE.md` files hold what each type is for; this file
-holds the traps and measurements the code carries only as one-line pointers. Search is in
+settings plumbing in `Utils/`. The per-folder `CLAUDE.md` files keep a one-line core per type; this
+file holds what the `UI/` and `Utils/` types are for, and the traps and measurements the code carries
+only as one-line pointers. Search is in
 `SEARCH.md`, the level browser in `LEVEL_BROWSER.md`, directional focus in `UI_NAVIGATION.md`, the
 panel swipe in `Docs/Editor/PANELS.md`, safe-area numbers in `UI_LAYOUT.md`.
 
@@ -33,9 +34,40 @@ panel swipe in `Docs/Editor/PANELS.md`, safe-area numbers in `UI_LAYOUT.md`.
 - `ButtonMaskGroupWrapper` opens a tab by NAME (registration order is the builder's detail; a caller
   such as the search palette knows the name) and "already open" is a no-op, since the group is a MASK
   and "open this one" must not close it.
+- `UI/BusyButtonView.cs` is only ever an affordance: nothing may rely on it to keep two saves from
+  overlapping. The spinner is created here rather than authored into nine `.uxml`s across four screens.
+
+## Small wrappers (`UI/`)
+
+- **Manually-`new`'d helpers, not DI-registered services**: `ToggleImageButtonWrapper`,
+  `ButtonMaskGroupWrapper`, `PlayerLifeOptionsView`, `PlayerSpeedOptionsView`, `LoadingImageView` are
+  all constructed directly (`new X(...)`) by the parent `View` that owns them, not resolved through
+  VContainer - they are view-local UI composition helpers, not services. Only `SettingsView` (and the
+  handful of files in `Services/Root`) are registered through a `*Scope.cs`.
+- **`UI/ToggleImageButtonWrapper.cs`** wraps a `Button` + two `Texture2D`s (enabled/disabled) into a
+  boolean toggle: `Value` is a `ReactiveProperty<bool>`, clicking flips it, `SetValue` swaps
+  `backgroundImage` and the `:checked` pseudo-state. Used standalone (`new`, not DI) wherever a screen
+  needs one image-swap toggle button (e.g. `EditorView`'s play/pause button) - not registered in any
+  scope.
+- **`UI/ButtonMaskGroupWrapper.cs`** is the multi-button "which of these N buttons are currently
+  active" state holder, backed by `BH.Shared.Collections.BitMask64` (so it can track well beyond the
+  8-ish buttons a naive bool array would comfortably manage). `Add(...)` has three overloads: bind to a
+  `View`'s `Show`/`Hide`, bind to a same-named sibling `VisualElement` by name, or bind with no
+  auto-behavior (caller supplies `onEnable`/`onDisable`). It diffs old vs. new mask via
+  `BitMask64.GetEnableMask`/`GetDisableMask` on every click so only the buttons whose state actually
+  flipped get their `Enable()`/`Disable()` called. Consumed only by `Services.GameEditor`
+  (`EditorSettingsView`/`LevelSettingsView`'s tab groups) today, but it lives here as screen-agnostic
+  UI plumbing, same reasoning as `UIUtils`.
 
 ## Context menu
 
+- **`UI/ContextMenuItem.cs` + `UI/ContextMenuAnchor.cs` and `ViewsUnmanaged/ContextMenuView.cs`** moved
+  down from `Services.GameEditor` when the level browser needed one. Its element lives in `Root.uxml`'s
+  `overlay-host`, which is the only place above every screen AND above the modals a screen draws over
+  itself - the editor's copy was declared in `EditorScreen.uxml` and therefore rendered UNDER
+  `EditorSettingsScreen.uxml`, where its own browser lives. Building a row out of an `EditorCommand`
+  stayed behind as `Services.GameEditor`'s `EditorContextMenuItems` - the registry cannot follow the
+  item type down here.
 - **`ContextMenuView` is the game's one context menu**: every surface fills it rather than building its
   own (five menus drift apart), and it sits in `Root.uxml`'s `overlay-host`, because an absolutely
   positioned element is still clipped by its own panel (a menu opened on a hierarchy row would be cut at
@@ -52,11 +84,19 @@ panel swipe in `Docs/Editor/PANELS.md`, safe-area numbers in `UI_LAYOUT.md`.
   while adding to a DISPOSED composite disposes the new subscription on the spot, silently. A
   `ViewParent` once adopted this app-wide view and disposed it on its own teardown, and every later
   opening wired a backdrop and item clicks dead on arrival, leaving a menu no press could close.
+  Concretely: `EditorView` adopted `ContextMenuView` and `DangerousActionView` (`AddChild`), and the
+  cost is not the double `InitializeImpl` it looks like - `ViewParent.DisposeImpl` calls
+  `ClearChildren`, so the adopting screen DISPOSES an app-wide view on its own teardown, and VContainer
+  dispatches `Initialize` only once per session. The second visit to the editor re-ran `InitializeImpl`
+  against already-disposed `CompositeDisposable`s, which swallow every subscription added to them, so
+  the menu opened with a dead backdrop and dead item clicks. Both `DisposeImpl`s `Clear()` rather than
+  `Dispose()`, so a re-initialize works at all, and the adoption is gone. The same holds for every
+  root-registered unmanaged view, all of which implement `IInitializable`.
 - **Only a press on the backdrop ITSELF dismisses**, checked on PointerDown so a button press still
   sees the menu in place when its own `ClickEvent` fires on release.
 - **The destructive class is written per opening**, both ways: a pooled Button outlives the row that
-  set it (a red Delete one opening, a red Open the next). `ContextMenuItem.Destructive` is a ROLE the
-  view maps to `btn-dangerous1`, so every menu agrees on which row is red. A disabled item is SHOWN.
+  set it (a red Delete one opening, a red Open the next). `ContextMenuItem.Destructive` is a ROLE, not
+  a colour: the view writes `btn1`/`btn-dangerous1` per opening, so every menu agrees on which row is red. A disabled item is SHOWN.
 - **The picture is a background, not `Button.iconImage`** (an asset-holding property; rows are built in
   four assemblies that hold no assets). A row names a USS class and `Style.uss` decides the look. The
   `--icon` class stays only while the row has one, so a row without a picture is not indented past an
@@ -72,7 +112,9 @@ panel swipe in `Docs/Editor/PANELS.md`, safe-area numbers in `UI_LAYOUT.md`.
   direction every desktop menu flips for). Sliding remains the fallback for a popup too large either
   way, since a clipped popup with its first item reachable beats one whose top is off screen. It is in
   `Services.Shared` because its two callers (the context menu and `Services.Root`'s `HintTooltipView`)
-  sit on both sides of the editor, and a lower assembly cannot lend upwards.
+  sit on both sides of the editor, and a lower assembly cannot lend upwards. It is
+  `Utils/AnchoredPopupLayoutMath.cs`, pure `float2` math covered by `Tests/AnchoredPopupLayoutMathTests`;
+  it was `Services.GameEditor`'s `ContextMenuLayoutMath` until the hint tooltip became a second caller.
 
 ## Text input and numeric fields
 
@@ -111,7 +153,10 @@ panel swipe in `Docs/Editor/PANELS.md`, safe-area numbers in `UI_LAYOUT.md`.
   phone's row; texture size and window mode stay dropdowns). It CANNOT HEAR a push
   (`SetValueWithoutNotify`, or a choices list rebuilt on a language change raises nothing), so the owner
   calls `Refresh` after every push. A pointer or submit on a segment bubbles to the `DropdownField`
-  and would open its menu, so both are stopped at the group.
+  and would open its menu, so both (PointerDown and NavigationSubmit) are stopped at the group.
+  (`UI/SegmentedDropdown.cs` hides a short `DropdownField`'s popup input and draws its choices as a
+  `ToggleButtonGroup` (`.btngroup1`) in that slot; the binders whose `ChangeEvent` it reaches are
+  `SettingsValues`, `LocalizedEnumDropdown` and the Controls panels.)
 - **A language change RENAMES the segments; it does not rebuild them.** Clearing the group and adding
   fresh buttons leaves a `ToggleButtonGroup` with no selection, and one that may not be empty
   (`allowEmptySelection = false`) selects its FIRST button and reports it as a change, which `OnPicked`
@@ -128,6 +173,9 @@ panel swipe in `Docs/Editor/PANELS.md`, safe-area numbers in `UI_LAYOUT.md`.
   value: a chip writes the field's `value`, and is lit only while the field holds exactly its number, so
   a hand-typed number lights none. A field gated off (a cap that means nothing under vsync) takes its
   chips with it: `Refresh` copies the field's enabled state instead of owning a second rule.
+  (`UI/ValueChips.cs` does for an `IntegerField` what `SegmentedDropdown` does for a dropdown - one
+  press per common number - and like it hears no silent push, so the owner calls `Refresh` after
+  every push.)
 - **`SliderMuteButton`: a mute is not a second setting.** No "muted" flag exists in `UserSettings`: a
   volume of 0 already IS silence and a stored bool is a second answer to one question (the one that
   reaches the mixer wins whatever the UI draws). The button writes the slider, the slider writes the
@@ -172,7 +220,9 @@ panel swipe in `Docs/Editor/PANELS.md`, safe-area numbers in `UI_LAYOUT.md`.
   (`Services.Root.Tests`' `SettingsTabLayoutTests`). A tab is not a screen, so it is not a second
   `LaunchScreen`. Every launch-argument name is derived from the member (kebab-case, `GameEditor` to
   `game-editor`), never listed twice: a table beside an enum can disagree with it.
-- `AlignmentPresetGridWrapper` is a near-twin of the editor's `AlignmentPresetsView`, not a reuse: that
+- `UI/AlignmentPresetGridWrapper.cs` is a 3x3 alignment picker built out of nine already-authored
+  buttons found by a shared name prefix.
+  `AlignmentPresetGridWrapper` is a near-twin of the editor's `AlignmentPresetsView`, not a reuse: that
   assembly is not referenceable from here and its four shape-centroid presets mean nothing outside level
   content; both take the nine points from `BH.Shared.alignment`, so they agree what 0,0 means. It emits
   the pick and owns no value, so one grid can drive a model field, a pair of numeric fields, or both.
@@ -233,7 +283,12 @@ panel swipe in `Docs/Editor/PANELS.md`, safe-area numbers in `UI_LAYOUT.md`.
   rules would grow a flag per caller. `MaskBits` is its testable half (a Toggle on no panel dispatches
   no `ChangeEvent`): `Convert.ToInt64` throughout, since masks here are byte-, ushort- or int-backed
   and `Enum.ToObject` answers all three; the readout has one digit per DECLARED flag, never per bit of
-  the underlying type, and aggregate members are skipped.
+  the underlying type, and aggregate members are skipped. `Utils/MaskBits.cs` is `Has`/`Add`/`Remove`
+  over any flags enum whatever its underlying type (`Convert.ToInt64` + `Enum.ToObject`; the
+  project's flags enums are byte-, ushort- and int-backed - `KeyBindingMask` is ushort, `SearchDomainMask` int), `IsSingleBit`, `Humanize`, and `Format` - the `10101`
+  readout, ONE DIGIT PER DECLARED SINGLE BIT, or a byte-backed enum with five members prints three
+  zeroes nothing can ever set. Since nothing that drives real controls is reachable from EditMode at
+  all, `Tests/MaskBitsTests` is what the split leaves behind.
 - **`ScreenAnchorPicker`** replaces two dropdowns of nine anchor names (the player translated a word
   into a corner of a phone and back) with the phone drawn and a tap on a ninth. It draws the layout AFTER
   handedness (`OnScreenLayout.Mirror`) and mirrors a tap back, so the stored value stays the
@@ -302,6 +357,25 @@ panel swipe in `Docs/Editor/PANELS.md`, safe-area numbers in `UI_LAYOUT.md`.
 
 ## Settings plumbing (`Utils/`)
 
+- **`Utils/SettingsValues.cs` is the field-by-field UI to `GameData.Settings` binding** for
+  `SettingsView`: one `<Category>_<Field>` pair (queried by matching `kebab-case` element name) per
+  setting, each with a matching `_Changed` handler and a line in both `Push()` (data to UI) and `Pull()`
+  (UI to data, unused by `SettingsView` itself but kept for completeness and other callers).
+  **It is 100% boilerplate by design** - when `UserSettings` gains a new field, add the matching triad
+  (field declaration + `Q<T>("kebab-case-name")` + `_Changed` handler + `Register()`/`Push()`/`Pull()`
+  lines) rather than generalizing or reflecting over it; the flat repetition is what keeps each
+  setting's UI wiring greppable and independently debuggable. Every other file that touches
+  `UserSettings` fields (`SettingsView`, any future settings-adjacent view) matches this explicit style
+  rather than introducing a second pattern for the same job.
+- **`SettingsView` lives in `Services.Root`'s `Views/SettingsView.cs`**, not in `Services.Shared` - the
+  shared full-screen Settings UI, one app-wide instance (registered in `RootScope` via
+  `builder.RegisterView<T>(root, "...")` as `"settings-screen"`, beside `ErrorView` as
+  `"error-screen"`, both in `Services.Root.Views`). It wraps `Utils/SettingsValues` for the field
+  bindings, debounces any-field-changed via `AsyncRunner` (`BH.Shared.Async`) and persists through
+  `FileLoaderService.DebounceSave` before calling `GameData.SettingsChanged()`. `Reset()` restores
+  `GameData.Settings` defaults and re-pushes into the UI - a new setting must be covered by
+  `UserSettings.Reset()` (SDK-side) too, or Reset silently leaves it unchanged.
+
 - **`SettingsEnumOrders`** gives the order a dropdown OFFERS values for enums whose declaration order is
   not the reading order. `LocalizedEnumDropdown` falls back to `Enum.GetValues`, which sorts by NUMERIC
   value, and a member's number is what a settings FILE stores, so a new rung is appended
@@ -366,4 +440,34 @@ panel swipe in `Docs/Editor/PANELS.md`, safe-area numbers in `UI_LAYOUT.md`.
   `FrameHierarchyView` handle all four arrows themselves (a ring move would move a selection twice per
   press), but its two full-screen settings screens are ordinary button-and-field screens and hold the
   only way out of the editor for a player on a pad. `nav-layer` is read because it already means
-  navigation happens here.
+  navigation happens here. (`Utils/UIFocusUtils.cs` moved here from `Services.GameEditor` when the
+  shortcut service did, since a service in this assembly cannot reach up into that one;
+  `IsEditingText(root)` is what every polled shortcut handler guards on.)
+
+## Other `Utils/` helpers
+
+- **`Utils/UIUtils.cs`** - static math ported from Unity's own drag-field internals (int/float drag
+  sensitivity curves, `NiceDelta` axis-locking for click-drag, decimal rounding/clamping helpers).
+  Consumed by `Services.GameEditor`'s `FrameLabelField`/`SpeedLabelField` (custom `IValueField<T>`
+  drag-to-scrub labels) and `DragScaledIntegerField`, and by this assembly's `UI/FieldInputNumbers`;
+  kept here instead of in `GameEditor` because it is screen-agnostic. Pure math, so it is one of the
+  non-Unity-touching pieces of `Services.Shared` worth covering by tests.
+- **`Utils/ApplicationUtils.cs`** - `QuitAsync()`, with the `UniTask.DelayFrame(3)`-before-quit
+  workaround for an Android swapchain-update bug, so `Services.Menu`'s `ExitGameView` and
+  `Services.Game`'s `GamePauseView`/`GameResultView` "exit game" paths share one implementation instead
+  of duplicating the delay.
+- **`Utils/InputSystemExtensions.cs`** - `SubscribeStarted`/`SubscribeCanceled`/`SubscribePerformed`
+  extension methods on `InputAction`, each returning an `IDisposable` that unhooks the handler
+  (`Disposable.Create`). `KeybindingsService` hooks its `Cancel` action with `SubscribePerformed`; the
+  `Started`/`Canceled` variants are for press/release edges instead of the "performed" event.
+- **`Utils/ScopeExtensions.cs`** - `RegisterView`/`RegisterViewUnmanaged` VContainer extensions: query
+  `root.Q(name)`, throw `ArgumentNullException` if the UXML element is missing, then register the view
+  type with that element as a constructor parameter. This is the mechanism every `*Scope.cs` uses to
+  wire a UI Toolkit view class to its root element; the managed vs. unmanaged distinction is
+  `Docs/Architecture/COMPOSITION.md`. Throwing on a missing element name is intentional: it turns a
+  silent null-ref later into an immediate, readable startup failure pointing at the wrong UXML name.
+- **`Utils/PanelSwipeHandle.cs` / `PanelSwipeMath.cs` / `PanelSwipeState.cs`** - the collapsible side
+  panel: a width rather than a bool, clicked or swiped by its handle. Moved here from
+  `Services.GameEditor` when the sandbox screen needed the same panel; the design record is
+  `Docs/Editor/PANELS.md`. `PanelSwipeMathTests` stayed in `Services.GameEditor.Tests`, because it pins
+  the numbers of the editor's own `EditorSettings.asset`.

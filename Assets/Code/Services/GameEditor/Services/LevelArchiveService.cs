@@ -86,7 +86,7 @@ namespace BH.Services.GameEditor.Services
             CancellationToken token)
         {
             var source = new DirectoryContentStore(info.LevelDirectory, "level");
-            var plan = await LevelArchiveBuilder.BuildAsync(level, info.Meta, source, token);
+            var plan = await LevelArchiveBuilder.BuildAsync(level, info.Meta, source, mode, token);
 
             // Which of the two slots the passphrase lands in is the mode's own answer now: a folder
             // protects its level DOCUMENT, an archive protects the whole file, and asking the mode

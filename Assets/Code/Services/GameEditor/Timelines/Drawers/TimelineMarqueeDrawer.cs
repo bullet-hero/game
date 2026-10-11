@@ -90,7 +90,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _phasePx += _config.speedPxPerSecond * (MarchIntervalMs / 1000f);
 
             // The MESH repaints, never the view: MarkDirty would walk every drawer's pool thirty times a
-            // second (Drawers/CLAUDE.md, "The crawl ticks at 30 Hz").
+            // second (Docs/Editor/TIMELINES.md, "The crawl ticks at 30 Hz").
             _mesh.SetPhase(_phasePx);
         }
 

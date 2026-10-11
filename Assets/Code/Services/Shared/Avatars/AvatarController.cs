@@ -83,10 +83,13 @@ namespace BH.Services.Shared.Avatars
             Reset(true);
         }
 
-        /// <summary> The avatar's own collision radius this frame - what ClampToCameraView bounds it by,
-        /// and what the control cursor is bounded by so it can never ask for a place the avatar is not
-        /// allowed to stand. Zero while the avatar is hidden, exactly as its own clamp reads it. </summary>
-        public float CollisionRadius => RunData.avatarScale * AvatarRules.CollisionScale;
+        /// <summary> The avatar's own collision radius this frame - what it is hit with, what
+        /// ClampToCameraView bounds it by, and what bounds the cursor. A HIDDEN avatar keeps it: hiding
+        /// is not safety, the Collisions track is (see PlayerEvents.Visibilities). </summary>
+        public float CollisionRadius => _bodyScale * AvatarRules.CollisionScale;
+
+        // The body's scale with the level's Visibility left out: RunData.avatarScale is what is DRAWN.
+        private float _bodyScale;
 
         // Damage is three stages; only the first two are states here, the third is the EDGE of InDamage
         // falling. Consumed by CursorDamageGate. Docs/Architecture/AVATAR_MOVEMENT.md
@@ -215,7 +218,8 @@ namespace BH.Services.Shared.Avatars
             if (animated) _presenceRamp.BeginSpawn();
             else _presenceRamp.Cancel(out _);
 
-            RunData.avatarScale = AvatarRules.AvatarScale * _presence;
+            _bodyScale = AvatarRules.AvatarScale * _presence;
+            RunData.avatarScale = _bodyScale;
         }
 
         // What Reset cannot say: a death is not a fresh start. The avatar is not removed; its scale and
@@ -333,6 +337,7 @@ namespace BH.Services.Shared.Avatars
             // spend the dash the player is about to want: a dash launched here would move an avatar
             // the ramp has just declared unsteerable, along a direction nobody could see it take.
             if (_presenceRamp.IsRunning) return false;
+            if (!TakesControl) return false;
 
             var time = _gameData.PlayerTime.Time;
             if (!_movement.CanDash(time))
@@ -361,6 +366,17 @@ namespace BH.Services.Shared.Avatars
         /// <summary> How long the travelling look survives after the last frame that earned it. </summary>
         private const float TravelHoldTime = 0.1f;
 
+        /// <summary> Whether the level lets the player steer this frame: its Controls track is on and
+        /// the avatar is not hidden. Off, the control core takes no press and shows no cursor. </summary>
+        public bool TakesControl
+        {
+            get
+            {
+                var frameData = _player.LevelFrameState.FramePlayerData.Value;
+                return frameData.Controls && frameData.Visible;
+            }
+        }
+
         public void UpdateAvatar(in AvatarInput input)
         {
             var time = _gameData.PlayerTime;
@@ -384,8 +400,8 @@ namespace BH.Services.Shared.Avatars
                 AvatarMovement.GetSpeedScale(frameData.Size, frameData.Speed));
 
             // Arriving and leaving answer no command: what is blocked is the COMMAND, not the physics, and an
-            // in-flight knockback is left alone. AVATAR_MOVEMENT.md
-            var steerable = controlsEnabled && !_presenceRamp.IsRunning;
+            // in-flight knockback is left alone. A hidden avatar answers none either. AVATAR_MOVEMENT.md
+            var steerable = controlsEnabled && frameData.Visible && !_presenceRamp.IsRunning;
 
             var hasTarget = steerable && input.HasTarget;
             var direction = steerable ? input.Direction : float2.zero;
@@ -449,7 +465,8 @@ namespace BH.Services.Shared.Avatars
             // FULL FOR THE DASH, THEN A FADE. Measured from the launch like the trail beside it, so
             // it needs no state of its own; SinceDash reads enormous before the first dash of a run,
             // which lands on zero without a case.
-            RunData.dashTint = dashStrength * (inDash ? 1f
+            RunData.dashTint = dashStrength * (inDash
+                ? 1f
                 : 1f - math.saturate((deltaDashTime - _movement.DashDuration)
                                      / math.max(_settings.dashTintFadeTime, math.EPSILON)));
 
@@ -465,9 +482,8 @@ namespace BH.Services.Shared.Avatars
             // MULTIPLIED IN RATHER THAN ASSIGNED, so the level keeps its say: a level that shrinks
             // the player through its own Player Size track still shrinks it while the spawn plays,
             // and one that hides the player outright wins over an arrival that is still running.
-            RunData.avatarScale = frameData.Visible
-                ? AvatarRules.AvatarScale * frameData.Size * _presence
-                : 0f;
+            _bodyScale = AvatarRules.AvatarScale * frameData.Size * _presence;
+            RunData.avatarScale = frameData.Visible ? _bodyScale : 0f;
 
             // Turned once, outside the branch: facing is not gated on travel speed. See ResolveHeading.
             RunData.avatarAngle = BHMath.LerpRadians(RunData.avatarAngle, targetAngle,

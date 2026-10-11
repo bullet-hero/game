@@ -1,0 +1,233 @@
+# Level MCP - an AI co-author driving the live editor
+
+Design facts behind the MCP bridge that the code cannot say by itself. What the author and a player
+read (connecting a client, what the AI may do, the settings, the `ai/` folder) is the public page
+`DocsPublic/en/docs/2_editor/5_workflow/7_ai-assistant.md`. The wire contract is the SDK's `Agent/`
+(`AgentProtocol`, `AgentErrorCode`, `AgentRules`); the server's own README is
+`Assets/Plugins/BH.SDK/Mcp~/README.md`; the music analysis is the SDK's `Docs/MUSIC.md`. The folder
+files (`Services/Shared/Agent/CLAUDE.md`, `Services/GameEditor/Agent/CLAUDE.md`,
+`GameEditor/Agent/CLAUDE.md`, the SDK's `Agent/CLAUDE.md`) carry the per-type traps.
+
+Any MCP client edits the level open in the RUNNING editor while the author watches. There is one
+model (`Level`/`LevelMeta`/`LevelState`) and one `OperationGraph`: the AI reads the editor's state and
+writes only through `LevelEditorOperation`s, so every change is live, undoable and subject to
+`LevelEditor.IsLocked`. No second copy of the level exists anywhere, and nothing runs headless.
+
+## Where each layer lives
+
+```
+MCP client --stdio--> bh-mcp (net8, Assets/Plugins/BH.SDK/Mcp~)
+                        | reads <persistentDataPath>/mcp/endpoint.json (port, token, pid)
+                        | TCP on loopback, one JSON-RPC 2.0 object per line
+                        v
+game: Services.Shared/Agent       AgentBridgeService, AgentHandlerRegistry, AgentLocalSettings
+      Services.Root               the root session.status; ViewsUnmanaged/McpSettingsView
+      Services.GameEditor/Agent   every editor handler, registered while EditorScope lives
+      GameEditor/Agent            OpAgentBatch and the IAgentStep contract
+      BH.SDK/Agent (pure)         protocol constants and DTOs, AgentValueCodec, TimeAddress,
+                                  MusicGrid, imaging, AgentGuideManifest
+      BH.SDK/Services/AudioAnalysis (pure)  the music analysis
+      Services.Editor             Agent/GuideBuildStep (the guide), Build/AgentServerBuildStep
+```
+
+The server is a separate process because MCP clients launch servers over stdio and the official C# SDK
+(`ModelContextProtocol`) targets modern .NET, which an IL2CPP player cannot load. It is thin: it
+connects, forwards a tool call to the bridge and formats the answer. Editor logic lives in the game;
+pure logic lives in the SDK, so the game, the server and `dotnet test` share one copy. The bridge
+compiles on every platform and never starts on mobile (`Application.isMobilePlatform`).
+
+## Transport: raw TCP on loopback, a token, one client
+
+- **Raw TCP, not HTTP or WebSocket.** A browser cannot open a raw TCP connection, which removes the
+  DNS-rebinding class of attack a localhost HTTP server has. The listener binds `AgentProtocol.Host`
+  only; the port comes from `local.json` (`AgentLocalSettings.Port`, zero means ephemeral).
+- **The token.** The bridge writes `FileNames.AgentEndpointFile` under `FileNames.AgentDirectory` in
+  the user's `persistentDataPath` (`AgentEndpoint`): port, a fresh random token
+  (`AgentProtocol.TokenLength`), pid, gv. The first request must be `hello` with that token; a wrong
+  token is `bad_token`, a different `AgentProtocol.Version` is `protocol_mismatch`, both close the
+  socket. The file is deleted on stop only while it still carries this run's token, so a second game
+  instance that took it over keeps it; the last instance to start wins, and the pid says which one the
+  server reached.
+- **Framing.** UTF-8, one object per line, at most `AgentProtocol.MaxMessageBytes`
+  (`AgentLineFramer`, byte-based, so a character split across reads is safe).
+- **One client at a time.** A second connection is answered `busy` and closed. The badge's Stop drops
+  the client, cancels its call and refuses every handshake `stopped` until Allow; not stored.
+
+## The main-thread queue
+
+The socket lives on its own threads (an accept thread, one serve thread per client). A request is
+validated and queued there; `AgentBridgeService.Tick` executes it on the main thread, strictly one at
+a time, and the serve thread waits for the answer before it reads the next line. Nothing on a socket
+thread touches Unity except `BHLogger`; `persistentDataPath` and `Application.version` are read once
+when listening starts. A call that outlives `AgentRules.CallTimeoutSeconds` is cancelled through its
+token and answered `internal`; the server has its own guard a little above that, because a stalled
+player loop stalls `Tick` as well. Only pure SDK work leaves the main thread on purpose (the audio
+analysis, on the thread pool).
+
+## Every write is one `OpAgentBatch`
+
+Handlers never write `Level`/`LevelMeta`/`LevelState` fields. The one write tool, `edit_batch`
+(at most `AgentRules.MaxBatchOps` ops), becomes ONE `OpAgentBatch` executed through
+`LevelEditor.Execute`, so one batch is one History row (`op_group_ai-batch` plus the AI's caption,
+carried on `OperationNode.Caption` because a pooled operation is reset on eviction) and one Ctrl+Z.
+
+- **Why not `OpGroup`/`GroupBuilder`.** A group `Init`s every child before the first one runs, and
+  `CreateObjectOperation` mints its `ObjectId` inside its first `Redo`, so a later op in the same group
+  cannot name an object created earlier in it. A batch holds `IAgentStep`s instead (pure data from
+  `AgentBatchParser`); the first `Redo` walks them in order, resolves `$ref`s from ids earlier steps
+  created, validates each against the level as the earlier steps left it, then rents, `Init`s and runs
+  its child operations. It copies its own `TargetScope`/`TargetCounter` onto every child before that
+  child's `Redo`, since the children do not exist when `Execute` pins the batch's scope.
+- **Rollback.** On the first failure every child already run is undone in reverse, released together
+  with whatever the failing step rented, `Children` is cleared (or the pool would release them twice)
+  and the batch reports `WasRefused`; `LevelEditor.Execute` retracts the node and returns false, and
+  the answer is `refused` naming the request's op index. A child that throws gets the same rollback
+  and the call answers `internal`. A refused batch still consumes the object ids it minted.
+- **Replay.** A later `Redo`/`Undo` (the author's Ctrl+Y/Ctrl+Z) replays `Children` like `OpGroup`;
+  creates reuse their cached object and id, so the replay is exact.
+- **The AI's vocabulary.** Times are global frames from `FrameRules.MinFrame` (or `"s:"` seconds, or
+  musical addresses through `MusicGrid`), layers are effective, positions may be world units; the
+  steps convert to what the file stores (keyframe frames local to the span, the local layer). Verb
+  inputs are clamped with the SDK `Rules` constant that owns the range and reported as warnings.
+
+A few writes are not batches: `resource.import` (the service executes its own operation),
+`validate.fix` (`OpLevelFixRules`), `command.run` (a whitelisted editor command) and `raw.set`
+(`OpLevelRawEdit` over the AI's own draft). Each is still one operation and one undo step.
+
+## Revisions and the change log
+
+`EditorAgentSession.Revision` moves on `OperationBuffer.BufferUpdated` (Execute, Undo, Redo, every
+history-jump step and Clear) and on `EditorService.LevelOpened`, and on nothing else: also counting
+`UndoApplied`/`AnyApplied` would count one step twice. `SessionId` is a fresh GUID per opened level.
+Every result carries both plus `scope` (`level` or `prefab:<guid>`); every write takes
+`expectedRevision`, and a mismatch is `stale` with the current revision, so the AI never writes over a
+change it has not read. `AgentChangeLog` is a ring of `AgentRules.ChangeLogCapacity` entries
+`{ revision, source, nameKey, caption }`: `source` is `ai` only for buffer updates raised inside
+`BeginAiWrite()`, everything else is the author's; an undo names the node it left with the caption
+`undo`. `changes_since` answers `truncated` when the ring or a level open dropped what was asked for.
+
+## The author has priority
+
+`UserActivityMonitor.IsAuthorBusy` is the one answer to "may the AI act now": playback (the AI's own
+`music_play` held out through `HoldPlayback`), a gizmo drag, a timeline scrub
+(`PlayheadScrubTracker`, fed by all five timelines), a pointer down in the viewport, a focused text
+field, read-only mode, or the busy slot taken. Only its narrower half `IsWriteBlocked` (a gizmo drag
+or a scrub) refuses a write with `user_busy`; a capture or playback is refused `user_busy` while the
+author is busy at all, and aborted `preempted` when `Interrupted` fires mid-way (a transition into busy,
+or any author move of the playhead). After a preempt the playhead is never touched again. Writes that
+are not level edits (`context.write`) take the busy slot themselves; a capture does not (it writes
+nothing, and taking the slot would preempt itself and drop the author's Ctrl+S).
+
+## Two frames, one picture
+
+There are two ways the AI sees a frame, and they are deliberately different:
+
+- **The probe** (`AgentFrameProbe`): a second `LevelFrameStateBuilder` + `LevelFrameState` over the
+  editor's own `LevelState`, built at any frame on the main thread, invisible to the author and
+  independent of the playhead. Sound because every `Build` completes on the main thread. It yields
+  data (`cursor_resolve`, `object_explain`, `frame_stats`) and a CPU-drawn SCHEMATIC
+  (`view_schematic`, `shapes_atlas`); allocated on first use, reused until the revision moves,
+  disposed with the scope. A world-space key builds it fresh, never from the cache.
+- **The live player** (`AgentCaptureService`): real pixels come ONLY through the shared playhead,
+  rendered as the author sees it. A capture seeks, hides the overlays
+  (`EditorPreviewModeService.SetExporting`), renders `AgentRules.EffectSettleFrames` times and keeps
+  the last (the first render after a seek shows the previous moment), then restores per
+  `AgentLocalSettings.PlayheadAfterCapture` (`Return` or `FollowAi`) through `AgentPlayheadGrip`. The
+  framing is the level camera, as in Video Export.
+
+No second camera for the cursor, no second ECS entity set. The probe reads answer `prefab_mode` inside
+a template, because the frame they build is the level's.
+
+## The AI flag
+
+The first AI write that changes a level sets `LevelMeta.LevelAiGenerated` to `AiGeneration.Yes`
+inside the SAME operation: the parser appends an `OpMetaLevelAiGenerated` step to every batch (and a
+generator run's batch) unless the level already says `Yes`, so the flag and the change are one undo
+step. `raw.set` carries it in its snapshot. `resource.import`, `validate.fix` and `command.run` do not
+set it.
+
+## No model bump
+
+Nothing here changes an on-disk model, so nothing takes a generation (root `CLAUDE.md`, Rule 11):
+
+- **Settings** live in the `mcp` section of the machine-local `local.json` (`AgentLocalSettings`,
+  through `LocalSettingsService`), which is not an SDK model. `UserSettings` is untouched.
+- **The level's `ai/` folder** (`FileNames.AiDirectory`: `CONTEXT.md`, further `.md`/`.json` files,
+  `manifest.json`) is a set of extra files beside the level, which the loader ignores; `AiFolderRules`
+  says what may live there and `AiFolderManifest` is a plain DTO, not a `[GenerateModel]` model. It
+  is created only by `context.write`, travels with an unprotected archive or Workshop upload unless
+  `share` is false, and is never packed in a protected export mode (`LevelArchiveBuilder`).
+- **The endpoint file and the audio-analysis cache** under `persistentDataPath/mcp/` are the bridge's
+  own files. The protocol DTOs never reach a level file.
+
+## The server and the trim rule
+
+The shipped binary is self-contained, single-file and trimmed (`TrimMode=partial`). Trimming
+removes everything reached only through reflection, which decides how the server is written:
+
+- **Tools are registered one by one** with `WithTools<T>(toolJson)` in `Program.cs`.
+  `WithToolsFromAssembly()` finds no tools in a trimmed binary. Every tool class is NON-static, which
+  `WithTools<T>` needs to keep the type.
+- **Every tool parameter type is listed in `ToolJsonContext`** (source-generated `System.Text.Json`
+  metadata, passed to every `WithTools<T>`). A trimmed binary has no reflection-based JSON, and a type
+  missing there crashes the server at start, not at the call.
+- **The publish shape is set in `BH.SDK.Mcp.csproj`** whenever a runtime identifier is given, never as
+  `-p:` flags: a command-line property is global, reaches the netstandard SDK through the
+  ProjectReference, and fails there (NETSDK1124). The command is
+  `dotnet publish Assets/Plugins/BH.SDK/Mcp~/BH.SDK.Mcp.csproj -c Release -r <rid> -o <dir>`.
+- **stdout is the MCP transport**: every log line goes to stderr.
+
+The server holds no docs: `guide_get` asks the game, which serves the pages `GuideBuildStep` rendered
+from DocsPublic into `StreamingAssets` during the build (`AgentGuideManifest`).
+
+## Adding a tool, end to end
+
+1. **DTOs** in the SDK's `Agent/Messages/<Area>Messages.cs`: plain Newtonsoft classes with explicit
+   camelCase `[JsonProperty]`, a result deriving `AgentResultBase` (revision, session, scope, hints);
+   a list result is `AgentPagedResult`. Never `[GenerateModel]`.
+2. **The method constant** in `AgentProtocol.Methods`, `area.verb` (`AgentProtocolTests`
+   `MethodNames_AreUnique_AndAreaDotVerb`). A new refusal is an `AgentErrorCode`; a new hint an
+   `AgentHintKey`.
+3. **The handler** in the game, registered through `AgentHandlerRegistry.Register`: an editor handler
+   in `Services/GameEditor/Agent` (registered by `EditorAgentHandlers`, its write guards from
+   `AgentWriteGuards`, a write inside `BeginAiWrite()` and through `LevelEditor.Execute`), a
+   screen-independent one in `Services.Root`. A refusal is thrown as `AgentException`.
+4. **The server tool**: a method on the area's class under `Mcp~/Tools/`,
+   `[McpServerTool(Name = "area_verb")]` with a `[Description]` on the method and on every parameter
+   (what, units, cost), forwarding through `BridgeTool.ForwardAsync`. A new class goes into
+   `Program.cs` (`WithTools<T>(toolJson)`) and into `ToolTests`' class list; a new parameter type into
+   `ToolJsonContext`.
+5. **The `ToolTests` row** in `Calls()`: the tool, the method it must reach and the params it must
+   send. `EveryBridgeMethod_HasATool_AndNothingElseIsExposed` fails until the method and the row both
+   exist; `EveryToolClass_IsNonStatic_AndEveryToolAndParameterIsDescribed` checks the descriptions.
+6. **The docs**: the README's tool table and, when the author can see the difference, the public page.
+
+## The server in a build
+
+`Services.Editor`'s `Build/AgentServerBuildStep` publishes the server into every PC player build with
+the Editor's own bundled `dotnet` (`EditorApplication.applicationContentsPath`, `DotNetSdk/`).
+`Build/AgentServerLayout` decides what goes where; `Services.Shared`'s `AgentServerFiles` owns the
+binary name, the runtime identifiers and the folder relative to the player root, and both the layout
+and the Settings "Copy client config" button (`McpClientConfig`) resolve through it, so the build
+writes exactly where the player looks (`AgentServerLayoutTests`).
+
+| Build target | Runtime identifiers | Binary |
+|---|---|---|
+| `StandaloneWindows64` | `win-x64` | `<folder of the .exe>/mcp/bh-mcp.exe` |
+| `StandaloneLinux64` | `linux-x64` | `<folder of the executable>/mcp/bh-mcp` |
+| `StandaloneOSX` | `osx-arm64`, `osx-x64` | `<Game>.app/Contents/Resources/mcp/<rid>/bh-mcp` |
+| anything else | none | mobile, consoles and the web carry no server |
+
+- **Preprocess refuses** a server-carrying target when the bundled `dotnet` or the server project is
+  missing, because only preprocess can stop the player being written.
+- **Postprocess publishes** each runtime identifier into the project's `Temp/AgentServer/<rid>` and
+  copies only the binary into the player (the publish folder also holds a `.pdb` and the SDK's XML
+  docs). Build servers are off for the call, so no MSBuild node outlives it holding the redirected
+  output open. A failure (an exit code, `AgentServerBuildStep.PublishTimeout`, a missing binary) is
+  logged in full through `BHLogger` and thrown as `BuildFailedException` quoting the output's tail:
+  the player is already written then, so the build is marked failed rather than shipped without its
+  server.
+- **In the Editor** Copy client config points at `Mcp~/bin~/publish/<rid>/`, which the README's
+  development publish command fills.
+- A macOS build carries both architectures, so one bundle serves Apple silicon and Intel; the player
+  picks by `RuntimeInformation.OSArchitecture`. Signing and notarising the macOS server is not done.

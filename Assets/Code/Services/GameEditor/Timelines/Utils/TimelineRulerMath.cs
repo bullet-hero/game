@@ -36,7 +36,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
 
         // Major and minor are ONE calculation: a time ladder has no "a label always has a line" property
         // (labels every 15 over lines every 10), so the line step is DERIVED from the label step by dividing
-        // it (Timelines/CLAUDE.md).
+        // it (Docs/Editor/TIMELINES.md).
 
         /// <summary>
         /// The whole ruler for one redraw: the visible range, the label step and the line step that

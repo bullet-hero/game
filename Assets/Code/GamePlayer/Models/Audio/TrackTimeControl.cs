@@ -36,7 +36,7 @@ namespace BH.GamePlayer.Models.Audio
 
     // AudioSource.time is never read: it is buffer-quantized (a staircase) and stale right after a write. The
     // position is integrated from AudioSettings.dspTime anchors (dspTime, clipTime, pitch) instead. Why, and
-    // the sync loop: Assets/Code/GamePlayer/Providers/CLAUDE.md.
+    // the sync loop: Docs/Architecture/AUDIO_PLAYBACK.md.
 
     /// <summary> Per-track sync decision: pure arithmetic over "where the audio clock says the source
     /// is, against where the level clock says it should be". Deliberately knows nothing about

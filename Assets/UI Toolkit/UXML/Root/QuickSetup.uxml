@@ -11,7 +11,7 @@
 
          The questions are built in C# because their answers are the PLATFORM's and the build's (the
          languages shipped), so every label here is filled from code and carries `runtime-text` -
-         Assets/Addressables/CLAUDE.md, section 11. -->
+         Docs/Architecture/LOCALIZATION.md, section 11. -->
     <ui:VisualElement name="quick-setup-view" class="safe-area-bleed nav-layer quick-setup-backdrop" style="display: none;">
         <ui:VisualElement name="window" class="bg1 quick-setup-window">
             <ui:VisualElement class="quick-setup-header">

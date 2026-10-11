@@ -167,9 +167,12 @@ the design record.
   tail): the distance hovers around `ArrivedDistance`, so the flag flipped at frame rate, restarting
   the stop-squish spring and blinking the trail. A threshold alone only moves the flicker to another
   speed; the hold is what makes it stable while a genuine stop still lands inside a tenth of a second.
-- **Steering is gated by `controlsEnabled && !_presenceRamp.IsRunning`**: what is blocked is the
-  COMMAND, not the physics (a knockback and a dash supply directions of their own and cannot start
-  during the ramp since it is invulnerable). An in-flight knockback is left alone.
+- **Steering is gated by `controlsEnabled && Visible && !_presenceRamp.IsRunning`**: what is blocked
+  is the COMMAND, not the physics (a knockback and a dash supply directions of their own and cannot
+  start during the ramp since it is invulnerable). An in-flight knockback is left alone. With the
+  level's Controls track off OR the avatar hidden (`AvatarController.TakesControl` false) it takes no
+  command and no dash, and `BaseAvatarService` asks `ControlService.GetInput` with `blocked`: no cursor,
+  and no press is grabbed - see `Docs/Architecture/CONTROLS.md`.
 - **A cursor dash is the same dash scaled** (`DashFraction`: travel, i-frames and cooldown together).
   A refusal (no direction, or a target under `MinDashFraction`) costs nothing - no cooldown, window or
   statistic. The reach is THIS frame's (`GetSpeedScale`, as the step reads a moment later), so the

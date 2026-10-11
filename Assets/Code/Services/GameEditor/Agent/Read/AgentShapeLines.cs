@@ -3,11 +3,29 @@ using System.Collections.Generic;
 using System.Linq;
 using BH.SDK.Agent.Messages;
 using BH.SDK.Models;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Services.Shapes;
 using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Agent.Read
 {
+    /// <summary> One shape a filter found: the built-in catalog's, or one the level defines itself. </summary>
+    public readonly struct AgentShapeEntry
+    {
+        public readonly ShapeId Id;
+        public readonly string Name;
+        public readonly string Display;
+        public readonly bool OwnedByLevel;
+
+        public AgentShapeEntry(ShapeId id, string name, string display, bool ownedByLevel)
+        {
+            Id = id;
+            Name = name;
+            Display = display;
+            OwnedByLevel = ownedByLevel;
+        }
+    }
+
     /// <summary> <c>shapes.find</c>: the built-in catalog by form, sector, thickness or name fragment, plus the
     /// shapes the level defines itself. </summary>
     public static class AgentShapeLines
@@ -18,15 +36,29 @@ namespace BH.Services.GameEditor.Agent.Read
         /// <paramref name="error"/> set when a filter value is not one the catalog has. </summary>
         public static List<string> Find(Level level, ShapesFindRequest request, out string error)
         {
+            var entries = Entries(level, request.Form, request.Sector, request.Thickness, request.Name, out error);
+            return entries?.Select(Line).ToList();
+        }
+
+        /// <summary> <see cref="Find"/>'s line for one shape. </summary>
+        public static string Line(AgentShapeEntry entry) => entry.OwnedByLevel
+            ? $"{entry.Id.value} \"{entry.Name}\" (level)"
+            : $"{entry.Id.value} {entry.Name} ({entry.Display})";
+
+        /// <summary> The shapes matching the filters: the catalog's in its order, then the level's own by id.
+        /// Null with <paramref name="error"/> set when a filter value is not one the catalog has. </summary>
+        public static List<AgentShapeEntry> Entries(Level level, string formText, string sectorText,
+            string thicknessText, string nameFragment, out string error)
+        {
             error = null;
 
             ShapeForm? form = null;
-            if (!string.IsNullOrEmpty(request.Form))
+            if (!string.IsNullOrEmpty(formText))
             {
-                form = ParseForm(request.Form);
+                form = ParseForm(formText);
                 if (!form.HasValue)
                 {
-                    error = $"\"{request.Form}\" is not a form; use one of " +
+                    error = $"\"{formText}\" is not a form; use one of " +
                             $"{string.Join(", ", ShapeCatalogService.EnumerateForms().Select(f => f.Name))}.";
                     return null;
                 }
@@ -34,22 +66,22 @@ namespace BH.Services.GameEditor.Agent.Read
 
             ShapeSlice? slice = null;
             ShapeSliceVariant? variant = null;
-            if (!string.IsNullOrEmpty(request.Sector) && !TryParseSector(request.Sector, out slice, out variant))
+            if (!string.IsNullOrEmpty(sectorText) && !TryParseSector(sectorText, out slice, out variant))
             {
-                error = $"\"{request.Sector}\" is not a sector; use full, half, quarter, quarter2 or eighth.";
+                error = $"\"{sectorText}\" is not a sector; use full, half, quarter, quarter2 or eighth.";
                 return null;
             }
 
             ShapeThickness? thickness = null;
             var anyRing = false;
-            if (!string.IsNullOrEmpty(request.Thickness))
+            if (!string.IsNullOrEmpty(thicknessText))
             {
-                anyRing = string.Equals(request.Thickness, Ring, StringComparison.OrdinalIgnoreCase);
+                anyRing = string.Equals(thicknessText, Ring, StringComparison.OrdinalIgnoreCase);
                 if (!anyRing)
                 {
-                    if (!Enum.TryParse(request.Thickness, true, out ShapeThickness parsed))
+                    if (!Enum.TryParse(thicknessText, true, out ShapeThickness parsed))
                     {
-                        error = $"\"{request.Thickness}\" is not a thickness; use filled, ring, T2, T4, T8, T16 or T32.";
+                        error = $"\"{thicknessText}\" is not a thickness; use filled, ring, T2, T4, T8, T16 or T32.";
                         return null;
                     }
 
@@ -58,7 +90,7 @@ namespace BH.Services.GameEditor.Agent.Read
             }
 
             var facets = new ShapeFacetFilter(form, slice, variant, thickness);
-            var lines = new List<string>();
+            var entries = new List<AgentShapeEntry>();
 
             foreach (var parameters in ShapeCatalogService.EnumerateCatalog())
             {
@@ -67,9 +99,9 @@ namespace BH.Services.GameEditor.Agent.Read
 
                 var name = ShapeCatalogService.GetName(parameters);
                 var display = ShapeCatalogService.GetDisplayName(parameters);
-                if (!NameMatches(request.Name, name, display)) continue;
+                if (!NameMatches(nameFragment, name, display)) continue;
 
-                lines.Add($"{ShapeCatalogService.ToShapeId(parameters).value} {name} ({display})");
+                entries.Add(new AgentShapeEntry(ShapeCatalogService.ToShapeId(parameters), name, display, false));
             }
 
             // The level's own shapes carry no form, sector or thickness, so only a name can find them.
@@ -77,12 +109,12 @@ namespace BH.Services.GameEditor.Agent.Read
             {
                 foreach (var shape in level.Resources.CompositeShapes.Values.OrderBy(s => s.ShapeId.value))
                 {
-                    if (!NameMatches(request.Name, shape.ShapeName, null)) continue;
-                    lines.Add($"{shape.ShapeId.value} \"{shape.ShapeName}\" (level)");
+                    if (!NameMatches(nameFragment, shape.ShapeName, null)) continue;
+                    entries.Add(new AgentShapeEntry(shape.ShapeId, shape.ShapeName, null, true));
                 }
             }
 
-            return lines;
+            return entries;
         }
 
         private static bool NameMatches(string fragment, string name, string display)

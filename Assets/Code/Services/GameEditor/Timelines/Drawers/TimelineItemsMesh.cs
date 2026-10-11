@@ -6,7 +6,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 {
     // Clips too small to read, hover or grab are drawn here as flat quads in ONE mesh; what drops is the
     // unit cost, not the count. It gives up corners, borders, :hover, :checked and the label; a SELECTED
-    // clip is always a real element (Drawers/CLAUDE.md, "Drawing a lot of clips").
+    // clip is always a real element (Docs/Editor/TIMELINES.md, "Drawing a lot of clips").
 
     /// <summary> Draws clips too small for a VisualElement as flat rectangles in one mesh: BeginFrame, one
     /// AddQuad per clip, EndFrame. </summary>

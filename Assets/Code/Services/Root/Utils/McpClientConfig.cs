@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using BH.SDK.Agent;
+using BH.Services.Shared.Agent;
 
 namespace BH.Services.Root.Utils
 {
@@ -15,25 +16,17 @@ namespace BH.Services.Root.Utils
         public const string ServerName = "bullet-hero";
 
         /// <summary> The server's file name on <paramref name="os"/>. </summary>
-        public static string BinaryName(AgentOs os) => os == AgentOs.Windows ? "bh-mcp.exe" : "bh-mcp";
+        public static string BinaryName(AgentOs os) => AgentServerFiles.BinaryName(os);
 
-        /// <summary> The .NET runtime identifier of <paramref name="os"/> and <paramref name="architecture"/>.
-        /// </summary>
+        /// <summary> The .NET runtime identifier of <paramref name="os"/> and
+        /// <paramref name="architecture"/>. </summary>
         public static string RuntimeId(AgentOs os, Architecture architecture)
-        {
-            var prefix = os == AgentOs.Windows ? "win" : os == AgentOs.MacOs ? "osx" : "linux";
-            return prefix + (architecture == Architecture.Arm64 ? "-arm64" : "-x64");
-        }
+            => AgentServerFiles.RuntimeId(os, architecture);
 
-        /// <summary> The server inside a build: beside the executable, or in the app bundle on macOS. </summary>
+        /// <summary> The server inside a build: where the build step publishes it (beside the executable,
+        /// or in the app bundle on macOS). </summary>
         public static string BuildCommand(AgentOs os, string dataPath, Architecture architecture)
-        {
-            var binary = BinaryName(os);
-
-            return os == AgentOs.MacOs
-                ? Path.GetFullPath(Path.Combine(dataPath, "Resources", "mcp", RuntimeId(os, architecture), binary))
-                : Path.GetFullPath(Path.Combine(dataPath, "..", "mcp", binary));
-        }
+            => AgentServerFiles.InstalledBinary(os, dataPath, architecture);
 
         /// <summary> The server as the development publish command leaves it, under the project folder.
         /// </summary>

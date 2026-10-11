@@ -5,9 +5,9 @@ description: Move UI strings between the two copies that exist - the public YAML
 
 # Syncing localization
 
-**Read `Assets/Addressables/CLAUDE.md` first, every time.** It carries the key grammar, the two
-copies and the menu items between them, the file format, and a list of traps that have already cost
-a session each - including one that fails quietly: `GetLocalizedString` never returns null for a
+**Read `Assets/Addressables/CLAUDE.md` first, every time.** It carries the key grammar and a list of
+traps that have already cost a session each; the two copies, the menu items between them and the
+file format are `Docs/Architecture/LOCALIZATION.md`, sections 4-5 - including one that fails quietly: `GetLocalizedString` never returns null for a
 missing key.
 
 ## Which copy is authoritative

@@ -46,7 +46,9 @@ That separability is a requirement: the editor simulates while paused, so a look
 **A ring of GRIDS, not of frame states.** A `LevelFrameState` is every per-frame buffer at the
 level's own capacity, so K of them is K times the working set of the whole simulation; K clearance
 grids is a few hundred kilobytes. One scratch frame state is unavoidable - a Build has to write
-somewhere - and K is not.
+somewhere - and K is not. That is why `ReflexLookahead` takes `EnsureCapacity(FrameCapacities)` like
+everything else in `GamePlayer`: its scratch is sized off the same six numbers. The host -
+`Services.Root`'s `ReflexBotDriver` - owns a `ReflexLookahead` and ticks it itself.
 
 1. **Build** one future frame into the scratch state (`MaxBuildsPerTick` **1**), then
 2. **Rasterize** (`RasterizeClearanceGridJob`) every collider into a clearance grid: each cell holds
@@ -71,7 +73,8 @@ BUILT, which is the one expensive thing here.
 **Rebuild is lazy, and memory is taken lazily and never given back.** A scrub invalidates rather than
 rebuilds, and the ring refills at `MaxBuildsPerTick` per tick - so a scrub costs no frame time, at
 the price of playing worse for a moment afterwards. Once a session has switched the bot on, the ring
-and the scratch live until the driver is disposed.
+and the scratch live until the driver is disposed: `Invalidate()` marks the ring stale, `Dispose()` is
+the only release - the same rule as every other native buffer in `GamePlayer`.
 
 **How `RasterizeClearanceGridJob` is built** - every item below was a measured defect or a measured
 saving:
@@ -687,10 +690,14 @@ narrower than a cell admits only the avatar's own cell.
 - **The conservatisms add up.** The sampling margin removes half a cell diagonal and the erosion
   removes a cell, and neither knows about the other. In a corridor narrower than their sum the bot
   goes blind.
-- **`NativeQuickIntervalTree.Query` is assumed not to mutate the tree.** Two builders over one
-  `LevelState` is only sound if it does not. Nothing has misbehaved, but this was reasoned about
-  rather than read - if bot playback ever produces frames the live simulation disagrees with, that
-  is the first place to look.
+- **Two `LevelFrameStateBuilder`s run over one `LevelState`** (the live one and the lookahead's),
+  which is sound because the two never overlap: each `Build` schedules and `Complete()`s its jobs on
+  the main thread before returning. It is NOT because the index is read-only -
+  `NativeIntervalIndex.Query` calls `Build()` (sorts in place) on the first query after an `Add`, and
+  `BuildIdsJob` holds `Frame2Id`/`Audio2Id` with write access for exactly that reason, so a future
+  change that lets the two builders' jobs run concurrently trips the job safety system rather than
+  racing silently. If bot playback ever produces frames the live simulation disagrees with, that is
+  still the first place to look.
 
 ---
 

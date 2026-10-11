@@ -171,7 +171,7 @@ namespace BH.Services.Shared.Controls.Drivers
         private bool IsSteering(KeyboardMouseControlsSettings settings, Mouse mouse,
             in ControlContextData context, float2 position)
         {
-            if (!settings.RequireHold) return !context.IsOverUi(position);
+            if (!settings.RequireHold) return !context.SteeringBlocked && !context.IsOverUi(position);
 
             var button = HoldButton(settings, context);
             if (!ControlBindings.IsHeld(button, mouse))
@@ -180,10 +180,11 @@ namespace BH.Services.Shared.Controls.Drivers
                 return false;
             }
 
+            // A press made while steering is blocked is dead until released, exactly like one on the UI.
             if (ControlBindings.WasPressed(button, mouse))
-                _pressOverUi = context.IsOverUi(position);
+                _pressOverUi = context.SteeringBlocked || context.IsOverUi(position);
 
-            return !_pressOverUi;
+            return !_pressOverUi && !context.SteeringBlocked;
         }
 
         // Visibility only, never lockState: a hidden arrow is still where the player left it and comes

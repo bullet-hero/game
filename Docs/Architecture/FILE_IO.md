@@ -46,24 +46,46 @@ something new.
   write of a session. `Buffered`: `settings.json` (rewritten on every slider drag) and the 30 s statistics
   tick. Even so, `settings.json` gets atomicity: a crash mid-write used to leave a truncated file that
   reads back as no settings.
-- **An orphaned temporary is swept on read, never read back**: nothing says whether it was finished.
-  The sweep must not run while that document is being written (the one-writer contract again).
+- **An orphaned temporary is swept on read, never read back**: on its own nothing says whether it was
+  finished. The one exception is below - a temporary with an aside under its tag. The sweep must not run
+  while that document is being written (the one-writer contract again).
 - **Commit has two tiers.** `File.Replace` is atomic and is what desktop takes; on Android app-private
-  storage it is untested, and on FAT32 / a network path it can throw. Delete-then-move is the fallback,
-  NOT atomic (a crash in its gap leaves no document, still better than a truncated one), runs only
-  where Replace refused, and logs it. `File.Move(src, dst, overwrite)` (rename(2) / `MoveFileEx`) would be atomic but is
-  .NET Core 3.0+; Unity compiles against .NET Standard 2.1 where it does not exist - revisit when the
-  runtime moves.
+  storage it is untested, and on FAT32 / a network path it can throw. The fallback runs only where
+  Replace refused, logs it, and is three renames: the document to `<name>.<tag>.old` (the temporary's
+  own tag), the temporary to the document, then the aside deleted. Not atomic, but RECOVERABLE: the
+  aside exists only once the temporary is complete, so the next read (`RecoverInterruptedCommits`,
+  before the sweep) finishes a commit cut between the renames - no document plus aside plus temporary
+  promotes the temporary; no document plus aside alone puts the aside back; an aside beside a document
+  is a finished commit's leftover and is deleted. A failed second rename puts the document back at
+  once. Delete-then-move is not an alternative: its gap leaves only the temporary, which nothing
+  marks as finished, so the sweep deletes the only copy. `File.Move(src, dst, overwrite)` (rename(2) / `MoveFileEx`) would be
+  atomic but is .NET Core 3.0+; Unity compiles against .NET Standard 2.1 where it does not exist -
+  revisit when the runtime moves.
 - `SaveBlocking` exists ONLY for `Application.quitting` (an awaited write never resumes once the
   domain or process goes), and writes through a temporary like the rest.
 - A debounced write is a promise the process may not live to keep (Android may kill a backgrounded app
   without another frame). The newest pending write is remembered; `FlushPendingBlocking` writes it on
   focus loss or quit (`PendingSaveFlushService`, Services.Root) and marks it, so the debounce that
-  scheduled it skips its own write.
+  scheduled it skips its own write. `DebounceSave` uses one process-wide shared
+  `CancellationTokenSource`, so overlapping debounced saves collapse into one write.
 - **`SuppressGameSaves` is gated here** for settings, because every settings write converges on this
   method (the boot seed via `Save`, the seven screens via `DebounceSave`). Core cannot see
-  `GameSavesService`, so that service pushes its answer DOWN into a flag. Statistics flushes read the
-  same flag; level operations go through other methods and are not gated.
+  `GameSavesService`, so that service pushes its answer DOWN into a flag
+  (`FileLoaderService.GameSavesSuppressed`, which gates `settings.json` inside `Save`). Statistics
+  flushes read the same flag; level operations go through other methods and are not gated.
+
+## A newer file goes up unswallowed
+
+Every funnel in `FileLoaderService` (`Load`, `LoadEnvelope`, `LoadEnvelopeUri`) turns an exception into
+`default` EXCEPT `NewerGenerationException` (`catch ... when (e is not NewerGenerationException)`),
+because a newer file is not a broken one and a `default` in its place is what the next save would write
+over it. `LoadEnvelopeProtected` is the one that answers instead of throwing:
+`ProtectedLoadResult.Newer`, with the exception kept in `ProtectedEnvelope.Refusal`.
+`LevelLoaderService.LoadMetaInfo` turns a newer `metadata.json` into a STUB (`LevelMetaInfo.OfNewerFile`:
+the LevelId from the folder name and nothing else, `NewerFile = true`), so the browser still lists the
+folder; `LoadLevel` rethrows the refusal, since its callers (the game's load, a level copy) have no
+result to branch on. What each screen then does is `Docs/Plans/RELEASE_1_0_0_PLAN_COMPLETED.md`,
+Step 2b.
 
 ## One file per (directory, base name)
 
@@ -76,6 +98,22 @@ passphrase the author just deleted. The sweep names FILES, so each format contri
 `LevelBackupService.DeleteOtherLevelFormats` applies the same rule one layer down. The sweep rides on the
 pool thread, after the write; outside the lambda it would touch the disk mid-frame, four times per
 autosave copy.
+
+`SaveEnvelope` is what enforces it: after writing, it deletes the same base name under every *other*
+`SerializationType`'s extension. Without that, converting a level to the binary format left `level.json`
+beside `level.blob`, and every edit after the conversion went to a file nothing ever read again. Every
+surviving mode has an extension of its own, so a conversion always deletes (when two modes shared one -
+`Json` and the retired `JsonPretty` - the same code overwrote instead).
+
+- **Which format a save uses is still the caller's argument** - `LevelMetaInfo.LevelFormat`/`MetaFormat`
+  (what the files on disk *are*, resolved by extension at load, carried over by
+  `WithLevelFormat`/`WithMetaFormat`) for a level, and `GameEditorSettings.Serialization.LevelMode`/
+  `Serialization.ResourcesMode` (the author's per-device preference) for a new level and a library
+  export respectively.
+- The clipboard has no such setting: it carries TEXT, so a blob has no form to take there and there is
+  only one JSON.
+- `Utils/SerializationModeUtils` is the display/index half every mode dropdown maps through - its
+  `Choices` order IS the mapping, since UI Toolkit dropdowns here bind by `index`.
 
 ## Level documents
 
@@ -100,7 +138,11 @@ autosave copy.
 - **No level cache and no side-car of any kind.** A fast FORMAT (`.blob`) cannot disagree with the file
   because it is the file; a hook-based cache did, and a broken parse once survived restarts through it.
   Anything that changes how a level is READ needs a test comparing the result against the same read
-  WITHOUT the change.
+  WITHOUT the change. `LevelCacheService` (the host half of the SDK's level pool),
+  `PathUtils.GetLevelCacheDirectoryInfo` and the SDK's `FileNames.CacheDirectory` are deleted, and no
+  `cache/` directory is created at runtime (`Docs/Issues/MODEL_CODEGEN_HISTORY.md`,
+  `LOADING_HISTORY.md` §10). **Do not bring it back to make something faster** - that is the format's
+  job now.
 
 ## LevelLoaderService
 
@@ -109,6 +151,17 @@ autosave copy.
   in after. The logo loads under the same `TextureLoadPlan` as other images, with the live
   `TexturesGraphicsSettings`. Protection is one file probe during the scan, so a card shows a lock
   without reading the level; a level with no folder comes back unprotected, which the baker enforces.
+- **A folder with one of its two documents is still listed.** A level document with no readable
+  metadata (missing or damaged alike) becomes a stub, `LevelMetaInfo.OfMissingMeta`: `MetaMissing`,
+  a placeholder `Meta` named after the folder whose `LevelId` is the folder's Guid name (else
+  `LevelId.Null`, which records no statistics) - never `new LevelMeta()`'s fresh id, or every scan
+  would mint another. A metadata-only folder is a normal entry marked `LevelMissing`; the menu shows
+  it and refuses Play. Only `EditorService.RepairLevelAsync` may write a stub: `LoadLevelAsync` refuses
+  one, since an ordinary save would put the placeholder over a damaged file. The repair reads the
+  level BEFORE writing (a newer or wrong-passphrase level leaves nothing behind), moves a damaged
+  metadata file to `metadata.<fmt>.bak` (`LevelMetaRepair`), moves a cached passphrase to a newly
+  minted id, and restores a missing level file from its newest backup or writes an empty level.
+  A folder with neither document is not a level, as before.
 - `LoadLevel` takes `LevelMetaInfo`, not a directory (the replacement for an overload is the point: the
   play-path caller used to pass a null directory for shipped levels; the signature change made that a
   compile error). A directory-based load reached with no directory reports instead of throwing.
@@ -119,13 +172,35 @@ autosave copy.
   (2.2 s of volcano's 19 s load, measured) whose only play-path consumer is twenty console lines nothing
   acts on. The editor is where a level is repaired, and an imported level reaches an author through it.
   Report, do not refuse and do not repair: refusing breaks libraries over a format tightening; repairing
-  rewrites content the author never asked to touch.
+  rewrites content the author never asked to touch. **The `LevelValidation` enum beside the service is
+  where that is said**: `LoadLevel` defaults to `Skip` (the player's path), `LoadLevelProtected` to
+  `Report` (the editor's). On volcano it is ~850 ms of a ~3 s open. Anything claiming validation runs
+  on every level read predates that enum.
 - One `SerializationReport`, cleared per load: reads and writes of one level are never concurrent. A file
   from a newer build opens with pieces missing (defaults, inert stand-ins) that look exactly like authored
   data, so degradation is reported (`FORWARD_COMPATIBILITY_HISTORY.md`).
 - Console logging is capped (`LogIssues`, `LogSubstitutions`): the Editor captures a stack trace per call,
   thousands of findings cost several hundred ms and bury the console. The cap is on the console only; the
   full list stays in `Validate`'s result and `LastSubstitutions`.
+
+## LevelBackupService
+
+The third of the family and the odd one out: it writes the editor's autosaves to
+`backups/<level id>/backup_level_<timestamp>.<level's own format>`, **outside** the level's folder and
+outside `levels/` entirely. A backup carries the level alone (no metadata, no resources), survives the
+level being deleted, and is read back by nobody - restoring one is a copy plus a rename to `level.json`.
+`Services.GameEditor`'s `AutosaveService` owns the policy (the timer, the dirty flag, the snapshot); this
+owns the files. `Docs/Issues/AUTOSAVE_HISTORY.md` is the record.
+
+- **A backup of a PROTECTED level is protected**, under that level's own passphrase, so it is
+  `backup_level_<timestamp>.<format>.gpg` and `gpg -d` opens it. Through the plain path (until
+  2026-09-02) an author who put a password on a level got exactly the content it was for accumulating in
+  the clear beside it, on a timer.
+- Restoring is still a byte copy, so an encrypted backup restores as `level.*.gpg` and a plain one as
+  `level.*` - the level ends up protected or not according to the bytes, which is the only honest answer.
+- Rotation is by COUNT (`GameEditorSettings.Savings.MaxAutosaveFiles`), applied after the write and
+  best-effort, and it leans on the timestamp name sorting chronologically rather than on file times,
+  which a copied folder loses.
 
 ## Paths and what a folder means
 

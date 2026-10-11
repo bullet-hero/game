@@ -5,7 +5,7 @@ namespace BH.GamePlayer.Tests
 {
     // The count snaps DOWN, not to the nearest (MSAA cost grows with transparent overdraw: 3 gives 2, not 4).
     // The floor is 1: zero is an illegal value to URP, not "no MSAA". Why MSAA:
-    // Assets/Code/Services/Root/CLAUDE.md.
+    // Docs/Architecture/ENGINE_SETTINGS.md.
 
     /// <summary> AntiAliasingUtils.SnapSampleCount: the nearest legal count at or below the one
     /// asked for, never below one. </summary>

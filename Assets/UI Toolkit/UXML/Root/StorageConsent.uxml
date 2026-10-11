@@ -11,7 +11,7 @@
          button, which is the wrong thing to say about a folder the player is choosing to share.
 
          Every label is filled from C# and therefore carries `runtime-text` - see
-         Assets/Addressables/CLAUDE.md, section 11. -->
+         Docs/Architecture/LOCALIZATION.md, section 11. -->
     <ui:VisualElement name="storage-consent-view" class="safe-area-bleed nav-layer" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 22%; bottom: 25%; left: 22%;">
             <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">

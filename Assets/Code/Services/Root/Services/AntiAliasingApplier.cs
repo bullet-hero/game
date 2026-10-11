@@ -10,7 +10,7 @@ namespace BH.Services.Root.Services
 {
     // Three owners: sample count and HDR sit on the shared URP asset (survives exiting Play mode, so a
     // restore is owed), the method on the camera. Why MSAA/FXAA/none per platform and why priming
-    // stays off: Services/CLAUDE.md "Anti-aliasing is authored as a setting".
+    // stays off: Docs/Architecture/ENGINE_SETTINGS.md "Anti-aliasing is authored as a setting".
 
     /// <summary> Applies the player's anti-aliasing/HDR choice to URP and to the game camera, and
     /// restores whatever the project's own assets said when the session ends. </summary>

@@ -31,14 +31,16 @@ namespace BH.Services.Game
         private readonly CheckpointService _checkpoints;
         private readonly ScopeManager _scopes;
         private readonly UpdateRequiredView _updateRequired;
+        private readonly LevelProtectionService _protection;
 
         private readonly CompositeDisposable _disposables = new();
 
         public GameEntryPoint(GameData gameData, PlayerService playerService,
             GameCycleService levelService, ViewManager viewManager, LevelLoaderService levelLoader,
             LoadingScreenService loading, BotService bots, CheckpointService checkpoints,
-            ScopeManager scopes, UpdateRequiredView updateRequired)
+            ScopeManager scopes, UpdateRequiredView updateRequired, LevelProtectionService protection)
         {
+            _protection = protection;
             _updateRequired = updateRequired;
             _gameData = gameData;
             _playerService = playerService;
@@ -79,9 +81,13 @@ namespace BH.Services.Game
                 // THE BACKSTOP, not the gate: the menu already refuses a level that SAYS it is newer.
                 // This is the one whose metadata did not say so and whose document still is.
                 (bool IsCanceled, (BH.SDK.Models.Level Level, BH.SDK.Serialization.Serializers.SerializationType Format) Result) read;
+
+                // The menu asked for it before the scope switch (LevelsView.LoadLevel) and cached it here.
+                var info = _gameData.MetaInfo;
+                var passphrase = info.LevelProtected ? _protection.Get(info.Meta.LevelId) : null;
                 try
                 {
-                    read = await _levelLoader.LoadLevel(_gameData.MetaInfo, levelToken)
+                    read = await _levelLoader.LoadLevel(info, levelToken, passphrase: passphrase)
                         .SuppressCancellationThrow();
                 }
                 catch (NewerGenerationException e)
@@ -98,6 +104,9 @@ namespace BH.Services.Game
                 // reach InitLevel anyway and fail somewhere far from here.
                 if (read.Result.Level == null)
                 {
+                    // A wrong passphrase was cached unverified: forgotten, the next attempt asks again.
+                    if (info.LevelProtected) _protection.Forget(info.Meta.LevelId);
+
                     BHLogger.LogError<GameEntryPoint>("The level could not be read");
                     AbandonLoad();
                     return;

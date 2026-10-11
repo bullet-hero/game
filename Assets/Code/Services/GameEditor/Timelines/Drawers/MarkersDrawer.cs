@@ -9,7 +9,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 {
     // The line must sit below the clips, so this registers before TimelineItemsDrawer, which puts the flag
     // layer below FrameTextDrawer's: the flag is anchored to the ruler's BOTTOM to stay clear of the numbers.
-    // Rejected: two drawers, one per container (they duplicate the pool/diff loop). See Drawers/CLAUDE.md.
+    // Rejected: two drawers, one per container (they duplicate the pool/diff loop). See TIMELINES.md.
 
     /// <summary> Draws the level's markers: a thin full-height line in the main container and a small flag
     /// at the ruler's bottom, both in Marker.Color4. Informational (PickingMode.Ignore); frames arrive in

@@ -5,6 +5,8 @@ using BH.GameEditor.Base;
 using BH.SDK.Agent;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums;
+using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Objects;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
@@ -21,6 +23,13 @@ namespace BH.Services.GameEditor.Agent.Steps
         public int Frame;
         public JToken Value;
         public EaseType? Ease;
+
+        /// <summary> The space <see cref="Value"/> is given in; world exists for position only. </summary>
+        public AgentSpace Space;
+
+        /// <summary> Answers a world-space position; set by the runner, null in a test that needs none.
+        /// </summary>
+        public IAgentWorldSpace WorldSpace;
 
         public override string Verb => "key";
 
@@ -49,28 +58,32 @@ namespace BH.Services.GameEditor.Agent.Steps
                 return false;
             }
 
-            IKeyframeValueOperation valueOperation;
+            IKeyframe key;
             try
             {
-                var key = AgentKeyTracks.Build(AgentKeyTracks.KeyframeTypeOf(Track, obj), Value, local,
+                key = AgentKeyTracks.Build(AgentKeyTracks.KeyframeTypeOf(Track, obj), Value, local,
                     Ease ?? existing?.Ease ?? FrameRules.DefaultEase);
-
-                if (existing == null)
-                {
-                    var add = (IKeyframeOperation)ctx.Pool.Get(KeyOperationTypes.GetStructural(Track, obj));
-                    add.InitAdd(id, local);
-                    children.Add((LevelEditorOperation)add);
-                }
-
-                valueOperation = (IKeyframeValueOperation)ctx.Pool.Get(KeyOperationTypes.GetValue(Track, obj));
-                valueOperation.Init(id, local, key);
-                children.Add((LevelEditorOperation)valueOperation);
             }
             catch (AgentValueException exception)
             {
                 error = exception.Message;
                 return false;
             }
+
+            if (Space == AgentSpace.World
+                && !AgentWorldSpace.TryApply(WorldSpace, ctx.Scope is Prefab, obj, Frame, key, ref state, out error))
+                return false;
+
+            if (existing == null)
+            {
+                var add = (IKeyframeOperation)ctx.Pool.Get(KeyOperationTypes.GetStructural(Track, obj));
+                add.InitAdd(id, local);
+                children.Add((LevelEditorOperation)add);
+            }
+
+            var valueOperation = (IKeyframeValueOperation)ctx.Pool.Get(KeyOperationTypes.GetValue(Track, obj));
+            valueOperation.Init(id, local, key);
+            children.Add((LevelEditorOperation)valueOperation);
 
             ctx.Touch(id);
             ctx.Hint(AgentHintKey.LocalKeyframes);

@@ -129,7 +129,7 @@ namespace BH.Services.GameEditor.Timelines
             _add = Toolbar.Q<Button>("timeline-add");
 
             // Which buttons a tab carries is authored in UXML (absent ENTIRELY when unsupported, see
-            // Timelines/CLAUDE.md), so every lookup below is null-checked.
+            // Docs/Editor/TIMELINES.md), so every lookup below is null-checked.
             _toolSelection = Toolbar.Q<Button>("timeline-tool-selection");
             _toolEdges = Toolbar.Q<Button>("timeline-tool-edges");
             _toolScissors = Toolbar.Q<Button>("timeline-tool-scissors");
@@ -155,7 +155,7 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void InitializeImpl()
         {
-            // WheelScrollScale multiplies the engine's notch (Timelines/CLAUDE.md). Set here, not in the
+            // WheelScrollScale multiplies the engine's notch (TIMELINES.md). Set here, not in the
             // constructor: it is virtual, and a base constructor runs before subclass fields are assigned.
             _view.mouseWheelScrollSize *= WheelScrollScale;
 
@@ -794,7 +794,7 @@ namespace BH.Services.GameEditor.Timelines
         private bool _updatingVertical;
 
         // The main view clamps and the side views COPY WHAT CAME OUT, never the value that went in: reading
-        // the scroller back is what decides where the end is (Timelines/CLAUDE.md, "The main view CLAMPS").
+        // the scroller back is what decides where the end is (TIMELINES.md, "The main view CLAMPS").
         private void SetHorizontal(float value)
         {
             if (_updatingHorizontal) return;
@@ -892,7 +892,7 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         // Driven off the MarkArrowDirty redraw, not TimeArrowDrawer.CurrentFrameChanged: that is the
-        // user-edit channel and stays silent on the playback path (Timelines/CLAUDE.md, "timeline-time
+        // user-edit channel and stays silent on the playback path (Docs/Editor/TIMELINES.md, "timeline-time
         // label").
 
         /// <summary> Writes the playhead's frame into "timeline-time-label", if this timeline has
@@ -1854,7 +1854,7 @@ namespace BH.Services.GameEditor.Timelines
             Root.schedule.Execute(ExecuteScheduledRedraw);
         }
 
-        // Why a separate path from MarkDirty: Timelines/CLAUDE.md, "Moving the playhead is MarkArrowDirty".
+        // Why a separate path from MarkDirty: TIMELINES.md, "Moving the playhead is MarkArrowDirty".
 
         /// <summary> Invalidates the time cursor ONLY. A MarkDirty arriving afterwards upgrades the
         /// scheduled pass to a full one, never the reverse. </summary>

@@ -2,8 +2,50 @@
 
 `Services.Root`'s `UINavigationService` plus `Services.Shared/UI/`'s `NavigationScan` (which subtree
 owns navigation, what is focused first) and `NavigationGeometry` (which element lies in a direction).
-The rules are in `Assets/Code/Services/Root/Services/CLAUDE.md`; this file holds the traps and the
-reasons behind them, which the code carries only as one-line pointers.
+This file holds the rules, the traps and the reasons behind them, which the code carries only as
+one-line pointers; `Assets/Code/Services/Root/Services/CLAUDE.md` keeps a summary.
+
+Everything outside the editor is playable with a pad or a keyboard alone. The service is registered
+in `RootScope` beside `SafeAreaService`/`OrientationService` and given the same element they get -
+the PANEL root, since a modal in `overlay-host` is a navigation layer as much as a screen is.
+
+**The rules in short**, each expanded below:
+
+- **A LAYER IS A USS CLASS, `nav-layer`**, read with `ClassListContains` and matched by no stylesheet.
+  The active layer is the LAST one in tree order that is displayed, re-resolved every frame.
+  `nav-first` picks the element that takes the first focus, `nav-skip` excludes a subtree.
+- **THE BOUNDARY IS A BOUNCE, NOT A FENCE**: focus that lands outside the active layer is pushed back.
+- **A PAD'S SUBMIT IS NOT A CLICK**: the service synthesises a `ClickEvent`, once, centrally, and
+  **only when the focused element is inside the active layer** - a running level claims no layer,
+  and South is both the dash and the device-abstract Submit, so without that gate a dash pressed
+  whatever the engine's ring had wandered onto. `LogDeclinedSubmits` prints the ones it refuses.
+- **THE MOVE IS ALWAYS CONSUMED**, and the direction resolved here rather than by the engine:
+  geometry decides (`NavigationGeometry`, cross-axis weighted so a column stays a column); document
+  order is the last resort, for the holes geometry cannot answer. Navigation stands aside entirely
+  while a `.unity-base-dropdown` list is open - it brings its own.
+- **`.nav-visible` is this project's `focus-visible`** - set by a move or a submit, cleared by a mouse
+  MOVEMENT, put on the ACTIVE LAYER and never on the panel root. A surface that draws a ring without
+  being a layer (the editor's search palette and picker) claims one through `RegisterRingScope`.
+- **The editor is not navigable and gains an exit instead** - `Services.GameEditor`'s
+  `EditorEscapeService`, on Back and on the pad's Start.
+
+## The device the player is holding (`InterfaceDeviceService`)
+
+`Services.Root`'s `InterfaceDeviceService` (`Services/InterfaceDeviceService.cs`) is the "what is the
+player holding" half, and is
+deliberately not `ControlDeviceResolver`: that one answers who steers the AVATAR and is gated by the
+player's own checkboxes, the platform and the hardware, all wrong for a menu. It samples edges and
+stick deflections (never `wasUpdatedThisFrame`, which a connected pad reports every frame), hides the
+mouse cursor while a pad leads - enforced per frame, then handed back ONCE so `KeyboardMouseDriver`'s
+own hide-while-steering keeps working - and reports every switch.
+
+What DRAWS that switch is `Services.Menu`'s `DeviceToastView`, bottom right of the main menu for a
+second, using the same `.controls-device-icon--*` picture Settings does - and it lives in that
+assembly rather than in the panel root beside the stats overlay because it belongs to ONE screen: it
+is an orientation aid for a session that has just started, and over a running level or the editor it
+would be a notification about something the player is not thinking about. The FIRST answer of a
+session is never announced (`Services.Shared`'s pure `InterfaceDeviceTracker`): arriving with a mouse
+is the case nothing needs to be said about.
 
 ## The service (`UINavigationService`)
 

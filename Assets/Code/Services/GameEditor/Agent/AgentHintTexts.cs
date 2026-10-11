@@ -24,6 +24,10 @@ namespace BH.Services.GameEditor.Agent
                 "The level changed since your last read. Read again, then resend the batch with the new revision.",
             [AgentHintKey.PrefabMode] =
                 "The editor is in Prefab Mode: object ids belong to the template, and level-wide calls need prefab_mode_exit.",
+            [AgentHintKey.ContextMissing] =
+                "The level has no context file yet. Create ai/CONTEXT.md with context_write once you learn something a later session needs; guide topic \"context\" shows its sections.",
+            [AgentHintKey.ContextNotUndoable] =
+                "context_write saves straight to the level folder: it is no history step, and Undo does not revert it.",
         };
 
         public static string Of(string key) => Texts.TryGetValue(key, out var text) ? text : key;

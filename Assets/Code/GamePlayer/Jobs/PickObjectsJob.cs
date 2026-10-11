@@ -14,7 +14,7 @@ using vertoker.CollisionDetection2D;
 namespace BH.GamePlayer.Jobs
 {
     // The editor's object picker: what is drawn is what is clicked (shape or collider, an effect's particle
-    // bounds, else the rect); inactive objects are skipped. The rules: Providers/CLAUDE.md (PickAll).
+    // bounds, else the rect); inactive objects are skipped. The rules: SHAPE_RENDERING.md (PickAll).
 #if BH_USE_BURST
     [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
 #endif

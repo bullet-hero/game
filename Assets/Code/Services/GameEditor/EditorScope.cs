@@ -2,7 +2,9 @@
 using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Agent;
+using BH.Services.GameEditor.Agent.Music;
 using BH.Services.GameEditor.Agent.Read;
+using BH.Services.GameEditor.Agent.Vision;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorAudio;
@@ -219,6 +221,21 @@ namespace BH.Services.GameEditor
             builder.Register<AgentValidateHandlers>(Lifetime.Singleton).AsSelf();
             builder.Register<AgentRawHandlers>(Lifetime.Singleton).AsSelf();
             builder.Register<AgentCommandHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentFrameProbe>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<SchematicRenderer>(Lifetime.Singleton).AsSelf();
+            builder.Register<ExplainService>(Lifetime.Singleton).AsSelf();
+            builder.Register<ShapesAtlas>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentVisionHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentPresence>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<AgentCaptureService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<AgentRevealService>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentCaptureHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AudioAnalysisService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<AgentMusicHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentBeatgridHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AiContextFolder>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<AgentContextHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentGuideHandlers>(Lifetime.Singleton).AsSelf();
             builder.Register<EditorAgentHandlers>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             // The authoring half of the statistics. It writes only the editor block of a level file
@@ -277,6 +294,7 @@ namespace BH.Services.GameEditor
                 .WithParameter("viewportPanel", inputPanelElement)
                 .AsSelf().AsImplementedInterfaces();
             builder.RegisterViewUnmanaged<NotificationView>(root, "console-panel");
+            builder.RegisterViewUnmanaged<AgentBadgeView>(root, "agent-badge");
             builder.RegisterViewUnmanaged<FrameHierarchyView>(root, "frame-hierarchy-panel");
             builder.RegisterViewUnmanaged<InspectorView>(root, "inspector-tab");
             builder.RegisterViewUnmanaged<InspectorKeyView>(root, "inspector-keyframe-tab");

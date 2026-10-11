@@ -17,7 +17,7 @@ namespace BH.Core.Utils
     public static class ShapeShaderResolver
     {
         // Auto NEVER changes how a level looks: opaque only when every alpha provably resolves to 1, anything
-        // unproven is transparent. Contract in full: Core/CLAUDE.md, "ShaderType is authored".
+        // unproven is transparent. Contract in full: SHAPE_GEOMETRY.md (Docs), "The render path".
 
         /// <summary> Resolves the authored ShaderType into the opaque/transparent decision. </summary>
         public static bool ResolveOpaque(ShapeObject shapeObject, bool textureOpaque,

@@ -588,6 +588,27 @@
     background-image: url("project://database/Assets/Art/Sprites/Vector/Down.svg?fileID=7388822144124034973&guid=6092803b2fa94a34cbbd03beb3167cdf&type=3#Down");
 }
 
+/* ==================== The AI badge (AgentBadgeView) ====================
+
+   Beside the viewport tool toggle, in the one row that never folds away, so Stop stays reachable
+   with every tool hidden. Link blue while a client is connected, warning amber while it works. */
+#container .agent-badge {
+    flex-direction: row;
+    align-items: center;
+    height: var(--size-editor-tool);
+    padding-left: var(--size-border-space);
+}
+#container .agent-badge__label {
+    color: var(--color-link);
+    -unity-text-align: middle-left;
+}
+#container .agent-badge--working .agent-badge__label {
+    color: var(--color-warning);
+}
+#container .agent-badge__button {
+    height: 100%;
+}
+
 /* ============================================================
    the fold button's three rungs
    ============================================================ */

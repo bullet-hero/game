@@ -1,7 +1,7 @@
 # Localization - making every visible string come from the table
 
 > **Status:** built and shipped; recorded 2026-09-08. All three copies of the strings were in sync
-> when this was written; `Assets/Addressables/CLAUDE.md` is the standing description.
+> when this was written; `Docs/Architecture/LOCALIZATION.md` is the standing description, summarised in `Assets/Addressables/CLAUDE.md`.
 
 Status: DONE, and all three copies agree. Every string the game shows resolves from the table, in
 BOTH shipped locales - 1594 entries, 0 without English, 0 without Russian - and the table, the CSV
@@ -59,6 +59,15 @@ things `HintService` had been doing on the side:
 
 `HintService` now sits on top of it and knows only about hint KEYS - the two suffixes and the
 Guidelines index, which it still derives from the table itself rather than from a second list.
+
+**It is the one path from a key NAME to localized text in C#**, and it lives in `Services.Root`
+because that is the layer that already reaches `UnityEngine.Localization` (`SettingsApplier` mirrors
+the language into it), it outlives every screen swap, and all three screen assemblies reference the
+interface it implements. UXML binds by numeric entry id and needs nothing from it; everything a
+screen builds in CODE does - a generator's `NameKey`, an operation's `OperationNameKey`, a rule's
+message, an enum dropdown's choices. `HintService` is one caller among many. It consults
+`BuildSpecService` first and the string table second, which is how a build answers a key no other
+build may contain (`Docs/Architecture/BUILD_SPECIFICATIONS.md`).
 
 ## 3. Why the contract lives in `Services.Shared`
 
@@ -396,7 +405,7 @@ the room the field needed. They are `HintTooltipButton`s beside their field now,
 were RENAMED to `hint_level_*` rather than recreated, so every Russian sentence survived the move.
 
 The two notes on other tabs are deliberately left: `raw-disclaimer` is a permanent in-tab banner by
-design (see `Services/GameEditor/ViewsUnmanaged/Raw/CLAUDE.md` - the Raw tab has no confirmation checkbox precisely
+design (see `Docs/Editor/EDITOR_VIEWS.md`, "The Raw tab" - the Raw tab has no confirmation checkbox precisely
 because the warning is always on screen), and the Font Cache tab's is outside the two tabs this pass
 covered.
 

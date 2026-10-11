@@ -70,6 +70,10 @@ namespace BH.Services.Shared.Levels
         private const string UnverifiedKey = "root_level-entry_unverified";
         private const string NewerVersionKey = "root_level-entry_newer-version";
         private const string NewerFileKey = "root_level-entry_newer-file";
+        private const string MetaMissingKey = "root_level-entry_meta-missing";
+        private const string MetaMissingBadgeKey = "root_level-entry_meta-missing-badge";
+        private const string LevelMissingKey = "root_level-entry_level-missing";
+        private const string LevelMissingBadgeKey = "root_level-entry_level-missing-badge";
 
         // LONG ENOUGH TO SKIP THE KEYS OF A WORD BEING TYPED, short enough that the list still reads as
         // answering the field. Emptying the field is not delayed: that is one press asking for the
@@ -515,7 +519,27 @@ namespace BH.Services.Shared.Levels
             // read as played badly.
             ApplyProgress(cell, info);
 
+            if (info.MetaMissing || info.LevelMissing) BindMissingDocument(cell, info);
+
             cell.Preview.SetImage(info.Logo);
+        }
+
+        // A folder missing one of its two documents says which, in the badge (both layouts) and the
+        // subtitle (list only, where the description would have been).
+        private void BindMissingDocument(SearchCell cell, in LevelMetaInfo info)
+        {
+            if (info.MetaMissing)
+            {
+                cell.SetBadge(_text.GetOr(MetaMissingBadgeKey, "No metadata"));
+                if (_layout == SearchCellLayout.List)
+                    cell.SetSubtitle(_text.GetOr(MetaMissingKey, "Metadata is missing or damaged"));
+                return;
+            }
+
+            cell.SetBadge(_text.GetOr(LevelMissingBadgeKey, "No level file"));
+            if (_layout == SearchCellLayout.List)
+                cell.SetSubtitle(_text.GetOr(LevelMissingKey,
+                    "The level file is missing, so the level cannot be played"));
         }
 
         private void BindNewerFile(SearchCell cell, in LevelMetaInfo info)

@@ -7,7 +7,7 @@
          answer is a decline, which the caller records the same way. Laid out like StorageConsent.uxml.
 
          Every label is filled from C# and therefore carries `runtime-text` - see
-         Assets/Addressables/CLAUDE.md, section 11. -->
+         Docs/Architecture/LOCALIZATION.md, section 11. -->
     <ui:VisualElement name="tutorial-offer-view" class="safe-area-bleed nav-layer" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 16%; right: 14%; bottom: 16%; left: 14%;">
             <ui:VisualElement name="top" style="height: 24%; flex-direction: row;">

@@ -132,3 +132,53 @@ case is its name and body.
   at 0.25, 63 at 0.75). `HitboxRingMathTests` sweep the whole 0..16 domain. `UiSoundCatalogTests`,
   `ShortcutCatalogTests` (an empty default must resolve to nothing; F11 is Global because the window
   is the same on every screen).
+
+## `GameEditor.Tests`: what the locks pin
+
+EditMode; summarised in `Assets/Code/GameEditor/Tests/CLAUDE.md`. The operation-wide harness facts (a
+`Prefab` as `TargetScope`, the round-trip sweep, the creation contract) are
+`Docs/Architecture/LEVEL_OPERATIONS.md`, "Testing operations"; the Raw tree's fixtures are
+`Docs/Editor/RAW_TAB.md`.
+
+- `KeyframeOperationTests` - `KeyframeOperation<,,>`'s protected static sorted-list helpers
+  (`FindIndexByFrame`/`FindInsertIndex`/`FindNearest`), exercised through a minimal
+  `PosKey`/`Float2KeyState` stand-in subclass.
+- `PlayerKeyDefaultsTests` - the first key of an empty player track plays as the empty track did (flags
+  on, Size/Speed neutral), and a non-empty track still copies its nearest key.
+- `AudioTrackSpanFitTests` - `OpLevelAudioTrackSpanFit.Fit`'s clip-seconds->level-frames math (Speed both
+  ways, `OffsetTime`, round-up, the level-end cut, the degenerate one-frame cases).
+- `OpGroupTests` - the composite's order guarantees (forward Redo, REVERSE Undo, nesting) and that `Reset`
+  clears the group without touching the children themselves, through minimal journalling stand-in
+  operations. The stand-in must stay constructible with no arguments: `OperationPool`'s static constructor
+  `Activator.CreateInstance`s every non-abstract `LevelEditorOperation` in the AppDomain, this fixture's
+  included.
+- `OperationPoolCompositeTests` - that `Release` returns a group's children before resetting it, and
+  recurses through nesting; the collaborators are constructed with null innards, since the pool only
+  null-checks them.
+- `MixedValueTests` - `TryGetCommon`/`AllEqual`/`Mask`, including the case the mask exists for: a shared X
+  beside a differing Y.
+- `OperationGraphTests` - the tree. The promise the ring buffers could not make is the one worth reading:
+  an Add after an Undo KEEPS the abandoned branch and its operation. The rest pins what must NOT have
+  changed (the undo/redo pointer, redo taking the branch most recently left), plus lane stability,
+  `CountStepsTo`/`TryStepToward` in both directions, both eviction steps, and `IsDirty` across a branch
+  switch that lands back at the save point's own depth.
+- `OpLevelPasteObjectsTests` - the paste's model half, driven against a `Prefab` as `TargetScope` so the
+  `LevelState` writes are skipped and no native collections are needed: fresh ids, internal parent remap,
+  root-only frame alignment, an Undo that removes exactly what it added, and the one that the cache exists
+  for - redo-after-undo reusing the same `ObjectId`s.
+- `CreateObjectOperationTests` - `CreateObjectOperation`'s `FindFirstFreeLayer`, through a minimal
+  `TestOp`/`TestScope` pair: an occupied layer under the same parent pushes the new object apart, two
+  different parents can reuse the same *local* layer without colliding, and two different parents **can
+  still** collide despite different local layers when their effective layers coincide.
+- `CreationSpanTests` - where a new object lands on the TIME axis, the half `CreateObjectOperationTests`
+  does not cover: with a parent object it spans that parent with both anchors ticked and the playhead is
+  ignored (inside a template that is the root, even with the reference unset), without one it still starts
+  at the frame handed in. Also pins the lane, since the root is not in `Objects` and must not read as free.
+- `OpLevelObjectSplitTests` - the Scissors refusal (`CanCut`), both ends of it: an ordinary object and a
+  placement are cuttable, a materialized child is not, and an id the scope does not hold answers no rather
+  than yes, since the caller is about to run an operation against it.
+- `OperationRefusalTests` - `WasRefused` on the refusing operations: the Redo writes nothing, says so, and
+  `Reset` clears it (what `LevelEditor.Execute` retracts on).
+- `ModificationRecorderTests` - `ModificationRecorder`'s `TryFind`/`Record`/`Revert` triad, including the
+  scope-relative-id trap.
+- `BeatSegmentOperationTests` - `OpLevelBeatSplit.SplitOffset` (`LEVEL_OPERATIONS.md`, "Beat operations").

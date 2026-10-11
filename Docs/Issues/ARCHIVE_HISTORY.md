@@ -334,7 +334,8 @@ refusal above is what would let anybody notice.
 
 ## What goes into an archive
 
-Composition is computed **from the model**, never from a directory listing.
+Composition is computed **from the model**, never from a directory listing - with one exception
+since the AI context arrived: a level's `ai/` folder, which no model names (SDK `Docs/ARCHIVE.md`).
 
 | `ResourceUriType` | What export does |
 |---|---|
@@ -373,7 +374,11 @@ dropped**, with a count in the report: silent inclusion and silent dropping are 
   serialized, never logged, wiped on `Forget`/`Clear`/`Dispose`. `char[]` rather than `string`
   because a string cannot be zeroed. That is a real limit rather than a guarantee - the passphrase
   already exists as a string in the text field it was typed into - and doing the possible half is not
-  made pointless by the impossible one.
+  made pointless by the impossible one. `Services/LevelProtectionService.cs` is the passphrase cache
+  for the session only, and it never
+  touches a disk (no settings file, no save, no bug report, no console). Without it a protected level
+  would ask on every open: once for the menu, once more for the editor, and again every time autosave
+  fires.
 - The prompt is raised from **both** level browsers before the scope switch, so everything downstream
   opens the level without knowing it was protected. A cached passphrase that turns out wrong is
   forgotten, so the next click asks again.

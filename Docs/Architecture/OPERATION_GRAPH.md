@@ -139,3 +139,40 @@ the split is the same: the game pays where memory is scarce.
   tree would have to choose which branch to drop, a content decision nothing here may make, so a change
   applies the next time the editor opens, when the tree is empty. The platform is a parameter, not an engine
   read, so `OperationBuffer` is constructible in a test.
+
+## `GameEditor`'s `Services/`: the graph, the facade, the gate and the pool
+
+Summarised in `Assets/Code/GameEditor/Services/CLAUDE.md`, which links here.
+
+- **`OperationGraph` + `OperationNode`** - the tree above. Its capacity is
+  `GameEditorSettings.Savings.HistoryLength` (the `UserSettings.GameEditor.Savings` value, 512). A lane:
+  `Add` onto a leaf continues that leaf's lane, `Add` onto a node that already has children takes
+  `++_laneCounter`. **`IsDirty` compares `Current` against `SavedNode`**; the old
+  `_dirtyUndoCountCached`/`_dirtyBranchChanged` pair existed because a stack depth cannot express "am I
+  back where I saved" - two states share a depth, and a full ring buffer's depth stopped moving at all.
+  An evicted node is `Reset()` as well as detached, since `Contains` answers by walking `Parent`.
+  `DroppedBranches` counts whole branches the budget took this session and `IsTruncated` says the root
+  has moved, so the History tab's (`LevelHistoryView`) first row reads "Earlier history dropped" instead
+  of claiming to be the level being opened: the budget is finite, so a long enough session WILL drop work
+  that was asked to be kept, and a branch that vanishes with nothing said reads as the feature having
+  lost it rather than as a limit being reached.
+- **`OperationBuffer`** - the facade over that graph, keeping the surface every consumer already holds
+  (`Add`/`TryUndo`/`TryRedo`/`Clear`/`CanUndo`/`CanRedo`/`IsDirty`/`ResetDirty`/`BufferUpdated`). The
+  pointer-moving calls do not raise `BufferUpdated` themselves; the applier calls `NotifyApplied` once the
+  operation has run, so no listener sees the level from before the edit. `Graph` and `Current` are the
+  doors for the history tab and the jump driver; `TryStepToward` is one step of a jump. `UndoBuffer`/
+  `RedoBuffer` are the root->`Current` path and the preferred chain rather than two arrays.
+- **`LevelEditor.IsLocked`** - the editor's **read-only** gate, set by `EditorReadOnlyService` while a
+  history jump replays. `Execute` refuses **and releases the refused operation into the pool** (every
+  caller rents before calling, so an early return leaks it); `Undo`/`Redo` refuse and return null.
+  `TryStepJump` is deliberately NOT gated - it is what holds the lock. Its `notify` parameter suppresses
+  the `Subject`s alone, never `ResyncIfPrefabScoped`, which is part of applying rather than of reporting.
+- **`OperationPool`** - reflects `ReflectionUtils.GetImplementations<LevelEditorOperation>()` once
+  (static ctor) to build one `ObjectPool<T>` per concrete operation type; `Get<TOp>()`/`Get(Type)` both
+  exist because some callers (timeline drag/drop) only have a `System.Type` at hand. Always pair `Get`
+  with either an `Execute` (the GRAPH releases it - on `LevelEditor.Clear()`, or when it is evicted) or an
+  explicit `Release` if you decide not to execute it after all. `LevelEditor.Clear` does not walk the
+  undo/redo lines itself: such loops only ever reach the line the author is standing on, so every
+  abandoned branch would leak. `Release` recurses into an `ICompositeOperation`'s children **first** -
+  the pool's release hook runs `Reset()`, which empties the child list
+  (`Docs/Architecture/LEVEL_OPERATIONS.md`, `ICompositeOperation`).

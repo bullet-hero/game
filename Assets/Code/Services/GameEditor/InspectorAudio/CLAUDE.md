@@ -17,7 +17,7 @@ same shape as `InspectorEffect/`, for `AudioEffects` on a `LevelTrack`:
   `inspector-audio-span-fit` runs `OpLevelAudioTrackSpanFit` with the clip's length and nothing else,
   and `inspector-audio-span-fit-level` grows the level's `FrameDuration` first (it never shrinks it)
   and then runs the same fit in one undo group; both are disabled without a resolvable clip or at
-  `Speed == 0` (a frozen track has no length to fit).
+  `Speed == 0` (a frozen track has no length to fit). Both ask `DangerousActionView` first.
   **Every row here carries a `?` and a reset, and which of the two hint kinds it is decides where
   its key is WRITTEN.** A field's is a `HintTooltipButton` built in C#, so its key is a whole
   literal in the `FieldSpec` beside the field's own min/max/default - `LocalizationKeyAudit` scans

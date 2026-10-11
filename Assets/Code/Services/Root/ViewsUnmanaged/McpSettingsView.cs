@@ -14,13 +14,14 @@ namespace BH.Services.Root.ViewsUnmanaged
     // Settings -> Game Editor: the MCP section. It binds to the bridge (which owns local.json), never to
     // SettingsValues, so the tab's Reset leaves it alone. Absent on mobile, where the bridge never starts.
 
-    /// <summary> The MCP foldout on the Settings screen's Game Editor tab: enable, port, state, client config.
-    /// </summary>
+    /// <summary> The MCP foldout on the Settings screen's Game Editor tab: enable, port, what a capture does
+    /// to the playhead, revealing AI edits, state, client config. </summary>
     public class McpSettingsView : View
     {
         private const string OffKey = "settings_game-editor_mcp-state-off";
         private const string ListeningKey = "settings_game-editor_mcp-state-listening";
         private const string ConnectedKey = "settings_game-editor_mcp-state-connected";
+        private const string StoppedKey = "settings_game-editor_mcp-state-stopped";
         private const int MinFixedPort = 1024;
         private const int MaxPort = 65535;
 
@@ -29,9 +30,11 @@ namespace BH.Services.Root.ViewsUnmanaged
 
         private readonly Toggle _enabled;
         private readonly IntegerField _port;
+        private readonly Toggle _followAi;
+        private readonly Toggle _reveal;
         private readonly Label _state;
         private readonly Button _copy;
-        private readonly CompositeDisposable _disposables = new(5);
+        private readonly CompositeDisposable _disposables = new(8);
 
         public McpSettingsView(ILocalizedText text, AgentBridgeService bridge, VisualElement root) : base(root)
         {
@@ -40,6 +43,8 @@ namespace BH.Services.Root.ViewsUnmanaged
 
             _enabled = Root.Q<Toggle>("mcp-enabled");
             _port = Root.Q<IntegerField>("mcp-port");
+            _followAi = Root.Q<Toggle>("mcp-follow-ai");
+            _reveal = Root.Q<Toggle>("mcp-reveal-edits");
             _state = Root.Q<Label>("mcp-state");
             _copy = Root.Q<Button>("mcp-copy-config");
         }
@@ -53,9 +58,12 @@ namespace BH.Services.Root.ViewsUnmanaged
 
             _enabled.SubscribeCallbackValue<bool>(OnEnabledChanged).AddTo(_disposables);
             _port.SubscribeCallbackValue<int>(OnPortChanged).AddTo(_disposables);
+            _followAi.SubscribeCallbackValue<bool>(OnFollowAiChanged).AddTo(_disposables);
+            _reveal.SubscribeCallbackValue<bool>(OnRevealChanged).AddTo(_disposables);
             _copy.SubscribeCallback<ClickEvent>(_ => CopyConfig()).AddTo(_disposables);
 
             _bridge.StateChanged.Subscribe(_ => RefreshState()).AddTo(_disposables);
+            _bridge.StoppedChanged.Subscribe(_ => RefreshState()).AddTo(_disposables);
             _text.LanguageChanged.Subscribe(_ => RefreshState()).AddTo(_disposables);
 
             Push();
@@ -78,6 +86,8 @@ namespace BH.Services.Root.ViewsUnmanaged
             var settings = _bridge.Settings;
             _enabled.SetValueWithoutNotify(settings.Enabled);
             _port.SetValueWithoutNotify(settings.Port);
+            _followAi.SetValueWithoutNotify(settings.PlayheadAfterCapture == PlayheadAfterCapture.FollowAi);
+            _reveal.SetValueWithoutNotify(settings.RevealAiEdits);
             RefreshState();
         }
 
@@ -102,6 +112,20 @@ namespace BH.Services.Root.ViewsUnmanaged
             Apply(settings);
         }
 
+        private void OnFollowAiChanged(ChangeEvent<bool> e)
+        {
+            var settings = _bridge.Settings;
+            settings.PlayheadAfterCapture = e.newValue ? PlayheadAfterCapture.FollowAi : PlayheadAfterCapture.Return;
+            Apply(settings);
+        }
+
+        private void OnRevealChanged(ChangeEvent<bool> e)
+        {
+            var settings = _bridge.Settings;
+            settings.RevealAiEdits = e.newValue;
+            Apply(settings);
+        }
+
         private void Apply(AgentLocalSettings settings)
         {
             _bridge.Apply(settings);
@@ -110,7 +134,7 @@ namespace BH.Services.Root.ViewsUnmanaged
 
         private void RefreshState()
         {
-            var text = _bridge.State switch
+            var text = _bridge.Stopped ? _text.Get(StoppedKey) : _bridge.State switch
             {
                 AgentBridgeState.Listening => _text.Get(ListeningKey, _bridge.Port),
                 AgentBridgeState.Connected => _text.Get(ConnectedKey, _bridge.Port),

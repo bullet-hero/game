@@ -92,7 +92,7 @@ namespace BH.Services.Shared.Controls.Drivers
 
             // A finger that came down on a button belongs to that button - same rule the mouse follows,
             // see ControlPointerGuard and MoveBeganOverUi.
-            if (MoveBeganOverUi(touch, context))
+            if (MoveBeganOverUi(touch, context) || context.SteeringBlocked)
                 return ControlSample.Idle(ControlMode.Absolute, dash);
 
             var normalized = ControlInputMath.ScreenToNormalized((float2)touch.screenPosition);
@@ -107,7 +107,7 @@ namespace BH.Services.Shared.Controls.Drivers
         {
             if (!TryGetMoveTouch(touches, out var touch)) return ControlSample.Idle(ControlMode.Relative, dash);
 
-            if (MoveBeganOverUi(touch, context))
+            if (MoveBeganOverUi(touch, context) || context.SteeringBlocked)
                 return ControlSample.Idle(ControlMode.Relative, dash);
 
             var delta = ControlInputMath.PixelDeltaToNormalized((float2)touch.delta);
@@ -152,8 +152,9 @@ namespace BH.Services.Shared.Controls.Drivers
         {
             if (touch.touchId == _uiCheckedTouchId) return _moveBeganOverUi;
 
+            // A finger that comes down while steering is blocked is dead until lifted, like one on the UI.
             _uiCheckedTouchId = touch.touchId;
-            _moveBeganOverUi = context.IsOverUi((float2)touch.startScreenPosition);
+            _moveBeganOverUi = context.SteeringBlocked || context.IsOverUi((float2)touch.startScreenPosition);
             return _moveBeganOverUi;
         }
 

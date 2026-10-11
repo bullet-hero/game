@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading;
+using BH.SDK.Agent;
+using BH.SDK.Agent.Imaging;
+using BH.SDK.Agent.Messages;
+using BH.SDK.Models;
+using BH.SDK.Models.Resources;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Agent.Music;
+using BH.Services.GameEditor.Agent.Read;
+using BH.Services.Shared;
+using BH.Services.Shared.Agent;
+using Cysharp.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+
+namespace BH.Services.GameEditor.Agent.Vision
+{
+    /// <summary> The methods that take the shared playhead: <c>view.capture</c>, <c>view.filmstrip</c>,
+    /// <c>playhead.get</c> and <c>playhead.set</c>. Each refuses while the author is busy. </summary>
+    public sealed class AgentCaptureHandlers
+    {
+        private static readonly Pixel SheetBackground = new(24, 24, 28, 255);
+        private static readonly Pixel LabelColor = new(255, 255, 255, 255);
+
+        private readonly GameData _gameData;
+        private readonly EditorAgentSession _session;
+        private readonly AgentCaptureService _capture;
+        private readonly AgentPresence _presence;
+        private readonly UserActivityMonitor _activity;
+        private readonly AgentBridgeService _bridge;
+
+        public AgentCaptureHandlers(GameData gameData, EditorAgentSession session, AgentCaptureService capture,
+            AgentPresence presence, UserActivityMonitor activity, AgentBridgeService bridge)
+        {
+            _gameData = gameData;
+            _session = session;
+            _capture = capture;
+            _presence = presence;
+            _activity = activity;
+            _bridge = bridge;
+        }
+
+        public async UniTask<JToken> ViewCapture(JToken parameters, CancellationToken token)
+        {
+            var request = Read.AgentRequest.Read<ViewCaptureRequest>(parameters);
+            var level = OpenLevel(refuseTemplate: true);
+            var frame = AgentVisionHandlers.ReadFrame(request.Frame, level, "frame", AgentTimeContext.Of(level));
+            _capture.CheckIdle();
+
+            var settings = _bridge.Settings;
+            var side = AgentVisionMath.LongestSide(request.Size, settings.MaxImageSide);
+            AgentCaptureMath.ImageSize(side, _capture.CameraAspect, out var width, out var height);
+
+            AgentCaptureRun run;
+            using (_presence.BeginWork($"capture f{frame}"))
+                run = await _capture.CaptureAsync(new[] { frame }, width, height, settings.PlayheadAfterCapture, token);
+
+            var image = run.Images[0];
+            var playhead = _capture.PlayheadFrame;
+            var result = new ViewCaptureResult
+            {
+                Frame = frame,
+                Playhead = playhead,
+                Png = Convert.ToBase64String(PngEncoder.Encode(image)),
+                Width = image.Width,
+                Height = image.Height,
+                Legend = $"frame {frame} rendered through the level camera at {image.Width}x{image.Height} px, " +
+                         "as the player sees it (black bars where the camera's aspect differs); editor overlays " +
+                         $"hidden. {PlayheadNote(run.Outcome, playhead)}",
+            };
+
+            return JObject.FromObject(AgentScope.Stamp(_gameData, _session, result));
+        }
+
+        public async UniTask<JToken> ViewFilmstrip(JToken parameters, CancellationToken token)
+        {
+            var request = Read.AgentRequest.Read<ViewFilmstripRequest>(parameters);
+            var level = OpenLevel(refuseTemplate: true);
+            var frames = FilmstripFrames(request, level, out var note);
+            _capture.CheckIdle();
+
+            var settings = _bridge.Settings;
+            var side = AgentVisionMath.LongestSide(request.Size, settings.MaxImageSide);
+            AgentCaptureMath.SheetCell(frames.Count, side, _capture.CameraAspect, out var columns, out var width,
+                out var height);
+
+            AgentCaptureRun run;
+            using (_presence.BeginWork($"filmstrip of {frames.Count} frames"))
+                run = await _capture.CaptureAsync(frames, width, height, settings.PlayheadAfterCapture, token);
+
+            var grid = AgentTimeContext.Grid(level);
+            var labels = new List<string>(frames.Count);
+            foreach (var frame in frames) labels.Add(FrameLabel(frame, grid));
+            var sheet = ContactSheet.Compose(run.Images, labels, columns, SheetBackground, LabelColor);
+
+            var playhead = _capture.PlayheadFrame;
+            var result = new ViewFilmstripResult
+            {
+                Frames = frames,
+                Columns = columns,
+                Playhead = playhead,
+                Note = note,
+                Png = Convert.ToBase64String(PngEncoder.Encode(sheet)),
+                Width = sheet.Width,
+                Height = sheet.Height,
+                Legend = $"{frames.Count} frames rendered through the level camera, {width}x{height} px each, " +
+                         $"{columns} per row in reading order, the frame (and bar.beat on the beat grid) written " +
+                         "under each; editor overlays " +
+                         $"hidden. {PlayheadNote(run.Outcome, playhead)}",
+            };
+
+            return JObject.FromObject(AgentScope.Stamp(_gameData, _session, result));
+        }
+
+        public UniTask<JToken> PlayheadGet(JToken parameters, CancellationToken token)
+        {
+            OpenLevel(refuseTemplate: false);
+            return UniTask.FromResult<JToken>(JObject.FromObject(Playhead()));
+        }
+
+        public UniTask<JToken> PlayheadSet(JToken parameters, CancellationToken token)
+        {
+            var request = Read.AgentRequest.Read<PlayheadSetRequest>(parameters);
+            var level = OpenLevel(refuseTemplate: false);
+            var frame = AgentVisionHandlers.ReadFrame(request.Frame, level, "frame", AgentTimeContext.Of(level));
+
+            _capture.Seek(frame);
+            return UniTask.FromResult<JToken>(JObject.FromObject(Playhead()));
+        }
+
+        /// <summary> The frames a filmstrip request names: its explicit list, or a range spread evenly.
+        /// </summary>
+        public static List<int> FilmstripFrames(ViewFilmstripRequest request, Level level, out string note)
+        {
+            note = null;
+            var frames = new List<int>();
+            var time = AgentTimeContext.Of(level);
+
+            if (request.Frames != null && request.Frames.Count > 0)
+            {
+                if (request.From != null || request.To != null || request.Count != null)
+                    throw new AgentException(AgentErrorCode.InvalidParams,
+                        "give either frames, or from and to with an optional count - not both.");
+
+                if (request.Frames.Count > AgentRules.MaxFilmstripFrames)
+                    throw new AgentException(AgentErrorCode.InvalidParams,
+                        $"frames names {request.Frames.Count} frames; at most {AgentRules.MaxFilmstripFrames}.");
+
+                for (var i = 0; i < request.Frames.Count; i++)
+                    frames.Add(AgentVisionHandlers.ReadFrame(request.Frames[i], level, $"frames[{i}]", time));
+
+                return frames;
+            }
+
+            var last = AgentVisionHandlers.LastFrame(level);
+            var from = request.From == null
+                ? FrameRules.MinFrame
+                : AgentVisionHandlers.ReadFrame(request.From, level, "from", time);
+            var to = request.To == null ? last : AgentVisionHandlers.ReadFrame(request.To, level, "to", time);
+            if (to < from)
+                throw new AgentException(AgentErrorCode.InvalidParams, $"to ({to}) is before from ({from}).");
+
+            var count = request.Count ?? AgentRules.DefaultFilmstripFrames;
+            if (count < 1)
+                throw new AgentException(AgentErrorCode.InvalidParams, "count must be at least 1.");
+
+            if (count > AgentRules.MaxFilmstripFrames)
+            {
+                note = $"count {count} is over the limit; took {AgentRules.MaxFilmstripFrames}.";
+                count = AgentRules.MaxFilmstripFrames;
+            }
+
+            frames = AgentCaptureMath.SpreadFrames(from, to, count);
+            if (frames.Count < count)
+            {
+                var shorter = $"the range holds {frames.Count} distinct frames, not {count}.";
+                note = note == null ? shorter : note + " " + shorter;
+            }
+
+            return frames;
+        }
+
+        /// <summary> <c>f1840</c>, or <c>f1840 17.3</c> where the beat grid covers the frame. </summary>
+        public static string FrameLabel(int frame, MusicGrid grid)
+        {
+            var label = "f" + frame.ToString(CultureInfo.InvariantCulture);
+            return grid != null && grid.TryPositionOf(frame, out var position, out _)
+                ? label + " " + position
+                : label;
+        }
+
+        private PlayheadResult Playhead() => AgentScope.Stamp(_gameData, _session, new PlayheadResult
+        {
+            Frame = _capture.PlayheadFrame,
+            Playing = _capture.Playing,
+            AuthorBusy = _activity.IsAuthorBusy,
+        });
+
+        private Level OpenLevel(bool refuseTemplate)
+        {
+            if (!_gameData.ValidLevel || !_gameData.LevelState.Initialized)
+                throw new AgentException(AgentErrorCode.NoLevel, "The editor has no level open.");
+
+            if (refuseTemplate && _gameData.ActivePrefabId != null)
+                throw new AgentException(AgentErrorCode.PrefabMode,
+                    "A capture shows the level's frame, not a template; call prefab_mode_exit first.");
+
+            return _gameData.Level;
+        }
+
+        private static string PlayheadNote(AgentPlayheadOutcome outcome, int playhead) => outcome switch
+        {
+            AgentPlayheadOutcome.Returned => $"The playhead went back to frame {playhead}.",
+            AgentPlayheadOutcome.FollowedAi => $"The playhead stays on frame {playhead}, paused.",
+            _ => $"The playhead is on frame {playhead}.",
+        };
+    }
+}

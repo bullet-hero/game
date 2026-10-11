@@ -127,7 +127,8 @@ namespace BH.Core.Utils
         /// beside the personal library's four kind folders. </summary>
         public static DirectoryInfo GetCollectionsDirectoryInfo()
         {
-            var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.CollectionsDirectory);
+            var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory,
+                FileNames.CollectionsDirectory);
             return new DirectoryInfo(path);
         }
 
@@ -195,6 +196,13 @@ namespace BH.Core.Utils
         public static bool IsLevelProtected(DirectoryInfo levelDirectory) =>
             levelDirectory is { Exists: true }
             && FindProtectedDataFile(levelDirectory, FileNames.LevelFileBaseName) != null;
+
+        /// <summary> Whether this folder holds a level document, plain or encrypted. False for no
+        /// folder. </summary>
+        public static bool HasLevelDocument(DirectoryInfo levelDirectory) =>
+            levelDirectory is { Exists: true }
+            && (FindDataFile(levelDirectory, FileNames.LevelFileBaseName) != null
+                || FindProtectedDataFile(levelDirectory, FileNames.LevelFileBaseName) != null);
 
         // The level DOCUMENT, not the folder (any touched file moves it) and not metadata.json (also written
         // by rename and LevelDurationSyncService): when the author last WORKED on it. Default sorts last.

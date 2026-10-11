@@ -29,7 +29,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines
 {
-    // The Beat window's own strip (Timelines/CLAUDE.md, "The Beat window"). Its Beat lane drives the same
+    // The Beat window's own strip (TIMELINES.md, "The Beat window"). Its Beat lane drives the same
     // OpLevelBeat* operations as EventsTimelineView's, so a drag on either is one history entry. The
     // "timeline-beat-snap" button is authored HERE only; the flag is global session state.
 

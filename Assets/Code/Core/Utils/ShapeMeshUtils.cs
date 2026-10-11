@@ -120,7 +120,7 @@ namespace BH.Core.Utils
 
         // Channels past POSITION serve consumers other than the shape shader (a VFX mesh output has only the
         // vertex stream). The triangle order is FLIPPED against the authored data: Unity's front face is
-        // clockwise and a plain MeshRenderer culls back faces. Rationale: Core/CLAUDE.md, "Shapes".
+        // clockwise and a plain MeshRenderer culls back faces. Rationale: SHAPE_GEOMETRY.md (Docs).
 
         /// <summary>
         /// Builds the render mesh: positions, UV (<c>positionOS.xy + 0.5</c>), flat normal and tangent.

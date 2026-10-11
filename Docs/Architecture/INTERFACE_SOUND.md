@@ -42,7 +42,10 @@ the design record; the shape in short:
   menu button a few times a session, an author meets the editor for hours, and the same rate of
   feedback is fatigue. Viewport clicks, gizmo and timeline drags, scrubbing, hierarchy rows, field
   edits, the transport and beat tapping are all silent by design. `Services.GameEditor`'s
-  `EditorSoundService` is the only thing that sounds there.
+  `EditorSoundService` is the only thing that sounds there: the app-wide `UiSoundRouter` is silent
+  for the whole editor scope (`UiSoundScale.Editor`), and undo/redo is additionally gated on
+  `LevelEditor.IsLocked`, or a history-tree jump (one operation per frame) would be a comb rather
+  than a sound.
 - **AN AUTOSAVE IS NOT AN OUTCOME AND IS SILENT.** It is the same write `Ctrl+S` performs and it
   raises the same `EditorService.LevelSaved`, so the save clip played every few minutes at a moment
   nobody asked for anything - an action the author did not take cannot be feedback on one. That

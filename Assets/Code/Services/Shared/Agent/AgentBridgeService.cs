@@ -47,11 +47,13 @@ namespace BH.Services.Shared.Agent
         private readonly LocalSettingsService _local;
         private readonly AgentHandlerRegistry _registry;
         private readonly Subject<AgentBridgeState> _stateChanged = new Subject<AgentBridgeState>();
+        private readonly Subject<bool> _stoppedChanged = new Subject<bool>();
 
         private AgentLocalSettings _settings = new AgentLocalSettings();
         private Run _run;
         private AgentBridgeState _state;
         private bool _inFlight;
+        private bool _stopped;
         private string _lastError;
 
         public AgentBridgeService(LocalSettingsService local, AgentHandlerRegistry registry)
@@ -79,6 +81,13 @@ namespace BH.Services.Shared.Agent
         /// </summary>
         public Func<string> SessionIdSource { get; set; }
 
+        /// <summary> True after the author pressed Stop: every handshake is refused until
+        /// <see cref="AllowClients"/>. Not stored; switching the bridge off clears it too. </summary>
+        public bool Stopped => _stopped;
+
+        /// <summary> Raised on the main thread whenever <see cref="Stopped"/> changes. </summary>
+        public IObservable<bool> StoppedChanged => _stoppedChanged;
+
         public void Start()
         {
             _settings = AgentLocalSettings.Read(_local);
@@ -91,7 +100,28 @@ namespace BH.Services.Shared.Agent
         {
             _settings = value.Clone();
             _local.Set(AgentLocalSettings.Section, _settings);
+            if (!_settings.Enabled) SetStopped(false);
             Reconfigure();
+        }
+
+        /// <summary> Disconnects the client, cancels its call in flight and refuses every new handshake with
+        /// <see cref="AgentErrorCode.Stopped"/> until <see cref="AllowClients"/>. Main thread. </summary>
+        public void StopClients()
+        {
+            SetStopped(true);
+            _run?.DropClient();
+        }
+
+        /// <summary> Lets clients connect again after <see cref="StopClients"/>. Main thread. </summary>
+        public void AllowClients() => SetStopped(false);
+
+        private void SetStopped(bool stopped)
+        {
+            if (_run != null) _run.Refusing = stopped;
+            if (_stopped == stopped) return;
+
+            _stopped = stopped;
+            _stoppedChanged.OnNext(stopped);
         }
 
         public void Tick()
@@ -116,6 +146,8 @@ namespace BH.Services.Shared.Agent
             StopListening();
             _stateChanged.OnCompleted();
             _stateChanged.Dispose();
+            _stoppedChanged.OnCompleted();
+            _stoppedChanged.Dispose();
         }
 
         private void Reconfigure()
@@ -148,7 +180,7 @@ namespace BH.Services.Shared.Agent
                 var endpoint = AgentEndpoint.Create(port, Process.GetCurrentProcess().Id, gv);
                 endpoint.Write(path);
 
-                _run = new Run(listener, endpoint, path);
+                _run = new Run(listener, endpoint, path) { Refusing = _stopped };
                 _run.Begin();
                 BHLogger.Log<AgentBridgeService>($"MCP bridge listening on {AgentProtocol.Host}:{port}");
             }
@@ -157,8 +189,13 @@ namespace BH.Services.Shared.Agent
                 _lastError = e.Message;
                 BHLogger.LogWarning<AgentBridgeService>($"MCP bridge did not start: {e.Message}");
 
-                try { listener?.Stop(); }
-                catch (SocketException) { }
+                try
+                {
+                    listener?.Stop();
+                }
+                catch (SocketException)
+                {
+                }
             }
         }
 
@@ -173,7 +210,8 @@ namespace BH.Services.Shared.Agent
 
             try
             {
-                if (AgentEndpoint.TryRead(run.EndpointPath, out var stored, out _) && stored.Token == run.Endpoint.Token)
+                if (AgentEndpoint.TryRead(run.EndpointPath, out var stored, out _) &&
+                    stored.Token == run.Endpoint.Token)
                     AgentEndpoint.Delete(run.EndpointPath);
             }
             catch (Exception e)
@@ -189,7 +227,7 @@ namespace BH.Services.Shared.Agent
 
             try
             {
-                response = await Dispatch(run, call.Request);
+                response = await Dispatch(run, call);
             }
             catch (Exception e)
             {
@@ -200,8 +238,9 @@ namespace BH.Services.Shared.Agent
             call.Done.TrySetResult(response);
         }
 
-        private async UniTask<AgentResponse> Dispatch(Run run, AgentRequest request)
+        private async UniTask<AgentResponse> Dispatch(Run run, PendingCall call)
         {
+            var request = call.Request;
             if (request.Method == AgentProtocol.Methods.Hello) return Ok(request.Id, JToken.FromObject(BuildHello()));
 
             if (!_registry.TryGet(request.Method, out var handler))
@@ -214,7 +253,7 @@ namespace BH.Services.Shared.Agent
                 });
             }
 
-            using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(run.Cts.Token))
+            using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(run.Cts.Token, call.ClientToken))
             {
                 timeout.CancelAfter(TimeSpan.FromSeconds(AgentRules.CallTimeoutSeconds));
 
@@ -257,7 +296,8 @@ namespace BH.Services.Shared.Agent
 
         private static AgentResponse Ok(JToken id, JToken result) => new AgentResponse { Id = id, Result = result };
 
-        private static AgentResponse Fail(JToken id, AgentRpcError error) => new AgentResponse { Id = id, Error = error };
+        private static AgentResponse Fail(JToken id, AgentRpcError error) =>
+            new AgentResponse { Id = id, Error = error };
 
         private static AgentResponse Fail(JToken id, string code, int rpcCode, string message,
             AgentErrorData data = null)
@@ -270,12 +310,18 @@ namespace BH.Services.Shared.Agent
         private sealed class PendingCall
         {
             public readonly AgentRequest Request;
+            public readonly CancellationToken ClientToken;
+
             public readonly TaskCompletionSource<AgentResponse> Done =
                 new TaskCompletionSource<AgentResponse>();
 
             public volatile bool Abandoned;
 
-            public PendingCall(AgentRequest request) => Request = request;
+            public PendingCall(AgentRequest request, CancellationToken clientToken)
+            {
+                Request = request;
+                ClientToken = clientToken;
+            }
         }
 
         // Owns one listening session: both socket threads, the queue and the endpoint. Nothing here
@@ -284,6 +330,7 @@ namespace BH.Services.Shared.Agent
         {
             private const int HandshakeTimeoutMs = 5000;
             private const int ThreadJoinMs = 2000;
+
             private static readonly TimeSpan CallGuard =
                 TimeSpan.FromSeconds(AgentRules.CallTimeoutSeconds + 10);
 
@@ -292,8 +339,12 @@ namespace BH.Services.Shared.Agent
             private readonly object _writeGate = new object();
             private Thread _acceptThread;
             private TcpClient _client;
+            private CancellationTokenSource _clientCts;
             private int _clientActive;
             private volatile AgentBridgeState _threadState = AgentBridgeState.Listening;
+
+            /// <summary> Refuse every handshake with <see cref="AgentErrorCode.Stopped"/>. </summary>
+            public volatile bool Refusing;
 
             public readonly CancellationTokenSource Cts = new CancellationTokenSource();
             public readonly ConcurrentQueue<PendingCall> Queue = new ConcurrentQueue<PendingCall>();
@@ -320,8 +371,13 @@ namespace BH.Services.Shared.Agent
                 Cts.Cancel();
 
                 // Stop() makes the blocked AcceptTcpClient throw SocketException(Interrupted): expected.
-                try { _listener.Stop(); }
-                catch (SocketException) { }
+                try
+                {
+                    _listener.Stop();
+                }
+                catch (SocketException)
+                {
+                }
 
                 CloseClient();
                 _acceptThread?.Join(ThreadJoinMs);
@@ -329,12 +385,23 @@ namespace BH.Services.Shared.Agent
                 while (Queue.TryDequeue(out var call)) call.Done.TrySetResult(null);
             }
 
+            /// <summary> Closes the client's socket and cancels its call in flight; the listener stays.
+            /// </summary>
+            public void DropClient() => CloseClient();
+
             private void CloseClient()
             {
                 lock (_clientGate)
                 {
-                    try { _client?.Close(); }
-                    catch (SocketException) { }
+                    _clientCts?.Cancel();
+
+                    try
+                    {
+                        _client?.Close();
+                    }
+                    catch (SocketException)
+                    {
+                    }
 
                     _client = null;
                 }
@@ -373,9 +440,17 @@ namespace BH.Services.Shared.Agent
                         continue;
                     }
 
-                    lock (_clientGate) _client = client;
+                    // Never disposed: a call still running on the main thread may hold a token linked to it.
+                    var clientCts = new CancellationTokenSource();
 
-                    new Thread(() => Serve(client)) { IsBackground = true, Name = "BH.AgentBridge.Client" }.Start();
+                    lock (_clientGate)
+                    {
+                        _client = client;
+                        _clientCts = clientCts;
+                    }
+
+                    new Thread(() => Serve(client, clientCts.Token))
+                        { IsBackground = true, Name = "BH.AgentBridge.Client" }.Start();
                 }
             }
 
@@ -394,7 +469,7 @@ namespace BH.Services.Shared.Agent
                 }
             }
 
-            private void Serve(TcpClient client)
+            private void Serve(TcpClient client, CancellationToken clientToken)
             {
                 var token = Cts.Token;
 
@@ -429,7 +504,7 @@ namespace BH.Services.Shared.Agent
 
                             foreach (var line in lines)
                             {
-                                keep = HandleLine(line, stream, ref authorised, token);
+                                keep = HandleLine(line, stream, ref authorised, token, clientToken);
                                 if (!keep) break;
 
                                 if (authorised && client.ReceiveTimeout != 0) client.ReceiveTimeout = 0;
@@ -450,13 +525,19 @@ namespace BH.Services.Shared.Agent
                 }
                 finally
                 {
-                    lock (_clientGate) _client = null;
+                    lock (_clientGate)
+                    {
+                        _client = null;
+                        _clientCts = null;
+                    }
+
                     Interlocked.Exchange(ref _clientActive, 0);
                     if (!token.IsCancellationRequested) _threadState = AgentBridgeState.Listening;
                 }
             }
 
-            private bool HandleLine(string line, NetworkStream stream, ref bool authorised, CancellationToken token)
+            private bool HandleLine(string line, NetworkStream stream, ref bool authorised, CancellationToken token,
+                CancellationToken clientToken)
             {
                 AgentRequest request;
 
@@ -490,7 +571,7 @@ namespace BH.Services.Shared.Agent
                     _threadState = AgentBridgeState.Connected;
                 }
 
-                var call = new PendingCall(request);
+                var call = new PendingCall(request, clientToken);
                 Queue.Enqueue(call);
 
                 AgentResponse response;
@@ -555,6 +636,13 @@ namespace BH.Services.Shared.Agent
                         });
                 }
 
+                if (Refusing)
+                {
+                    return Fail(request.Id, AgentErrorCode.Stopped, AgentProtocol.JsonRpcCode.Application,
+                        "The author pressed Stop in the editor. Ask them to press Allow on the editor's AI badge " +
+                        "before connecting again.");
+                }
+
                 return null;
             }
 
@@ -568,7 +656,8 @@ namespace BH.Services.Shared.Agent
 
             private void Write(NetworkStream stream, AgentResponse response)
             {
-                var bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(response) + AgentProtocol.LineTerminator);
+                var bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(response) +
+                                                   AgentProtocol.LineTerminator);
 
                 lock (_writeGate)
                 {

@@ -120,7 +120,7 @@ namespace BH.GamePlayer.Jobs
         }
 
         // Opaque pairs at one depth defeat early-Z; transparent pairs tie in the depth sort and are reordered
-        // by the unstable dense index. INFRAME OBJECTS ARE EXEMPT. Why, and the bound: GamePlayer/CLAUDE.md.
+        // by the unstable dense index. INFRAME OBJECTS ARE EXEMPT. Why, and the bound: SHAPE_RENDERING.md.
 
         /// <summary> The deterministic depth tie-break for one object; zero for inframe objects,
         /// which place themselves. </summary>

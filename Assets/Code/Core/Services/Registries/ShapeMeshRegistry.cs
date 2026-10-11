@@ -18,7 +18,7 @@ namespace BH.Core.Services.Registries
 
     public class ShapeMeshRegistry
     {
-        private readonly Dictionary<ShapeId, int> _meshIds;
+        private readonly MeshIdMap _meshIds;
 
         // The managed Mesh behind every registered id, baked and built alike. ECS draws off the
         // BatchMeshID above and needs none of these, but a VFX graph is handed the object itself
@@ -36,7 +36,7 @@ namespace BH.Core.Services.Registries
 
         public ShapeMeshRegistry(int initialCapacity = 128)
         {
-            _meshIds = new Dictionary<ShapeId, int>(initialCapacity);
+            _meshIds = new MeshIdMap(initialCapacity);
             _meshes = new Dictionary<ShapeId, Mesh>(initialCapacity);
             _ownedMeshes = new Dictionary<ShapeId, Mesh>(initialCapacity);
 
@@ -46,7 +46,11 @@ namespace BH.Core.Services.Registries
 
         /// <summary> Mesh registered for this shape, if any. False means "draw nothing", which is
         /// also what ShapeId.Null means - the caller does not distinguish. </summary>
-        public bool TryGetMeshId(ShapeId shapeId, out int meshId) => _meshIds.TryGetValue(shapeId, out meshId);
+        public bool TryGetMeshId(ShapeId shapeId, out int meshId) => _meshIds.TryGetMeshId(shapeId, out meshId);
+
+        /// <summary> The shape a drawn mesh id belongs to - the way back from a frame's MeshIds to
+        /// the geometry. False for an id this registry never handed out. </summary>
+        public bool TryGetShapeId(int meshId, out ShapeId shapeId) => _meshIds.TryGetShapeId(meshId, out shapeId);
 
         /// <summary> The mesh object itself, for consumers outside ECS (a VFX graph's particle
         /// geometry). Same answer as TryGetMeshId, in the other currency. </summary>
@@ -81,9 +85,9 @@ namespace BH.Core.Services.Registries
                 if (entry?.Mesh == null) continue;
 
                 var shapeId = entry.ShapeId;
-                if (_meshIds.ContainsKey(shapeId)) continue;
+                if (_meshIds.Contains(shapeId)) continue;
 
-                _meshIds[shapeId] = (int)_entitiesGraphicsSystem.RegisterMesh(entry.Mesh).value;
+                _meshIds.Set(shapeId, (int)_entitiesGraphicsSystem.RegisterMesh(entry.Mesh).value);
                 _meshes[shapeId] = entry.Mesh;
             }
         }
@@ -93,7 +97,7 @@ namespace BH.Core.Services.Registries
         public void RegisterUserDefined(CompositeShape shape)
         {
             if (shape == null || !shape.ShapeId.IsEnabled()) return;
-            if (_meshIds.ContainsKey(shape.ShapeId)) return;
+            if (_meshIds.Contains(shape.ShapeId)) return;
             if (shape.Indices.Count < 3) return;
 
             var mesh = ShapeMeshUtils.CreateMesh(shape.Vertices, shape.Indices,
@@ -101,7 +105,7 @@ namespace BH.Core.Services.Registries
 
             _ownedMeshes[shape.ShapeId] = mesh;
             _meshes[shape.ShapeId] = mesh;
-            _meshIds[shape.ShapeId] = (int)_entitiesGraphicsSystem.RegisterMesh(mesh).value;
+            _meshIds.Set(shape.ShapeId, (int)_entitiesGraphicsSystem.RegisterMesh(mesh).value);
         }
 
         /// <summary> Drops a level-defined shape's mesh. Leaves a game-defined id alone - those live
@@ -110,10 +114,9 @@ namespace BH.Core.Services.Registries
         {
             if (!_ownedMeshes.TryGetValue(shapeId, out var mesh)) return;
 
-            if (_meshIds.TryGetValue(shapeId, out var meshId) && _entitiesGraphicsSystem.World != null)
+            if (_meshIds.Remove(shapeId, out var meshId) && _entitiesGraphicsSystem.World != null)
                 _entitiesGraphicsSystem.UnregisterMesh(new BatchMeshID { value = (uint)meshId });
 
-            _meshIds.Remove(shapeId);
             _meshes.Remove(shapeId);
             _ownedMeshes.Remove(shapeId);
             if (mesh != null) Object.Destroy(mesh);
@@ -131,7 +134,7 @@ namespace BH.Core.Services.Registries
         {
             if (_entitiesGraphicsSystem.World != null)
             {
-                foreach (var meshId in _meshIds.Values)
+                foreach (var meshId in _meshIds.MeshIds)
                     _entitiesGraphicsSystem.UnregisterMesh(new BatchMeshID { value = (uint)meshId });
             }
 
@@ -149,9 +152,64 @@ namespace BH.Core.Services.Registries
         /// level load rather than per frame - a job cannot log. </summary>
         public void WarnUnresolved(ShapeId shapeId)
         {
-            if (!shapeId.IsEnabled() || _meshIds.ContainsKey(shapeId)) return;
+            if (!shapeId.IsEnabled() || _meshIds.Contains(shapeId)) return;
             BHLogger.LogWarning($"No mesh registered for {shapeId} - objects using it draw nothing.",
                 null, nameof(ShapeMeshRegistry));
+        }
+
+        // Both directions kept in step. RegisterMesh hands one Mesh the same id every time, so two
+        // shapes can share a mesh id: the reverse side names one owner and passes it on when it leaves.
+
+        /// <summary> ShapeId to mesh id and back, the reverse side in step with the forward. </summary>
+        internal sealed class MeshIdMap
+        {
+            private readonly Dictionary<ShapeId, int> _meshIds;
+            private readonly Dictionary<int, ShapeId> _shapeIds;
+
+            public MeshIdMap(int initialCapacity)
+            {
+                _meshIds = new Dictionary<ShapeId, int>(initialCapacity);
+                _shapeIds = new Dictionary<int, ShapeId>(initialCapacity);
+            }
+
+            /// <summary> Every registered mesh id, once per shape: a shared id once per sharer. </summary>
+            public Dictionary<ShapeId, int>.ValueCollection MeshIds => _meshIds.Values;
+
+            public bool Contains(ShapeId shapeId) => _meshIds.ContainsKey(shapeId);
+
+            public bool TryGetMeshId(ShapeId shapeId, out int meshId) => _meshIds.TryGetValue(shapeId, out meshId);
+
+            public bool TryGetShapeId(int meshId, out ShapeId shapeId) => _shapeIds.TryGetValue(meshId, out shapeId);
+
+            /// <summary> Maps the shape to the mesh id, replacing whatever it mapped to before. </summary>
+            public void Set(ShapeId shapeId, int meshId)
+            {
+                Remove(shapeId, out _);
+                _meshIds[shapeId] = meshId;
+                _shapeIds.TryAdd(meshId, shapeId);
+            }
+
+            /// <summary> Unmaps the shape; false when it was not mapped. </summary>
+            public bool Remove(ShapeId shapeId, out int meshId)
+            {
+                if (!_meshIds.Remove(shapeId, out meshId)) return false;
+                if (!_shapeIds.TryGetValue(meshId, out var owner) || owner != shapeId) return true;
+
+                _shapeIds.Remove(meshId);
+                foreach (var pair in _meshIds)
+                {
+                    if (pair.Value != meshId) continue;
+                    _shapeIds[meshId] = pair.Key;
+                    break;
+                }
+                return true;
+            }
+
+            public void Clear()
+            {
+                _meshIds.Clear();
+                _shapeIds.Clear();
+            }
         }
     }
 }

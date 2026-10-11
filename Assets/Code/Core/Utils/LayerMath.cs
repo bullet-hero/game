@@ -54,7 +54,7 @@ namespace BH.Core.Utils
         // Layer without colliding, and collide despite different local ones. Create and paste share this.
 
         // An ignored object's lane counts as FREE: the callers pass the FOLDED-away subtrees (create, paste,
-        // duplicate); a split passes nothing, null = nothing ignored. Why: Core/Utils/CLAUDE.md.
+        // duplicate); a split passes nothing, null = nothing ignored. Why: OBJECT_HIERARCHY.md (Docs).
 
         /// <summary> Smallest LOCAL layer at or above <paramref name="startLayer"/> (relative to
         /// <paramref name="parentId"/>) whose effective layer nothing alive over

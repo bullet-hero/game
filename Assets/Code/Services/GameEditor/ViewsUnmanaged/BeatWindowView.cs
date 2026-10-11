@@ -35,7 +35,7 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
     // The whole beat-grid workflow in one full-screen window; the level keeps playing while it is open
-    // (Timelines/CLAUDE.md "The Beat window"). The Events timeline's beat lane stays: both drive the same
+    // (TIMELINES.md "The Beat window"). The Events timeline's beat lane stays: both drive the same
     // OpLevelBeat* operations.
 
     /// <summary> The level's beat grid: tap a tempo, see what it implies, commit it, and correct the

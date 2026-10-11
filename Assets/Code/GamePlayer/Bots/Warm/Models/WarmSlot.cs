@@ -18,7 +18,7 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// <summary> The level's Player Speed track at this frame. </summary>
         public readonly float PlayerSpeed;
 
-        /// <summary> Whether the avatar is drawn - and therefore hittable - at this frame. </summary>
+        /// <summary> Whether the avatar is drawn at this frame. Hittable either way. </summary>
         public readonly bool PlayerVisible;
 
         /// <summary> Whether the level lets anything steer at this frame. </summary>

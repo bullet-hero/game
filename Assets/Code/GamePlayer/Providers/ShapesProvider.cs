@@ -142,7 +142,7 @@ namespace BH.GamePlayer.Providers
 
         // THE THIRD END OF THE BY-VALUE CACHE: RenderShapeInstancesChunkJob is scheduled and not Completed
         // here (PresentationSystemGroup owns it), so a reallocation frees what it reads. LevelFrameState
-        // frees BEFORE this runs: LevelPlayer calls it first on both capacity paths (GamePlayer/CLAUDE.md).
+        // frees BEFORE this runs: LevelPlayer calls it first on both capacity paths (FRAME_SIMULATION.md).
 
         /// <summary> Finishes the presentation job before the buffers it reads are freed. Narrow on
         /// purpose - only this system's dependency, not every tracked job in the world. </summary>

@@ -10,7 +10,7 @@ Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composit
   keyframe, it has a span and sits on no track. **It is a READOUT AND A DOOR, not an editor** - one
   `BriefInfoView` line plus an *Open Beat window* button. It used to hold every field a segment has
   and a SECOND tapper over the shared `BeatTapService` history, and all of that moved into the Beat
-  window (see `Timelines/CLAUDE.md`, "The Beat window"). Two things kept the tab from going with them:
+  window (see `Docs/Editor/TIMELINES.md`, "The Beat window"). Two things kept the tab from going with them:
   `EventsTimelineView` opens it on a pick, and without a tab that click reads as having merely
   highlighted the clip (its own comment says so); and `BriefInfoFormatter.ForBeat` carries
   `GraphRule.BeatSegmentsOverlap`, otherwise reachable only by reading the Rules tab.

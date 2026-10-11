@@ -39,7 +39,7 @@ namespace BH.GamePlayer.Providers
 
         // Source holds what the author typed, Output what is drawn (rebuilt per frame by TextComposeJob): one
         // buffer would let the lossy operations consume the source. Paged is load bearing: SetText(char[],
-        // ...) RETAINS the array, so pages are only appended (Providers/CLAUDE.md).
+        // ...) RETAINS the array, so pages are only appended (TEXT_RENDERING.md).
         private readonly PagedBufferManaged<char> _source;
         private readonly PagedBufferManaged<char> _output;
 

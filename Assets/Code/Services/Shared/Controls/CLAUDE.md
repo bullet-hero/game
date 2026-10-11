@@ -1,116 +1,47 @@
-# CLAUDE.md - Assets/Code/Services/Shared/Controls
+# CLAUDE.md - `Assets/Code/Services/Shared/Controls`
 
 Read `Assets/Code/Services/Shared/CLAUDE.md` first - it carries the mental model, the folder index and the
 layer-wide conventions. This file is folder-local.
 
+The control core: `ControlService` plus four drivers, the device resolver, the pointer guard and the
+cursor math - everything that turns hardware into avatar movement, and what the bot substitutes into.
+The full description is `Docs/Architecture/CONTROLS.md`; the design record is
+`Docs/Issues/CONTROLS_HISTORY.md` (§15 for the finer facts the code points at).
 
-- **`Controls/`** - the control core: `ControlService` plus four drivers, the device resolver,
-  the pointer guard and the cursor math. It is the biggest thing in this assembly and has its own
-  section below. Note the lifetime exception: `ControlService` is registered in `RootScope`, not per
-  screen, because "which device is leading" must survive a screen swap.
+## Mental model
 
-## The control core (`Controls/`)
+- **`ControlService` is the front door and a ROOT-lifetime singleton** (`RootScope`, not per screen) -
+  the leading device must survive a screen swap. Nothing above it reaches a driver directly.
+- **Every active driver is sampled every frame; exactly one steers, ALL may dash** (`GetInput` ORs the
+  dash). A dash never counts as use (`ControlSample.HasInput`).
+- **`ControlDeviceResolver` is recency**, `InputPlatformRules.GetDefaultPriority` only for the first
+  frame and a tie; three gates - Active, Permitted (`InputPlatformRules`), Present
+  (`IControlDriver.IsPresent`, every frame). No priority list, no manual pin.
 
-Everything that turns hardware into avatar movement. `ControlService` is the front door -
-everything above it (the avatar services, the on-screen controls, the settings screen) asks that one
-type, and everything below it (four drivers, the resolver, the cursor math) is reached from nowhere
-else. This is the subsystem the bot substitutes into (`Docs/Bots/README.md` §3), so its shape
-matters to more than the settings screen.
+## Invariants
 
-- **`ControlService` is a ROOT-lifetime singleton**, unlike almost everything else in this folder,
-  because which device was used most recently has to survive a screen swap (a pad used in the menu
-  must still be leading when the level starts). The gyro used to be the second reason, with a
-  calibration of its own; it has none any more (see `GyroTiltMath` below).
-- **Every active driver is sampled every frame; exactly one of them steers, and ALL of them may
-  dash.** Sampling all of them is what makes hot switching work with no menu; steering with one is
-  what stops two modes from fighting over one avatar - `Absolute` and `Direction` are not values
-  that can be summed. A dash is an edge with no mode, so `ControlService.GetInput` ORs it over every
-  eligible sample: a pad button dashes while the mouse steers. **A dash never counts as use**
-  (`ControlSample.HasInput`), or that press would hand steering to a stick resting at zero and stop
-  the avatar inside its own dash.
-- **`ControlDeviceResolver` is recency, with the platform's order as the only fallback.** There is
-  no player priority list and no manual pin any more (both removed at user-settings generation 2 -
-  they were what players found hardest in the Controls tab): the leader is the device that last
-  reported real input, and `InputPlatformRules.GetDefaultPriority` decides only the first frame and
-  a tie. A switch lands on the frame a device reports real input, measured on
-  `ControlSample.HasInput` - an untouched pad reporting zeroes never counts as used, so there is
-  nothing left for a debounce to protect. Three gates, all required: **Active** (the player's own
-  checkbox), **Permitted** (this platform, `Core`'s `InputPlatformRules`) and **Present** (the
-  hardware right now, `IControlDriver.IsPresent`, asked every frame since a pad is unplugged
-  mid-level).
-- **`IControlDriver` is deliberately tiny**: read hardware, report a normalized `ControlSample`. It
-  decides nothing about who is in charge, owns no cursor, and never touches the avatar. Four of
-  them, one per `ControlDevice` - `KeyboardMouseDriver`, `TouchscreenDriver`, `GamepadDriver`,
-  `DeviceGyroDriver` (the SDK's own enum records why a gamepad is ONE device and not three).
-- **A driver reads `ControlContextData` and nothing else** - no `GameData`, no `LevelPlayer`, no
-  scope-local service. That is what lets the same four drivers serve the game screen and the
-  editor's preview avatar without either knowing about the other, and what makes a driver testable
-  by handing it a struct.
-- **`ControlSample` leaves the fields its mode does not use at ZERO** rather than filling them with
-  a plausible conversion: a driver in `Direction` mode has no cursor, and inventing one would make
-  "is there a cursor" answerable two different ways.
-- **`ControlInputMath` is the one place screen pixels become camera coordinates.** Two conventions
-  meet: the Input System reports pointers in SCREEN pixels with y up, while the camera occupies only
-  `camera.rect` of that screen (`GameCameraService` letterboxes to the level's authored aspect every
-  frame). A driver that skips either step is off by the bars, upside down, or both.
-- **`ControlPointerGuard` is an ALLOW-LIST, not a deny-list.** A press that lands on the UI belongs
-  to the UI, and nothing in the input stack says so on its own - a driver reads the mouse one
-  layer below UI Toolkit, so the click opening the pause menu would also walk the avatar onto the
-  button. A deny-list has to name what counts as interactive and is wrong somewhere (the editor's
-  timelines take drags without being focusable); an allow-list is told once per screen where the
-  game is, and everything laid on top blocks by being on top. The surface is marked in UXML.
-  **A held gesture asks it ONCE, where the press began**, and keeps the answer until release -
-  `KeyboardMouseDriver.IsSteering` for a held button, `TouchscreenDriver.MoveBeganOverUi` for the
-  move finger (keyed by `touchId`). Asking every frame dropped steering while a drag crossed the
-  pause button, and the pause glyph sits in a corner of both the game and the sandbox.
-- **A second finger while the first one steers belongs to the dash, not to the UI.** The touch driver
-  dashes on it regardless of what it lands on (it reads below UI Toolkit); the other half is
-  `ControlService`'s trickle-down handlers on the screen root, which swallow every OTHER touch
-  pointer's whole gesture (down, move, up, click) while `TouchscreenDriver.HoldsSteeringFinger` is
-  true. Without it a thumb reaching for a dash over the sandbox's open panel pressed a chip instead.
-  Gated like the mouse's dash button - not while a hold-button override is set (the editor) - and
-  on `_steeredFrame`, so a paused game's window still takes a tap from a second finger.
-- **What letting go does is per pointer device**: `CursorReturn` on the mouse (default on - release
-  stops) and on the touchscreen (default off - the cursor stays and the avatar walks on to it; only a
-  hit moves it). `ControlService.RestCursor`; a stick or a tilt always stops.
-- **`CursorDamageGate` answers all three damage stages** (see `Docs/Architecture/AVATAR_MOVEMENT.md`), because
-  the one thing a player cannot do during the knockback is steer, and a cursor left drawn there is a
-  target the avatar is visibly refusing to chase. A cursor the player is HOLDING is left alone; one
-  they are not is hidden and comes back **under the avatar** wherever the knockback carried it; and
-  grabbing the cursor at any point ends the suppression at once - an explicit gesture outranks a
-  state this type inferred. Pointer devices only.
-- **`OnScreenLayout` is shared by the touch driver and the view that draws the controls**, on
-  purpose: two copies of that arithmetic means a button a player can see but not press, or the
-  reverse, and neither is visible in a screenshot. Sizes are a fraction of screen HEIGHT, so a
-  thumb-sized control stays thumb-sized from 4:3 to 21:9.
-- **`InterfaceDeviceTracker` is in this folder but is NOT part of the control core.** It answers
-  which device is driving the INTERFACE - a pad switched off for steering still moves a menu, and in
-  the menu the avatar is driven by a bot - and it is pure: `Services.Root`'s `InterfaceDeviceService`
-  samples the devices and this decides which switches are worth announcing. The first answer of a
-  session never is (`Tests/InterfaceDeviceTrackerTests`).
-- **The mouse alone is a complete controller**, and that is what `KeyboardMouseControlsSettings.DashButton`
-  is for: the hold button steers and this one dashes (default right), so the keyboard is optional rather
-  than required. It is read in ALL THREE modes, including WASD, and gated on the UI exactly like steering
-  is - a click on the pause button may not also spend a dash. `MouseButton.None` unbinds it; nothing
-  excludes it from equalling `HoldButton`, since a press is an edge and a hold is a level.
-- **That dash is IN-GAME ONLY, and `HoldButtonOverride` is how the driver knows.** A screen that moved
-  steering onto another button owns the mouse - the level editor steers its preview avatar with the
-  secondary button and opens its row menus with it - so a dash there fires on presses meant for
-  something else. The driver never learns which screen is up; the override already IS that fact, and it
-  is set by exactly one caller (`EditorAvatarService`).
-- **The gyro has no calibration, and that is the fix, not a missing feature.** `GyroTiltMath`
-  reads gravity against the phone lying FLAT, screen up; the old calibrate-on-start/recalibrate/
-  stored-centre trio made "centre" mean however the phone was held at some earlier moment, which
-  players read as a broken sensor. Sensitivity 1 is full deflection at
-  `ControlsRules.DefaultTiltAngle` (20°). Screen rotation is the Input System's job
-  (`compensateForScreenOrientation`, warned about once if off) - rotating again here would rotate
-  twice. The angular-velocity Relative mode is gone with the calibration (no absolute up, drifts).
-- **A gamepad's buttons are fixed**: every button but Start and Select dashes
-  (`GamepadDriver.DashButtons`), Start toggles the pause (`Services.Game`'s `GameView`), and the
-  game screen ignores a pad's Cancel, which resolves to East - a dash in play, Back again inside
-  the pause window.
-- **`ControlBindings` reads the SDK's masks by POSITION, not by symbol** - South, not Cross or A -
-  so a player switching pad brands keeps the binding and only the glyph changes. Edges use
-  `WasPressedThisFrame`: a dash is an edge, and reading the level would re-fire it every held frame.
-- The player-facing surface is `Services.Root`'s `Controls*View` set (seven views, one foldout per device, registered once in
-  `RootScope`); the authored model is the SDK's `ControlsSettings`.
+- **`IControlDriver` is tiny and reads `ControlContextData` and nothing else** - no `GameData`, no
+  `LevelPlayer`, no scope service; that is what lets the game and the editor preview share drivers.
+- **`ControlSample` leaves unused fields at ZERO** - never invent a cursor for `Direction` mode.
+- **`ControlInputMath` is the one place screen pixels become camera coordinates** (y up, letterbox).
+- **`ControlPointerGuard` is an ALLOW-LIST** marked in UXML; a held gesture asks it ONCE, at the press
+  (`KeyboardMouseDriver.IsSteering`, `TouchscreenDriver.MoveBeganOverUi`).
+- **A second finger while one steers belongs to the dash** - `ControlService` swallows its UI gesture
+  while `TouchscreenDriver.HoldsSteeringFinger`.
+- **`CursorDamageGate` answers all three damage stages**, pointer devices only; a held cursor is left
+  alone, grabbing it ends the suppression.
+- **`OnScreenLayout` is the one copy of the on-screen arithmetic**, shared by driver and view.
+- **The mouse's dash (`KeyboardMouseControlsSettings.DashButton`) is in-game only** -
+  `HoldButtonOverride`, set only by `EditorAvatarService`, is how the driver knows.
+- **The gyro has no calibration, by design** (`GyroTiltMath`, flat = rest); screen rotation is the
+  Input System's (`compensateForScreenOrientation`) - never rotate twice.
+- **Gamepad buttons are fixed** (`GamepadDriver.DashButtons`); `ControlBindings` reads masks by
+  POSITION; edges via `WasPressedThisFrame`.
+- **`InterfaceDeviceTracker` is NOT the control core** - it answers who drives the INTERFACE.
+
+## Docs
+
+- `Docs/Architecture/CONTROLS.md` - the four devices and three modes, service, resolver, drivers,
+  pointer guard, cursor, the mouse's dash, the player-facing surface.
+- `Docs/Issues/CONTROLS_HISTORY.md` - the rewrite, the generation-2 rework, per-driver facts.
+- `Docs/Editor/PREVIEW_AVATAR.md` - what the editor's preview avatar claims from the core.

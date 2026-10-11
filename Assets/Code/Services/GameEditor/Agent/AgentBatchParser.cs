@@ -12,6 +12,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Meta;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Agent.Steps;
 using BH.Services.GameEditor.Models;
 using BH.Services.Shared.Agent;
@@ -49,10 +50,14 @@ namespace BH.Services.GameEditor.Agent
         };
 
         /// <summary> Parses a request given as JSON text. </summary>
-        public static ParsedBatch ParseJson(string requestJson, int framerate, LevelMeta meta)
-            => Parse(JsonConvert.DeserializeObject<EditBatchRequest>(requestJson), framerate, meta);
+        public static ParsedBatch ParseJson(string requestJson, int framerate, LevelMeta meta,
+            TimeAddressContext time = null)
+            => Parse(JsonConvert.DeserializeObject<EditBatchRequest>(requestJson), framerate, meta, time);
 
-        public static ParsedBatch Parse(EditBatchRequest request, int framerate, LevelMeta meta)
+        /// <summary> Parses a request; <paramref name="time"/> resolves musical times (the level's grid and
+        /// markers), and without it only frames and seconds read. </summary>
+        public static ParsedBatch Parse(EditBatchRequest request, int framerate, LevelMeta meta,
+            TimeAddressContext time = null)
         {
             var parsed = new ParsedBatch();
             var declared = new HashSet<string>();
@@ -60,7 +65,7 @@ namespace BH.Services.GameEditor.Agent
 
             for (var index = 0; index < request.Ops.Count; index++)
             {
-                var reader = new OpReader(request.Ops[index], index, framerate, declared);
+                var reader = new OpReader(request.Ops[index], index, framerate, time, declared);
                 ParseOp(reader, parsed, layered);
             }
 
@@ -136,6 +141,13 @@ namespace BH.Services.GameEditor.Agent
                     var key = new KeyStep { Target = r.Ref("id"), Track = r.Track(), Frame = r.Frame("frame"),
                         Value = r.Required("value") };
                     if (r.Has("ease")) key.Ease = r.Choice<EaseType>("ease");
+                    if (r.Has("space"))
+                    {
+                        key.Space = r.Choice<AgentSpace>("space", "local", "world");
+                        if (key.Space == AgentSpace.World && key.Track != KeyTrack.Position)
+                            throw r.Fail("space", "\"local\" on any track but position");
+                    }
+
                     r.Done();
                     Add(parsed, r, key);
                     break;
@@ -219,7 +231,7 @@ namespace BH.Services.GameEditor.Agent
         {
             var reference = r.NewRef();
             var step = new AudioTrackStep { Ref = reference, Start = r.Frame("start") };
-            var fields = ReadAudioFields(r, new AudioSetStep { Target = AgentObjectRef.OfRef(reference) });
+            var fields = ReadAudioFields(r, new AudioSetStep { Target = AgentObjectRef.OfRef(reference) }, step.Start);
             r.Done();
 
             Add(parsed, r, step);
@@ -237,12 +249,13 @@ namespace BH.Services.GameEditor.Agent
             Add(parsed, r, pack);
         }
 
-        // The optional fields of an audio track; "start" and "duration" are the span's two halves.
-        private static AudioSetStep ReadAudioFields(OpReader r, AudioSetStep step)
+        // The optional fields of an audio track; "start" and "duration" are the span's two halves. A musical
+        // duration counts from the start given in the same op, or needs a one-tempo grid.
+        private static AudioSetStep ReadAudioFields(OpReader r, AudioSetStep step, int? start = null)
         {
             step.Name = r.OptionalString("name");
             if (r.Verb != "audiotrack" && r.Has("start")) step.Start = r.Frame("start");
-            if (r.Has("duration")) step.Duration = r.Duration("duration");
+            if (r.Has("duration")) step.Duration = r.Duration("duration", step.Start ?? start);
             if (r.Has("layer")) step.Layer = r.Int("layer");
             if (r.Has("resource")) step.Resource = r.Int("resource");
             if (r.Has("offset")) step.Offset = r.Number("offset");
@@ -261,7 +274,7 @@ namespace BH.Services.GameEditor.Agent
             var step = new SettingStep { Field = field };
             switch (field)
             {
-                case AgentSettingField.Duration: step.Number = r.Duration("value"); break;
+                case AgentSettingField.Duration: step.Number = r.Duration("value", FrameRules.MinFrame); break;
                 case AgentSettingField.Orientation: step.Orientation = r.Choice<LevelOrientation>("value"); break;
                 default: step.Number = r.Int("value"); break;
             }
@@ -295,7 +308,7 @@ namespace BH.Services.GameEditor.Agent
             var hasLayer = r.Has("layer");
             var layerValue = hasLayer ? r.Int("layer") : 0;
             var hasDuration = r.Has("duration");
-            var duration = hasDuration ? r.Duration("duration") : 0;
+            var duration = hasDuration ? r.Duration("duration", create.Start) : 0;
             var shape = r.OptionalString("shape");
             if (shape != null && kind != AgentObjectKind.Shape) throw r.Fail("shape", "only a shape object has one");
 
@@ -319,7 +332,7 @@ namespace BH.Services.GameEditor.Agent
         {
             var span = new SpanStep { Target = r.Ref("id") };
             if (r.Has("start")) span.Start = r.Frame("start");
-            if (r.Has("duration")) span.Duration = r.Duration("duration");
+            if (r.Has("duration")) span.Duration = r.Duration("duration", span.Start);
             if (r.Has("anchorStart")) span.AnchorStart = r.Bool("anchorStart");
             if (r.Has("anchorEnd")) span.AnchorEnd = r.Bool("anchorEnd");
             if (!span.Start.HasValue && !span.Duration.HasValue && !span.AnchorStart.HasValue && !span.AnchorEnd.HasValue)
@@ -382,17 +395,19 @@ namespace BH.Services.GameEditor.Agent
         {
             private readonly JObject _op;
             private readonly int _framerate;
+            private readonly TimeAddressContext _time;
             private readonly HashSet<string> _declared;
             private readonly HashSet<string> _asked = new() { "op" };
 
             public readonly int Index;
             public readonly string Verb;
 
-            public OpReader(JObject op, int index, int framerate, HashSet<string> declared)
+            public OpReader(JObject op, int index, int framerate, TimeAddressContext time, HashSet<string> declared)
             {
                 _op = op;
                 Index = index;
                 _framerate = framerate;
+                _time = time;
                 _declared = declared;
 
                 Verb = op?["op"]?.Type == JTokenType.String ? op["op"].Value<string>().ToLowerInvariant() : null;
@@ -516,13 +531,17 @@ namespace BH.Services.GameEditor.Agent
 
             public int Frame(string field)
             {
-                if (TimeAddress.TryParseFrame(Required(field), _framerate, out var frame, out var error)) return frame;
+                if (TimeAddress.TryParseFrame(Required(field), _framerate, _time, out var frame, out var error))
+                    return frame;
                 throw new AgentException(AgentErrorCode.InvalidParams, $"ops[{Index}] ({Verb}): \"{field}\": {error}");
             }
 
-            public int Duration(string field)
+            /// <summary> A duration; a musical one counts from <paramref name="from"/> when it is known.
+            /// </summary>
+            public int Duration(string field, int? from = null)
             {
-                if (TimeAddress.TryParseDuration(Required(field), _framerate, out var frames, out var error))
+                if (TimeAddress.TryParseDuration(Required(field), _framerate, _time, from ?? FrameRules.NoFrame,
+                        out var frames, out var error))
                     return frames;
                 throw new AgentException(AgentErrorCode.InvalidParams, $"ops[{Index}] ({Verb}): \"{field}\": {error}");
             }

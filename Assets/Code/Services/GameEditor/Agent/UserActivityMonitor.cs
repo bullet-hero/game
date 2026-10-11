@@ -26,6 +26,7 @@ namespace BH.Services.GameEditor.Agent
         private readonly CompositeDisposable _disposables = new();
 
         private bool _wasBusy;
+        private int _playbackHolds;
 
         /// <summary> Fires on every transition into busy and on every author playhead move. </summary>
         public IObservable<Unit> Interrupted => _interrupted;
@@ -47,13 +48,21 @@ namespace BH.Services.GameEditor.Agent
         public bool IsWriteBlocked => _gizmos.IsDragging || _scrub.IsScrubbing;
 
         /// <summary> True while the author plays, drags, scrubs or types, or a write holds the editor.
-        /// </summary>
-        public bool IsAuthorBusy => _playData.playLevel
+        /// Playback the AI started (<see cref="HoldPlayback"/>) is not the author's. </summary>
+        public bool IsAuthorBusy => (_playData.playLevel && _playbackHolds == 0)
                                     || IsWriteBlocked
                                     || _inputCamera.AnyPointerDown
                                     || UIFocusUtils.IsEditingText(_panel.Root)
                                     || _readOnly.IsReadOnly
                                     || _busyGate.IsBusy;
+
+        /// <summary> While held, playback is the AI's own (<c>music.play</c>) and does not make the author
+        /// busy. Release it only once that playback has stopped. </summary>
+        public IDisposable HoldPlayback()
+        {
+            _playbackHolds++;
+            return Disposable.Create(() => _playbackHolds--);
+        }
 
         public void Initialize()
         {

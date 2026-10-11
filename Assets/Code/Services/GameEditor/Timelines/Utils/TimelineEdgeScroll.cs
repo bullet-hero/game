@@ -4,7 +4,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
 {
     // A BAND, not an edge: engages inside a strip along each edge, ramping from nothing at its inner
     // boundary to full speed at the viewport edge (and beyond). Pixels per second against a real delta time;
-    // pure, the caller owns the clock (Timelines/CLAUDE.md, "DRAGGING PAST THE EDGE").
+    // pure, the caller owns the clock (Docs/Editor/TIMELINES.md, "DRAGGING PAST THE EDGE").
 
     /// <summary> How fast a viewport scrolls while something is dragged near its edge. </summary>
     public static class TimelineEdgeScroll

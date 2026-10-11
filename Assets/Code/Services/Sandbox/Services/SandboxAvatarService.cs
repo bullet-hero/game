@@ -2,7 +2,6 @@ using BH.GamePlayer;
 using BH.SDK;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.SettingGroups;
-using BH.SDK.Rules;
 using BH.Services.Root.Services;
 using BH.Services.Root.Services.Bots;
 using BH.Services.Root.Utils;
@@ -112,7 +111,7 @@ namespace BH.Services.Sandbox.Services
                                         ?? InterfaceSettings.DefaultHitboxRingOpacity;
             _controller.ShatterEffect = GameData.Settings?.Graphics?.Avatar?.Render ?? true;
 
-            var radius = _controller.RunData.avatarScale * AvatarRules.CollisionScale;
+            var radius = _controller.CollisionRadius;
             _controller.RunData.avatarPosition = ClampToCameraView(_controller.RunData.avatarPosition, radius);
 
             Player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition,

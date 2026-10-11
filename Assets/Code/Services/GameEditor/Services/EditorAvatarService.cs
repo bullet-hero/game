@@ -5,7 +5,6 @@ using BH.SDK.Models;
 using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.SettingGroups;
-using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
@@ -261,7 +260,7 @@ namespace BH.Services.GameEditor.Services
                                        ?? InterfaceSettings.DefaultHitboxRingOpacity;
             Controller.ShatterEffect = GameData.Settings?.Graphics?.Avatar?.Render ?? true;
 
-            var radius = Controller.RunData.avatarScale * AvatarRules.CollisionScale;
+            var radius = Controller.CollisionRadius;
             Controller.RunData.avatarPosition = ClampToCameraView(Controller.RunData.avatarPosition, radius);
 
             // Same i-frame gate as the game screen (GameAvatarService). Visible cost: ColliderOverlayService
@@ -294,8 +293,7 @@ namespace BH.Services.GameEditor.Services
                 return;
             }
 
-            var input = GetInput(Controller.RunData.avatarPosition, Controller.CollisionRadius,
-                Controller.InDamage);
+            var input = GetInput(Controller);
 
             if (input.DashPressed && !UIFocusUtils.IsFocusOutside(_inputPanel))
                 Controller.Dash(input);

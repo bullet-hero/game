@@ -4,7 +4,66 @@ The engine (`SearchService`, `SearchIndexService`, the source registry, the cell
 in `Services.Shared`; this assembly owns what is editor-specific: the invalidator that keeps the
 index fresh, the twelve providers under `Services/Search/Sources/`, and what choosing a result does.
 The folder map and the engine split are `Assets/Code/Services/GameEditor/Services/Search/CLAUDE.md`;
-this file records the per-provider decisions.
+this file records the three surfaces and the per-provider decisions.
+
+## Three surfaces, one pipeline
+
+The engine moved to `Services/Shared/Search/` so the menu's level browser could be built on the same
+pipeline; the one thing that had pinned it here was that `SearchIndexService` subscribed to
+`LevelEditor.AnyApplied` and `PlayerService.LevelInitialized` itself. It does not any more: the index
+is a passive store with a public invalidation API, and `Services/Search/EditorSearchInvalidator.cs` is
+what drives it for a level being EDITED. `SearchInvalidation` stayed here with it, and `SearchService`
+asks for an `ISearchLimits` rather than for `EditorSettings` (`EditorSettings.SearchGroup` implements
+it). What is still in this assembly besides the providers: `SearchNavigationService`,
+`EditorCommand`/`EditorCommandIds`/`EditorCommandRegistry`, `SearchPaletteMode`, `SearchPickerRequest`,
+`ThemeMatrixPreview`, and both surfaces (`SearchPaletteView`, `SearchPickerView`).
+
+One query pipeline serves **three** surfaces, and what separates them is not the search but what
+choosing a row DOES:
+
+- **Content search** (`SearchPaletteView` in `SearchPaletteMode.Content`, the `search-content`
+  button and Ctrl+F) - every object of the active scope plus every audio track. Choosing selects the
+  thing and takes the playhead to it (`SearchNavigationService.GoToObject`/`GoToAudioTrack`).
+- **Command search** (the same view in `SearchPaletteMode.Commands`, `search-commands` and
+  Ctrl+Shift+P) - `EditorCommandRegistry` and nothing else. Choosing runs it.
+- **The pickers** (`SearchPickerView`, one modal for nine domains) - locked to one domain by whoever
+  opened it. Choosing hands a payload back to the caller; nothing in the editor moves.
+  `SearchDomain.ShareDestination` is the one domain that is not content at all: the ways to share a
+  level, a collection or a resource (`ShareDestinationSearchProvider`, payload = index in
+  `ShareDestinationRegistry`). What it lists depends on the subject, so `ShareView` sets the
+  provider's `Subject` and invalidates the domain before every opening; no palette mask reaches it.
+
+Four things about the shape of this are decisions, and three of them are things that were REMOVED:
+
+- **Two buttons, not one palette with a filter.** The author knows whether they want a thing or an
+  action before they press anything; a single mixed list made them restate that as a typed prefix,
+  in a ranking where a shape preset could outrank the object they were looking for. The `>`/`@`/`#`
+  prefixes went with it - `SearchQueryParser` now knows only `:120` (a jump, which no button
+  expresses) and the `tag:`/`!tag:` tokens.
+- **Resources are in neither palette.** A resource is picked through the field that needs it, by a
+  picker that knows what it is filling; "find a shape" answered with "here is the Level Settings tab
+  it lives on" was never the question. The eight resource domains still exist - they are what the
+  pickers search.
+- **The game-defined/user-defined axis is a FILTER, never a rank.** `SearchOrigin` was removed
+  outright once and came back as one thing only: two chips in a picker plus a word on the cell's
+  badge. Nothing in `SearchService.IsBetter` reads it - each provider still numbers BOTH of its tiers
+  with one running `SearchEntry.Order`, which is what keeps the game's own presets in front of an
+  untouched picker. Adding a resource provider means remembering that counter *and* setting
+  `origin:` on both tiers.
+- **`SearchDomain` lost Marker, Beat and Keyframe** (`Docs/Architecture/SEARCH.md`, "Entry, payload,
+  axes").
+
+**The `Library` tier is the one whose entries are not in the level, and picking one IMPORTS it.**
+`SearchDomain.Prefab`, `Shape`, `Theme` and `Effect` offer it (`PrefabSearchProvider` +
+`Services.Root`'s `PrefabLibraryService`, read once per session through `EnsureFetched` and re-read
+when `EditorSearchInvalidator` sees `EntriesUpdated`); the tier merge itself is
+`Utils/PrefabSearchEntries`, kept out of the provider so it is testable with no disk behind it, and an
+id present in both tiers yields ONE row, the level's. **A caller that offers this domain must stage the
+import in the same undo step as its own edit** - `LevelPrefabsService.StageFromLibraryAsync` stages it
+through `CollectionImportService` into an open `GroupBuilder` - or it writes a `PrefabId` the level
+cannot resolve. The two prefab callers are `InspectorPrefabView.OnPrefabPicked` and
+`EditorView.PlacePrefab`; the other three device libraries (shapes, themes, effects) stage through
+`Services/LibraryPickStaging` (`NeedsImport`, then `Stage` into the caller's `GroupBuilder`).
 
 ## Keeping the index fresh
 
@@ -19,6 +78,11 @@ this file records the per-provider decisions.
 - **The prefab Library tier is the one staleness that is neither an operation nor a load**: it lives on
   DISK (`SearchOrigin.Library`), so exporting to or deleting from it changes what the picker must
   offer with nothing applied to the level.
+- **`SearchInvalidation` maps an applied operation to what went stale**; an operation it does not
+  recognise dirties `Content`, which is coarse and never wrong. Since nothing indexes a keyframe, the
+  keyframe families invalidate **nothing** (the audio one still dirties `AudioTrack`, conservatively -
+  its row is built from the `LevelTrack`). Objects alone are PATCHED by id (`IPatchableSearchSource`)
+  rather than rebuilt - a rename on a level near `LevelRules.MaxObjects` cannot afford 262k entries.
 
 ## What choosing a result does (`SearchNavigationService`)
 

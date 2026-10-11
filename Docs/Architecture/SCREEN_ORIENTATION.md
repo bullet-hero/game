@@ -12,6 +12,15 @@ outside - the game only reports it. `Core`'s `OrientationMath` owns both answers
 (`PlatformKind` an argument, no `Application` inside, the contract `InputPlatformRules` keeps);
 `Services.Root`'s `OrientationService` is the only thing that writes either.
 
+`OrientationMath` is the whole orientation ladder in three members that must not be conflated:
+`ResolveLock` is what a phone is TOLD (level beats player setting, editor beats both, reached on mobile
+alone), `ResolvePortrait` is what every platform MEASURES from its own aspect, with a hysteresis band
+around 1:1 because a class flip relayouts the whole panel, and `ResolveDisplayed` is what the settings
+row shows - on a desktop it is an instrument reporting the window's shape, not a control. Every member
+takes `PlatformKind` as an argument and reads no `Application`/`Screen`; it lives in `Core/Utils` rather
+than beside `InputPlatformRules` because orientation is not input, and that file's header says so
+about itself. (Split out of `Assets/Code/Core/Utils/CLAUDE.md`.)
+
 - **The player's setting is `UserSettings.Interface.ScreenOrientation`** (SDK
   `ScreenOrientationLock`: `Unlock`/`Horizontal`/`Vertical`), default **`Unlock`** - a phone the
   player turns over follows, which is what the setting is for. It was `Horizontal` while no screen
@@ -34,8 +43,8 @@ outside - the game only reports it. `Core`'s `OrientationMath` owns both answers
   .ResolveLock_WithTheShippedDefaults_FreesEverythingButTheLevelAndTheEditor` is where that sentence
   is pinned, because it spans two assemblies and no single file states it.
 - **A level's `Horizontal` default is not the zero value, and that is still load-bearing**: a level
-  written before the field reads back as the behaviour it already had, so neither domain's
-  generation moved and no migrator exists. The player's default IS the zero value now, which costs
+  written before the field reads back as the behaviour it already had, so (the field predating 1.0.0)
+  neither domain's generation moved and no migrator exists. The player's default IS the zero value now, which costs
   nothing for the same reason - an absent key is never written, so the constructor's value survives.
 - **What this did NOT change is the camera.** A level that declares an axis keeps it, so nothing
   reframes; the portrait cost recorded in `Docs/Issues/ORIENTATION_HISTORY.md` (a 31-42% bar on a
@@ -59,6 +68,10 @@ outside - the game only reports it. `Core`'s `OrientationMath` owns both answers
   the only thing that catches the two inputs raising no settings event - the live screen and the loaded
   level. A change logs one line carrying every input, since "nothing rotated" has four look-alike causes
   (plain Game view instead of Device Simulator, desktop platform kind, a level override, context Shell).
+  `Capture`/`Restore` follow `AntiAliasingApplier`, so an Editor session never leaves the device
+  turned. The two jobs - WRITING the axis lock on a phone, MEASURING the aspect everywhere - are kept
+  apart deliberately, and the file's header says why it gates where the file beside it
+  (`Services/SafeAreaService.cs`) re-applies every frame: the opposite reason.
 - **Layout is driven by `.portrait` / `.landscape` on the panel root** - exactly one present, written
   off the MEASURED aspect with a hysteresis band around 1:1, so a narrow desktop window gets the
   portrait layout with nothing actuated. Both classes exist because **USS has no `:not()`**. It goes

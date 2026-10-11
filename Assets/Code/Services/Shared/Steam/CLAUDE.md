@@ -10,7 +10,7 @@ layer-wide conventions. This file is folder-local.
     clear), filled by `Specifics.Steam/Discord/DiscordPresenceInstaller`. Beside it,
     `DiscordPresenceComposer` decides everything a Discord friend may see and `DiscordActivityText`
     is what crosses; both are tested in `Services.Shared.Tests`. Discord is Steam specifics - see
-    `Assets/Code/Specifics/CLAUDE.md`, "`Steam/Discord/`".
+    `Docs/Architecture/STEAM_INTEGRATION.md`, "`Steam/Discord/` - Rich Presence".
   - `SteamWorkshopSourceProvider` - `Provider` (a level source) and `CollectionProvider` (a collection
     source), each a `Func<string, uint, GeneralSettings, ...>`. **It cannot move**: `Services/Root/RootScope.cs`
     reads it while building the container, and `Specifics` sits ABOVE `Services`, so this is the one

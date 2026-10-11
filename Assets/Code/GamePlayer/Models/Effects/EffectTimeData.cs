@@ -114,7 +114,7 @@ namespace BH.GamePlayer.Models.Effects
 
         // A replay starts LifetimeMax seconds back, not at zero: spawn depends only on that window (Loop
         // gates both spawners). Not reproduced: spawner phase, the graph's totalTime. LifetimeMax = 0 means
-        // unknown. Why coarse steps lose randomness: Assets/Code/GamePlayer/CLAUDE.md.
+        // unknown. Why coarse steps lose randomness: Docs/Architecture/EFFECTS_PLAYBACK.md.
 
         /// <summary> How far back a replay has to reach for the result to match ordinary playback -
         /// infinite when the effect's lifetime is unknown. </summary>
@@ -181,7 +181,7 @@ namespace BH.GamePlayer.Models.Effects
 
         // Every replay (edit, backward scrub, long jump, re-acquired slot) takes this settings-driven budget:
         // the graph rebuilds from empty, so each step is a spawn cohort. The catch-up budget below is a
-        // constant, not a quality knob. Details: Assets/Code/GamePlayer/CLAUDE.md.
+        // constant, not a quality knob. Details: Docs/Architecture/EFFECTS_PLAYBACK.md.
 
         /// <summary> Queues the commands taking the effect from CurrentTime to time, then moves
         /// CurrentTime there. </summary>

@@ -1,242 +1,85 @@
-﻿# CLAUDE.md - Assets/Code/Services/Shared
+﻿# CLAUDE.md - `Assets/Code/Services/Shared`
 
-This file is scoped to `Services.Shared` (asmdef), the grab-bag of DI singletons, UI Toolkit views,
-and static helpers used by **more than one** screen assembly (`Services.Game`, `Services.Menu`,
-`Services.GameEditor`). It depends on `Core`, `GamePlayer` (`LevelPlayer`, `CollisionResult`), `Shared` -
-it does NOT depend on `GameEditor`/`Services.GameEditor`/`Services.Game`/`Services.Menu`; nothing
-here should reference a specific screen's domain logic.
+Read root `CLAUDE.md` first for project-wide rules - this file only adds folder-local context.
 
-Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
-reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml` and `.uss` both editable (placement decided by scope, root Rule 6),
-empty keyframe collections are valid data, etc.) - this file only adds folder-local context.
-
-This is a small, low-churn assembly. Its whole job is to hold the things that would otherwise be
-copy-pasted across `Services.Game`/`Services.Menu`/`Services.GameEditor` - either genuinely shared
-*state* (`GameData`) or shared *plumbing* (input actions, settings UI, small UI Toolkit wrapper
-classes). Nothing here owns a `RootChildLifetimeScope` of its own - every type is consumed by another
-screen's `*Scope.cs`.
+`Services.Shared` (asmdef) holds the DI singletons, UI Toolkit views and static helpers used by **more
+than one** screen assembly (`Services.Game`, `Services.Menu`, `Services.GameEditor`). It depends on
+`Core`, `GamePlayer` (`LevelPlayer`, `CollisionResult`) and `Shared`, and NOT on `GameEditor`/
+`Services.GameEditor`/`Services.Game`/`Services.Menu` - nothing here references a specific screen's
+domain logic. Its whole job is what would otherwise be copy-pasted across screens: shared *state*
+(`GameData`) or shared *plumbing*. Nothing here owns a `RootChildLifetimeScope`; every type is
+consumed by another screen's `*Scope.cs`.
 
 **This layer's documentation is per-subfolder.** Each file below loads only when you touch a file in
 that folder.
 
 ## Folder index
 
-| Folder | File |
-|---|---|
-| `Agent/` | `Agent/CLAUDE.md` |
-| `Arena/` | `Arena/CLAUDE.md` |
-| `Audio/` | `Audio/CLAUDE.md` |
-| `Avatars/` | `Avatars/CLAUDE.md` |
-| `Build/` | `Build/CLAUDE.md` |
-| `Controls/` | `Controls/CLAUDE.md` |
-| `Elements/` | `Elements/CLAUDE.md` |
-| `Levels/` | `Levels/CLAUDE.md` |
-| `Progress/` | `Progress/CLAUDE.md` |
-| `Search/` | `Search/CLAUDE.md` |
-| `Statistics/` | `Statistics/CLAUDE.md` |
-| `Steam/` | `Steam/CLAUDE.md` |
-| `Storage/` | `Storage/CLAUDE.md` |
-| `UI/` | `UI/CLAUDE.md` |
-| `Utils/` | `Utils/CLAUDE.md` |
-| `ViewsUnmanaged/` | `ViewsUnmanaged/CLAUDE.md` |
+| Folder | Owns | Read |
+|---|---|---|
+| `Agent/` | the game's half of the MCP bridge | `Agent/CLAUDE.md` |
+| `Arena/` | inframe levels played for real - the menu background, the sandbox | `Arena/CLAUDE.md` |
+| `Audio/` | every sound that is not a level's own | `Audio/CLAUDE.md` |
+| `Avatars/` | the avatar's body, rings and eyes | `Avatars/CLAUDE.md` |
+| `Build/` | which build this is, and what it carries | `Build/CLAUDE.md` |
+| `Controls/` | the control core: devices, drivers, resolver, cursor | `Controls/CLAUDE.md` |
+| `Elements/` | custom controls and the press gestures | `Elements/CLAUDE.md` |
+| `Keybindings/` | the pure half of `KeybindingsService` | `Docs/Architecture/KEYBINDINGS.md` |
+| `Launch/` | launch-argument parsing | `Docs/LAUNCH-ARGUMENTS.md` |
+| `Levels/` | the one level browser and its filter | `Levels/CLAUDE.md` |
+| `Profiling/` | profiling hooks | `Docs/PROFILING.md` |
+| `Progress/` | the single busy slot and the loading screen | `Progress/CLAUDE.md` |
+| `Search/` | the query engine every search surface shares | `Search/CLAUDE.md` |
+| `Statistics/` | the pure half of statistics | `Statistics/CLAUDE.md` |
+| `Steam/` | the seams `Specifics.Steam` installs into | `Steam/CLAUDE.md` |
+| `Storage/` | the native-storage seam | `Storage/CLAUDE.md` |
+| `Tutorial/` | the sandbox tutorial's pure steps | `Assets/Code/Services/Sandbox/CLAUDE.md` |
+| `UI/` | wrappers, faces over bound fields, safe-area math | `UI/CLAUDE.md` |
+| `Utils/` | settings binding, scope extensions, pure helpers | `Utils/CLAUDE.md` |
+| `ViewsUnmanaged/` | the app-wide modals | `ViewsUnmanaged/CLAUDE.md` |
 
-## Registration pattern - most types here are per-scope, not root singletons
+## Registration - shared code, per-screen instance
 
-Unlike `Services.Root`'s types (true app-wide singletons registered once in `RootScope`), most classes
-in this folder are registered **independently by each consuming screen's own scope** - each screen
-gets its own instance:
+- **Most types are registered by each consuming scope**, not once: `GameCycleService` is a
+  `Lifetime.Singleton` in `GameScope`, `MenuScope`, `EditorScope` and `SandboxScope` separately - never
+  assume two screens see one instance.
+- **Registered once in `RootScope`**: `GameData` (`new GameData()`, the actual cross-screen state),
+  `KeybindingsService`, `ControlService`, `AvatarSettings` and the unmanaged views. `SettingsView`/
+  `ErrorView` live in `Services.Root.Views`, not here. Full list: `Docs/Architecture/COMPOSITION.md`.
 
-- `GameCycleService` - registered via `builder.Register<T>(Lifetime.Singleton)` independently in
-  `GameScope`, `MenuScope`, `EditorScope` and `SandboxScope`. There is no single shared instance
-  across screens - don't assume injecting it in one screen gives you the same object instance another
-  screen sees. (`KeybindingsService` is NOT per-screen any more: one instance in `RootScope`, below.)
-- `SettingsView` (and `ErrorView`) - **now live in `Services.Root.Views`, not this folder** -
-  registered once, app-wide, via `builder.RegisterView<T>(root, "...")` in `RootScope`
-  (`"settings-screen"`/`"error-screen"`). Left as a pointer here since
-  `Utils/SettingsValues.cs` (this folder's actual `UserSettings` field-binding logic, see below) is
-  still what `SettingsView` wraps.
-- **`GameData` is the one true exception** - constructed once (`new GameData()`) and registered as a
-  singleton instance in `RootScope` (`Assets/Code/Services/Root/RootScope.cs`), then injected
-  everywhere via VContainer's parent-scope resolution. Treat `GameData` as the actual cross-screen
-  shared state; treat everything else in this folder as "shared *code*, per-screen *instance*."
+## Invariants
 
-## Conventions specific to this folder
+- **`ActiveObjectScope`/`ActivePrefabId` on `GameData` IS what "which ids" means** - resolving a
+  selected id against `LevelState`/`LevelFrameState` checks `ActivePrefabId` first; `PrefabModeService`
+  is the only writer. Assert a `GameData` field (`Assert*`) before reading it, never null-check ad hoc.
+- **`GameCycleService`'s damage window is a DEADLINE, not a flag**; `BlockDamage` never shortens one;
+  `Start()` may run more than once per level (a respawn).
+- **`GameSavesService` gates exactly three funnels and is NEVER persisted** - a switch stored in the
+  file it stops being written could only ever be turned on.
+- **`KeybindingsService` streams are UniRx (`On`)**, never a hand-rolled `Subscribe*`. Back has two
+  subscriber kinds (`SubscribeCancelWindow`: only the topmost runs; `SubscribeCancel`: always runs).
+  Renaming a `ShortcutId` silently breaks every `settings.json` carrying it.
+- **A root-registered unmanaged view implements `IInitializable` and is never also `AddChild`ed** - the
+  adopter disposes it on its own teardown; its `DisposeImpl` must `Clear()`, never `Dispose()`.
+- **A new setting must also be covered by `UserSettings.Reset()`**, or Reset silently skips it.
 
-- **`Tests/` here is also where the project's LOCALIZATION LOCKS live**, which is unusual enough to
-  say out loud: two of them are not about this assembly at all, they are about the whole project's
-  text, and they sit here because `Services.Shared.Tests` is the only `includePlatforms: ["Editor"]`
-  test assembly that could be given the references they need.
-  - `LocalizationCoverageTests` reads FILES ONLY - authored `text`/`label`/`title`/`tooltip`/
-    `placeholder-text` with no binding, and key literals in this project's source that break the
-    grammar. It needs no reference to anything.
-  - `LocalizationTableTests` needs the TABLE, and therefore the `Unity.Localization` +
-    `Unity.Localization.Editor` + `Services.Editor` references this asmdef now carries. It asserts
-    "every key declared in code has an entry" and "every hint key in markup is valid and of one
-    kind" by CALLING the Editor tools (`LocalizationKeyAudit`, `HintKeyValidator`) rather than
-    rescanning: those own the rules about which literals count, which paths are skipped and which
-    keys are derived at runtime, and a second copy here would drift from the tool the author runs.
-  - Those references went in through the AssemblyBuilder asset
-    (`Assets/Code/Architecture/Services/Tests/Services.Shared.Tests.asset`), per the project
-    convention - never by hand-editing the asmdef's GUID list.
-  - Deliberately NOT asserted: orphan entries. An entry can legitimately be used from somewhere no
-    scanner looks, so it stays a report (`Audit Orphan Entries`).
-- Per `Docs/TESTING.md`, the non-Unity-touching pieces here still worth covering are
-  `Utils/UIUtils.cs` (pure math) and `GameData`'s `Assert*`/`Set*`/`Clear*` triads.
-- **UniRx `Subject` vs. plain C# `event`**: `GameCycleService` follows the project-wide UniRx
-  convention; `GameData.OnSettingsChanged` is a plain `event Action<UserSettings>` and is the one
-  deliberate exception in this folder - match whichever pattern the file you're editing already uses,
-  don't silently "fix" `GameData` to UniRx as a drive-by change.
-- **Manually-`new`'d helpers vs. DI-registered services**: `ToggleImageButtonWrapper`,
-  `ButtonMaskGroupWrapper`, `PlayerLifeOptionsView`, `PlayerSpeedOptionsView`, `LoadingImageView` are
-  all constructed directly (`new X(...)`) by the parent `View` that owns them, not resolved through
-  VContainer - they're view-local UI composition helpers, not services. Only `SettingsView` (and the
-  handful of files in `Services/Root`) are registered through a `*Scope.cs`.
-- **`SettingsValues`' flat one-field-per-line style is intentional** (see above) - resist the urge to
-  collapse it into a reflection-driven or dictionary-driven loop; every other file in this folder that
-  touches `UserSettings` fields (`SettingsView`, any future settings-adjacent view) should match this
-  same explicit style rather than introducing a second pattern for the same job.
+## Conventions
 
-## Files with no folder of their own
+- **`GameData.OnSettingsChanged` is a plain C# `event`**, the one deliberate exception to UniRx here;
+  never "fix" it as a drive-by. View-local helpers are `new`'d by their parent `View`, not resolved.
+- **`SettingsValues`' flat one-field-per-line style is intentional** - match it in anything touching
+  `UserSettings` fields. "Settings" here means `GameData.Settings`; `GameSettings` is gone (its one
+  number is `AvatarRules.DamageTimeout`).
+- **Localization is `Shared/Localization/` (`BH.Shared.Localization`)** - the domain layer
+  (`GameEditor`'s `Composites/Values/*ValueView`) cannot reference this assembly.
+- **Unit-test the pure part** - `Utils/UIUtils.cs`, `GameData`'s triads; running: `Docs/TESTING.md`.
+- **`Tests/` also holds the project's localization locks** (`LocalizationCoverageTests`,
+  `LocalizationTableTests`, which CALL the Editor tools) - `Docs/Issues/LOCALIZATION_HISTORY.md` §14.
 
-## Files (grouped by what they do)
+## Docs
 
-- **`GameData.cs`** - the root aggregate for "what level/settings/player state is currently loaded":
-  `Settings` (`UserSettings`, pulled/pushed via `PullSettings`/`SettingsChanged` +
-  `OnSettingsChanged` event - note this is a plain C# `event`, not a UniRx `Subject`, unlike the rest
-  of the codebase's convention), `MetaInfo`/`ResourceContext` (which level's resources are active),
-  `PlayerInfo` (life count/speed/immortality/`LaunchSource` for the level about to play), `Level`/
-  `LevelState` (the loaded SDK level + its runtime state). Each concern has its own
-  `Assert*`/`Set*`/`Clear*` triad - call `AssertX()` before reading a field you expect to already be
-  populated, rather than null-checking ad hoc. `AssertAll`/`ClearAll` only cover Level/PlayerInfo/Meta,
-  not `Settings` or `LevelState` (those are never "unset"). `SetLevel`/`ClearLevel` also call
-  `ResetActiveScope()` (see next).
-  - **Prefab Mode surface** (`GameEditor`'s `PrefabModeService` is the only writer, but the fields
-    live here since `LevelEditorOperation`/`EditorExtensions` need them regardless of screen):
-    `IsEditorRoundTrip` (bool - a Game session launched from the in-editor Play button, read by
-    `Services.Game`'s `GameEntryPoint` to skip a redundant disk/registry reload), `ActiveObjectScope`/
-    `ActivePrefabId` + `SetActiveScope(Prefab)`/`ResetActiveScope()` (which `IObjectScope`/
-    `IObjectIdCounter` operations currently target - `level.Game`, or a `Prefab` template while in
-    Prefab Mode; see `GameEditor`'s CLAUDE.md "Prefab Mode / `TargetScope`" section). `GameData`
-    deliberately does NOT track which specific `PrefabObject` placement Prefab Mode was entered
-    through any more - Prefab Mode is a data editor over the template's own `Objects`, with no live
-    preview tied to any specific placement (`Docs/Editor/PREFAB_MODE.md`).
-    `PrefabModeService` still keeps its own local `ActivePlacement`/`ActivePrefab` for breadcrumb/
-    UI-label purposes only.
-  - **THIS PAIR IS WHAT "WHICH IDS" MEANS.** An `ObjectId` is unique only inside its own scope, and
-    `Services.GameEditor`'s `SelectionService` holds ids of whatever `ActiveObjectScope` points at -
-    the level's outside Prefab Mode, the open template's inside it. A surface resolving a selected id
-    against `LevelState`/`LevelFrameState` therefore has to check `ActivePrefabId` first; one
-    resolving through `ActiveObjectScope` never does. `SelectionService.Select` used to be a no-op
-    while `ActivePrefabId` was set, which is what made multi-selection impossible in Prefab Mode.
-
-- **`GameSavesService.cs`** - SuppressGameSaves: whether the game writes ITS OWN saves this session.
-  **Gated, at three funnels and nowhere else**: `settings.json` (`FileLoaderService.Save`, the
-  flag this service pushes down) and `Services.Root`'s `StatisticsStore.FlushAsync`/`FlushBlocking`
-  (global and per-level statistics). **Deliberately not gated**: everything the player does with
-  levels (save, save-as, export, library save/delete, copy, delete, import), the error report's Save,
-  and the editor's autosave and backups, which keep their own switch. In-memory changes still apply;
-  a setting changed while suppressed lasts the session. **Never persisted**: the mode answers "may
-  this process write", and a switch stored in the file it stops being written could only ever be
-  turned on. Every launch starts off; three reasons turn it on (`GameSavesSuppression` flags) -
-  `--suppress-game-saves` (nothing lifts it), a newer `settings.json` or global statistics file
-  (lifted only by "Overwrite data"), and the Settings → Other toggle. Leaving the mode - overwrite,
-  discard of what was played meanwhile - is `Services.Root`'s `GameSavesFlow`, which can reach the
-  statistics store this layer cannot.
-
-- **`GameSettings` is GONE.** It was a `ScriptableObject` holding one number, `DamageTimeout`, which
-  is now `BH.SDK.Rules.AvatarRules.DamageTimeout` - the same freeze the rest of the avatar's balance
-  took, and for the same reason (`Docs/Architecture/AVATAR_MOVEMENT.md`). Four scopes lost a
-  `[SerializeField]` and a `RegisterInstance` with it. What remains under the name "settings" here is
-  `GameData.Settings` - `UserSettings`, the persisted player-facing options, which was always a
-  different thing and is easy to confuse with what this used to be.
-
-- **`GameCycleService.cs`** - life/damage/death state machine for whichever screen owns gameplay
-  simulation (`Services.Game` today). Subscribes to `LevelPlayer.OverlapDetectionProvider.IsCollided`;
-  exposes `GameAlive`/`GameDamage`/`GameDeath` as UniRx `Subject`s (this one *does* follow the
-  project's event convention). `DamageTimeout` is a debounce window (`AvatarRules.DamageTimeout`)
-  during which further collisions are ignored - check `DamageTimeout`/`LifeCount <= 0` before assuming
-  every `IsCollided` tick produces a `GameDamage` emission. It is a **deadline, not a flag**, and
-  `BlockDamage(seconds)` opens one without a hit behind it: a checkpoint respawn grants itself a
-  grace window (`Services.Game`'s `CheckpointService`), and with a bool the shorter of two
-  overlapping windows cleared the longer one early. `BlockDamage` never shortens what is already
-  open. `Start()` is likewise callable more than once per level - a respawn calls it to put the life
-  count and `IsAlive` back without the level having stopped.
-
-- **`KeybindingsService.cs` + `Keybindings/`** - every keyboard shortcut in the game, resolved from
-  `UserSettings.Keybindings` on top of `Keybindings/ShortcutCatalog`'s shipped defaults and matched
-  against `Keyboard.current` directly. It replaced a wrapper over the project-wide
-  `InputActionAsset`, and the reason is a hard limit rather than taste: `ApplyBindingOverride` can
-  change a binding's path but **cannot** turn a single binding into a `OneModifier`/`TwoModifiers`
-  composite, so "let the player put a modifier on Beat Tap" is impossible for as long as a shortcut
-  is an `InputAction`.
-  - **API**: `On(shortcutId)` (a UniRx stream - never write a hand-rolled `Subscribe*` here again,
-    see below), `IsHeld(shortcutId)` for modifier shortcuts a wheel or a click qualifies against,
-    `Matches(KeyDownEvent, shortcutId)` for the focus-scoped handlers that must stay on
-    `KeyDownEvent` (the timelines'/hierarchy's arrows), `GetBindings`/`GetDisplay`, `Rebuild()`, and
-    `BeginCapture`/`EndCapture`/`Captured` for the settings screen.
-  - **`Press` compares modifiers EXACTLY, `Hold` as a SUBSET.** Ctrl+Shift+P must not also fire what
-    sits on Ctrl+P and a bare T must not fire under Ctrl - exactness is what removes any need for a
-    longest-match tie-break. A held modifier refines a gesture already in progress (Ctrl+wheel pans
-    whether or not Shift is down), so it compares loosely. Consequence worth knowing: **Ctrl+T no
-    longer taps the beat**, which it used to.
-  - **UniRx, not hand-rolled subscribe methods.** The service this replaced returned a disposable
-    that removed the handler from an internal `CompositeDisposable` and never detached it, so every
-    `Show()` of a modal added another live Escape handler and `Hide()`'s `Dispose()` did nothing. A
-    `Subject`'s `Subscribe` returns a real unsubscribe by construction.
-  - **One thing stays an `InputAction`** because `Keyboard.current` cannot express it, and it is
-    not in the rebindable catalog: `Cancel` (bound to the `*/{Cancel}` USAGE, so it resolves per
-    device - Esc, a pad's East button, an XR menu button; `CancelFromGamepad` tells the two apart
-    during a dispatch). `Interact`, the avatar's manual blink, is deleted.
-  - **CANCEL HAS TWO KINDS OF SUBSCRIBER, and collapsing them was a real defect.** A WINDOW
-    (`SubscribeCancelWindow`) is something Back CLOSES - a screen, a modal, a tool window, the
-    context menu - and only the TOPMOST one runs: the level screen and the credits modal drawn over
-    it were both subscribed, so one press closed the modal and the screen underneath it.
-    `ManagedMode.Window` had been hiding that everywhere else, since a window-mode view hides the
-    screen below and that screen's `HideImpl` disposes its subscription; only `View`-mode modals
-    showed it. An OBSERVER (`SubscribeCancel`) merely watches the press go by and always runs -
-    `UiSoundRouter`, `MultiSelectModeService`, `EditorEscapeService`, which asks `HasCancelWindow`
-    before deciding the press was meant for it. Observers run first, then the topmost window.
-  - **The focus guard is asked ONCE per press**, in that one dispatch, and that too is a fix: each
-    subscription used to ask it, so the first handler released the focused field and returned while
-    the second found nothing focused and closed the screen anyway.
-  - **Registered in `RootScope`, app-wide** - one panel, one dispatcher. Which screen is live is
-    STATE it is told (`SetContext`, pushed by each screen's `RootChildService` and put back to
-    `Global` on unload), not a constructor argument. It is `ITickable`, and
-    `.AsImplementedInterfaces()` already picks that up.
-  - `Keybindings/` holds the pure half: `ShortcutBinding`/`ShortcutId`/`ShortcutContext`/
-    `ShortcutKind`, `ShortcutCatalog` (the shipped defaults - **code, not an asset**, for the same
-    reason `InputPlatformRules` is), `ShortcutResolver`, `ShortcutConflictFinder`,
-    `ShortcutFormatter`, `ShortcutKeyNames`/`ShortcutKeyCodes` (both GENERATED from the engine's own
-    enums, so no hand-maintained key table exists), and `ShortcutKeyBindingMaskBridge` - the one,
-    lossy, one-way contact point with the gameplay side's `KeyBindingMask`. Adding a shortcut means
-    adding a `ShortcutId` const and a `ShortcutCatalog` row; the `.inputactions` asset is not
-    involved any more. **Renaming an existing id is breaking** - every `settings.json` carrying it
-    silently stops applying, so treat them like the SDK treats `Names`.
-
-- **Localization moved DOWN, to `Shared/Localization/`.** `ILocalizedText`, `EnumKeys`,
-  `LocalizedBinder` and `LocalizedEnumDropdown<T>` used to live here; they are `BH.Shared.Localization`
-  now, because the domain layer (`GameEditor`'s `Composites/Values/*ValueView`) has enum dropdowns a
-  player reads and cannot reference this assembly. Nothing about the contract changed - only which
-  asmdef owns it.
-
-- **`Services.Root`'s `Views/SettingsView.cs`** - the shared full-screen Settings UI, one app-wide
-  instance (see registration pattern above). Wraps `Utils/SettingsValues` (below) for the actual field bindings;
-  debounces any-field-changed via `AsyncRunner` (`BH.Shared.Async`) and persists through
-  `FileLoaderService.DebounceSave` before calling `GameData.SettingsChanged()`. `Reset()` restores
-  `GameData.Settings` defaults and re-pushes into the UI - if you add a new setting, make sure
-  `UserSettings.Reset()` (SDK-side) covers it too, or Reset silently leaves it unchanged.
-
-- **`ViewsUnmanaged/`'s `ContextMenuView` and `DangerousActionView`, and every other root-registered
-  unmanaged view, implement `IInitializable`.**
-  `RegisterViewUnmanaged` does not register a view AS a `View`, so `RootViewsService` never sees it
-  and nothing runs `InitializeImpl` - the view opens with every button inert. **Nothing may ALSO
-  `AddChild` one**, and the cost is not the double `InitializeImpl` it looks like: `ViewParent
-  .DisposeImpl` calls `ClearChildren`, so the adopting screen DISPOSES an app-wide view on its own
-  teardown, and VContainer dispatches `Initialize` only once per session. `EditorView` adopted
-  `ContextMenuView` and `DangerousActionView` this way - the second visit to the editor re-ran
-  `InitializeImpl` against already-disposed `CompositeDisposable`s, which swallow every subscription
-  added to them, so the menu opened with a dead backdrop and dead item clicks and no press could
-  close it. Both `DisposeImpl`s `Clear()` rather than `Dispose()` now, so a re-initialize works at
-  all; the adoption is gone.
-
-Why these root types are shaped as they are (round-trip handoff, damage deadline, saves mode): `Docs/Architecture/GAME_STATE.md`.
+- `Docs/Architecture/GAME_STATE.md` - `GameData`, the round trip, active scope, damage cycle, saves.
+- `Docs/Architecture/KEYBINDINGS.md` - the shortcut service, dispatch, catalog, key tables.
+- `Docs/Architecture/COMPOSITION.md` - per-scope vs. root registration, `RegisterView`.
+- `Docs/Architecture/SHARED_UI.md` - `UI/`, `Elements/`, `ViewsUnmanaged/`, `Utils/`, `SettingsView`.
+- `Docs/Architecture/LEVEL_BROWSER.md`, `CONTROLS.md`, `AVATAR_RENDERING.md` - the big subfolders.

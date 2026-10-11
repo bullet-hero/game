@@ -103,7 +103,17 @@ namespace BH.Core.Services
                 return location.IsDirectory ? LevelMetaInfo.OfNewerFile(location.Directory) : default;
             }
 
-            if (meta == null) return default;
+            if (meta == null)
+            {
+                // A level document with no readable metadata is LISTED as a stub (LevelMetaInfo.MetaMissing).
+                if (!location.IsDirectory || !PathUtils.HasLevelDocument(location.Directory)) return default;
+
+                BHLogger.LogWarning<LevelLoaderService>(
+                    $"Level has no readable metadata: {location.Directory.Name}");
+                return LevelMetaInfo.OfMissingMeta(location.Directory,
+                    PathUtils.IsLevelProtected(location.Directory),
+                    PathUtils.GetLevelModifiedUtc(location.Directory));
+            }
 
             var resourceId = ResourceId.Null;
             if (loadLogo)
@@ -123,7 +133,8 @@ namespace BH.Core.Services
 
             if (location.IsDirectory)
                 return new LevelMetaInfo(location.Directory, meta, logo, resourceId,
-                    location.LevelFormat, metaFormat, levelProtected, modifiedUtc);
+                        location.LevelFormat, metaFormat, levelProtected, modifiedUtc)
+                    .WithLevelMissing(!PathUtils.HasLevelDocument(location.Directory));
 
             return new LevelMetaInfo(location.BaseLocation, meta, logo, resourceId,
                 location.LevelFormat, metaFormat);
@@ -152,13 +163,15 @@ namespace BH.Core.Services
         }
 
         // Report, don't refuse and don't repair. Takes the META INFO, not a directory: a shipped level has
-        // none, and the signature change turned that into a compile error.
+        // none, and the signature change turned that into a compile error. The passphrase is the caller's
+        // (the session cache lives in Services.Root); without one a protected level reads as null.
         public async UniTask<(Level Level, SerializationType Format)> LoadLevel(LevelMetaInfo metaInfo,
-            CancellationToken token, LevelValidation validation = LevelValidation.Skip)
+            CancellationToken token, LevelValidation validation = LevelValidation.Skip,
+            char[] passphrase = null)
         {
             if (metaInfo.LevelDirectory != null)
             {
-                var loaded = await LoadLevelProtected(metaInfo.LevelDirectory, null, token, validation);
+                var loaded = await LoadLevelProtected(metaInfo.LevelDirectory, passphrase, token, validation);
 
                 // THIS ENTRY THROWS where LoadLevelProtected answers with a result, because its
                 // callers - the game's own load and a level copy - have no result to branch on and

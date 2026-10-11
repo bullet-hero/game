@@ -16,7 +16,7 @@ namespace BH.Services.GameEditor.Services
     {
         // Beat snapping is its own toggle, not more candidates under the magnet: the magnet aligns to OTHER
         // CONTENT, the grid to the MUSIC. It starts ON and has no subdivision setting: you snap to the grid
-        // you can SEE (Timelines/CLAUDE.md).
+        // you can SEE (Docs/Editor/TIMELINES.md).
 
         private static readonly int ScopeCount = System.Enum.GetValues(typeof(TimelineToolScope)).Length;
 

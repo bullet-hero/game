@@ -7,6 +7,9 @@ The game's half of the MCP bridge: a loopback TCP listener that an MCP server pr
 connects to. The plan is `Docs/Plans/LEVEL_MCP_PLAN.md`; the wire contract (method names, error codes,
 limits, the endpoint file) is the SDK's `Agent/`, never restated here. **Registered in `RootScope`**, so
 one bridge serves every screen; the editor adds its handlers while its scope lives.
+The design (transport, queue, revisions, author priority, the server in builds):
+`Docs/Architecture/LEVEL_MCP.md`. `AgentServerFiles` owns where the server sits inside a player; the
+build step and Copy client config both resolve through it.
 
 ## Mental model
 
@@ -31,6 +34,9 @@ one bridge serves every screen; the editor adds its handlers while its scope liv
 - **One client at a time.** A second connection is answered `busy` and closed from the accept thread.
 - **The endpoint file is deleted only when it still carries this run's token**, so a second game instance
   that took the file over keeps it.
+- **Stop is `StopClients`** (the editor's AI badge): the client is dropped, its call in flight cancelled through
+  the per-client token, and every later handshake refused `stopped` until `AllowClients` or until the bridge is
+  switched off. Not stored.
 - **Settings change through `Apply`**, which writes the `mcp` section of `local.json` and restarts the
   listener when `Enabled` or a fixed `Port` changed. `local.json` is not an SDK model: no generation.
   The only caller is `Services.Root`'s `McpSettingsView`; `LocalSettingsService` has no change event.

@@ -1401,6 +1401,22 @@
                             </ui:IntegerField>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-mcp-port" class="hint-btn--field"/>
                         </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Playhead Follows the AI" name="mcp-follow-ai" value="false" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(41941239350681600)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-mcp-follow-ai" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Reveal AI Edits" name="mcp-reveal-edits" value="false" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(41941239350681601)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-mcp-reveal-edits" class="hint-btn--field"/>
+                        </ui:VisualElement>
                         <ui:Label text="Off" name="mcp-state" class="text1 runtime-text" style="white-space: normal;"/>
                         <ui:Button text="Copy Client Config" name="mcp-copy-config" class="btn1">
                             <Bindings>
@@ -1485,7 +1501,7 @@
                          is given back instead. The whole panel hides itself where there is no native
                          storage - every desktop build - rather than standing empty, and every label
                          is filled from C# (StorageAccessView) and therefore carries `runtime-text`.
-                         See Assets/Addressables/CLAUDE.md, section 11. -->
+                         See Docs/Architecture/LOCALIZATION.md, section 11. -->
                     <ui:VisualElement name="storage-access-panel" style="margin-top: 12px; margin-right: 6px; margin-bottom: 6px; margin-left: 6px; display: none;">
                         <ui:VisualElement class="border-horizontal1">
                             <ui:VisualElement class="border-line-horizontal2"/>

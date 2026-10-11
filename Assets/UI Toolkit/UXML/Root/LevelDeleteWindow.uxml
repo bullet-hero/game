@@ -4,7 +4,7 @@
 
     <!-- Every label here is filled from C# and therefore carries `runtime-text`: the title names the
          level, and the two toggles say how many files each would take, so neither can be a static
-         binding. See Assets/Addressables/CLAUDE.md, section 11. -->
+         binding. See Docs/Architecture/LOCALIZATION.md, section 11. -->
     <ui:VisualElement name="level-delete-view" class="safe-area-bleed nav-layer" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 22%; bottom: 25%; left: 22%;">
             <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">

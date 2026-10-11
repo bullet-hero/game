@@ -419,7 +419,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         // Arrow and indent are one answer: setting either without the other gave a tree with no visible
         // nesting. The indent is ours (the TreeView writes widths inline from --unity-tree-view-indent). A
-        // leaf keeps its arrow's slot, hidden. ViewsUnmanaged/CLAUDE.md.
+        // leaf keeps its arrow's slot, hidden. Docs/Editor/EDITOR_VIEWS.md.
         private void UpdateNesting(Row row, VisualElement element, int index)
         {
             // The template is a grandchild of the row: unity-tree-view__item > __item-content > this.
@@ -590,7 +590,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         // A row dragged onto another reparents it (Utils/HierarchyDropRules decides; this is the pointer
         // state machine and highlight). Mouse and pen only, the press is not consumed, the drop is resolved
-        // on every move: ViewsUnmanaged/CLAUDE.md.
+        // on every move: Docs/Editor/EDITOR_VIEWS.md.
 
         /// <summary> A row the drop would land on. </summary>
         private const string DropTargetClass = "hierarchy-row--drop";
@@ -1034,7 +1034,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         // Whether inframes (objects an effect spawns) get rows: a per-device preference, off by default;
         // those rows are engine-owned, unselectable and come and go with the playhead
-        // (ViewsUnmanaged/CLAUDE.md).
+        // (Docs/Editor/EDITOR_VIEWS.md).
         private bool RenderInframes => _gameData.Settings.GameEditor.Interface.RenderInframes;
 
         private void OnSettingsChanged(UserSettings settings) => ForceUpdateFrame();

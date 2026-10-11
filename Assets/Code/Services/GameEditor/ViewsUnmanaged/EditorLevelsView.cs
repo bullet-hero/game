@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using BH.Core.Extensions;
 using BH.Core.Models;
@@ -7,6 +8,7 @@ using BH.Shared.Localization;
 using BH.Services.Shared.Levels;
 using BH.Core.Models.Levels;
 using BH.Core.Services;
+using BH.SDK.Models;
 using BH.SDK.Versions;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -67,6 +69,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // The app-wide update window: a newer level is refused through it, never opened.
         private readonly UpdateRequiredView _updateRequired;
 
+        // App-wide and never adopted: the question asked before a missing document is recreated.
+        private readonly DangerousActionView _dangerousAction;
+        private readonly UserLogger _logger;
+        private readonly ILocalizedText _text;
+
         private readonly CompositeDisposable _disposables;
 
         public EditorLevelsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
@@ -77,9 +84,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             LevelDeleteView levelDelete, LevelDeleteService levelDeleteService,
             IFieldInputOpener fieldInput, LaunchArgsService launchArgs,
             UpdateRequiredView updateRequired, KeybindingsService keybindings,
-            LevelBrowserStates browserStates, LevelFiltersView filters, VisualElement root)
+            LevelBrowserStates browserStates, LevelFiltersView filters, DangerousActionView dangerousAction,
+            UserLogger logger, VisualElement root)
             : base(root)
         {
+            _dangerousAction = dangerousAction;
+            _logger = logger;
+            _text = text;
             _updateRequired = updateRequired;
             _launchArgs = launchArgs;
             _levelDelete = levelDelete;
@@ -134,6 +145,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
 
+            // Nothing to read and nowhere to write: a read-only level with no level file has no way back.
+            if (info.LevelMissing && !_levelsExplorer.IsWritable(info))
+            {
+                _logger.WarnKey("editor_level_missing-readonly");
+                return;
+            }
+
             // A shipped level is offered as a copy BEFORE the unsaved guard: it must precede EnsurePassphrase
             // (a copy asks for no password) and avoid two back-to-back modals; the copy path asks the guard
             // itself.
@@ -155,10 +173,45 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
 
+            if (info.MetaMissing || info.LevelMissing)
+            {
+                await RepairAndOpen(info, token);
+                return;
+            }
+
             if (!await EnsurePassphrase(info, token)) return;
 
             await _editorService.LoadLevelAsync(info, token);
+            OnLoadFinished(info);
+        }
 
+        // Every question is asked here, before EditorService takes the busy slot (it is not reentrant).
+        private async UniTask RepairAndOpen(LevelMetaInfo info, CancellationToken token)
+        {
+            FileInfo backup = null;
+            if (info.LevelMissing)
+            {
+                var backups = LevelBackupService.GetBackups(info.Meta.LevelId);
+                if (backups.Count > 0) backup = backups[0];
+            }
+
+            string message;
+            if (info.MetaMissing) message = _text.Get("editor_level_repair-meta");
+            else if (backup != null) message = _text.Get("editor_level_repair-level-backup", backup.Name);
+            else message = _text.Get("editor_level_repair-level-empty");
+
+            if (!await _dangerousAction.AskAsync(message, token)) return;
+
+            var protectedBackup = backup != null
+                && backup.Name.EndsWith(FileNames.EncryptedExtension, StringComparison.Ordinal);
+            if (!await EnsurePassphrase(info, token, force: protectedBackup)) return;
+
+            await _editorService.RepairLevelAsync(info, backup, token);
+            OnLoadFinished(info);
+        }
+
+        private void OnLoadFinished(LevelMetaInfo info)
+        {
             if (_editorService.LastLoadResult == ProtectedLoadResult.WrongPassphrase)
             {
                 _protection.Forget(info.Meta.LevelId);
@@ -242,9 +295,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 answer.DeleteBackups, token);
         }
 
-        private async UniTask<bool> EnsurePassphrase(LevelMetaInfo info, CancellationToken token)
+        private async UniTask<bool> EnsurePassphrase(LevelMetaInfo info, CancellationToken token,
+            bool force = false)
         {
-            if (!info.LevelProtected) return true;
+            if (!info.LevelProtected && !force) return true;
             if (_protection.Has(info.Meta.LevelId)) return true;
 
             var name = _localizationForPrompt.Resolve(info.Meta.LevelName);

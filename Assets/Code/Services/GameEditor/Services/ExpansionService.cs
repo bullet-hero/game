@@ -12,7 +12,7 @@ namespace BH.Services.GameEditor.Services
 {
     // Who owns "what is folded" for the hierarchy and the timelines: two instances (SyncTimelineExpansion
     // hands out one), a mask that is PULLED, separate scopes, and a setting flip that clears all. The why of
-    // each: Services/CLAUDE.md.
+    // each: Docs/Editor/EDITOR_SERVICES.md.
     public sealed class ExpansionService : IDisposable
     {
         private readonly GameData _gameData;

@@ -81,8 +81,17 @@ They are two because giving and taking back are different acts.
 
 ## The Java side
 
-Three plain `.java` files in `Assets/Plugins/Android/`, compiled by Gradle with no `.aar` to build.
-`Assets/Code/Specifics/CLAUDE.md` carries the assembly-level detail.
+Three plain `.java` files in `Assets/Plugins/Android/` - `BHStorage.java`,
+`BHStoragePickerFragment.java` and `BHStorageReceiver.java` - compiled by Gradle with no `.aar` to
+build. The fragment is headless and exists because `onActivityResult` needs a Fragment or an
+Activity and Unity owns the Activity. `BHStorage` mirrors `ISafNative` one for one; **a member added
+on either side needs the other**. Nothing there throws across JNI - every method answers with an
+empty string, false or -1, because an exception crossing into IL2CPP is a crash rather than an error.
+
+On the C# side, `SafNative` attaches a thread-pool thread to the JVM with
+`AndroidJNI.AttachCurrentThread`, once per thread, and never detaches; the pickers' callback arrives
+on Android's UI thread, which `SafCallbackHelper` hops off. The assembly layout (`Specifics.Shared` /
+`Specifics.Android`, the installer seam) is `SPECIFICS_LAYER.md`.
 
 ## Details the code keeps one line of
 

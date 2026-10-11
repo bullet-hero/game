@@ -50,8 +50,8 @@ namespace BH.Services.Root.Services
         }
 
         // No AA on a phone is a frame-rate decision: Docs/Issues/CAMERA_LETTERBOX_HISTORY.md, and the
-        // reasoning in Services/CLAUDE.md. FXAA against none is not measured; FrameStatsReporter's gpu p50
-        // answers it. The MSAA count is left alone so switching back restores a sensible count.
+        // reasoning in Docs/Architecture/ENGINE_SETTINGS.md. FXAA against none is not measured; the gpu
+        // p50 of FrameStatsReporter answers it. The MSAA count is left alone so switching back restores it.
 
         /// <summary> Seeds the graphics defaults that differ per platform. Every reset that restores
         /// graphics defaults goes through here too, so a phone never resets into MSAA. </summary>

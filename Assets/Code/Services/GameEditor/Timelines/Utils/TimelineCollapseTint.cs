@@ -4,7 +4,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
 {
     // Derived in code, not EditorSettings fields (a new Color field reads back transparent black from the
     // existing asset). The ordinary base COPIES --color-background3 (.timeline-item in TimelineStyle.uss)
-    // and must move with it. A fold is a cast on the row's own colour (Timelines/CLAUDE.md).
+    // and must move with it. A fold is a cast on the row's own colour (Docs/Editor/TIMELINES.md).
     public static class TimelineCollapseTint
     {
         /// <summary> The warm cast a fold adds on top of whatever the row already was. </summary>

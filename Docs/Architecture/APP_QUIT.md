@@ -15,8 +15,33 @@ Measured in a build (one instrumented quit, same second):
 
 `Application.quitting` fires LAST, after every `OnApplicationQuit`, and it is where everything that
 must reach the disk lives: `StatisticsStore.FlushBlocking`, the settings debounce flush,
-`SteamRuntime.Shutdown`. The screen unload on quit (`ScopeManager`) is documented in
-`Assets/Code/Services/Root/Services/CLAUDE.md`.
+`SteamRuntime.Shutdown`. It is the only moment a synchronous write is both possible and necessary
+(an awaited write started there never resumes - the editor tears the domain down and a build exits
+the process), which is what `FileLoaderService.SaveBlocking` exists for.
+
+## The screen unload on quit (`ScopeManager`)
+
+**The active screen is unloaded on `Application.quitting` as well as from `Dispose`, and both are
+correctness requirements rather than tidiness.** The visual tree belongs to the one `PanelRenderer`
+fed by the shared `PanelSettings`, and `OverlayUIPanelService.Dispose` clears the asset's
+`targetTexture`, which makes UI Toolkit release every element of the panel. VContainer disposes in
+reverse registration order, so `ScopeManager` goes first - either the screen unloads there, while the
+tree is alive, or its views are disposed against a released one ("You can't modify a VisualElement
+after its resources are released", thrown once per view whose teardown touches its own elements, e.g.
+`SourcesEditorView.ClearRows`).
+
+On the way OUT of the app, `Dispose` alone is too late for a different reason: it runs from
+`LifetimeScope.OnDestroy`, by which point Unity may already have destroyed the screen's own
+`PanelRenderer` object, so the ordering above has nothing left to order. `Application.quitting` fires
+before any `OnDisable`/`OnDestroy`, so the screen unloads against a live tree there; `Unload` is
+idempotent, so the `Dispose` that follows finds nothing to do.
+
+**It does NOT fire before `OnApplicationQuit` - that one runs FIRST** (measured above, `.122` against
+`.126`). Nothing in `ScopeManager` depended on the wrong half, but `QuitProcessTerminator` did (below).
+
+`ErrorView` additionally ignores a report whose panel is already gone - reports keep arriving from
+the log callback during teardown, and writing to a released element raised a second exception inside
+the handler for the first.
 
 ## `QuitProcessTerminator`
 

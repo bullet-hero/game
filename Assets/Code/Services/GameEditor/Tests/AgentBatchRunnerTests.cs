@@ -170,5 +170,43 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreSame(f.Buffer.Graph.Root, f.Buffer.Current);
             f.Dispose();
         }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Run_WorldSpaceOnATrackOtherThanPosition_IsInvalidParams()
+        {
+            var f = new Fixture();
+            var exception = f.Fails(Request(0, "{\"op\":\"key\",\"id\":1,\"track\":\"rotation\",\"frame\":1," +
+                                               "\"value\":{\"kind\":\"FloatValue\",\"value\":1},\"space\":\"world\"}"));
+
+            Assert.AreEqual(AgentErrorCode.InvalidParams, exception.Code);
+            StringAssert.Contains("space", exception.Message);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Run_WorldSpacePositionInsideATemplate_IsRefused_AndNothingChanges()
+        {
+            var f = new Fixture();
+            var template = new Prefab { PrefabId = PrefabId.NewGuid(), ObjectIdCounter = 1 };
+            f.GameData.Level.Resources.Prefabs.Add(template.PrefabId, template);
+            f.GameData.SetActiveScope(template);
+
+            var exception = f.Fails(Request(0,
+                "{\"op\":\"create\",\"type\":\"rect\",\"ref\":\"$a\",\"start\":1}," +
+                "{\"op\":\"key\",\"id\":\"$a\",\"track\":\"position\",\"frame\":1," +
+                "\"value\":{\"kind\":\"Vector2Value\",\"x\":3,\"y\":4},\"space\":\"world\"}"));
+
+            Assert.AreEqual(AgentErrorCode.Refused, exception.Code);
+            Assert.AreEqual(1, exception.ErrorData.Index);
+            StringAssert.Contains("template", exception.ErrorData.Reason);
+            Assert.AreEqual(0, template.Objects.Count, "the create before it is rolled back");
+            f.Dispose();
+        }
     }
 }

@@ -13,7 +13,7 @@ namespace BH.GamePlayer.Jobs
 {
     // Turns each text slot's authored characters into the characters drawn this frame; a job because at the
     // pool's ceiling it is millions of characters a second. Source and output are separate buffers: the
-    // operations are lossy. Surrogates, code units, astral masks: Assets/Code/GamePlayer/Providers/CLAUDE.md.
+    // operations are lossy. Surrogates, code units, astral masks: Docs/Architecture/TEXT_RENDERING.md.
 
     /// <summary> Composes each active text slot's drawn characters from its source characters,
     /// applying the appearing mask and then the fill. </summary>

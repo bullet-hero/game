@@ -189,7 +189,7 @@ namespace BH.Services.GameEditor.Views
         private readonly BusyButtonView _saveBusy;
 
         public EditorView(LogView logView, EditorInputCameraView editorInputCameraView,
-            NotificationView notificationView, FrameHierarchyView frameHierarchyView,
+            NotificationView notificationView, AgentBadgeView agentBadgeView, FrameHierarchyView frameHierarchyView,
             LevelTimelineView levelTimelineView, LocalTimelineView localTimelineView,
             AudioTimelineView audioTimelineView, EventsTimelineView eventsTimelineView,
             PrefabTimelineView prefabTimelineView,
@@ -348,6 +348,7 @@ namespace BH.Services.GameEditor.Views
             // Asked by an import from a search picker - see ResourceConflictResolver for the twin.
             AddChild(resourceConflictView);
             AddChild(notificationView);
+            AddChild(agentBadgeView);
 
             AddChild(frameHierarchyView);
 

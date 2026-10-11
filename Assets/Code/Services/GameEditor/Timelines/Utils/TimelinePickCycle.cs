@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // The viewport's click-again-to-go-deeper walk on a timeline (Timelines/CLAUDE.md). The same click needs
+    // The viewport's click-again-to-go-deeper walk on a timeline (TIMELINES.md). The same click needs
     // the POSITION and the CANDIDATES (in order) unchanged, since a rebuild can renumber; the index wraps by
     // the CURRENT count. Managed, as the candidates are plain int ids on the UI thread.
 

@@ -14,8 +14,7 @@ namespace BH.Services.Shared.Agent
         FollowAi,
     }
 
-    // Machine-local, so it lives in local.json and takes no model generation. Only Enabled and Port are
-    // read before the vision phase; the rest are declared so the section's shape is final.
+    // Machine-local, so it lives in local.json and takes no model generation.
 
     /// <summary> The <c>mcp</c> section of <c>local.json</c>: how the bridge listens and behaves. </summary>
     public sealed class AgentLocalSettings

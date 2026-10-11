@@ -7,7 +7,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 {
     // One mesh: the box is axis-aligned, so a dash IS a rectangle and UI Toolkit has no dash pattern. Two
     // colours butted together (as MarchingLinesPool), softer than the world border's pair; the phase carries
-    // ACROSS corners (Drawers/CLAUDE.md, "The marquee box").
+    // ACROSS corners (Docs/Editor/TIMELINES.md, "The marquee box").
 
     /// <summary> The marquee box: an optional fill plus a marching dashed border in one mesh, in the
     /// content-pixel space of its layer; rebuilt per repaint (TimelineMarqueeDrawer drives the crawl).

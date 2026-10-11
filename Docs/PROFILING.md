@@ -95,6 +95,19 @@ half separate from its service because the service's scope has no test assembly.
 
 ## The overlay
 
+`Services.Root`'s `ViewsUnmanaged/StatsOverlayView.cs` is the diagnostics readout (frame timings
+always, then per-frame buffer usage, level size and process memory each behind their own
+`UserSettings.Interface` switch) drawn over *every* screen. Registered **once, in `RootScope`** against
+`Root.uxml`'s `overlay-host` (`RegisterViewUnmanaged`, so it belongs to no navigation stack and a Back
+press can never reach it) - a diagnostics readout missing from the one screen being diagnosed is the
+worst place for it to be missing, and one panel means it cannot be. It is driven purely by
+`UserSettings.Interface` (`StatsActive` + the alignment pair) through `GameData.OnSettingsChanged`;
+`Core`'s `UIMath.AlignmentToUIAnchor` is what turns the level-space alignment into UI Toolkit's own
+Y-down space, and `Shared`'s `FrameTimeSampler` owns the rolling window. **Three cadences on
+purpose**: sample every tick, rebuild the text at 10 Hz, walk the level
+(`BH.SDK.Utils.LevelStatsUtils`) once a second - a per-frame text rebuild makes the overlay show up in
+the numbers it is measuring, and the level walk is O(objects).
+
 `UserSettings.Interface.StatsProfiling` (default off) adds a fourth block to `StatsOverlayView`,
 beside frame objects, level and memory. On a phone this is the only comfortable readout - the
 Profiler window attaches over the network and distorts what it measures.

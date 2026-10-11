@@ -10,6 +10,7 @@ using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Meta;
 using BH.SDK.Models.Primitives.Resources;
+using BH.Services.GameEditor.Agent;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -51,6 +52,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly DropdownField _aiGenerated;
         private readonly LocalizedEnumDropdown<AiGeneration> _aiGeneratedChoices;
 
+        // A file beside the level (ai/manifest.json), never an operation: Undo does not touch it.
+        private readonly Toggle _aiShare;
+        private readonly AiContextFolder _aiFolder;
+
         private readonly LevelLogoService _logoService;
         private readonly BusyGateService _busy;
         private readonly Image _logoPreview;
@@ -67,9 +72,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public LevelMetadataView(GameData gameData, LevelEditor levelEditor, OperationPool operationPool,
             StringLocalizedEditorView localizedEditor, EditorSettings editorSettings,
             LevelLogoService logoService, ILocalizedText text, BusyGateService busy,
-            ResourceMetaEditorView metaEditor, VisualElement root) : base(root)
+            ResourceMetaEditorView metaEditor, AiContextFolder aiFolder, VisualElement root) : base(root)
         {
             _text = text;
+            _aiFolder = aiFolder;
             _gameData = gameData;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
@@ -80,7 +86,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _levelName = new StringValueView(root.Q<VisualElement>("metadata-level-name-value"), _text);
             _levelDescription = new StringValueView(root.Q<VisualElement>("metadata-level-description-value"), _text);
-            _levelLicense = new LicenseValueView(root.Q<VisualElement>("metadata-level-license"), _text, editorSettings.LicenseInfo);
+            _levelLicense = new LicenseValueView(root.Q<VisualElement>("metadata-level-license"), _text,
+                editorSettings.LicenseInfo);
             _levelAuthors = new AuthorsEditorView(root.Q<VisualElement>("metadata-level-authors-list"),
                 root.Q<Button>("metadata-level-authors-add"), editorSettings.Templates.AuthorItem,
                 localizedEditor, _text);
@@ -96,6 +103,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _ageRatingChoices = new LocalizedEnumDropdown<AgeRating>(_ageRating, text);
             _aiGenerated = root.Q<DropdownField>("metadata-level-ai-generated");
             _aiGeneratedChoices = new LocalizedEnumDropdown<AiGeneration>(_aiGenerated, text);
+            _aiShare = root.Q<Toggle>("metadata-level-ai-share");
 
             _disposables = new CompositeDisposable(16);
         }
@@ -125,11 +133,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var refreshGate = new HiddenRefreshGate(Root, RefreshFields).AddTo(_disposables);
             _levelEditor.AnyApplied.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
 
+            _aiShare.SubscribeCallbackValue(OnAiShareChanged).AddTo(_disposables);
+            _aiFolder.Changed.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
+
             return;
             void LogoChanged(Unit _) => RefreshLogo();
             void NameRequested(Unit _) => OnEditLocalizedNameRequested();
             void DescriptionRequested(Unit _) => OnEditLocalizedDescriptionRequested();
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -139,6 +151,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelLicense.Dispose();
             _levelAuthors.Dispose();
         }
+
         // A tab: ButtonMaskGroupWrapper hides it whenever another one is picked, so it leaves the
         // panel while unselected, and anything it schedules waits for the next show.
         // Docs/Plans/UI_PANEL_COST_PLAN.md sets the conditions.
@@ -209,6 +222,39 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _aiGeneratedChoices.SetValueWithoutNotify(meta.LevelAiGenerated);
 
             RefreshLogo();
+            RefreshAiShare();
+        }
+
+        // Only a level that already has an ai folder offers the choice; no manifest reads as "not shared",
+        // the archive builder's own answer.
+        private void RefreshAiShare()
+        {
+            var folder = LevelFolder();
+            var exists = AiContextFolder.Exists(folder);
+            _aiShare.style.display = exists ? DisplayStyle.Flex : DisplayStyle.None;
+            if (exists) _aiShare.SetValueWithoutNotify(AiContextFolder.ReadShare(folder) == true);
+        }
+
+        private string LevelFolder()
+        {
+            var metaInfo = _gameData.MetaInfo;
+            return _gameData.ValidLevel && metaInfo.IsValid() ? metaInfo.LevelDirectory?.FullName : null;
+        }
+
+        // Writes the level folder, so it takes the busy slot; a taken slot puts the toggle back.
+        private void OnAiShareChanged(ChangeEvent<bool> evt)
+        {
+            var folder = LevelFolder();
+            if (!AiContextFolder.Exists(folder) || !_busy.TryEnter(out var slot))
+            {
+                _aiShare.SetValueWithoutNotify(evt.previousValue);
+                return;
+            }
+
+            using (slot)
+                AiContextFolder.WriteShare(folder, evt.newValue);
+
+            _aiFolder.NotifyChanged();
         }
 
         // Reads GameData.MetaInfo rather than the model alone: the model only says WHERE the logo
@@ -245,6 +291,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             await _logoService.SetFromFile(path);
         }
+
         private async void OnLogoRemoveClicked(ClickEvent evt)
         {
             if (!_busy.TryEnter(out var slot)) return;
@@ -263,12 +310,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _metaEditor.Open(ResourceMetaSync.TryFindLogo(meta, out var record) ? record : null,
                 ResourceType.LevelLogo, TypedResourceId.Null, CommitLogoRecord, RemoveLogoRecord);
         }
+
         private void CommitLogoRecord(ResourceMeta committed)
             => ExecuteRecords(ResourceMetaSync.WithReplaced(_gameData.MetaInfo.Meta, ResourceType.LevelLogo,
                 TypedResourceId.Null, committed));
+
         private void RemoveLogoRecord()
             => ExecuteRecords(ResourceMetaSync.WithRemoved(_gameData.MetaInfo.Meta, ResourceType.LevelLogo,
                 TypedResourceId.Null));
+
         private void ExecuteRecords(List<ResourceMeta> records)
         {
             var operation = _operationPool.Get<OpMetaResourcesMeta>();
@@ -282,24 +332,28 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             operation.Init(value);
             _levelEditor.Execute(operation, _gameData);
         }
+
         private void OnLevelDescriptionChanged(IString value)
         {
             var operation = _operationPool.Get<OpMetaLevelDescription>();
             operation.Init(value);
             _levelEditor.Execute(operation, _gameData);
         }
+
         private void OnLevelLicenseChanged(ILicense value)
         {
             var operation = _operationPool.Get<OpMetaLevelLicense>();
             operation.Init(value);
             _levelEditor.Execute(operation, _gameData);
         }
+
         private void OnLevelAuthorsChanged(List<Author> value)
         {
             var operation = _operationPool.Get<OpMetaLevelAuthors>();
             operation.Init(value);
             _levelEditor.Execute(operation, _gameData);
         }
+
         private void OnAgeRatingChanged(ChangeEvent<string> evt)
         {
             if (!_gameData.ValidLevel) return;
@@ -310,6 +364,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             operation.Init(rating);
             _levelEditor.Execute(operation, _gameData);
         }
+
         private void OnAiGeneratedChanged(ChangeEvent<string> evt)
         {
             if (!_gameData.ValidLevel) return;
@@ -320,10 +375,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             operation.Init(value);
             _levelEditor.Execute(operation, _gameData);
         }
+
         private void OnEditLocalizedNameRequested()
         {
             _localizedEditor.Open(_gameData.MetaInfo.Meta.LevelName, OnLevelNameChanged);
         }
+
         private void OnEditLocalizedDescriptionRequested()
         {
             _localizedEditor.Open(_gameData.MetaInfo.Meta.LevelDescription, OnLevelDescriptionChanged);

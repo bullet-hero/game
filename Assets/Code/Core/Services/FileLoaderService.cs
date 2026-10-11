@@ -26,6 +26,10 @@ namespace BH.Core.Services
         /// <summary> Suffix of the buffer a write lands in before it is renamed over the document. </summary>
         private const string TemporarySuffix = ".tmp";
 
+        /// <summary> Suffix the replaced document is renamed to by the fallback commit, beside its
+        /// temporary and under the same tag. </summary>
+        private const string AsideSuffix = ".old";
+
         // File.WriteAllText's own encoding, spelled out because this class writes bytes now: the
         // default emits no BOM, and a settings.json that gained one would be a different file to
         // everything that has ever read it.
@@ -197,8 +201,9 @@ namespace BH.Core.Services
             }
         }
 
-        // Two tiers: File.Replace (atomic), then delete-then-move (NOT atomic) only where Replace refused.
-        // File.Move(src, dst, overwrite) does not exist in .NET Standard 2.1; revisit when the runtime moves.
+        // Two tiers: File.Replace (atomic), then three renames only where Replace refused. The aside is
+        // created only once the temporary is complete, so a crash between renames is recoverable on read
+        // (RecoverInterruptedCommits). File.Move(src, dst, overwrite) is not in .NET Standard 2.1.
         private static void Commit(string temporary, string uri)
         {
             if (!File.Exists(uri))
@@ -218,8 +223,73 @@ namespace BH.Core.Services
                     null, nameof(FileLoaderService));
             }
 
-            File.Delete(uri);
-            File.Move(temporary, uri);
+            var aside = temporary.Substring(0, temporary.Length - TemporarySuffix.Length) + AsideSuffix;
+            File.Move(uri, aside);
+
+            try
+            {
+                File.Move(temporary, uri);
+            }
+            catch
+            {
+                // Put the document back: the caller deletes the temporary and reports the write as failed.
+                File.Move(aside, uri);
+                throw;
+            }
+
+            TryDelete(aside);
+        }
+
+        // A fallback commit cut between its renames: no document, an aside, and (after the first rename) a
+        // temporary under the same tag that is known complete. Finish it, or put the aside back; an aside
+        // beside a document is a finished commit's leftover.
+        private static void RecoverInterruptedCommits(string directory, string baseName)
+        {
+            string[] found;
+            try
+            {
+                found = Directory.GetFiles(directory, baseName + ".*" + AsideSuffix);
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            foreach (var aside in found)
+            {
+                if (!aside.EndsWith(AsideSuffix, StringComparison.Ordinal)) continue;
+
+                // `<document>.<tag>.old` - the tag is the temporary's, the document is what precedes it.
+                var tagged = aside.Substring(0, aside.Length - AsideSuffix.Length);
+                var tagStart = tagged.LastIndexOf('.');
+                if (tagStart <= 0) continue;
+
+                var document = tagged.Substring(0, tagStart);
+                if (File.Exists(document))
+                {
+                    TryDelete(aside);
+                    continue;
+                }
+
+                var temporary = tagged + TemporarySuffix;
+                var source = File.Exists(temporary) ? temporary : aside;
+                try
+                {
+                    File.Move(source, document);
+                }
+                catch (Exception e)
+                {
+                    BHLogger.LogError(
+                        $"Can't recover {Path.GetFileName(document)} from an interrupted write ({e})",
+                        null, nameof(FileLoaderService));
+                    continue;
+                }
+
+                if (source == temporary) TryDelete(aside);
+                BHLogger.LogWarning($"Recovered {Path.GetFileName(document)} from an interrupted write " +
+                                    $"({(source == temporary ? "the new version" : "the previous version")})",
+                    null, nameof(FileLoaderService));
+            }
         }
 
         // The buffer of a write that never finished. Named by the DOCUMENT rather than by extension,
@@ -228,6 +298,9 @@ namespace BH.Core.Services
         private static void SweepTemporaries(string directory, string baseName)
         {
             if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory)) return;
+
+            // First, or the sweep below deletes the one temporary that is known complete.
+            RecoverInterruptedCommits(directory, baseName);
 
             string[] found;
             try

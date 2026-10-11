@@ -5,6 +5,7 @@ using System.Threading;
 using BH.Core.Models;
 using BH.Core.Services;
 using BH.Core.Utils;
+using BH.SDK.Agent;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Primitives;
@@ -93,6 +94,7 @@ namespace BH.Services.GameEditor.Services
             destination.Create();
 
             await CopyResources(source, copied, meta, destination, token);
+            await CopyAiContext(source.BaseLocation, destination, token);
 
             // The documents are written from the model right after this, so the copy is as new as
             // the clock says - inheriting the source's date would bury a fresh copy in a
@@ -163,6 +165,52 @@ namespace BH.Services.GameEditor.Services
             if (PathUtils.IsLevelDocument(key.Uri)) return;
 
             uris.Add(key.Uri);
+        }
+
+        // ai/ is not in the model, so it is copied only from a folder that can be listed; an APK or
+        // StreamingAssets location cannot be.
+        private static async UniTask CopyAiContext(string baseLocation, DirectoryInfo destination,
+            CancellationToken token)
+        {
+            var folder = LocalFolderOf(baseLocation);
+            if (folder == null)
+            {
+                BHLogger.Log<LevelCopyService>(
+                    $"The AI context is not copied: {baseLocation} is not a folder");
+                return;
+            }
+
+            var aiFolder = new DirectoryInfo(Path.Combine(folder, FileNames.AiDirectory));
+            if (!aiFolder.Exists) return;
+
+            var sizes = new List<KeyValuePair<string, long>>();
+            foreach (var file in aiFolder.EnumerateFiles())
+                sizes.Add(new KeyValuePair<string, long>(file.Name, file.Length));
+
+            var names = AiFolderRules.SelectShareable(sizes);
+            if (names.Count == 0) return;
+
+            var target = Directory.CreateDirectory(Path.Combine(destination.FullName, FileNames.AiDirectory));
+            foreach (var name in names)
+            {
+                token.ThrowIfCancellationRequested();
+                var bytes = await File.ReadAllBytesAsync(Path.Combine(aiFolder.FullName, name), token);
+                await File.WriteAllBytesAsync(Path.Combine(target.FullName, name), bytes, token);
+            }
+        }
+
+        private static string LocalFolderOf(string baseLocation)
+        {
+            if (string.IsNullOrEmpty(baseLocation)) return null;
+
+            var path = baseLocation;
+            if (baseLocation.Contains("://"))
+            {
+                if (!Uri.TryCreate(baseLocation, UriKind.Absolute, out var uri) || !uri.IsFile) return null;
+                path = uri.LocalPath;
+            }
+
+            return Directory.Exists(path) ? path : null;
         }
 
         private async UniTask CopyOne(string baseLocation, string uri, DirectoryInfo destination,

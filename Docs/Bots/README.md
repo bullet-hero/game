@@ -148,7 +148,8 @@ public interface IBotDriver : IDisposable
 }
 ```
 
-That is the whole contract. What is deliberately **not** on it:
+That is the whole contract (`Invalidate` + `bool TryGetInput`). `ReflexBotDriver` is Reflex Bot v1's
+host half; `WarmBotDriver` is a kind that declines. What is deliberately **not** on it:
 
 - **No "am I on".** The screen decides and `BotService` is handed the answer.
 - **No diagnostics surface.** The editor's overlays draw a clearance field, which is Reflex's own

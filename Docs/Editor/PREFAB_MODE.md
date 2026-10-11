@@ -3,8 +3,8 @@
 **What an author sees is public: `DocsPublic/en/docs/2_editor/7_reference/12_prefab-mode.md`** - that page is the source for behaviour, labels and defaults, and a change is not finished until it says so. This file keeps the internals.
 
 The editor half of the prefab system. The data model is in
-`Assets/Plugins/BH.SDK/Models/Resources/CLAUDE.md`; the operation layer is in
-`Assets/Code/GameEditor/Base/CLAUDE.md`.
+`Assets/Plugins/BH.SDK/Docs/PREFAB_PLACEMENT.md`; the operation layer is in
+`Docs/Architecture/LEVEL_OPERATIONS.md`.
 
 ## `PrefabModeService`
 
@@ -216,7 +216,7 @@ short.
   is a FIELD rather than an entry in `Objects`, which is why it is addressed through `TryResolveFoldId`
   and why parents resolve through `ObjectScopeExtensions.TryGetObject`. An UNSET `ParentObjectId` is
   deliberately NOT resolved to the root there, matching what `FrameSpanFitMath` does with one.
-  `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md` carries the rest.
+  `Docs/Editor/TIMELINES.md`, "Folding a subtree out of the timeline", carries the rest.
 
 `Docs/Issues/PREFAB_ROOT_HISTORY.md` is the record, and the thing to read before touching a
 placement's transform: every template-owned field of a placement is rewritten from the root on every
@@ -254,10 +254,9 @@ resync, so an edit to one must record a `Modification` or be undone by the next 
 
 ## `PrefabPackService`
 
-**the only place a selection becomes a template**, and the mirror image of the service above - four
-  surfaces offer it: the inspector's "Create Prefab" button (on the base fields, since every object
-  type is packable and only what it becomes is a prefab), the hierarchy row's "Create Prefab From
-  This", the viewport menu's selection block, and the command palette's `cmd_editor_pack-prefab`,
+**the only place a selection becomes a template**, and the mirror image of the service above - the
+  surfaces that offer it are the hierarchy row's "Create Prefab From This" (the inspector has no such
+  button: it would be the one row there that is not a property of the object), the viewport menu's selection block, and the command palette's `cmd_editor_pack-prefab`,
   bound to Ctrl+G. `CanPack` refuses an object some other placement owns, exactly as `CanFlatten`
   does and for the same reason: the owner's next resync writes it straight back, so packing it
   would leave the level holding both it and the pack.
@@ -275,6 +274,38 @@ resync, so an edit to one must record a `Modification` or be undone by the next 
   its own keys, so the name above is the fallback rather than the rule. The new placement is selected as part of
   the same undo step (`ExecuteAndSelect`), because the objects the author had selected no longer
   exist.
+
+## Adding, placing and packing: three gestures
+
+Stated in short in `Assets/Code/Services/GameEditor/CLAUDE.md`; the full rules are here.
+
+- **Placing a prefab and adding one are two different gestures, and both exist.** `Add Prefab`
+  (toolbar `+`, the timeline's own add menu, `cmd_editor_add-prefab`) creates an EMPTY placement and
+  leaves the template to the Inspector. `Place Prefab…` (`cmd_editor_place-prefab`, and the viewport
+  context menu's own row, which REPLACED `Create Prefab Here`) asks for the template first and
+  creates the placement already pointing at it - which is what a device-library prefab needs, since
+  its template is not in the level until the pick imports it. Picking **None** in that picker
+  produces exactly what Add Prefab produces, which is why replacing the viewport row lost nothing.
+  It is ONE undo step covering up to three writes (the resource, the placement, the materialized
+  subtree), and that is only possible because the seed lives on `OpLevelCreatePrefabObject` itself:
+  a placement's `ObjectId` is minted inside its own `Redo`, so `OpLevelObjectPrefabId` cannot be
+  `Init`ed for it beforehand and no `GroupBuilder` can compose the two.
+- **Packing a selection into a template is the third gesture, and `Flatten Prefab`'s inverse.**
+  `Create Prefab From Selection` (`cmd_editor_pack-prefab`, Ctrl+G, the hierarchy row menu and the
+  viewport menu's selection block) moves the selected objects into a new `Prefab` resource and leaves
+  one placement standing where they were, in one undo step - the level looks and plays identically
+  afterwards. **The inspector's own button is GONE**: it sat between the object's name and its span
+  and was the one row there that is not a property of the object. `PrefabPackService` is the only
+  thing that answers what may be packed, on every surface, and unlike its flatten counterpart it asks
+  for no confirmation: a pack says what it did, a flatten does not.
+- **The placement carries no name and no transform of its own**: a template owns its root
+  (`Prefab.Root`), the placement IS that root's materialization, and `PrefabRootUtils.ApplyRoot`
+  writes the template-owned half onto it at materialize time. **Packing a single plain `RectObject`
+  makes that node the template's ROOT** - under its own name and with its own keys, rather than one
+  level inside an empty placement, which was the known rough edge. Two roots or any other object
+  type gets a fresh root beside it instead. `Docs/Issues/PREFAB_ROOT_HISTORY.md` is the record. Why
+  it is one operation (`OpLevelObjectPrefabPack`) rather than a `GroupBuilder` over the three that
+  already exist is in `Docs/Architecture/LEVEL_OPERATIONS.md`, "Packing a selection".
 
 ## `PrefabMaterializer` (Core)
 
@@ -324,3 +355,86 @@ reads them from `placement.ObjectIds` and refuses rather than inventing one.
 - Cycle detection walks to the FORMAT's bound, not `ResourceSettings.PrefabsMaxInheritanceLevel`: that
   setting lets a device nest less deeply when materializing, but a cycle is a property of the file and a
   lower device bound would stop seeing cycles every other consumer still has.
+
+### Where it is called, and what it writes
+
+Split out of `Assets/Code/Core/Services/CLAUDE.md`, which keeps the summary and links here.
+
+- **The copies go into the hosting scope's own `Objects` dictionary** - a level's `GameLevel`, or
+  another `Prefab`'s own template if the placement is nested. A materialized child is therefore an
+  entirely ordinary object to every other system (`LevelStateBuilder` never calls this service).
+- **The load-time step is not this class**: `BH.SDK.Utils.PrefabVirtualizationUtils` drops the copies
+  before a write and rebuilds them after a read (`FileLoaderService.SerializePayload` /
+  `LevelLoaderService`). The division that matters - **this class MINTS outer ids, the expander only
+  reads them back out of `placement.ObjectIds` and refuses rather than inventing one**; ids are born at
+  edit time, which is what makes the table in the file authoritative.
+  `Docs/Issues/PREFAB_VIRTUALIZATION_HISTORY.md` is the record.
+- `MaterializePlacement`/`DestroyPlacement` are called by `GameEditor`'s `OpLevelObjectPrefabId` when a
+  placement's `PrefabId` changes; `Resync` is called after any edit lands inside a prefab template (see
+  `Services.GameEditor`'s `EditorExtensions` hook) and recursively propagates the change to every
+  placement of that template anywhere in the level, including nested inside other prefab templates,
+  up to `ResourceSettings.PrefabsMaxInheritanceLevel`.
+- `TryFindOwningPlacement(IObjectScope, ObjectId, out PrefabObject)` is the reverse lookup (a linear
+  scan; the overload taking a `Utils/PlacementOwnerIndex` answers from a one-pass index instead, for
+  read-only UI passes only) - given a materialized child's outer id, find which placement owns it.
+  Used by the in-game editor's "jump to owning placement" inspector action and, more importantly, by
+  `GameEditor`'s `ModificationRecorder` to decide whether a direct edit on some object should become a
+  per-instance override.
+- **`PrefabRootUtils.ApplyRoot` runs FIRST, outside the loop, onto the placement itself.** A template
+  owns its root (`Prefab.Root`) and the placement IS that root's materialization, so the template-owned
+  half - `Name`, the seven positional tracks and the span's LENGTH (see "The template's root") - is
+  written onto the placement on every materialize and every resync, while the span's start and
+  anchors, `Active` and `Layer` stay the placement's own. It is outside the loop because the root is a
+  FIELD and never an entry in `Objects`: one in that dictionary would be minted as an ordinary object
+  UNDER the placement, costing a transform and a level of depth per placement. **No frame offset is
+  applied to it** - the root has no span anybody reads and the placement's own span is the anchor being
+  added, so shifting it would count the origin twice. The consequence for the editor is the one to
+  remember: every template-owned field of a placement is rewritten on every resync, so a dragged
+  placement keeps its position only through a `Modification` keyed to `ObjectId.PrefabRoot`
+  (`GameEditor`'s `ModificationRecorder`). `Docs/Issues/PREFAB_ROOT_HISTORY.md` is the record.
+- **`ApplyModifications` (private, but the reason per-instance overrides survive at all)** re-applies
+  every `placement.Modifications` entry (`outerObj.Apply(modification)`) on top of the freshly-copied
+  template objects at the end of *both* `MaterializePlacement` and each `Resync`ed placement - the
+  pipeline is always "discard the copy, re-copy from template, re-apply overrides", never an in-place
+  patch. **Any new code path that rebuilds a placement's materialized subtree must end the same way or
+  every override on that placement silently disappears.** Entries whose template-inner id or outer id
+  no longer resolves are skipped, and `Resync` additionally garbage-collects `Modifications` keyed on a
+  template object that no longer exists - otherwise deleting an object from a template would strand an
+  unreachable, never-cleaned-up override.
+- **Materialization is depth-checked** (`RefuseTooDeep` → `Utils/HierarchyMath.WouldExceedDepth`): a
+  template's own internal nesting stacks onto the placement's depth, and nested templates stack again,
+  so this is one of the two edits that can push a chain past `LevelRules.MaxObjectDepth`. A refused
+  `MaterializePlacement` materializes **nothing**; a refused `ResyncPlacement` additionally
+  **destroys** the copies it already had, since keeping them would keep rendering the shape being
+  refused.
+- **`WouldCreateCycle(hostPrefabId, candidatePrefabId, level)`** is checked once per edge as it is added
+  (`OpLevelObjectPrefabId`), not by re-validating the whole graph - the existing graph is assumed
+  already acyclic. A level-hosted placement (`hostPrefabId == null`) can never create a prefab cycle.
+
+## `PrefabPackUtils` (Core)
+
+Split out of `Assets/Code/Core/Utils/CLAUDE.md`, which keeps the summary and links here.
+
+The inverse of `BH.SDK.Utils.PrefabFlattenUtils`, and the `Core` half of `PrefabPackService`: `Collect`
++ `Pack` turn a selection into the `Prefab` template a placement will materialize back. Every rule in it
+is the mirror of one in `PrefabMaterializer`:
+
+- spans are made local to the template's own timeline and the offset is reported back (the
+  materializer adds it again);
+- roots parent to `ObjectId.PrefabRoot` (`RemapParents` resolves that to the placement);
+- EVERY span moves (a span is absolute - only a keyframe's `Frame` is local);
+- authored layers stay as they are, because the placement is created on the layer `Pack` reports back.
+
+**A template owns its ROOT** (`Prefab.Root`), so `Pack` fills that too: a selection whose single root is
+a plain `RectObject` makes that node the root - its name and its seven positional tracks move onto
+`Prefab.Root`, its layer and its span onto the placement, and its children parent to
+`ObjectId.PrefabRoot`. Anything else gets a fresh root beside it, and an ordinary root's ANCHORS are
+cleared while a promoted node's children keep theirs (the promotion changes which object a child hangs
+off from the node to itself, i.e. not at all). `Docs/Issues/PREFAB_ROOT_HISTORY.md` is the record.
+
+**It keeps a placement's materialized copies where a copy drops them** (`ObjectSubtreeUtils.Collect`'s
+`includeMaterialized` flag) - a template stores its nested placements already materialized - and remaps
+their `ObjectIds` values while leaving the keys, which name the nested template's own inner ids, alone.
+Free of `Level`/`LevelState`/Unity like its neighbour (`Tests/PrefabPackUtilsTests`); writing the
+template into `Level.Resources` and creating the placement are `GameEditor`'s
+`OpLevelObjectPrefabPack`' job.

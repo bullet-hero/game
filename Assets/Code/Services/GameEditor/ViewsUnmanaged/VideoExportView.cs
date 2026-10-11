@@ -235,6 +235,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Button _stop;
         private readonly Button _cancel;
         private readonly Button _close;
+        private Action _onClosed;
 
         private IDisposable _cancelDisposable;
         private List<VideoPreset> _presets = new();
@@ -408,11 +409,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public bool CanOpen => _gameData.ValidLevel && _gameData.MetaInfo.IsValid() && _fileSystem.CanUseRawPaths &&
                                !_service.IsRunning;
 
-        /// <summary> Opens the window, seeded from the last export's parameters. </summary>
-        public void Open()
+        /// <summary> Opens the window, seeded from the last export's parameters.
+        /// <paramref name="onClosed"/> runs once when the author closes it - the screen it was opened
+        /// from coming back. </summary>
+        public void Open(Action onClosed = null)
         {
             if (!CanOpen) return;
 
+            _onClosed = onClosed;
             _customOutput = null;
             _lastProgress = default;
             Seed(_service.LastSettings);
@@ -919,10 +923,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _ => StageCancelledKey,
         };
 
+        // Every way the author closes the window ends here (Close, the cross, the backdrop, Back).
         private void TryHide()
         {
             if (_service.IsRunning) return;
+
+            var onClosed = _onClosed;
+            _onClosed = null;
             Hide();
+            onClosed?.Invoke();
         }
 
         #endregion

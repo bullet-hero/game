@@ -130,7 +130,8 @@ History and operations:
   children are `Init`ed before `Commit()`, which executes once; a single child executes UNWRAPPED.
   Therefore a `GroupBuilder` cannot reference an id created earlier in the same group:
   **`CreateObjectOperation` mints its `ObjectId` inside its first `Redo`** (`CreatedObjectId` is
-  `ObjectId.Null` until then; `Services/GameEditor/CLAUDE.md` states it). This is why the AI batch is
+  `ObjectId.Null` until then; `Docs/Editor/PREFAB_MODE.md`, "Adding, placing and packing: three
+  gestures", states it). This is why the AI batch is
   its own composite (`OpAgentBatch`, Phase 1) and not a `GroupBuilder`.
 - The History tab draws the NODE, not the operation: `LevelHistoryView.ResolveName` reads
   `row.Node.NameKey`, copied onto the `OperationNode` in `OperationGraph.Add` (because pooled ops are
@@ -159,13 +160,13 @@ History and operations:
   UI-free; `GeneratorFormBuilder` reflects public instance FIELDS ordered by `Hints.Order`;
   `GeneratorHints.Visible` is a `Func<object,bool>`.
 - `OpLevelRawEdit` is a whole-level snapshot and Raw validates nothing on purpose
-  (`GameEditor/Raw/CLAUDE.md`) - never the AI's normal write path.
+  (`Docs/Editor/RAW_TAB.md`, "Nothing here validates anything") - never the AI's normal write path.
 - `ValueClampReporter` (`GameEditor/Composites/Fields/`) is called only by UI widgets; no operation
   clamps. The AI's verbs therefore clamp and report themselves.
 
 Frames and geometry:
 - A second `LevelFrameStateBuilder` + `LevelFrameState` over the same `LevelState` is sound because
-  every `Build` completes on the main thread (`GamePlayer/Bots/CLAUDE.md`). Allocation and growth
+  every `Build` completes on the main thread (`Docs/Bots/REFLEX_BOT.md` §6). Allocation and growth
   template: `Bots/Warm/WarmBake.cs` ~142-144 (`new LevelFrameStateBuilder(playerSettings)`,
   `new LevelFrameState(playerSettings.Resolve(capacities))`) and ~446-448
   (`_scratch.EnsureCapacity(_playerSettings.Resolve(FrameCapacities.Scale(required,
@@ -922,7 +923,9 @@ Game:
     `RuntimeInformation.OSArchitecture`); the Editor -> `Assets/Plugins/BH.SDK/Mcp~/bin~/publish/
     <rid>/bh-mcp(.exe)` (produced by the command in `Mcp~/README.md`). Args: `--endpoint
     <absolute endpoint path>`.
-17. Strings, `dependencies.md`, the four `CLAUDE.md` files and index rows.
+17. Strings, `dependencies.md`, the four `CLAUDE.md` files and index rows. Each folder file stays a
+    summary (about 60 lines, the `new-claude-md` skill): traps and pointers only, the design itself in
+    `Docs/Architecture/LEVEL_MCP.md`.
 
 **Verification**
 - `dotnet test Assets/Plugins/BH.SDK/Tests/BH.SDK.Tests.csproj --filter "TestCategory!=5_extreme"` and
@@ -1035,6 +1038,61 @@ import a PNG from the desktop; each is one History row and undoes.
 
 ### Phase 3 - vision and presence
 
+> **Progress (2026-10-11):** steps 1-12 landed (four chunks). Automated: `BH.SDK.Tests` 1966/1966,
+> `BH.SDK.Mcp.Tests` 63/63, Unity EditMode Pinpoint assemblies (the six of Phase 1) 5787/5787,
+> `BH.SDK.UnityExtensions.Tests` new cases 9/9; the trimmed win-x64 server lists 41 tools (30.3 MB).
+> Live smoke in Play mode through the published server (level `3a3c260c-...`): `frame_stats` over the
+> whole level (19 samples, 95 ms); `view_schematic` at 1800 (80 shapes, 64 colliders, 109 ms) matches
+> `view_capture` at 1800 object for object, not flipped; `shapes_atlas` (497 shapes, inverted ones drawn
+> right); `cursor_resolve` (a child's resolved span clipped by its parent: 320 -> 315); `object_explain`
+> `drawn`/`outside_span`/`not_drawable`/`not_found`; `view_filmstrip` 6 frames in 268 ms, playhead
+> back (Return); `preempted` when the author starts playback mid-strip, playhead left where it was;
+> `FollowAi` leaves it on the captured frame, paused; `playhead_set`; `space: world` on a child of a
+> rotated, scaled parent lands the pivot on the target (-5, 4 -> -4.99999952, 4); Stop -> `stopped`,
+> Allow -> connects. Found: rotation keys are RADIANS (now said in `edit_batch`); the FIRST capture of
+> the session came out 768x329 with black side bars (the camera aspect of the last live frame), later
+> ones 768x432 - cause not established. Not smoked: the badge and `RevealAiEdits` by eye. Where the
+> code forced a different shape:
+> - **Names.** `explain` is `object.explain`/`object_explain` (beside `object_get`). New
+>   `AgentErrorCode.Stopped`. `AgentRules`: `HazardColor`/`CameraColor` are `static readonly Pixel`,
+>   plus `MinImageSide`, `MaxFrameStatsSamples`, `CoverageWidth`/`Height`, `MaxSchematicLabels`,
+>   `AtlasCellSize`, `MaxFilmstripFrames`, `DefaultFilmstripFrames`.
+> - **Imaging.** Colours are the SDK's existing `Pixel`. `Agent/` may use SharpZipLib (its CLAUDE.md
+>   says so); the golden tests decode with BCL `DeflateStream` because `BH.SDK.Tests` cannot reference
+>   SharpZipLib.
+> - **Reverse shape map.** `ShapeMeshRegistry` cannot be built in `Core.Tests` (needs a live
+>   Entities world), so both directions live in a nested `MeshIdMap` that is tested; a mesh registered
+>   for two shapes names the first owner and passes to a remaining one.
+> - **Probe reads** (`view_schematic`, `frame_stats`, `cursor_resolve`, `object_explain`) and
+>   `view_capture`/`view_filmstrip` answer `prefab_mode` inside a template (the frame is the level's);
+>   `shapes_atlas` and `playhead_*` work there. The schematic does not draw texts and effects (the
+>   legend says so); a shape whose mesh has no reverse entry falls back to its collider shape, then a
+>   unit quad.
+> - **Explain** adds `not_in_frame`, `not_drawable` (rects, placements) and `no_mesh`;
+>   `capacity_overflow` is checked when the object is missing from an overflowed frame and again last
+>   (dropped from a pool). The decision is a pure table (`AgentExplainRules`), tested per reason.
+> - **Atlas** cells carry a number, not the 36-character shape id; `lines` maps number -> id and name.
+> - **World space.** `space: "world"` is position-only and literal `Vector2Value`-only; refused in a
+>   template, when the child or its parent is not in the frame, or on a zero parent scale. The probe
+>   build for it is fresh per batch step, never cached.
+> - **Capture.** The readback is bottom-up, so rows are flipped before `PngEncoder`; alpha forced to
+>   255. It does NOT take the busy slot (it writes nothing, and holding it would make
+>   `UserActivityMonitor` preempt the capture itself and drop the author's Ctrl+S); instead it answers
+>   `busy` while the slot is taken and preempts if the slot is taken mid-capture. Order of refusals:
+>   `busy`, then `user_busy`. Timeout -> `internal`; a cancelled call restores per the setting.
+> - **Presence.** `AgentBadgeView` lives in `ViewsUnmanaged/` (`RegisterViewUnmanaged` folder rule), in
+>   `viewport-tools-toggle-row`; "working" holds 1.5 s after a write (a write takes one frame). Stop =
+>   `AgentBridgeService.StopClients()`: drops the socket, cancels the call in flight, refuses every
+>   hello with `stopped` until Allow; switching the bridge off clears it; not stored.
+> - **Settings.** `PlayheadAfterCapture` is a toggle ("playhead follows the AI"; off = `Return`).
+>   `RevealAiEdits` selects + pings after `edit.batch` and `generator.run`, never while the author is
+>   busy, at most 512 ids. Strings: `editor_agent-badge_{allow,allow-tooltip,connected,stop,
+>   stop-tooltip,stopped,working}`, `settings_game-editor_mcp-{follow-ai,reveal-edits,state-stopped}`,
+>   `hint_settings_game-editor-mcp-{follow-ai,reveal-edits}`.
+> - **Not covered by automated tests** (no game registries in the test bed): the probe against the
+>   live frame, schematic rendering, explain's fact gathering, a world-space key on a real child, the
+>   capture itself, the badge. `bar.beat` filmstrip labels wait for Phase 4.
+
 **Depends on:** Phase 1 landed; S3 passed. If S3 measured an effect settle time over 2 frames, use the
 measured count for `AgentRules.EffectSettleFrames`.
 
@@ -1096,6 +1154,39 @@ uninterrupted capture puts the playhead back.
 
 ### Phase 4 - music
 
+> **Progress (2026-10-11):** steps 1-8 landed (three chunks). Automated: `BH.SDK.Tests` 2047/2047,
+> `BH.SDK.Mcp.Tests` 71/71, Unity EditMode Pinpoint assemblies (the six of Phase 1) 5892/5892; the
+> trimmed win-x64 server lists 49 tools (30.4 MB). The algorithm, its measured accuracy on synthetic
+> tracks and the `MusicGrid` convention are in the SDK's `Docs/MUSIC.md`. Live smoke in Play mode
+> (level `3a3c260c-...`, a 270 s chiptune track): `music_analyze` 3.8 s cold, 169 ms from the session
+> cache; 167 BPM at confidence 0.49 and ambiguity 1.0, which the notes report honestly (half/double
+> may be the beat - not judged by ear); `beatgrid_propose` -> `beatgrid_apply` = one History node,
+> undone; `bar:17` = f1399, a bar = 86 frames (167 BPM at 60 fps); `music_table`, `music_strip`,
+> `music_check`; `view_filmstrip` labels `F1399 17.1`; `edit_batch create start bar:5 duration 2bars`
+> = f364 + 173; `music_play s:20..s:23` 3.01 s, playhead back; an author pause mid-play ->
+> `preempted`, playhead left there. The smoke found the disk cache never written: the file was named
+> `sha256:<hex>.json` (illegal on Windows) - now the bare hex. Where the code forced a different shape:
+> - **Analysis.** Onset times refined on 1 ms band energy (an STFT frame is up to a hop off, missing
+>   the 5 ms target); the tempo score multiplies the strength share near beats by the share of beats
+>   with an onset (the plan's score always prefers double tempo), then a least-squares refine;
+>   `MinOnsetStrength`, `StrongPercentile`, `LowConfidence` = 0.5 added; equal-letter neighbouring
+>   sections merge; no tempo -> 8 s section windows. `AudioMap` adds `version` (cache invalidation),
+>   `downbeat.seconds`, per-band section means.
+> - **Time.** Musical forms need a `TimeAddressContext` (`AgentTimeContext.Of(level)`, built once per
+>   call, markers by name case-insensitive, the earliest of a repeated name); a musical duration counts
+>   from its start (`fromFrame`), else only a single-tempo grid answers. Old context-free overloads
+>   answer "the level has no beat grid" for a musical input. `level.create` parses with no context.
+> - **Play.** `AgentRules.MaxPlaySeconds` = 45 (the call answers after playback; the server's call
+>   timeout is 60). The AI's own playback is held out of `IsAuthorBusy` (`HoldPlayback`); a preempt
+>   stops the sound it started and leaves the playhead. The loop range is off while it plays.
+> - **Beat grid.** `beatgrid.apply` removes contained segments, splits a straddling one
+>   (`OpLevelBeatSplit` keeps its grid) and trims the overlapped edge, checking the segment count before
+>   each split (a split on a full level silently does nothing). With no level grid, table and strip
+>   follow the proposal; `music.check` refuses. Clip seconds map through the track's own `Speed`; speed
+>   keys are not followed. `music.check`/`music.play`/`beatgrid.apply` answer `prefab_mode`.
+> - **Not covered by automated tests** (no Newtonsoft or game registries in the test bed): the service
+>   on a real clip and its disk cache, handlers end to end, strip rendering, `PlayAsync` live.
+
 **Depends on:** Phase 3 landed; S4 passed.
 
 **Files**
@@ -1143,6 +1234,49 @@ reports a BPM the author agrees with; `beatgrid_apply` draws a grid that lines u
 `music_play bar:17..bar:19` plays exactly those bars.
 
 ### Phase 5 - level context and the guide
+
+> **Progress (2026-10-11):** steps 1-10 landed (three chunks). Automated: `BH.SDK.Tests` 2097/2097,
+> `BH.SDK.Mcp.Tests` 76/76, Unity EditMode Pinpoint assemblies (the six of Phase 1) 5965/5965; the
+> trimmed win-x64 server lists 53 tools and 3 prompts (`prompts/get` answers from the trimmed binary).
+> Build: `WIN_FREE_Debug` through `manage_build` with no `mcp-guide` folder in the repo beforehand -
+> succeeded in 360 s; `GuideBuildStep` rendered during preprocess and the player's
+> `StreamingAssets/mcp-guide` holds all 11 topics (85 KB, no `{{` left), identical to the copy in
+> `Assets/StreamingAssets/mcp-guide` (gitignored, `.meta` included). So preprocess-written files ARE
+> picked up; no freshness check needed. As in S1, the build left `WIN_FREE_Debug` active - switched
+> back to `ANDROID_RUSTORE_Release`. Where the code forced a different shape:
+> - **Names.** `CONTEXT.md` is the one upper-case name `AiFolderRules` accepts (the plan's pattern
+>   rejects it); `context.md` and other case variants are refused (the same file on Windows), as are
+>   Windows device names and names too long for a tar header. `guide.get` keeps the `area.verb` rule
+>   (`MethodNames_AreUnique_AndAreaDotVerb`), so the tool is `guide_get` and the server instructions
+>   say `guide_get` - the one word changed in that text. Handlers are `AgentContextHandlers`,
+>   `AgentGuideHandlers`, with `AiContextFolder` the one owner of `ai/` IO.
+> - **Archive.** `LevelArchiveBuilder.BuildAsync` gained a `LevelExportMode` overload (the old one
+>   means `Folder`: Workshop staging and tests); `LevelArchiveService.WriteAsync` passes the mode.
+>   Protected = `FolderProtectedLevel`, `TarGzProtected`, `ZipProtected`, `ZipEncrypted`. An unreadable
+>   manifest is withheld. No manifest at all: `ai/` files are ordinary leftovers (counted as dropped).
+>   Byte identity for a level without `ai/` is pinned on the zip and on the tar AFTER gunzip: BCL
+>   `GZipStream` compresses differently on Mono and .NET 8.
+> - **Copy.** `LevelCopyService` copies `ai/` from a folder source regardless of `share` (a local copy
+>   is not sharing).
+> - **Context.** `context.write` takes no `expectedRevision` (not a level edit); refusals in order
+>   `forbidden` (not writable / no folder), `locked`, `invalid_params`, `forbidden` for
+>   `manifest.json`, `busy`, `refused` (folder full). Allowed in Prefab Mode. Appending to a missing
+>   `CONTEXT.md` starts from the skeleton. The manifest is created only by the write that creates `ai/`.
+>   The server flattens `appendSection` into `heading` + `text`.
+> - **Guide.** `ValuesYaml` refuses any line that is not a comment, blank, `key: "string"` or
+>   `key: number`. Each rendered page starts with its `Source:` URL; `[[x#A]]` -> "Title (A)",
+>   `![[img]]` -> "(image: img)". `RenderAll` writes nothing on any failure and removes stale files.
+>   `mcp` renders as a stub with a warning until Phase 6 writes the page. `guide.get` reads through
+>   `WebRequestUtils.LoadText` (works inside an APK).
+> - **Hints.** New keys `context-missing`, `context-not-undoable`; repeat suppression was already in
+>   the server (Phase 1).
+> - **Live smoke** (Play mode, published server): on the author's level, reads only - `context_list`
+>   (`exists: false` + the `context-missing` hint), `context_read` empty, `guide_get` index/time,
+>   `not_found` for an unknown topic listing the topics. On a throwaway level (`level_create`, deleted
+>   afterwards): `context_write heading Decisions` creates `ai/CONTEXT.md` from the skeleton with the
+>   text under `# Decisions` plus `manifest.json` (`share: true`); a second file `plan.md`;
+>   `manifest.json` -> `forbidden`, `Bad Name.md` -> `invalid_params`; `context_list` shows both.
+>   Not checked live: the share toggle by eye, export with it on/off/protected.
 
 **Depends on:** Phase 1 landed.
 
@@ -1200,6 +1334,31 @@ it; with the toggle off it does not; a protected export never does.
 
 ### Phase 6 - packaging and public documentation
 
+> **Progress (2026-10-11):** steps 1-5 landed (two chunks). Automated: Unity EditMode Pinpoint
+> assemblies (the six of Phase 1) 5975/5975 (the guide renders the real DocsPublic, the `mcp` topic
+> now a page), the new layout and client-config tests 18/18, `BH.SDK.Tests` 2097/2097. Build:
+> `WIN_FREE_Debug` through `manage_build`, 159 s, succeeded; the player folder holds `mcp/bh-mcp.exe`
+> (30.4 MB, not the plan's 22 MB - see Open risks) answering 53 tools and 3 prompts, and the 11 guide
+> topics; the active profile switched back to `ANDROID_RUSTORE_Release` afterwards. NOT verified: an
+> MCP client connecting to a BUILT game (a Debug build made from the Android-active Editor carries the
+> wrong platform's Addressables, S1) - the author's, on a real Release build. Where the code forced a
+> different shape:
+> - **One owner of the binary's place.** `Services.Shared`'s `AgentServerFiles` (binary name, RID,
+>   the `mcp` folder, `InstalledBinary`) is used by `McpClientConfig` (Services.Root) and
+>   `AgentServerLayout` (Services.Editor), which cannot see each other; a test pins that both agree.
+> - **Publish.** `dotnet publish <csproj> -c Release -r <rid> -o <root>/Temp/AgentServer/<rid>
+>   --disable-build-servers` (no `-p:` flags; build servers would hold the redirected streams open),
+>   then only the binary is copied into the player (publish also leaves a `.pdb` and the SDK's XML
+>   docs). `AgentServerBuildStep.PublishTimeout`; a failure logs the whole output and throws
+>   `BuildFailedException` saying the player is already written without the server.
+> - **Not handled:** a macOS build as an Xcode project; a Linux/macOS binary published on Windows gets
+>   no executable bit (NTFS); macOS signing stays Phase 7.
+> - **Public pages** (en, ru, zh): new `2_editor/5_workflow/7_ai-assistant.md`; updated editor
+>   settings (AI agent section), export and protection, publishing, plus metadata (the AI flag set in
+>   the first batch's step), the glossary ("AI Assistant") and the workflow index. New `values.yaml`
+>   keys `mcp.port-min`, `mcp.port-max`, `mcp.max-play-seconds`, `mcp.ai-file-max-kb`,
+>   `mcp.ai-folder-max-mb`. Contributor doc: `Docs/Architecture/LEVEL_MCP.md`, root `CLAUDE.md` map row.
+
 **Depends on:** Phases 1-5 landed.
 
 **Files**
@@ -1218,8 +1377,8 @@ it; with the toggle off it does not; a protected export never does.
    `<outputPath .app>/Contents/Resources/mcp/<rid>/`.
 2. Preprocess: for those targets, require `EditorApplication.applicationContentsPath +
    "/DotNetSdk/dotnet(.exe)"` to exist, else `BuildFailedException`. Postprocess: run
-   `dotnet publish Assets/Plugins/BH.SDK/Mcp~/BH.SDK.Mcp.csproj -c Release -r <rid> --self-contained
-   true -p:PublishSingleFile=true -p:PublishTrimmed=true -p:TrimMode=partial -o <path>` with
+   `dotnet publish Assets/Plugins/BH.SDK/Mcp~/BH.SDK.Mcp.csproj -c Release -r <rid> -o <path>`
+   (changed: no `-p:` flags - the csproj sets the shipped shape, see Phase 1's Publish note) with
    `System.Diagnostics.Process` (Editor code); on failure, fail the report loudly (the player is
    already written; say so in the error).
 3. The Copy client config paths of Phase 1 step 16 verified against a real build.
@@ -1245,6 +1404,12 @@ configured from Copy client config connects to the built game; `compare-translat
 - macOS code signing / notarisation of the shipped server.
 
 ## Verification (whole plan)
+
+> **Result (2026-10-11):** every project EditMode assembly once at the end - the six of Phase 1
+> 5975/5975 plus `Shared.Tests`, `GamePlayer.Tests`, `Services.Menu.Tests`, `Specifics.Shared.Tests`,
+> `BH.SDK.UnityExtensions.Tests` 1870/1870 (`5_extreme` included: `run_tests` cannot exclude it);
+> `BH.SDK.Tests` 2097/2097 and `BH.SDK.Mcp.Tests` 76/76 headless. The end-to-end run with a real MCP
+> client is the author's (below), as is S2's open half.
 
 - Every phase's own verification, with the test totals reported.
 - At the end, Broad mode once (`Docs/TESTING.md`).

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Models.Controls;
 using BH.Core.Models.Groups;
@@ -82,6 +83,23 @@ namespace BH.Services.GameEditor.Tests
             Context = new AgentStepContext(Pool) { PlannedCreates = Parsed.Creates };
             var batch = Pool.Get<OpAgentBatch>();
             batch.Init("test", Pool, Context, Parsed.Steps);
+            if (Scope != null)
+            {
+                batch.TargetScope = Scope;
+                batch.TargetCounter = Scope;
+            }
+
+            return Editor.Execute(batch, Level, Meta, ref State);
+        }
+
+        /// <summary> Runs steps built by hand (a handler's own steps, not an <c>edit.batch</c>) as one batch.
+        /// </summary>
+        public bool RunSteps(List<IAgentStep> steps)
+        {
+            Parsed = null;
+            Context = new AgentStepContext(Pool);
+            var batch = Pool.Get<OpAgentBatch>();
+            batch.Init("test", Pool, Context, steps);
             if (Scope != null)
             {
                 batch.TargetScope = Scope;

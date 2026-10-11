@@ -16,6 +16,9 @@ owns WHEN a setting is applied; `DisplayApplier` owns the window, the render sca
   scale is a project asset whose mutation outlives Play mode in the Editor, while the window is the
   player's own. Both are desktop-only (`DisplayModeUtils.HonoursWindowSettings` is the one place that
   is decided).
+- **`DisplayModeUtils` is the one place the SDK's `WindowMode` becomes `UnityEngine.FullScreenMode`**,
+  written as a switch rather than a cast even though the values line up, because a cast is a silent
+  dependency on an enum this project does not own.
 - **Vsync is written on every platform.** Unity ignores `vSyncCount` on Android and iOS, so a phone
   reads the player's Off default and nothing happens; making the write desktop-only would leave
   whatever `QualitySettings` ships with. Vsync outranks the framerate policy: `targetFrameRate` is

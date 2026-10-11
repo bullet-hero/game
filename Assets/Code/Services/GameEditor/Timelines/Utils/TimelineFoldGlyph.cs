@@ -6,7 +6,7 @@ using BH.Services.GameEditor.Utils;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
-    // The arrow is a PREFIX in the label's text, not an element (Timelines/CLAUDE.md, "The arrow is a
+    // The arrow is a PREFIX in the label's text, not an element (Docs/Editor/TIMELINES.md, "The arrow is a
     // PREFIX"). A leaf gets nothing, not a blank: a timeline row is not indented, unlike the hierarchy's
     // arrow slot (FrameHierarchyView .UpdateNesting).
     public static class TimelineFoldGlyph

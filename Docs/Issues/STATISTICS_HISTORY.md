@@ -142,7 +142,17 @@ edits can already abort each other's write.
   Everything decidable lives here, because the service that drives it lives in `Services.Game`,
   whose only test assembly is the PlayMode bot corpus.
 - **Persistence** - `Services.Root`: `StatisticsStore` (files) and `StatisticsService` (cadence,
-  screen and device time, the one door screens submit through).
+  screen and device time, the one door screens submit through) - `Services/StatisticsStore.cs` +
+  `Services/StatisticsService.cs`, split the way `LevelBackupService`
+  and `AutosaveService` are: one owns FILES, the other owns WHEN. Root-lifetime for `ControlService`'s
+  reason - three of the things measured (time in the app, time per screen, which control device is
+  leading) are precisely what no single screen can measure about itself. `RootEntryPoint` reads the
+  device-wide file after the settings and before the first screen, since the menu draws level cards
+  with progress on them. **The flow of data is strictly upwards**: `Services.Root` cannot see
+  `Services.Game` or `Services.GameEditor`, so the screens call `Submit*`; what goes back down is
+  `ILevelProgressSource` (`Services.Shared`), which the level browser reads without naming the store
+  at all - and which the EDITOR is simply never handed, so it opens no statistics file. The deletion
+  half is in `Docs/Architecture/LEVEL_BROWSER.md` ("The root half").
 - **Collection** - `Services.Game`'s `GameStatisticsService` (runs) and `Services.GameEditor`'s
   `EditorStatisticsService` (authoring).
 - **UI** - the result panel filled at last, a badge on every level card **in the menu only**, a

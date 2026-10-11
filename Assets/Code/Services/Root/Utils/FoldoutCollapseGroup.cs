@@ -21,7 +21,7 @@ namespace BH.Services.Root.Utils
 
         // Pushing writes every section in one go, and each write raises the same ChangeEvent the
         // author's own click does. Ignoring edits made while pushing is the discipline every
-        // Controls panel here keeps for the same reason - see Services/Root/Views' CLAUDE.md.
+        // Controls panel here keeps for the same reason - see Docs/Architecture/SETTINGS_SCREEN.md.
         private bool _pushing;
 
         public FoldoutCollapseGroup(Button button, IReadOnlyList<Foldout> sections)

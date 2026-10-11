@@ -50,6 +50,7 @@ namespace BH.Services.GameEditor.Agent
         private readonly IAgentWriteGate _gate;
         private readonly GeneratorExternalInputsService _inputs;
         private readonly ILocalizedText _text;
+        private int[] _lastCreated = Array.Empty<int>();
 
         public AgentGeneratorHandlers(LevelEditor editor, OperationPool pool, GameData gameData,
             EditorAgentSession session, IAgentWriteGate gate, GeneratorExternalInputsService inputs,
@@ -63,6 +64,9 @@ namespace BH.Services.GameEditor.Agent
             _inputs = inputs;
             _text = text;
         }
+
+        /// <summary> The object ids the last applied run created; empty after a refusal. </summary>
+        public IReadOnlyList<int> LastCreated => _lastCreated;
 
         /// <summary> One handler by method name, JSON text in and out, so a test needs no Newtonsoft. </summary>
         public string CallJson(string method, string requestJson)
@@ -122,19 +126,21 @@ namespace BH.Services.GameEditor.Agent
 
         private JToken RunCore(JToken parameters)
         {
+            _lastCreated = Array.Empty<int>();
             var request = Read.AgentRequest.Read<GeneratorRunRequest>(parameters);
             Check(request);
 
             var generator = Find(request.Id);
             var level = _gameData.Level;
             var framerate = level.Settings.Fps;
+            var time = Music.AgentTimeContext.Of(level);
 
             var step = new GeneratorRunStep
             {
                 Generator = generator,
                 Inputs = _inputs,
-                Start = ParseFrame(request.Start, "start", framerate),
-                End = ParseFrame(request.End, "end", framerate),
+                Start = ParseFrame(request.Start, "start", framerate, time),
+                End = ParseFrame(request.End, "end", framerate, time),
                 ParentId = request.Parent ?? 0,
                 Seed = ToSeed(request.Seed),
                 Selection = request.Selection?.ToArray() ?? Array.Empty<int>(),
@@ -174,6 +180,7 @@ namespace BH.Services.GameEditor.Agent
 
             if (!applied) throw Refusal(generator, context);
 
+            _lastCreated = step.CreatedIds;
             warnings.AddRange(context.Warnings);
             if (_gameData.ActivePrefabId != null) context.Hint(AgentHintKey.PrefabMode);
 
@@ -225,12 +232,12 @@ namespace BH.Services.GameEditor.Agent
                 "the open level.");
         }
 
-        private static int ParseFrame(JToken token, string field, int framerate)
+        private static int ParseFrame(JToken token, string field, int framerate, TimeAddressContext time)
         {
             if (token == null || token.Type == JTokenType.Null)
                 throw new AgentException(AgentErrorCode.InvalidParams, $"{field} is required.");
 
-            if (TimeAddress.TryParseFrame(token, framerate, out var frame, out var error)) return frame;
+            if (TimeAddress.TryParseFrame(token, framerate, time, out var frame, out var error)) return frame;
             throw new AgentException(AgentErrorCode.InvalidParams, $"\"{field}\": {error}");
         }
 

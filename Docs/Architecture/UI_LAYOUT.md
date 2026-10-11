@@ -8,12 +8,20 @@ neighbour at a hard 90 degrees is what reads as unfinished. Nothing in the UI is
 
 `Services.Root`'s `SafeAreaService` insets **every** screen from `Screen.safeArea`, walked down from
 the panel root. A new screen is inside the cutouts without doing anything, which is the point of
-driving it from the root rather than asking each screen to opt in.
+driving it from the root rather than asking each screen to opt in. `RootViewsService` registers the
+one panel root once per session, which is why no screen scope mentions it. Every edge is floored at
+`SafeAreaInsets.MinInset` as a MAXIMUM against the cutout, never a sum - which is what gives PC, where
+no cutout is ever reported, a base safe zone from the same code path.
 
 The numbers come from `Services.Shared`'s `SafeAreaInsets`, resolved in FRACTIONS of the screen and
 multiplied by the root's own layout size, so the panel's `ScaleWithScreenSize` mode is never
 reimplemented, and the Y axis is flipped exactly once (`Screen` is bottom-up, every UI Toolkit inset
-is top-down).
+is top-down). `UI/SafeAreaInsets.cs` converts `Screen.safeArea` into panel-space insets for a root of a
+given layout size, plus a `Normalize` that returns it as a fraction of the screen. Pure math, no
+state, no Unity object - which is why it sits in `Services.Shared` rather than beside
+`SafeAreaService`, the only current caller: the camera framing and HUD work that will want the same
+numbers lives in other `Services.*` assemblies. The floor is a `Mathf.Max` against the resolved
+cutout, never a term added to it.
 
 ### Every inset is a margin, never a padding
 
@@ -138,6 +146,15 @@ much as a managed one; an element ADDED at runtime needs `WorldCoverService.Inva
 Rendering only: the level keeps simulating underneath, which is what lets the editor play on under
 its settings. **Only an opaque, full-screen view may carry it** - anything the world shows through
 would show a frozen frame or a cleared one.
+
+`Services/WorldCoverService.cs`: candidates are found in the panel TREE, not in the ViewManager stack - two of them are unmanaged
+views; `ScopeManager.OnLoad` / `OnUnloaded` mark them stale. The world drawn behind Settings was most
+of what Settings cost a phone's GPU (`Docs/Issues/UI_FILL_HISTORY.md`). The camera component is
+disabled and nothing else touched, so simulation, audio and effects run on - effects are stepped by
+the level's clock, never by visibility. Something still has to present the UI: in the game
+`GameCameraService`'s presenter does (stale level frame + UI), everywhere else `WorldCoverService`
+owns a presenter that clears and composites. Exactly one of the two, decided every frame off
+`OverlayUICompositeFeature.LevelFrame`, or the UI is composited twice.
 
 ### Rounded panels need a gap
 

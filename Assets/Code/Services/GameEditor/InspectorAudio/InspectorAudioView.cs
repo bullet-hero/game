@@ -31,6 +31,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Audio;
+using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.InspectorAudio
 {
@@ -51,6 +52,10 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly EditorSettings _editorSettings;
         private readonly FrameSpanContextService _spanContext;
         private readonly ILocalizedText _loc;
+        private readonly DangerousActionView _dangerousAction;
+
+        private const string FitConfirmKey = "editor_inspector-audio-span_fit-confirm";
+        private const string FitLevelConfirmKey = "editor_inspector-audio-span_fit-level-confirm";
 
         private readonly VisualElement _core;
         private readonly VisualElement _placeholder;
@@ -106,8 +111,10 @@ namespace BH.Services.GameEditor.InspectorAudio
         public InspectorAudioView(GameData gameData, AudioSelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, RegistryManager registryManager,
             SearchPickerView picker, ReferenceNameService names, AppAudioService editorAudio,
-            FrameSpanContextService spanContext, ILocalizedText loc, VisualElement root) : base(root)
+            FrameSpanContextService spanContext, ILocalizedText loc, DangerousActionView dangerousAction,
+            VisualElement root) : base(root)
         {
+            _dangerousAction = dangerousAction;
             _names = names;
             _spanContext = spanContext;
             _loc = loc;
@@ -385,9 +392,16 @@ namespace BH.Services.GameEditor.InspectorAudio
                 return true;
             });
         }
+        // Both buttons rewrite spans (and the level's length) the author did not type, so both ask first.
+        private void OnSpanFitClicked(ClickEvent evt)
+        {
+            if (_tracks.Count == 0) return;
+            _dangerousAction.Open(_loc.Get(FitConfirmKey), FitTracks);
+        }
+
         // The button only ever asks for the clip's own length - every other input (OffsetTime, Speed,
         // the level's framerate and length) is the operation's own to read, see its Fit().
-        private void OnSpanFitClicked(ClickEvent evt)
+        private void FitTracks()
         {
             // Each track fits to ITS OWN clip - the length is the one input the operation cannot
             // read for itself, so a shared value would fit every track to the first one's clip.
@@ -398,22 +412,30 @@ namespace BH.Services.GameEditor.InspectorAudio
                 return true;
             });
         }
-        // The level grows FIRST, tracks fit afterwards: OpLevelAudioTrackSpanFit clips to the level's end, so
-        // the order is the mechanism (undo runs backwards, also correct). Only GROWS: nothing to do commits
-        // nothing.
+
         private void OnSpanFitLevelClicked(ClickEvent evt)
         {
             if (_tracks.Count == 0 || !_gameData.ValidLevel) return;
 
+            // A level that does not grow makes this the plain fit, and the question says so.
             var settings = _gameData.Level.Settings;
-            var required = settings.FrameDuration;
-            for (var i = 0; i < _tracks.Count; i++)
-            {
-                if (!TryFullFit(_tracks[i], out var full, out _)) continue;
+            var required = RequiredFrameDuration();
+            var message = required > settings.FrameDuration
+                ? _loc.Get(FitLevelConfirmKey, FrameTimeText.Format(settings.FrameDuration, settings.Fps),
+                    FrameTimeText.Format(required, settings.Fps))
+                : _loc.Get(FitConfirmKey);
+            _dangerousAction.Open(message, FitLevel);
+        }
 
-                var needed = FrameRules.CountOf(full.LastFrame);
-                if (needed > required) required = needed;
-            }
+        // The level grows FIRST, tracks fit afterwards: OpLevelAudioTrackSpanFit clips to the level's end, so
+        // the order is the mechanism (undo runs backwards, also correct). Only GROWS: nothing to do commits
+        // nothing.
+        private void FitLevel()
+        {
+            if (_tracks.Count == 0 || !_gameData.ValidLevel) return;
+
+            var settings = _gameData.Level.Settings;
+            var required = RequiredFrameDuration();
 
             using var builder = _editor.BeginGroup(_operationPool, _gameData,
                 "op_level_audio_track_span_fit_level");
@@ -439,6 +461,20 @@ namespace BH.Services.GameEditor.InspectorAudio
             }
 
             builder.Commit();
+        }
+
+        // The level length every bound track needs to play its whole clip, never below the current one.
+        private int RequiredFrameDuration()
+        {
+            var required = _gameData.Level.Settings.FrameDuration;
+            for (var i = 0; i < _tracks.Count; i++)
+            {
+                if (!TryFullFit(_tracks[i], out var full, out _)) continue;
+
+                var needed = FrameRules.CountOf(full.LastFrame);
+                if (needed > required) required = needed;
+            }
+            return required;
         }
 
         // The span the track would take unclipped (MaxFrameDuration stands in for the level end this button

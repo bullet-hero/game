@@ -9,7 +9,7 @@ namespace BH.Services.GameEditor.Services
 {
     // "Select it here, see it there": ONE channel for both directions. Revealing is a scroll, never a
     // navigation. It is not SelectionService.OnAdd because a repeat add must not drag surfaces back: only a
-    // genuinely NEW selection is announced (OnReaffirm is not heard at all). Services/CLAUDE.md
+    // genuinely NEW selection is announced (OnReaffirm is never heard). Docs/Editor/EDITOR_SERVICES.md
 
     /// <summary>
     /// Fires once per object that genuinely ENTERS the selection, for the surfaces that bring it

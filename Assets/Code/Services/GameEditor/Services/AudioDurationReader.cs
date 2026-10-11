@@ -5,8 +5,7 @@ using BH.Shared.Logging;
 namespace BH.Services.GameEditor.Services
 {
     // Reads a song's length from its container header, never by decoding (async, and several MB for one
-    // number).
-    // .mp3 answers 0 = "unknown" (a VBR file needs a frame walk); the generator then uses its default length.
+    // number). An .mp3 without a Xing/Info/VBRI header is walked frame by frame, 4 bytes read per frame.
 
     /// <summary> Reads a song's duration out of its container header. </summary>
     public static class AudioDurationReader
@@ -25,6 +24,7 @@ namespace BH.Services.GameEditor.Services
                 {
                     ".ogg" => ReadOggSeconds(path),
                     ".wav" => ReadWavSeconds(path),
+                    ".mp3" => ReadMp3Seconds(path),
                     _ => 0f,
                 };
             }
@@ -132,6 +132,194 @@ namespace BH.Services.GameEditor.Services
             }
             return 0f;
         }
+
+        // ==================== MP3 ====================
+
+        private static float ReadMp3Seconds(string path)
+        {
+            using var stream = new BufferedStream(File.OpenRead(path), Mp3BufferSize);
+            var length = stream.Length;
+
+            var start = SkipId3V2(stream);
+            if (!TryFindFirstFrame(stream, start, out var first, out var header)) return 0f;
+
+            var tagged = ReadVbrFrameCount(stream, first, header);
+            if (tagged > 0) return (float)(tagged * (double)header.SamplesPerFrame / header.SampleRate);
+
+            // No VBR header: count every frame. A CBR file and a VBR one answer alike, and exactly.
+            long samples = 0;
+            var position = first;
+            var bytes = new byte[4];
+            while (position + 4 <= length)
+            {
+                stream.Position = position;
+                if (stream.Read(bytes, 0, 4) < 4) break;
+                if (!Mp3FrameHeader.TryParse(bytes, 0, out var frame)) break;
+
+                samples += frame.SamplesPerFrame;
+                position += frame.Length;
+            }
+
+            return (float)(samples / (double)header.SampleRate);
+        }
+
+        private const int Mp3BufferSize = 4096;
+
+        /// <summary> How far past the ID3v2 tag the first frame may start - encoders pad. </summary>
+        private const int Mp3SyncSearchLength = 64 * 1024;
+
+        private static long SkipId3V2(Stream stream)
+        {
+            var head = new byte[10];
+            stream.Position = 0;
+            if (stream.Read(head, 0, 10) < 10 || !Matches(head, 0, Id3Magic)) return 0;
+
+            // A syncsafe size, 7 bits per byte; flag 0x10 says a 10-byte footer follows the tag.
+            var size = (head[6] & 0x7F) << 21 | (head[7] & 0x7F) << 14 | (head[8] & 0x7F) << 7
+                       | (head[9] & 0x7F);
+            var footer = (head[5] & 0x10) != 0 ? 10 : 0;
+            return 10 + size + footer;
+        }
+
+        // A sync is trusted only when the frame it promises is followed by another header or the file end:
+        // album art and padding hold 0xFFE sequences by chance.
+        private static bool TryFindFirstFrame(Stream stream, long start, out long first,
+            out Mp3FrameHeader header)
+        {
+            first = 0;
+            header = default;
+            if (start < 0 || start >= stream.Length) return false;
+
+            var window = (int)Math.Min(Mp3SyncSearchLength, stream.Length - start);
+            var buffer = new byte[window];
+            stream.Position = start;
+            var read = stream.Read(buffer, 0, window);
+
+            var next = new byte[4];
+            for (var i = 0; i + 4 <= read; i++)
+            {
+                if (!Mp3FrameHeader.TryParse(buffer, i, out var candidate)) continue;
+
+                var following = start + i + candidate.Length;
+                if (following + 4 <= stream.Length)
+                {
+                    stream.Position = following;
+                    if (stream.Read(next, 0, 4) < 4 || !Mp3FrameHeader.TryParse(next, 0, out _)) continue;
+                }
+
+                first = start + i;
+                header = candidate;
+                return true;
+            }
+            return false;
+        }
+
+        // Xing/Info sits after the first frame's side information, VBRI at a fixed 32 bytes; both carry
+        // the frame count, which is the whole answer.
+        private static long ReadVbrFrameCount(Stream stream, long first, in Mp3FrameHeader header)
+        {
+            var probe = new byte[Math.Min(header.Length, 64)];
+            stream.Position = first;
+            if (stream.Read(probe, 0, probe.Length) < probe.Length) return 0;
+
+            var xing = 4 + header.SideInfoLength;
+            if (Matches(probe, xing, XingMagic) || Matches(probe, xing, InfoMagic))
+            {
+                if (xing + 12 > probe.Length) return 0;
+                var flags = ReadBigEndian(probe, xing + 4);
+                return (flags & 1) != 0 ? ReadBigEndian(probe, xing + 8) : 0;
+            }
+
+            const int vbri = 4 + 32;
+            if (Matches(probe, vbri, VbriMagic) && vbri + 18 <= probe.Length)
+                return ReadBigEndian(probe, vbri + 14);
+
+            return 0;
+        }
+
+        private static long ReadBigEndian(byte[] buffer, int offset)
+            => (uint)(buffer[offset] << 24 | buffer[offset + 1] << 16 | buffer[offset + 2] << 8
+                      | buffer[offset + 3]);
+
+        /// <summary> One MPEG audio frame header: what it says about its own length and duration. </summary>
+        private readonly struct Mp3FrameHeader
+        {
+            public readonly int SampleRate;
+            public readonly int SamplesPerFrame;
+            public readonly int Length;
+            public readonly int SideInfoLength;
+
+            private Mp3FrameHeader(int sampleRate, int samplesPerFrame, int length, int sideInfoLength)
+            {
+                SampleRate = sampleRate;
+                SamplesPerFrame = samplesPerFrame;
+                Length = length;
+                SideInfoLength = sideInfoLength;
+            }
+
+            // [mpeg1 ? 0 : 1, layer - 1, bitrate index] in kbps; MPEG 2.5 shares MPEG 2's rows.
+            private static readonly int[,,] Bitrates =
+            {
+                {
+                    { 0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448 },
+                    { 0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384 },
+                    { 0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320 },
+                },
+                {
+                    { 0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256 },
+                    { 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160 },
+                    { 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160 },
+                },
+            };
+
+            private static readonly int[] SampleRates = { 44100, 48000, 32000 };
+
+            public static bool TryParse(byte[] buffer, int offset, out Mp3FrameHeader header)
+            {
+                header = default;
+                if (offset < 0 || offset + 4 > buffer.Length) return false;
+
+                var b1 = buffer[offset + 1];
+                var b2 = buffer[offset + 2];
+                if (buffer[offset] != 0xFF || (b1 & 0xE0) != 0xE0) return false;
+
+                var version = (b1 >> 3) & 0x3;     // 3 = MPEG 1, 2 = MPEG 2, 0 = MPEG 2.5, 1 = reserved
+                var layerBits = (b1 >> 1) & 0x3;   // 3 = layer I, 2 = II, 1 = III, 0 = reserved
+                var bitrateIndex = (b2 >> 4) & 0xF;
+                var rateIndex = (b2 >> 2) & 0x3;
+                if (version == 1 || layerBits == 0 || bitrateIndex is 0 or 15 || rateIndex == 3) return false;
+
+                var mpeg1 = version == 3;
+                var layer = 4 - layerBits;
+                var sampleRate = SampleRates[rateIndex] >> (mpeg1 ? 0 : version == 2 ? 1 : 2);
+                var bitrate = Bitrates[mpeg1 ? 0 : 1, layer - 1, bitrateIndex] * 1000;
+                var padding = (b2 >> 1) & 0x1;
+                var mono = ((buffer[offset + 3] >> 6) & 0x3) == 3;
+
+                int samples, length;
+                if (layer == 1)
+                {
+                    samples = 384;
+                    length = (12 * bitrate / sampleRate + padding) * 4;
+                }
+                else
+                {
+                    samples = layer == 3 && !mpeg1 ? 576 : 1152;
+                    length = samples / 8 * bitrate / sampleRate + padding;
+                }
+
+                if (length < 4) return false;
+
+                var sideInfo = mpeg1 ? (mono ? 17 : 32) : (mono ? 9 : 17);
+                header = new Mp3FrameHeader(sampleRate, samples, length, sideInfo);
+                return true;
+            }
+        }
+
+        private static readonly byte[] Id3Magic = { (byte)'I', (byte)'D', (byte)'3' };
+        private static readonly byte[] XingMagic = { (byte)'X', (byte)'i', (byte)'n', (byte)'g' };
+        private static readonly byte[] InfoMagic = { (byte)'I', (byte)'n', (byte)'f', (byte)'o' };
+        private static readonly byte[] VbriMagic = { (byte)'V', (byte)'B', (byte)'R', (byte)'I' };
 
         private static readonly byte[] OggMagic = { (byte)'O', (byte)'g', (byte)'g', (byte)'S' };
         private static readonly byte[] VorbisMagic =

@@ -423,12 +423,12 @@ namespace BH.Services.GameEditor.Views
         private const string ExportVideoKey = "editor_video-export_open";
 
         // Same reason as the generators modal below: the export window lives inside EditorView, which
-        // this screen covers completely, so this screen closes first.
+        // this screen covers completely, so this screen closes first - and comes back when it closes.
         private void OnExportVideoClicked()
         {
             if (!_videoExportView.CanOpen) return;
             Hide();
-            _videoExportView.Open();
+            _videoExportView.Open(Show);
         }
 
         // The level's OWN folder, not the save root: this screen is scoped to one level, and its

@@ -81,8 +81,12 @@ namespace BH.Services.Root.Services
                 return false;
             }
 
-            if (deleteStatistics) await _statistics.DeleteLevelAsync(levelId);
-            if (deleteBackups) await LevelBackupService.DeleteBackups(levelId);
+            // A metadata-less stub of a non-Guid folder carries LevelId.Null and owns nothing here.
+            if (levelId.IsEnabled())
+            {
+                if (deleteStatistics) await _statistics.DeleteLevelAsync(levelId);
+                if (deleteBackups) await LevelBackupService.DeleteBackups(levelId);
+            }
 
             // CLEAR THEN FETCH, never Fetch alone: Fetch only ADDS what a source offers, so the row
             // for a level that is gone would stay in the cache's list until something else emptied it.

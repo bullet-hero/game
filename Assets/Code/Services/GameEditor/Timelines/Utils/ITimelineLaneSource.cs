@@ -14,7 +14,7 @@
 
         // A lane label is a NAME or a NUMBER, wanting opposite alignments (a name hangs off the left gutter
         // and truncates, a number is a column). Asked of the SOURCE: it follows from what the lane IS, and
-        // the drawer's one Config is serialized (Drawers/CLAUDE.md, "A lane label is a name or a number").
+        // the drawer's one Config is serialized (TIMELINES.md, "A lane label is a name or a number").
 
         /// <summary> True when this source's lane labels are numbers, so they are centred in the
         /// gutter instead of aligned to its left edge. Default false: a name-bearing timeline

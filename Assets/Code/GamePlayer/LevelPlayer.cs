@@ -306,7 +306,7 @@ namespace BH.GamePlayer
         }
 
         // THE AUDIO CLOCK: a second timeline for the sound alone (video export), see
-        // Assets/Code/GamePlayer/CLAUDE.md "Per-frame pipeline" for what follows it and what it costs.
+        // Docs/Architecture/FRAME_SIMULATION.md "Per-frame pipeline" for what follows it and its cost.
         // Sound never depends on the simulation, which is why the split is sound.
 
         /// <summary> Whether the sound follows <see cref="StartAudioClock"/> rather than the

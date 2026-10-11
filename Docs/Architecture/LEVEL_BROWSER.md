@@ -1,12 +1,16 @@
 # Level browser
 
-One browser, `Services.Shared/Levels/LevelBrowserView`, hosted by the menu's `LevelsView` and the
-editor's `EditorLevelsView` over one `LevelBrowser.uxml`. What each host keeps, the filter model, the
-ordering and the pooled-cell rules are in `Assets/Code/Services/Shared/Levels/CLAUDE.md`; this file
-holds the reasons behind the smaller decisions the code carries as one-line pointers.
+One browser, `Services.Shared/Levels/LevelBrowserView` (`Levels/LevelBrowserView.cs`), hosted by the
+menu's `LevelsView` and the editor's `EditorLevelsView` over one `LevelBrowser.uxml`. It replaced two
+near-identical copies, down to both having a `search` field whose handler was a `Debug.Log`; neither
+had ever filtered anything. `Assets/Code/Services/Shared/Levels/CLAUDE.md` keeps the invariants as
+one-liners; this file holds what each host keeps, the filter model, the ordering, the pooled-cell
+rules and the reasons behind the smaller decisions the code carries as one-line pointers.
 
 ## Hosts and state
 
+- **What the hosts keep is what actually differed**: what choosing a row means (play it, or open it
+  for editing), and the editor's busy gate and unsaved-changes guard. Everything else is the browser.
 - **`LevelBrowserStates` is a Root singleton** because the browsers are not: each lives in a screen
   scope torn down on every trip to the game, and a filter held by the view went with it. One state per
   host, since the two lists answer different questions (what to play, what to edit) and the editor's
@@ -16,12 +20,20 @@ holds the reasons behind the smaller decisions the code carries as one-line poin
 - **The progress source is optional and its absence is the feature.** Only the menu hands one over;
   with none, no badge is drawn and no statistics file is opened, which is what "the editor lists
   levels without loading anything about them" means in practice.
-- **The delete policy is the host's answer** (the menu asks only whether the level is writable; the
-  editor also refuses the open level). Absent means nothing is deletable.
+- **The delete policy is the host's answer** (`SetDeletePolicy`), because it is not the same question
+  in the two of them: the menu asks only `LevelsExplorer.IsRemovable`, the editor also refuses the
+  level it currently has open - that one is deleted through `EditorService.Delete`, which disposes it.
+  Absent means nothing is deletable. `DeleteRequested` is the browser's whole part in it; confirming
+  and carrying it out is the host's, exactly as opening a row is.
+- **Removable is wider than writable.** A read-only source may implement `Core`'s
+  `IReleasableLevelSource`; the workshop does (unsubscribe). `LevelDeleteService` releases first and
+  deletes the folder only when that succeeded - no running Steam client means no delete, since the
+  next download would put the folder back (see "Level sources").
 - **`LevelWritability` decides opening for editing and deleting** from the browser (one rule, not two
-  copies). The FOLDER is checked first, since it cannot be absent, and `ILevelSource.IsWritable` then
-  covers a workshop folder with no extra branch (it depends on the level being attributed to a source,
-  which is scan state). A folder with no resolvable source is treated as writable: the only thing
+  copies; `Levels/LevelWritability`, `Tests/LevelWritabilityTests`). It was lifted out of the editor's
+  own browser host once the menu's browser needed the same answer. The FOLDER is checked first, since
+  it cannot be absent, and `ILevelSource.IsWritable` then covers a workshop folder with no extra
+  branch (it depends on the level being attributed to a source, which is scan state). A folder with no resolvable source is treated as writable: the only thing
   downstream does with a "no" is refuse, and refusing the player's own level because a scan had not
   attributed it yet is worse; the destructive caller additionally requires the folder.
 - **`LevelCacheOrphans` refuses on an empty known set.** Statistics and backups live outside the level
@@ -29,25 +41,47 @@ holds the reasons behind the smaller decisions the code carries as one-line poin
   comes from a scan of every source, which comes back empty for reasons unrelated to owning no levels (a
   folder not yet created, a permission failure, a cancelled walk, a source that threw); treating that as
   "every file is an orphan" would delete the device's whole history from a button promising a cleanup.
+  `Levels/LevelCacheOrphans` is pure: which kept files belong to levels no source lists any more
+  (`Tests/LevelCacheOrphansTests`).
 - **`LevelCardMenuItems` is a static returning values** for the reason `ShapeMeshGraph` is: UI Toolkit
   dispatches events only for a control on a live panel, and what it decides is which row deletes
   files. Both browsers pass different `canDelete` answers and actions but may not offer a different
   SET of rows or name them differently. A level that may not be deleted KEEPS the row, greyed: a menu
-  that silently shrinks reads as broken, while a greyed row is information.
-- **The pooled cells register their gestures once**, in `EnsureCells` (a cell is rebound per keystroke,
-  so per-bind registration piles up for the session). Hold and right click open the same menu: a hold
-  works on every pointer and a right click is the fast way on a desktop.
+  that silently shrinks reads as broken, while a greyed row is information. The rows are built by
+  `Levels/LevelCardMenuItems`, a static over plain values (`Tests/LevelCardMenuItemsTests`).
+- **A card carries a CONTEXT MENU, opened by a hold or by a right click.** The pooled cells register
+  both gestures once, in `EnsureCells` beside the click (a cell is rebound per keystroke, so per-bind
+  registration piles up for the session). Hold and right click open the same menu: a hold works on
+  every pointer and a right click is the fast way on a desktop.
+- **The hold has to SWALLOW the click that follows it.** `LongPressGesture` deliberately does not
+  consume the press - in the hierarchy that is the point - so without the guard a hold would open the
+  menu *and* open the level behind it. A fresh pointer-down clears the mark, which is what keeps a hold
+  that wandered off the card from eating an unrelated click later. The click handler also takes button
+  0 only, since the secondary press has a gesture of its own.
 - **The click handler tests `button > 0`, not "not left".** `UINavigationService` builds the pad's
   submit `ClickEvent` and an event built rather than dispatched from a device carries `button = -1`
   (the setter is `internal`); rejecting "not left" turned away the pad, which could focus a card and
   never open it.
-- **The context menu belongs to the panel** and outlives the screen that opened it, so every host
-  calls `CloseMenu()` when it hides, or a menu of level actions stays over whatever comes next. The
-  Filters window is the panel's too.
-- **The layout classes go on the element carrying `.browser`**: `<ui:Instance>` makes what a host
-  resolves by name a `TemplateContainer`, and writing `browser--grid` on it left the inner
-  `browser--list` in place, both matched the content-container rule at one specificity and the later
-  rule won.
+- **The context menu belongs to the panel** and outlives the screen that opened it: it is
+  `Services.Shared`'s `ContextMenuView` in the panel's `overlay-host`, so it survives a screen swap.
+  Hence every host calls `CloseMenu()` when it hides, or a menu of level actions stays over whatever
+  comes next, and the browser's `Dispose` calls `Hide()`. The Filters window is the panel's too.
+- **The layout classes go on the element carrying `.browser`, never on the TemplateContainer**: both
+  hosts reach the browser through `<ui:Instance>`, so what `root.Q(name)` returns is the container and
+  the browser proper is its child. Writing `browser--grid` on the container left the inner element's
+  authored `browser--list` in place, both matched the content-container rule at one specificity, the
+  LATER rule in the sheet won, and the grid laid out as a column - the toggle looked like it did
+  nothing at all. That is a trap for any shared template whose behaviour is a class on its own root.
+- **The grid/list toggle is the one control the editor's search does not have**, and levels are the
+  one domain that earns it: a cover is worth seeing and so is a description, and no single cell shape
+  shows both. **Where each host STARTS is a setting** - `InterfaceSettings.LevelsLayout` for the menu
+  (Grid, the cover leads) and `EditorInterfaceSettings.LevelsLayout` for the editor (List, an author
+  finds a level by name) - applied by `ApplyDefaultLayout` from the host's `ShowImpl`, and re-applied
+  only when the SETTING moved, so a session toggle survives reopening. The orientation does not pick it.
+- **`browser-leading` is an empty slot at the head of the search row**, for whatever the host wants
+  beside the field - the menu moves its own Back button into it, so the two share one line instead of
+  Back owning a row. Back stays authored in the SCREEN's markup, because it belongs to the screen: the
+  editor's copy of the browser has no Back at all.
 
 ## Level sources
 
@@ -102,6 +136,49 @@ So **a source YIELDS ENTRIES**, and the browser never learns whether it is listi
   player's own `resources/collections/` is writable, a subfolder without a manifest is not offered (levels
   and collections share a Workshop folder), and an entry is a folder, never an address.
 
+## The root half: cache, explorer, delete, cleanup
+
+`Services.Root` holds the browser's data source pair (`Services/LevelsCache.cs` /
+`Services/LevelsExplorer.cs`) and the two services that remove what a level leaves behind
+(`Services/LevelDeleteService.cs`, `Services/LevelCacheCleanupService.cs`).
+
+- **`LevelsExplorer.IsWritable(info)` is the one answer to "may this level be written to"** - edited
+  in place, or deleted - and it lives there because that is the type holding both halves of it: the
+  source list, and (through the cache) which source each level came from. The rule itself is
+  `Services.Shared`'s `LevelWritability` (above).
+- **`LevelsExplorer.Fetch` walks every registered `ILevelSource`** and calls `LevelsCache.RegisterLoad`
+  per entry - a folder for the player's own levels, an address for the ones the game ships. `Fetch`
+  only ADDS.
+- **`LevelsCache` keys on the level's RESOLVED BASE** (a folder's full path, or the URI a builtin level
+  hangs off), caches `LevelMetaInfo` per level, and exposes `List` + `EntriesUpdated` (UniRx
+  `Subject<Unit>`) for UI to rebuild off. **That key is also the dedup**: one folder reached through
+  two configured sources was once loaded once and then LISTED TWICE, because a cache hit fell through
+  to the same `_list.Add` a miss did. It returns early, which also settles which source owns a shared
+  folder - the FIRST that offered it, matching the order `RootScope` composes them in.
+  `Clear(metaInfo)` is the special case used right after loading a level into the editor: it keeps
+  only that one entry cached (so re-opening the level browser does not need to re-scan disk) while
+  unloading every other cached entry's resources.
+- **`LevelDeleteService` deletes a level the player is NOT editing**, which is a different operation
+  from `EditorService.Delete`: there is no open level to dispose, only a row, a folder and whatever
+  the player ticked to take with it. Busy slot, `LoadingStage.Deleting`, the folder FIRST (a process
+  that dies midway then leaves orphans the Settings cleanup sweeps, rather than a level that plays and
+  has silently lost its history), then the optional statistics and backups, then `LevelsCache.Clear()`
+  **plus** `LevelsExplorer.Fetch` - `Fetch` only ADDS, so the row for a level that is gone would
+  otherwise stay listed.
+- **`LevelCacheCleanupService` + `ViewsUnmanaged/CacheCleanupView.cs` are the four buttons on
+  Settings > Other.** Statistics and backups live outside the level folder on purpose, so they outlive
+  it and nothing else collects what was left behind. **The plan is resolved BEFORE the confirmation
+  and applied after it**: the question names a count, and counting again on confirm would name a
+  different moment. An orphan sweep rescans every source and REFUSES on an empty result
+  (`LevelCacheOrphans`, above). All four ask through `DangerousActionView`, the orphan sweeps included.
+- **`StatisticsStore` and `LevelBackupService` carry the deletion half**: `ListStoredLevels`/
+  `ListBackedUpLevels` (a directory listing, which is what "one file per level" was for),
+  `DeleteLevelAsync`/`DeleteBackups` and `ClearAllAsync`/`ClearAllBackups`. Dropping the in-memory
+  cache is not tidiness there but the operation itself - `_levels` holds the second copy,
+  `TryGetBadge` answers a browser out of it, and `FlushAsync` would write it straight back over the
+  file that was just removed. `StatisticsService` wraps them only to announce `BadgeUpdated`, and
+  `Global` is `Reset()`, never reassigned, for the reason `LoadAsync` already records.
+
 ## Rows and cells
 
 - **Three marks, each a picture.** The cell is 180px wide in grid layout, none needs translating, and a
@@ -112,8 +189,17 @@ So **a source YIELDS ENTRIES**, and the browser never learns whether it is listi
   same `AvatarInput` a player does), so a bot clear is a real clear and the card says the level was
   finished, without claiming the player finished it (`LevelProgressBadge.ClearedUnassisted` carries
   what is read and the one case it can get wrong).
-- **Every source has a ground of its own in both hosts**; the source id completes the class and a source
-  with no rule in `LevelBrowserStyle.uss` keeps the plain plate.
+- **Every source has a ground of its own in both hosts** - a card is TINTED BY ITS SOURCE
+  (`.browser-cell--source-<id>`, `--color-background-source-*`): the player's own levels keep the plain
+  plate, builtin takes a cool cast, Workshop a slightly bluer one. It replaced a read-only tint only
+  the editor asked for - the source is the fact behind it. The source id completes the class and a
+  source with no rule in `LevelBrowserStyle.uss` keeps the plain plate. The class is written on every
+  bind, both ways, because cells are pooled.
+- **A cell gets its ground from the HOST surface, not from `SearchCell`.** In the editor the browser
+  sits inside a `bg1` modal; on the menu it is laid straight over the live background, so
+  `LevelBrowserStyle.uss` gives `.browser .search-cell` a plate and scales the cell up (the picture
+  doubles, the type grows by half). Every one of those rules is scoped under `.browser` on purpose:
+  the same element draws thirty-row pickers in the editor and must stay compact there.
 - **Length and rating share the type slot**, in that order: one short token each, and a 180px grid cell
   has room for one line. Either may be absent (unrated, or metadata predating the duration field) and
   the separator goes with it. Progress takes the action slot, which this browser never used otherwise:
@@ -147,6 +233,11 @@ So **a source YIELDS ENTRIES**, and the browser never learns whether it is listi
 
 ## Search, order, bar
 
+- **It reuses the search stack's VOCABULARY, not its pipeline.** `SearchCell` draws the rows,
+  `SearchMatcher` ranks them, `SearchHighlight` marks the matched characters - so a level row looks
+  and sorts like a shape row. It does NOT go through `SearchService`/`SearchIndexService`: that index
+  is built around the CONTENTS of one level being edited, and registering levels as a thirteenth
+  domain would put every level on disk into the editor's command palette.
 - **Three fields, ranked title, author, tag**, all matched with the SAME matcher so "vrtkr" finds
   "vertoker" in a name exactly as in a title; a weaker second rule would make one query behave
   differently depending on where it hit. The tier keeps a weaker field below a stronger one, the score
@@ -163,12 +254,33 @@ So **a source YIELDS ENTRIES**, and the browser never learns whether it is listi
   because the screen opens with nothing typed, so there is no relevance to rank by, and the wanted
   level is overwhelmingly the one last worked on; alphabetical was the old answer to the same empty
   field and says the least on a folder of two hundred levels. A typed query therefore only FILTERS.
+  Ordering is FIVE orders plus a session `Reversed` flag (`LevelSort`, one comparator in `Compare`).
+- **Recent sorts by when `level.json` itself was last written, and the date is CARRIED, not
+  computed** - `LevelMetaInfo.ModifiedUtc`, one file probe during the scan that is already walking the
+  folder (`PathUtils.GetLevelModifiedUtc`, beside `IsLevelProtected` and there for the same reason).
+  The browser re-sorts on every keystroke; stat-ing the disk per comparison would be O(n log n) file
+  probes while somebody types.
+  - **The LEVEL DOCUMENT, not the folder and not `metadata.json`.** A folder's timestamp moves for a
+    cover swap or an autosave, and `metadata.json` is written by a rename too - neither answers "when
+    did the author last work on this".
+  - **Three places stamp it themselves**, because nothing re-reads the file afterwards:
+    `EditorService.CreateLevelAsync`, `EditorService.SaveInternal` (`WithModifiedUtc`) and
+    `LevelCopyService.CopyAsync`. `LevelsCache.Clear(metaInfo)` keeps the OPEN level's info across the
+    scan that follows, so a save that did not move the number would leave the level the author has
+    just been editing sorted by when they opened it.
+  - **A level the game ships has no file to ask**, gets the default date, and sorts last - which is
+    where it belongs in a newest-first list and costs no special case in the comparator.
+  - **The cost is stated rather than discovered**: with Recent live a typed query FILTERS but no longer
+    RANKS, exactly as Duration and Progress already behave. Best match is one menu item away.
 - **Two refresh events differ in cost**: `RefreshRequested` redraws levels already in hand, while the
   other sends the host back to its sources (a folder walk and a metadata read per level). Folding them
   together would rescan the disk while somebody types.
-- **One rebuild per frame**: a scan publishes levels one at a time, the cover pass repaints once per
-  cover and the statistics prefetch announces every level; `Refresh` only records and schedules, and
-  the scheduler item is the dirty flag over the host's live list.
+- **One rebuild per frame**: a scan publishes levels one at a time (`EntriesUpdated`), the cover pass
+  repaints once per cover (`LoadLogos`) and the statistics prefetch announces every level
+  (`BadgeUpdated`); each used to re-filter, re-sort and rebind every cell, which is O(n^2) while a
+  folder loads. `Refresh` only records and schedules, and the scheduler item is the dirty flag over the
+  host's live list. The query is debounced (`SearchDebounceMs`), and emptying the field is not. Titles
+  and progress are resolved once per rebuild into the row, never inside the comparator.
 - **The sort menu drops from the BOTTOM-LEFT of its button** (opened by a click, not by a hold, so it
   must read as the control answering), and marks the current order by DISABLING it: `ContextMenuItem`
   carries no checked state and a glyph for one is what the marks stopped doing. The button says which
@@ -182,6 +294,44 @@ So **a source YIELDS ENTRIES**, and the browser never learns whether it is listi
   "where do these levels come from" and a build that ships levels has two sources whether or not both
   are on. Every source starts ON; what was muted is kept across screens (the filter outlives the view),
   pruned to the sources this build has and dropped entirely if that would leave nothing listed.
+  - **Built from the sources that exist, not from an enum** - which of them a build has is its
+    `BuildSpec`'s decision (`Core`'s `ILevelSource`), so a closed set would have to name every store
+    this game ever ships to.
+  - **The last live chip refuses to switch off**, since a browser showing nothing reads as broken
+    rather than as filtered.
+  - **Every chip starts ON** rather than the player's own source alone (the old default, on the
+    grounds that opening on everything mixes the levels somebody made with the ones the game shipped):
+    a level that is present and not listed reads as a level that is GONE, and the chip explaining why
+    is the one thing somebody hunting a missing level does not think to press. Narrowing is the press -
+    the direction that fails safely.
+
+## Filters window
+
+Everything else a list narrows by is in the Filters window (`ViewsUnmanaged/LevelFiltersView`,
+root-registered beside `LevelDeleteView` so both hosts reach it; `SHARED_UI.md`, "App-wide modals"):
+AI declaration, length bounds, progress, played recently, age cap, protected, newer, and tags. **The
+whole state is a `LevelFilter`** - query, sort, direction and muted sources included - held per host
+by the Root singleton `LevelBrowserStates`, so it survives a trip to the game and back.
+
+- **Session-only, never persisted** (see "Hosts and state").
+- **The predicate is `LevelFilterMath.Matches`, pure** (`Tests/LevelFilterMathTests`), over
+  `LevelFacts` read once per level per rebuild. A level whose metadata was NOT read (`NewerFile`) skips
+  every metadata group - its placeholder carries no tags, rating or length, and dropping it would hide
+  a folder the player can see on disk.
+- **Length compares the FLOORED seconds**, the number the card prints, and the two bounds are absolute,
+  never buckets. `LevelFilterMath.MaxDurationSeconds` is the one bound the card and the filter share.
+- **AI is three states, never two**: `AiGeneration.NotSpecified` is its own chip, and a level counts as
+  AI when `ContainsAiContent()` says so, resources included.
+- **The last AI or progress chip still on refuses to switch off**, like the last source chip: every
+  level is in exactly one of each, so an empty set shows nothing and reads as broken.
+- **Tags cycle off, require, exclude** (`SearchFilterBar`'s order), compared case-insensitively. An
+  untagged level is never excluded and never satisfies a requirement. A tag gone from the list keeps
+  its chip while it has a state, since that chip is the only way to clear it.
+- **Progress and Played recently need a progress source**, so the editor's window hides them and the
+  predicate ignores them there.
+- **Live apply**: the window edits the filter in place and the list behind the backdrop is the
+  preview; Done carries the count. The bar shows the active count on the Filters button, "shown of
+  total", and Reset while anything is on.
 - **`LevelFilterMath` is one predicate with no UI**, so every rule combinable in the Filters window is
   pinned by `Tests/LevelFilterMathTests` rather than by clicking. A level whose metadata was NOT read
   skips every metadata group: its placeholder carries an id and nothing else, so "no tags", "unrated"

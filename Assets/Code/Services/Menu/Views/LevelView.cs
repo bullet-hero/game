@@ -60,6 +60,8 @@ namespace BH.Services.Menu.Views
         // unknown, so it says nothing here rather than something reassuring.
         private readonly Label _aiLine;
         private readonly VisualElement _aiContainer;
+        private readonly Label _missingLine;
+        private readonly VisualElement _missingContainer;
 
         private readonly Label _identityLine;
 
@@ -125,6 +127,8 @@ namespace BH.Services.Menu.Views
             _musicContainer = Root.Q<VisualElement>("music-container");
             _aiLine = Root.Q<Label>("ai-line");
             _aiContainer = Root.Q<VisualElement>("ai-container");
+            _missingLine = Root.Q<Label>("missing-line");
+            _missingContainer = Root.Q<VisualElement>("missing-container");
             _identityLine = Root.Q<Label>("identity-line");
 
             _lifeOptionsView = new PlayerLifeOptionsView(_playerInfo.LifeCount, root.Q("life-options"));
@@ -286,6 +290,17 @@ namespace BH.Services.Menu.Views
             _aiLine.text = containsAi ? _text.Get("menu_levelview_ai-content") : string.Empty;
             _aiContainer.style.display = containsAi ? DisplayStyle.Flex : DisplayStyle.None;
 
+            // A folder missing one of its documents says which; with no level file there is nothing to play.
+            var info = _gameData.MetaInfo;
+            var missingLine = info.MetaMissing ? _text.Get("root_level-entry_meta-missing")
+                : info.LevelMissing ? _text.Get("root_level-entry_level-missing")
+                : string.Empty;
+            _missingLine.text = missingLine;
+            _missingContainer.style.display = string.IsNullOrEmpty(missingLine)
+                ? DisplayStyle.None
+                : DisplayStyle.Flex;
+            _play.SetEnabled(!info.LevelMissing);
+
             _identityLine.text = BuildIdentityLine(_gameData.MetaInfo);
 
             // The command line seeds the controls and then presses the button: one Play path, and the run
@@ -334,6 +349,9 @@ namespace BH.Services.Menu.Views
             _musicContainer.style.display = DisplayStyle.Flex;
             _aiLine.text = null;
             _aiContainer.style.display = DisplayStyle.Flex;
+            _missingLine.text = null;
+            _missingContainer.style.display = DisplayStyle.Flex;
+            _play.SetEnabled(true);
 
             _identityLine.text = null;
 
@@ -437,6 +455,9 @@ namespace BH.Services.Menu.Views
                 _updateRequired.Open(UpdateRequiredReason.Level);
                 return;
             }
+
+            // The auto-play of `--level x` presses Play from code, past the disabled button.
+            if (_gameData.MetaInfo.LevelMissing) return;
 
             // A negative seed is not a second "unset" - it is a typo, and clamping it to unset is
             // the only reading that cannot silently pin a run to a number nobody chose.

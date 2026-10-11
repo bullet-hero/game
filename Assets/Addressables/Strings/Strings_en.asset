@@ -15475,6 +15475,121 @@ MonoBehaviour:
     m_Localized: AI Agent (MCP)
     m_Metadata:
       m_Items: []
+  - m_Id: 41917261051584512
+    m_Localized: Each selected track gets a new length - as much of its clip as fits before the end of the level. It is one undo step. Continue?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41917261093527552
+    m_Localized: The level grows from {0} to {1}, and each selected track stretches over its whole clip. It is one undo step. Continue?
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 41926412557344768
+    m_Localized: The level file is missing, and this level cannot be changed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41926412590899200
+    m_Localized: This level is missing a file. Open it from the level list to recreate it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41926412590899201
+    m_Localized: Could not move the damaged metadata aside, nothing was written
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41926412590899202
+    m_Localized: The level file is missing. The newest backup, {0}, will be restored to disk
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 41926412628647936
+    m_Localized: The level file is missing and there are no backups. An empty level will be written to disk, the metadata stays as it is
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41926412628647937
+    m_Localized: The metadata of this level is missing or damaged. A new metadata file with the folder name and default settings will be written to disk. A damaged file stays beside it with the <color=#D4B483>.bak</color> extension
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41926412628647938
+    m_Localized: The missing file was recreated on disk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41926412645425152
+    m_Localized: The level file is missing, so the level cannot be played
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41926412645425153
+    m_Localized: No level file
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41926412645425154
+    m_Localized: Metadata is missing or damaged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41926412645425155
+    m_Localized: No metadata
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41929881238364160
+    m_Localized: Loading the level was cancelled - the open level stays as it was
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41941239283572736
+    m_Localized: Allow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41941239317127168
+    m_Localized: Let an AI client connect to the editor again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41941239317127169
+    m_Localized: AI connected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41941239317127170
+    m_Localized: Stop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41941239317127171
+    m_Localized: Disconnect the AI client and refuse it until Allow is pressed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41941239317127172
+    m_Localized: AI stopped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41941239317127173
+    m_Localized: 'AI working: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 41941239346487296
+    m_Localized: 'Where the playhead goes after the AI looks at a frame. Off: back to where you left it. On: it stays on the frame the AI looked at, paused. If you touch the timeline while the AI looks, the playhead stays where you put it'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41941239346487297
+    m_Localized: After each AI edit, selects and pings what it created or changed. Never while you are dragging, typing or playing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41941239350681600
+    m_Localized: Playhead Follows the AI
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41941239350681601
+    m_Localized: Reveal AI Edits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41941239350681602
+    m_Localized: Stopped from the editor - press Allow on its AI badge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42010260276240384
+    m_Localized: Share AI context with this level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42010260322377728
+    m_Localized: Pack the level's ai folder into exported archives and Workshop uploads. Protected exports never carry it. Saved to a file at once - Undo does not revert it
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15705,3 +15820,6 @@ MonoBehaviour:
         - id: 38870579229483008
         - id: 41752129726046208
         - id: 41752129738629120
+        - id: 41917261093527552
+        - id: 41926412590899202
+        - id: 41941239317127173

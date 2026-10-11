@@ -64,3 +64,44 @@ file read per edit and gain nothing. It is synchronous and returns a `bool` only
   path and skipped for a uri.
 - **User resource ids are negative** (`TypedResourceId.MaxUserDefinedValue` is the least-negative legal
   value); the next free one below the used ones is taken, generic over the id type.
+
+## Shapes, themes, effects, prefabs, and the device library
+
+- **`LevelShapesService`** is `LevelResourcesService`'s twin for a custom shape: add/remove/reimport on
+  the open level, keeping `GameData.Level.Resources` and `RegistryManager` in sync, routed through
+  `OperationPool`/`LevelEditor.Execute` for undo/redo.
+- **`LevelThemesService`, `LevelEffectsService`, `LevelPrefabsService`** have the same shape
+  (add/remove/rename a resource, routed through `OperationPool`/`LevelEditor.Execute`), plus
+  `ExportToLibrary` into the device-wide library services in `Services.Root`.
+  `LevelPrefabsService.StageFromLibraryAsync` stages a prefab pick into the caller's group and returns
+  the id the template ended up under.
+- **`ExportToLibrary` takes no format argument** - all four read
+  `GameEditorSettings.Serialization.ResourcesMode` themselves, since the wire format is one device-wide
+  preference rather than a per-export decision. That is why the resource rows carry no
+  `export-format` dropdown each (four `Level*Item.uxml` templates and the four views'
+  `== "Bson" ? Bson : Json` ternaries went with them - see `Core`'s `SerializationModeUtils` for why
+  that shape was a bug waiting on a third enum member).
+- **Importing is not theirs.** Every import - the library browsers, the pickers, the Collections tab -
+  goes through `CollectionImportService`, so an id the level already has gets ONE answer everywhere
+  (ask), never a throw on one surface and a silent keep on another.
+
+## `CollectionImportService`: the one way a resource enters a level from outside it
+
+From a collection, from the personal library (`FromLibrary` wraps one model as a one-entry
+collection), from a picker.
+
+- The SDK's `CollectionImportPlanner` decides the closure, which entries are new, identical or in
+  CONFLICT (same id, different content - decided by the generated `Equals`), fresh level ids and unique
+  file names for textures/fonts/audio, and the `ResourceRemap` every imported model is rewritten
+  through.
+- **A conflict asks** (`IResourceConflictResolver` -> `ViewsUnmanaged/ResourceConflictView`: keep the
+  level's, or import as a copy under a new id) - there is no silent winner.
+- **Files are copied and loaded into `RegistryManager` BEFORE anything is staged**, since an operation
+  must stay synchronous; a failed load aborts the whole import.
+- `ImportAsync` commits one group (`op_group_import-resources`), resource adds plus
+  `OpMetaMergeResourceRecords` for the credits - one undo step. `StageAsync` stages into the CALLER's
+  group, which is how a picker imports and assigns in one step.
+- **`LibraryPickStaging` is the pickers' half**: `NeedsImport(id)` asks whether a picked theme, shape
+  or effect lives only in the library, `Stage(...)` imports it into the field's own group and returns
+  the id to assign (a copy moves it). A picker that cannot import (particle shapes, generator forms)
+  opens its search with `offerLibrary: false` instead.

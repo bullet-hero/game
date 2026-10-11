@@ -11,6 +11,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
+using BH.SDK.Generators;
 using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
@@ -233,9 +234,9 @@ namespace BH.Services.GameEditor.Services
             _playerService.ForceUpdate();
         }
 
-        // A cancel only where abandoning is safe: the READING paths (open, restore), whose abandoned load
-        // leaves no level open - a state the editor starts in. Create and Delete write files; Save raises no
-        // loading screen.
+        // A cancel only where abandoning is safe: the READING paths (open, restore). Cancelled while reading,
+        // the open level stays; while building, no level is open - a state the editor starts in. Create and
+        // Delete write files; Save raises no loading screen.
         private CancellableStage BeginCancellable(LoadingStage stage, CancellationToken outer)
         {
             var cancellation = CancellationTokenSource.CreateLinkedTokenSource(outer);
@@ -271,6 +272,14 @@ namespace BH.Services.GameEditor.Services
 
         public async UniTask LoadLevelAsync(LevelMetaInfo info, CancellationToken token = new())
         {
+            // A stub opens only through RepairLevelAsync: an ordinary save would write its placeholder.
+            if (info.MetaMissing || info.LevelMissing)
+            {
+                LastLoadResult = ProtectedLoadResult.NotFound;
+                _logger.WarnKey("editor_level_needs-repair");
+                return;
+            }
+
             if (!_busy.TryEnter(out var slot)) return;
             using var _ = slot;
 
@@ -278,10 +287,13 @@ namespace BH.Services.GameEditor.Services
             // about to be pointed at a different level, so nothing on it is answerable meanwhile.
             using var session = BeginCancellable(LoadingStage.Reading, token);
 
-            // Abandoning this leaves no level open, which is exactly where the editor starts - so
-            // the cancel needs no unwinding, only the report that says what happened.
+            // Abandoning this leaves either the open level or none, both states the editor knows - so the
+            // cancel needs no unwinding, only the report that says which.
             var cancelled = await LoadLevelInternal(info, session.Token).SuppressCancellationThrow();
-            if (cancelled) _logger.WarnKey("editor_level_load-cancelled");
+            if (cancelled)
+                _logger.WarnKey(HasOpenLevel
+                    ? "editor_level_load-cancelled-kept"
+                    : "editor_level_load-cancelled");
         }
 
         // Restoring is a file operation FOLLOWED by an ordinary load under ONE slot: a save landing between
@@ -325,9 +337,6 @@ namespace BH.Services.GameEditor.Services
         // holds the slot, and the public `LoadLevelAsync` would refuse itself here.
         private async UniTask LoadLevelInternal(LevelMetaInfo info, CancellationToken token)
         {
-            if (_playData.levelInitialized)
-                DisposeLevel();
-
             // Asking is the level BROWSER's job before the scope switch; a load that cannot open the file
             // must say so, not leave an empty editor looking like a corrupt level.
             var passphrase = _protection.Get(info.Meta.LevelId);
@@ -345,6 +354,13 @@ namespace BH.Services.GameEditor.Services
             }
 
             LastLoadResult = ProtectedLoadResult.Ok;
+
+            // Disposed only once there is a level to replace it: a file that will not open leaves the open
+            // level open rather than an empty editor.
+            if (_playData.levelInitialized)
+                DisposeLevel();
+            HasOpenLevel = false;
+
             ReportSubstitutions();
             ReportPlacements();
 
@@ -392,13 +408,6 @@ namespace BH.Services.GameEditor.Services
 
             using var session = _loading.Begin(LoadingStage.Creating);
 
-            if (_playData.levelInitialized)
-                DisposeLevel();
-
-            // A created level came from this build, so nothing was substituted reading it - and a
-            // level created while a degraded one was open must not inherit its mark.
-            _degraded.OnLevelCreated();
-
             var newDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelId);
             // Stamped as written NOW, since the two documents are about to be: a created level with
             // the default date would open the browser sorted to the very bottom of the newest-first
@@ -406,21 +415,127 @@ namespace BH.Services.GameEditor.Services
             var metaInfo = new LevelMetaInfo(newDirectory, meta, levelFormat, metaFormat,
                 modifiedUtc: DateTime.UtcNow);
 
+            await OpenInMemoryAndSave(metaInfo, level, created: true, token);
+        }
+
+        // A level built in memory is on disk before the author touches it (an import leaves a song and a
+        // cover with no level.*). Save runs LAST (its hints read the built LevelState) and is the UNGATED
+        // half: every caller already holds the slot.
+        private async UniTask OpenInMemoryAndSave(LevelMetaInfo metaInfo, Level level, bool created,
+            CancellationToken token)
+        {
+            if (_playData.levelInitialized)
+                DisposeLevel();
+
+            // A level built here came from this build, so nothing was substituted reading it - and one
+            // built while a degraded level was open must not inherit its mark.
+            _degraded.OnLevelCreated();
+
             _gameData.SetMeta(metaInfo);
             _gameData.SetPlayerInfo(LevelPlayerInfo.Default);
             _gameData.SetLevel(level);
 
             await _playerService.InitLevel(token);
 
-            // A created level is on disk before the author touches it (an import leaves a song and a cover
-            // with no level.*, which the loader reads as an invalid directory). Save runs LAST (its hints
-            // read the built LevelState) and is the UNGATED half: this call already holds the slot.
             HasOpenLevel = true;
-            _levelCreated.OnNext(Unit.Default);
+            if (created) _levelCreated.OnNext(Unit.Default);
             _levelOpened.OnNext(Unit.Default);
 
             _loading.Report(LoadingStage.Saving);
             await SaveInternal(token);
+        }
+
+        // Read BEFORE anything is written: a level that turns out newer, damaged or behind a wrong
+        // passphrase must not leave a fresh metadata file behind. One slot covers the whole repair.
+
+        /// <summary> Recreates the missing document of a listed stub on disk, opens the level and saves
+        /// it. `backup` is the level file to restore, or null for an empty level; unused for
+        /// metadata. </summary>
+        public async UniTask RepairLevelAsync(LevelMetaInfo info, FileInfo backup,
+            CancellationToken token = new())
+        {
+            if (!info.MetaMissing && !info.LevelMissing) return;
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
+            using var session = BeginCancellable(LoadingStage.Reading, token);
+
+            if (info.MetaMissing)
+            {
+                if (!await RepairMeta(info, session.Token, token)) return;
+            }
+            else if (backup != null)
+            {
+                if (!await RestoreMissingLevel(info, backup, session.Token, token)) return;
+            }
+            else
+            {
+                // The generated metadata is discarded: the folder's own stays.
+                var level = new EmptyLevelGenerator().Create(new EmptyLevelGenerator.Parameters()).Level;
+                var metaInfo = info.WithLevelMissing(false).WithLevelProtection(false)
+                    .WithLevelFormat(_gameData.Settings.GameEditor.Serialization.LevelMode);
+
+                await OpenInMemoryAndSave(metaInfo, level, created: false, token);
+            }
+
+            _logger.InfoKey("editor_level_repaired");
+        }
+
+        private async UniTask<bool> RepairMeta(LevelMetaInfo info, CancellationToken readToken,
+            CancellationToken writeToken)
+        {
+            await LoadLevelInternal(info, readToken);
+            if (LastLoadResult != ProtectedLoadResult.Ok) return false;
+
+            var meta = LevelMetaRepair.CreateRepaired(info.Meta);
+
+            // A minted id must carry the session's passphrase, or the save writes the level in the clear.
+            if (!meta.LevelId.Equals(info.Meta.LevelId) && _protection.Has(info.Meta.LevelId))
+            {
+                _protection.Set(meta.LevelId, _protection.Get(info.Meta.LevelId));
+                _protection.Forget(info.Meta.LevelId);
+            }
+
+            try
+            {
+                LevelMetaRepair.MoveDamagedAside(info.LevelDirectory);
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Can't move the damaged metadata aside ({e})", null, nameof(EditorService));
+                _logger.ErrorKey("editor_level_repair-failed");
+                return false;
+            }
+
+            _gameData.SetMeta(_gameData.MetaInfo.WithRepairedMeta(meta,
+                _gameData.Settings.GameEditor.Serialization.LevelMode));
+
+            _loading.Report(LoadingStage.Saving);
+            await SaveInternal(writeToken);
+            return true;
+        }
+
+        // The restored file stays on disk even if it then fails to open: it is a real copy of the level.
+        private async UniTask<bool> RestoreMissingLevel(LevelMetaInfo info, FileInfo backup,
+            CancellationToken readToken, CancellationToken token)
+        {
+            try
+            {
+                await _backups.RestoreBackup(backup, info.LevelDirectory, info.Meta.LevelId,
+                    _gameData.Settings.GameEditor.Savings.MaxAutosaveFiles, DateTime.Now, readToken);
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Restore failed ({e})", null, nameof(EditorService));
+                _logger.ErrorKey("editor_level_backup-failed");
+                return false;
+            }
+
+            var restored = info.WithLevelMissing(false).WithLevelProtection(
+                backup.Name.EndsWith(FileNames.EncryptedExtension, StringComparison.Ordinal));
+
+            await LoadLevelInternal(restored, token);
+            return LastLoadResult == ProtectedLoadResult.Ok;
         }
 
         // Releases the managed half too: GameData.Level held the whole SDK model after LevelState died. The

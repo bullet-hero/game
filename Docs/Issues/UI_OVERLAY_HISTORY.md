@@ -4,9 +4,46 @@
 > `OverlayUICompositeFeature`; the alternatives below are kept for their refutations.
 
 UI Toolkit's overlay rendering is broken in the presence of URP post-processing, and both ways of
-drawing a screen-space overlay panel fail. The design that follows from it is in
-`Assets/Code/Services/Root/Services/CLAUDE.md` ("The UI renders into its own texture"); this file is
-what was tried.
+drawing a screen-space overlay panel fail. The design that follows from it is the next section;
+the rest of this file is what was tried. `Assets/Code/Services/Root/CLAUDE.md` keeps a summary.
+
+## The shipping design: the UI renders into its own texture
+
+**The UI is not a screen-space overlay panel**, and that is not a preference. Owning the target
+removes the question: the stencil lives in our own texture and no pipeline state decides where the
+UI lands. `OverlayUIPanelService` (`Services.Root`, `Services/OverlayUIPanelService.cs`) owns the texture and the panel wiring (including
+the screen-to-panel input mapping an offscreen panel needs); `Shared`'s `OverlayUICompositeFeature`
+plus `OverlayUIComposite.shader` composite it over the finished frame. Cost: one full-screen RGBA +
+depth-stencil target and one composite pass per frame.
+
+- **Constructed and initialized in `RootScope.Awake` before the panel exists**, then registered as an
+  instance: the target must be there before the `PanelRenderer` is, or the panel spends its first
+  frames rendering into nothing (`Docs/Architecture/COMPOSITION.md`).
+- **Three requirements, not choices** (detail under "What owning the target costs"): the texture
+  carries a **depth-stencil** buffer (the stencil is what a `ScrollView` clips with), it is exactly
+  screen-sized (so the screen-to-panel input mapping stays the identity and text stays crisp), and the
+  panel is switched to **clearing** it (`clearColor` is off in `PanelSettings.asset`, correct for an
+  overlay panel, but in a texture it would accumulate every past frame). `PanelSettings` is one shared
+  asset, so `Dispose` restores every field this service touched.
+- **The composite pass owns its viewport and paints the letterbox bars.** It runs at
+  `AfterRendering`, which URP records after `FinalBlitPass`, so left alone it would inherit that
+  blit's viewport, `camera.pixelRect`. While the letterbox was a `camera.rect` write, render graph
+  merged the two and squeezed the UI into the game frame while the panel's layout and hit-testing
+  stayed full-screen. Now the camera is permanently full-screen (`GameCameraService.ApplyFullScreenRect`,
+  `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`): the pass sets the whole target as its viewport, and the
+  level's frame is `LetterboxState.Viewport` (normalized, written per frame by `GameCameraService`
+  from `CameraMath.CalculateCameraTargetRect` for `ScreenLimit`) scaled against that same target. **Camera bounds letterbox the LEVEL, never the UI** - the
+  HUD, Settings and the loading screen all span the whole screen, which is also the only shape that
+  works while a modal covers a still-running game. The bars are painted by the same pass because
+  nothing else clears them: URP imports the backbuffer with `clearOnFirstUse` off, so the region
+  outside the frame is never resolved on a tile-based mobile GPU and flickers with old frames.
+  `Shared`'s `LetterboxRects` is the decomposition. Detail: "The composite pass at `AfterRendering`".
+- **UI clipping is not a UI-layer problem, and no sweep belongs in `Services.Root`.** A
+  `Utils/PanelClipFix.cs` once cleared `UsageHints.GroupTransform` off every `ScrollView`, per screen
+  and again per popup click; it is deleted along with `Shared`'s `ClearGroupTransform*` helpers. The
+  hint was never the cause, and such a pass cannot win: the hint is re-applied by controls this
+  project does not own, and a rounded corner picks the stencil path regardless of any hint - which is
+  why the same dropdown worked or broke seemingly at random.
 
 ## The two defects
 
@@ -112,3 +149,51 @@ pipeline rebuild that follows. Never wire it into the shipping renderer.
   coordinate by it, so a negative Y scale with a bias of 1 is all of it. One orientation serves both
   layers (UI and level frame); drawing the level frame with an identity bias while the UI used the
   flip shipped it upside down.
+
+### What the feature itself carries
+
+Split out of `Assets/Code/Shared/Rendering/CLAUDE.md`, which keeps the summary and links here.
+
+- **Where it is wired.** `OverlayUICompositeFeature` + `OverlayUIComposite.shader` are a
+  `ScriptableRendererFeature` in `Assets/Settings/Graphics/Renderer.asset`, and the reason
+  `Shared.asmdef` references URP at all. At `RenderPassEvent.AfterRendering` URP records the custom
+  passes after the final blit, so `activeColorTexture` is the backbuffer and the UI is not itself
+  bloomed or tone-mapped. The five state-restoring fixes in "Hypotheses ruled out" are what was
+  measured and rejected before the UI was given its own target.
+- **Two knobs exist because their correct value is not derivable.** `Premultiplied Alpha` - a dark
+  halo around text means the other pass. `Flip` - `Auto` follows `SystemInfo.graphicsUVStartsAtTop`:
+  a render texture and the screen disagree on which way up they are, and which of them is flipped
+  depends on the graphics API, so a constant would mirror the UI on half the platforms.
+- **The letterbox is applied here, not by the camera - a performance decision, not a rendering one.**
+  URP sizes every intermediate target from `cameraData.scaledWidth`, which follows `camera.rect`, so an
+  aspect animation written into the rect reallocated the colour, depth and MSAA attachments every
+  frame: 30-45 ms a frame on Android against 20 for the same letterbox standing still
+  (`Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`, including the three hypotheses it refuted). So the camera
+  is permanently full-screen at a constant pixel size and renders the level **stretched** across a
+  render texture of its own (`OverlayUICompositeFeature.LevelFrame`, owned by `GameCameraService`);
+  this pass draws that texture back into `LetterboxState.Viewport` - which undoes the stretch exactly -
+  then paints the bars around it and the UI over both. Three layers, one pass, every pixel of the
+  target rewritten.
+- **The frame is presented by a SECOND camera, and that is not an optimization to remove.** A camera
+  holding a target texture never touches the screen, so on ITS frame nothing in the render graph can:
+  `activeColorTexture` and `backBufferColor` both resolve to the texture. `GameCameraService` runs a
+  second camera - no layers, no clear, no post-processing - straight after the level's, and this pass
+  composites on that one, where the colour target is the screen. Importing
+  `BuiltinRenderTextureType.CameraTarget` by hand instead looks right on a device and is wrong: in the
+  editor that identity is the Game view's WINDOW, not the surface the game renders at. The pass reads
+  `LevelFrame` to tell the two cameras apart - the one rendering INTO it is skipped entirely, the one
+  with no target texture presents it.
+- **`LetterboxState`** is the normalized rect the level occupies, full-screen by default, written once
+  per frame by `GameCameraService` and read by two places that share no other assembly: this feature
+  and `Services.Shared`'s `ControlInputMath`, which maps a pointer into the level and would otherwise
+  be off by the bar size. `CameraMath.CalculateCameraTargetRect` stays the single derivation; this only
+  carries the result.
+- **`OverlayUICompositeFeature.Current`** is the static holding the UI render texture, the only state
+  shared between the feature and `Services.Root`'s `OverlayUIPanelService` (which owns the texture's
+  lifetime). Read in `AddRenderPasses`, and deliberately allowed to be null there: the pass is enqueued
+  anyway so the bars are still painted on the one frame the panel's texture is being rebuilt. A static
+  rather than injection because a `ScriptableRendererFeature` is an asset the pipeline instantiates and
+  takes part in no container; it holds no URP types on purpose, so the owning service needs no URP
+  references to reach it.
+- **`OverlayUIOwnershipFeature`** is one line - it takes overlay UI away from URP and hands it back to
+  the engine - and is kept only as the measuring tool above, never as part of how the UI renders.

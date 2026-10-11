@@ -1,10 +1,42 @@
 # Root game state
 
 The cross-screen state in `Services.Shared`: `GameData` (the root aggregate), `EditorPlaybackHandoff`,
-`GameCycleService` and `GameSavesService`. What each type holds is in
-`Assets/Code/Services/Shared/CLAUDE.md`; this file holds the reasons the code carries only as
+`GameCycleService` and `GameSavesService`. `Assets/Code/Services/Shared/CLAUDE.md` keeps a one-line
+core per type; this file holds what each type holds and the reasons the code carries only as
 one-line pointers. Keybindings are `KEYBINDINGS.md`, the file gating is `FILE_IO.md`, the round trip's
 playback side is `LEVEL_PLAYBACK.md`.
+
+## What `GameData` holds
+
+`GameData.cs` is the root aggregate for "what level/settings/player state is currently loaded", and
+the one true cross-screen shared STATE in `Services.Shared`: constructed once (`new GameData()`) and
+registered as a singleton instance in `RootScope` (`Assets/Code/Services/Root/RootScope.cs`), then
+injected everywhere via VContainer's parent-scope resolution.
+
+- **`Settings`** - `UserSettings`, pulled/pushed via `PullSettings`/`SettingsChanged` plus the
+  `OnSettingsChanged` event. `GameData.OnSettingsChanged` is a plain C# `event Action<UserSettings>`,
+  not a UniRx `Subject` - the one deliberate exception in `Services.Shared` to the project's event
+  convention; match whichever pattern the file being edited already uses, and do not "fix" `GameData`
+  to UniRx as a drive-by change. This is the only thing named "settings" here: the deleted
+  `GameSettings` was a `ScriptableObject` holding one number, `DamageTimeout`, which is now
+  `BH.SDK.Rules.AvatarRules.DamageTimeout` (`Docs/Issues/MOVEMENT_HISTORY.md` §9) - a different thing
+  from the persisted player-facing options, and easy to confuse with them.
+- **`MetaInfo`/`ResourceContext`** - which level's resources are active.
+- **`PlayerInfo`** - life count, speed, immortality and `LaunchSource` for the level about to play.
+- **`Level`/`LevelState`** - the loaded SDK level and its runtime state.
+- **Each concern has its own `Assert*`/`Set*`/`Clear*` triad** - call `AssertX()` before reading a
+  field expected to be populated, rather than null-checking ad hoc. `AssertAll`/`ClearAll` cover only
+  Level/PlayerInfo/Meta, not `Settings` or `LevelState` (those are never "unset"). `SetLevel`/
+  `ClearLevel` also call `ResetActiveScope()`. The triads are pure, so they are among the
+  non-Unity-touching pieces worth covering by tests.
+- **The Prefab Mode surface** lives here because `LevelEditorOperation`/`EditorExtensions` need it
+  regardless of screen, while `GameEditor`'s `PrefabModeService` is its only writer:
+  `IsEditorRoundTrip` (below), `ActiveObjectScope`/`ActivePrefabId` with
+  `SetActiveScope(Prefab)`/`ResetActiveScope()` - which `IObjectScope`/`IObjectIdCounter` operations
+  currently target, `level.Game` or a `Prefab` template while in Prefab Mode (`GameEditor`'s CLAUDE.md,
+  "Prefab Mode / `TargetScope`"). `GameData` deliberately does NOT track which `PrefabObject`
+  placement Prefab Mode was entered through: Prefab Mode is a data editor over the template's own
+  `Objects`, with no live preview tied to a placement (`Docs/Editor/PREFAB_MODE.md`).
 
 ## The editor round trip
 
@@ -52,7 +84,8 @@ playback side is `LEVEL_PLAYBACK.md`.
   open template on every push and pop, keeping its own `ActivePlacement` / `ActivePrefab` (the top of
   the stack) for breadcrumbs. "`ActivePrefabId` is null exactly when `ActiveObjectScope == Level.Game`"
   holds at every depth: it means no template open, never no NESTED template open. See
-  `Docs/Editor/PREFAB_MODE.md`.
+  `Docs/Editor/PREFAB_MODE.md`. `SelectionService.Select` is not gated on `ActivePrefabId` - it was a
+  no-op while it was set, which is what made multi-selection impossible in Prefab Mode.
 - **`AvatarPresence` is written by the avatar and read by whatever is drawn with it**: one number, [0, 1]
   except for the spawn's brief overshoot, how much of the avatar is currently there. It is published
   because the things that have to agree with it (the in-world cursor) are registered app-wide and cannot
@@ -61,6 +94,17 @@ playback side is `LEVEL_PLAYBACK.md`.
   no avatar at all (`AVATAR_MOVEMENT.md`).
 
 ## Damage cycle (`GameCycleService`)
+
+`GameCycleService.cs` is the life/damage/death state machine for whichever screen owns gameplay
+simulation (`Services.Game` today). It subscribes to `LevelPlayer.OverlapDetectionProvider.IsCollided`
+and exposes `GameAlive`/`GameDamage`/`GameDeath` as UniRx `Subject`s (this one follows the project's
+event convention). It is registered per scope (`builder.Register<T>(Lifetime.Singleton)` in
+`GameScope`, `MenuScope`, `EditorScope` and `SandboxScope`), so two screens never share an instance.
+`DamageTimeout` is a debounce window (`AvatarRules.DamageTimeout`) during which further collisions are
+ignored - check `DamageTimeout`/`LifeCount <= 0` before assuming every `IsCollided` tick produces a
+`GameDamage` emission. `BlockDamage(seconds)` opens a window without a hit behind it and never shortens
+what is already open. `Start()` is callable more than once per level - a respawn calls it to put the
+life count and `IsAlive` back without the level having stopped.
 
 - **The damage window is a deadline, not a flag**, because two windows can overlap now: a respawn opens
   one as a grace period (`Services.Game`'s `CheckpointService`) and the hit that ends it opens another.
@@ -81,7 +125,7 @@ playback side is `LEVEL_PLAYBACK.md`.
 
 ## Suppressing game saves
 
-`GameSavesService`'s mode answers "may THIS PROCESS write its own saves", and it is NEVER PERSISTED: a
+`GameSavesService`'s (`GameSavesService.cs`, SuppressGameSaves) mode answers "may THIS PROCESS write its own saves", and it is NEVER PERSISTED: a
 switch stored in `settings.json` would live in the very file it stops being written, so it could only
 ever be turned on, never recorded as turned off. Every launch starts off; the launch argument and
 newer files turn it on again each time. Exactly three funnels are gated (`settings.json` through
@@ -89,3 +133,15 @@ newer files turn it on again each time. Exactly three funnels are gated (`settin
 `FileLoaderService.GameSavesSuppressed`, which this service keeps current). Everything the player does
 with levels is theirs and keeps writing, as do the editor's autosave and backups, which carry their
 own switch.
+
+- **Gated, at three funnels and nowhere else**: `settings.json` (`FileLoaderService.Save`, the flag
+  this service pushes down) and `Services.Root`'s `StatisticsStore.FlushAsync`/`FlushBlocking` (global
+  and per-level statistics).
+- **Deliberately not gated**: everything the player does with levels (save, save-as, export, library
+  save/delete, copy, delete, import), the error report's Save, and the editor's autosave and backups.
+  In-memory changes still apply; a setting changed while suppressed lasts the session.
+- **Three reasons turn it on** (`GameSavesSuppression` flags): `--suppress-game-saves` (nothing lifts
+  it), a newer `settings.json` or global statistics file (lifted only by "Overwrite data"), and the
+  Settings → Other toggle.
+- **Leaving the mode** - overwrite, or discard of what was played meanwhile - is `Services.Root`'s
+  `GameSavesFlow`, which can reach the statistics store this layer cannot.

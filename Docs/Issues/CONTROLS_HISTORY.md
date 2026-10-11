@@ -350,8 +350,17 @@ public interface IControlDriver
 
 `CursorResolver` (pure math, `Core/Utils`) turns any sample into a world-space cursor target:
 `Absolute` remaps into the camera rect; `Relative` accumulates `cursor += Delta * Sensitivity`;
-both clamp through the existing `CollisionUtils.ClampCircleInRect`, the same call the avatar
-already uses. `Direction` produces no cursor.
+both results are clamped by `ControlService` (not by the resolver) through the existing
+`CollisionUtils.ClampCircleInRect`, the same call the avatar already uses. `Direction` produces no cursor.
+
+As it stands (split out of `Assets/Code/Core/Utils/CLAUDE.md`): `CursorResolver` turns one frame of
+device input into a WORLD-space cursor target as pure math with no engine state - which is what lets
+the whole device x mode matrix be tested with nothing attached. Two spaces meet there and mixing them
+up is the mistake to avoid: a sample is NORMALIZED to the camera rect (so a mouse, a stick and a tilt
+arrive comparable and a level plays the same on any screen), a target is in WORLD units rotated and
+scaled by the camera. Nothing in between is ever stored in pixels. Clamping the result into the
+camera is deliberately NOT done inside it - the project already has one place for that
+(`ClampCircleInRect`, applied by `ControlService`, since `Core` cannot call it).
 
 ## 4. Device x mode matrix
 
@@ -591,7 +600,7 @@ mode require: `Touchscreen.Direction` gets joystick plus dash button, `DeviceGyr
 built the same way: `LevelStateBuilder.AddInframeShape(ShapeId.Circle)`, ids from
 `InframeObjectIdPool`, position written into `LevelState.Instances.Positions` once per frame.
 **The state struct is a value type - the getter returns a copy and the write-back is mandatory**;
-`Services/Root/CLAUDE.md` records what dropping that write did to the avatar's effects last time.
+`Docs/Architecture/INFRAME_SERVICES.md` ("`InframeAvatarService`") records what dropping that write did to the avatar's effects last time.
 The layer comes from the reserved `ValueRules.MinLayerGizmos` band so the cursor always draws over
 level content.
 
@@ -646,7 +655,7 @@ The Controls tab in `SettingsScreen.uxml` currently holds a single dropdown. It 
 whole control tree, inline in that same tab - not a separate screen (see §0.5).
 
 **`SettingsValues` must not be extended for this.** It is flat one-field-per-line by design -
-`Services/Shared/Controls/CLAUDE.md` says outright to resist collapsing it into a reflection-driven loop -
+`Docs/Architecture/SHARED_UI.md` ("Settings plumbing") says outright to resist collapsing it into a reflection-driven loop -
 whereas this screen needs a reorderable list and fields whose visibility depends on `Mode`. Hence a
 separate `ControlsSettingsView`.
 
