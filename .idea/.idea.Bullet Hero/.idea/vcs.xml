@@ -5,6 +5,7 @@
     <mapping directory="$PROJECT_DIR$/Assets/Plugins/BH.SDK" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/Assets/Plugins/UnityCollisionDetection2D" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/Assets/Plugins/UnityIntervalTree" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/BH.MCP" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/DocsPublic" vcs="Git" />
   </component>
 </project>

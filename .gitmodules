@@ -10,3 +10,6 @@
 [submodule "DocsPublic"]
 	path = DocsPublic
 	url = https://github.com/bullet-hero/docs.git
+[submodule "BH.MCP"]
+	path = BH.MCP
+	url = https://github.com/bullet-hero/mcp.git
