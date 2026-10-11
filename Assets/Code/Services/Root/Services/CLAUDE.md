@@ -10,6 +10,9 @@ the layer-wide invariants. This file is folder-local.
   `RestartFrom` (a run that ENDED, through `Stop`/`Resume`) vs `SeekFrame` (a live run, fires
   nothing). Both load paths resolve the seed - `ResumeExistingLevel` cannot skip it. Step order is
   load-bearing: `Docs/Architecture/LEVEL_PLAYBACK.md`.
+- **`AppNavigationService` is MCP's `app.navigate`**: a launch-argument line re-arms
+  `LaunchArgsService.Request` and swaps through `ScopeManager.Load`; screens refuse through leave
+  guards. `Docs/Architecture/LEVEL_MCP.md`, "Navigation and launch".
 - **`ScopeManager` is the only way to switch screens** - raises the loading screen on the OUTGOING
   screen, waits `FramesToPaintLoadingScreen`, drops a second `Load` in flight; cancelling only cancels
   the token, and the source is replaced, never disposed. `Docs/Architecture/COMPOSITION.md`.

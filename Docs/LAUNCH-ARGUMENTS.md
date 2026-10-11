@@ -40,6 +40,10 @@ Those records carry what they measured; reproducing a run means reintroducing th
 - **Nothing here can produce a run a player could not set up by hand.** The arguments seed the level
   screen's own controls and then press its Play, so there is one launch path and not two. A
   command-line run **is** a `LaunchSource.Menu` run and records statistics like any other.
+- **A running game takes the same line from MCP** (`app.navigate`): `LaunchArgsService.Request`
+  replaces the pending requests and the screen is swapped, so a navigation is a launch without the
+  restart. `Args` stays the process line, and the three process switches are refused there.
+  `Docs/Architecture/LEVEL_MCP.md`, "Navigation and launch".
 - **On Android the `bh` extra** rather than Unity's own `unity`, which is the engine's and carries its
   single-dash switches. `Specifics.Android`'s `AndroidLaunchArgsInstaller` reads it through
   `LaunchArgsResolver.PlatformArgs`; a failure to read it is logged and the boot goes on with no

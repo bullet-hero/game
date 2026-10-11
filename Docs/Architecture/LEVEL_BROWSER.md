@@ -148,7 +148,12 @@ So **a source YIELDS ENTRIES**, and the browser never learns whether it is listi
   `Services.Shared`'s `LevelWritability` (above).
 - **`LevelsExplorer.Fetch` walks every registered `ILevelSource`** and calls `LevelsCache.RegisterLoad`
   per entry - a folder for the player's own levels, an address for the ones the game ships. `Fetch`
-  only ADDS.
+  only ADDS. **Two fetches may overlap** (a browser opening while MCP's `level_list` fetches): each
+  collects into a list of its own, and `RegisterLoad` keeps the first entry when the same folder was
+  registered during its metadata read, instead of throwing on the duplicate key.
+- **A fetch over levels the cache already lists raises no `EntriesUpdated`**, so the menu browser asks
+  its pending `--level` once on show as well as on every update; otherwise a level named by an MCP
+  navigation after the editor had filled the cache never opened.
 - **`LevelsCache` keys on the level's RESOLVED BASE** (a folder's full path, or the URI a builtin level
   hangs off), caches `LevelMetaInfo` per level, and exposes `List` + `EntriesUpdated` (UniRx
   `Subject<Unit>`) for UI to rebuild off. **That key is also the dedup**: one folder reached through

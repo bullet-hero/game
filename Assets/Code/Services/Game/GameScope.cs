@@ -33,6 +33,7 @@ namespace BH.Services.Game
             
             builder.Register<GameAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<CheckpointService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<GameLeaveGuard>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             // Registered HERE and nowhere else, which is what keeps the menu background arena out of
             // the statistics: that arena drives a real avatar through the same code, but it lives in

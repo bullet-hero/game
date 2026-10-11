@@ -51,13 +51,17 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Hard)]
         public void EveryShippedLocale_HasADocsAddressInItsOwnLanguage()
         {
-            var docs = AssetDatabase.LoadAssetAtPath<CommunityLinkAsset>("Assets/Settings/Build/CommunityLink_docs.asset");
+            var docs = AssetDatabase.LoadAssetAtPath<CommunityLinkAsset>(
+                "Assets/Settings/Build/CommunityLink_docs.asset");
             Assert.IsNotNull(docs, "CommunityLink_docs.asset is missing.");
 
-            foreach (var language in new[] { "en", "ru" })
-                Assert.AreEqual(SiteLinks.Base + language + "/docs", docs.UrlFor(language), language);
+            // zh-Hans is what a Simplified device reports while the setting follows the system.
+            foreach (var language in new[] { "en", "ru", "zh", "zh-Hans", "zh-Hant" })
+                Assert.AreEqual(SiteLinks.Base + SiteLinks.SiteLanguage(language) + "/docs", docs.UrlFor(language),
+                    language);
 
-            foreach (var guid in AssetDatabase.FindAssets("t:" + nameof(BuildSpec), new[] { "Assets/Settings/Build Specs" }))
+            foreach (var guid in AssetDatabase.FindAssets("t:" + nameof(BuildSpec),
+                         new[] { "Assets/Settings/Build Specs" }))
             {
                 var spec = AssetDatabase.LoadAssetAtPath<BuildSpec>(AssetDatabase.GUIDToAssetPath(guid));
                 CollectionAssert.Contains(spec.CommunityLinks, docs, $"{spec.name} does not link the docs.");

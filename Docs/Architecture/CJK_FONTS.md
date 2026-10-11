@@ -15,7 +15,7 @@ ever reached.
 
 - **That order also decides the Han-unification form of every ideograph both fonts share**:
   Simplified wins, and `SettingsApplier` moves TC to the front for a Traditional reader
-  (`IsTraditionalChinese`), restoring the authored order in `Dispose`.
+  (`HanScript.IsTraditional`), restoring the authored order in `Dispose`.
 - **A fallback `FontAsset` must be built from an IMPORTED `Font`** - one made from a file path
   (`CreateFontAsset(string path, ...)`) is not drawn at all under the Advanced Text Generator, not even
   its Latin. Measured in Play mode, Unity 6000.6.0f1, 2026-09-28.
@@ -45,5 +45,5 @@ is UniText's synthetic bold rather than another copy.
   since `TextsProvider` only ever sets `.Font`. `GamePlayer`'s `TextCharacterCache` copies the stack
   onto its warm slots.
 - **The Han choice there is not a reorder but `UniTextSettings.Language`**, which `SettingsApplier`
-  sets to `zh-Hans`/`zh-Hant` for a Chinese reader (`HanLanguageTag`) and hands back as authored for
+  sets to `zh-Hans`/`zh-Hant` for a Chinese reader (`HanScript.Tag`) and hands back as authored for
   everyone else and on `Dispose`.

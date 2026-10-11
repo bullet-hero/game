@@ -9,6 +9,7 @@ using BH.SDK.Models.SettingGroups;
 using BH.SDK.Rules;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Shared.Localization;
 using BH.Shared.Logging;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -190,7 +191,7 @@ namespace BH.Services.Root.Services
             _authoredFallbacks ??= new List<FontAsset>(textSettings.fallbackFontAssets);
 
             var order = new List<FontAsset>(_authoredFallbacks);
-            if (IsTraditionalChinese(_localization.Current))
+            if (HanScript.IsTraditional(_localization.Current))
             {
                 var index = order.FindIndex(font => font != null && font.faceInfo.familyName == TraditionalHanFamily);
                 if (index > 0)
@@ -218,7 +219,7 @@ namespace BH.Services.Root.Services
                 _uniTextLanguageCaptured = true;
             }
 
-            var language = HanLanguageTag(_localization.Current) ?? _authoredUniTextLanguage;
+            var language = HanScript.Tag(_localization.Current) ?? _authoredUniTextLanguage;
             if (string.Equals(language ?? string.Empty, LightSide.UniTextSettings.Language ?? string.Empty,
                     StringComparison.Ordinal)) return;
 
@@ -240,43 +241,6 @@ namespace BH.Services.Root.Services
 
             textSettings.fallbackFontAssets = _authoredFallbacks;
             _authoredFallbacks = null;
-        }
-
-        /// <summary> The BCP 47 tag UniText's CJK stack is keyed by for a reader of
-        /// <paramref name="code"/>: <c>zh-Hant</c> for Traditional, <c>zh-Hans</c> for any other
-        /// Chinese, null for a reader who is not Chinese. </summary>
-        internal static string HanLanguageTag(string code)
-        {
-            if (string.IsNullOrEmpty(code)) return null;
-            if (IsTraditionalChinese(code)) return "zh-Hant";
-
-            var primary = code.Split('-', '_')[0];
-            return string.Equals(primary, "zh", StringComparison.OrdinalIgnoreCase) ? "zh-Hans" : null;
-        }
-
-        /// <summary> Whether a BCP 47 tag names Chinese written in Traditional characters: an explicit
-        /// <c>Hant</c> script, or no script and a region that writes Traditional (TW, HK, MO). An
-        /// explicit <c>Hans</c> wins over any region; a bare <c>zh</c> is Simplified. </summary>
-        internal static bool IsTraditionalChinese(string code)
-        {
-            if (string.IsNullOrEmpty(code)) return false;
-
-            var parts = code.Split('-', '_');
-            if (!string.Equals(parts[0], "zh", StringComparison.OrdinalIgnoreCase)) return false;
-
-            var traditionalRegion = false;
-            for (var i = 1; i < parts.Length; i++)
-            {
-                var part = parts[i];
-                if (string.Equals(part, "Hant", StringComparison.OrdinalIgnoreCase)) return true;
-                if (string.Equals(part, "Hans", StringComparison.OrdinalIgnoreCase)) return false;
-                if (string.Equals(part, "TW", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(part, "HK", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(part, "MO", StringComparison.OrdinalIgnoreCase))
-                    traditionalRegion = true;
-            }
-
-            return traditionalRegion;
         }
 
         private void UpdateGraphics(GraphicsSettings graphicsSettings)

@@ -1,4 +1,5 @@
 using System;
+using BH.Shared.Localization;
 using UnityEngine;
 
 namespace BH.Services.Shared.Build
@@ -13,9 +14,13 @@ namespace BH.Services.Shared.Build
         public const string Base = "https://bullethero.space/";
 
         // The UI languages that SHIP, which is what the site has pages for. Anything else a device can
-        // report (uk, pt, zh-Hans, ...) reads the English page rather than a 404.
+        // report (uk, pt, ...) reads the English page rather than a 404.
         private static readonly string[] SiteLanguages = { "en", "ru" };
         private const string FallbackLanguage = "en";
+
+        // Chinese is chosen by SCRIPT, not by primary subtag: zh-TW and zh-Hant read one folder.
+        private const string SimplifiedChinese = "zh";
+        private const string TraditionalChinese = "zh-Hant";
 
         /// <summary> The download page for a language code, normalised to one the site has. </summary>
         public static string Download(string language) => Base + SiteLanguage(language) + "/download";
@@ -38,6 +43,9 @@ namespace BH.Services.Shared.Build
             // "ru-RU" and "ru" are one page; the region never changes which one.
             var dash = language.IndexOf('-');
             var primary = (dash > 0 ? language.Substring(0, dash) : language).ToLowerInvariant();
+
+            if (primary == SimplifiedChinese)
+                return HanScript.IsTraditional(language) ? TraditionalChinese : SimplifiedChinese;
 
             foreach (var shipped in SiteLanguages)
                 if (primary == shipped)

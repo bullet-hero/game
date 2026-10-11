@@ -26,6 +26,10 @@ namespace BH.Shared.Localization
         /// <summary> The language's own name for itself, capitalized; the code when unknown. </summary>
         public static string NativeName(string code)
         {
+            // Two Chinese rows differ only by script, which the parenthesis cut below would drop.
+            var han = HanScript.Tag(code);
+            if (han != null) return han == "zh-Hant" ? "繁體中文" : "简体中文";
+
             try
             {
                 var name = CultureInfo.GetCultureInfo(code).NativeName;

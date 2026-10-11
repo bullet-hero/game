@@ -53,6 +53,9 @@ namespace BH.Services.Root.Services
         /// <summary> Whether the load in flight has been abandoned by the player. </summary>
         public bool LoadCancelled => _loadToken.IsCancellationRequested;
 
+        /// <summary> Whether a swap is in flight; <see cref="Load"/> drops a second one. </summary>
+        public bool IsSwapping => _swapping;
+
         /// <summary> Abandons the load in flight. Idempotent. </summary>
         public void CancelLoad()
         {

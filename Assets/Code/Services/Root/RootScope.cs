@@ -267,6 +267,7 @@ namespace BH.Services.Root
             // every screen answers. The editor scope adds its own on top (Docs/Plans/LEVEL_MCP_PLAN_COMPLETED.md).
             builder.Register<AgentHandlerRegistry>(Lifetime.Singleton).AsSelf();
             builder.Register<AgentBridgeService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<AppNavigationService>(Lifetime.Singleton).AsSelf();
             builder.Register<RootAgentHandlers>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<ProfileTransferService>(Lifetime.Singleton).AsSelf();
 

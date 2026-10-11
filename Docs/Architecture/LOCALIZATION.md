@@ -10,7 +10,7 @@ system is built this way, and what it replaced, is `Docs/Issues/LOCALIZATION_HIS
 ## Source files
 
 ```
-Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru, zh)
+Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru, zh, zh-Hant)
 Sync          - Tools/Localization/Import Strings / Export Strings   (Services.Editor's StringsSync)
 Runtime       - Assets/Addressables/Strings/Strings*.asset           (the table, and the ids)
 ```
@@ -45,16 +45,18 @@ Assets/Addressables/Strings/
     Strings_en.asset              English values, by id
     Strings_ru.asset              Russian values, by id
     Strings_zh.asset              Chinese (Simplified) values, by id
+    Strings_zh-Hant.asset         Chinese (Traditional) values, by id
 Assets/Addressables/Localization/
     Localization Settings.asset   project locale, available locales
-    English (en).asset / Russian (ru).asset / Chinese (zh).asset
+    English (en).asset / Russian (ru).asset / Chinese (zh).asset /
+    Chinese Traditional (zh-Hant).asset
 ```
 
-Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. **en**, **ru** and **zh** ship.
+Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. **en**, **ru**, **zh** and **zh-Hant** ship.
 
 **A partially translated locale reads English, not an error.** The string database has `UseFallback`
 on, and a locale that is still being translated carries `FallbackLocale` metadata pointing at
-`English (en)` - `zh` does. Without it an untranslated key shows Unity's
+`English (en)` - `zh` and `zh-Hant` do. Without it an untranslated key shows Unity's
 `No translation found for '…'` (see §7). `ru` is complete and carries no fallback, so a key missing
 there still shows the message rather than hiding behind English.
 
@@ -432,6 +434,14 @@ step G). Four things are specific to it:
   reviewer prompt). `merge` writes exactly what Export writes, so Import is the strict check after it.
 - **Site links use `/zh/`**: `DocsPublic/zh/` exists, so `HintSiteLinksTests` requires `/zh/` on
   every `zh` link. A locale with no site folder falls back to `/en/`.
+
+**Traditional Chinese (`zh-Hant`) is GENERATED from `zh`, never translated or edited**:
+`Helpers/Localization/zh_hant.py` (OpenCC `s2twp`, Taiwan vocabulary) rewrites `zh-Hant.yaml`, the
+site's `zh-Hant/` pages and its `frontend/zh-Hant.yaml` whole, links `/zh/` -> `/zh-Hant/`
+included. So a fix goes into `zh`, then the script, then `Import Strings`. The glossary test reads
+`zh` alone; the style test covers both. A device reading `zh-TW`/`zh-HK` reports
+`SystemLanguage.ChineseTraditional`, i.e. `zh-Hant`; `HanScript` (`Shared/Localization/`) is the one
+answer to "which script" - the font fallback, UniText and `SiteLinks` all ask it.
 
 ## 10. Terms live in the public glossary
 

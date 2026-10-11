@@ -21,6 +21,8 @@ namespace BH.Services.Root.Services
         /// <summary> The parsed command line. </summary>
         public LaunchArgs Args { get; }
 
+        // The line the pending requests came from: the process line, or the last Request.
+        private LaunchArgs _request;
         private string _pendingLevelTarget;
         private bool _pendingAutoPlay;
         private bool _pendingSettings;
@@ -28,13 +30,25 @@ namespace BH.Services.Root.Services
         public LaunchArgsService()
         {
             Args = LaunchArgsParser.Parse(LaunchArgsResolver.Resolve());
-
-            _pendingLevelTarget = Args.LevelTarget;
-            _pendingAutoPlay = Args.AutoPlay;
-            _pendingSettings = Args.Screen == LaunchScreen.Settings;
+            Arm(Args);
 
             Report();
         }
+
+        private void Arm(LaunchArgs request)
+        {
+            _request = request;
+            _pendingLevelTarget = request.LevelTarget;
+            _pendingAutoPlay = request.AutoPlay;
+            _pendingSettings = request.Screen == LaunchScreen.Settings;
+        }
+
+        // A running game navigated over MCP (AppNavigationService). Args stays the process line: its
+        // switches answer the launch, not a navigation.
+
+        /// <summary> Replaces every pending request with the ones <paramref name="request"/> makes; an
+        /// unspent earlier request is dropped, not merged. </summary>
+        public void Request(LaunchArgs request) => Arm(request);
 
         // BHLogger, not UserLogger: this runs before any screen exists, and the player log is where a
         // command line that did nothing is diagnosed.
@@ -56,7 +70,12 @@ namespace BH.Services.Root.Services
         }
 
         /// <summary> The scope key to boot into, or null for the scope manager's own. </summary>
-        public string BootScopeKey => Args.Screen == LaunchScreen.Editor ? EditorScopeKey : null;
+        public string BootScopeKey => ScopeKeyOf(Args);
+
+        /// <summary> The scope key <paramref name="args"/> boots into, or null for the scope manager's
+        /// own. </summary>
+        public static string ScopeKeyOf(LaunchArgs args)
+            => args.Screen == LaunchScreen.Editor ? EditorScopeKey : null;
 
         /// <summary> Whether a level was named and has not been opened yet. </summary>
         public bool HasPendingLevel => !string.IsNullOrEmpty(_pendingLevelTarget);
@@ -98,7 +117,7 @@ namespace BH.Services.Root.Services
             if (!_pendingSettings) return false;
 
             _pendingSettings = false;
-            tab = Args.Tab;
+            tab = _request.Tab;
             return true;
         }
 
@@ -117,6 +136,6 @@ namespace BH.Services.Root.Services
         // a different kind of run. See LaunchArgs.ToPlayerInfo.
 
         /// <summary> The launch `--game` asks for, with every absent option defaulted. </summary>
-        public LevelPlayerInfo PlayerInfo => Args.ToPlayerInfo(LaunchSource.Menu);
+        public LevelPlayerInfo PlayerInfo => _request.ToPlayerInfo(LaunchSource.Menu);
     }
 }

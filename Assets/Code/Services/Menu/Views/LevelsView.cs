@@ -165,6 +165,9 @@ namespace BH.Services.Menu.Views
             _browser.ApplyDefaultLayout(_gameData.Settings.Interface.LevelsLayout);
             _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
             _levelsExplorerFetchRunner.CallAsync();
+
+            // A fetch over levels the cache already lists raises no update, so the target is asked now too.
+            TryOpenLaunchTarget();
         }
 
         protected override void HideImpl()

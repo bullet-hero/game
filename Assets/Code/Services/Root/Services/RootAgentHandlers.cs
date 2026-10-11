@@ -4,6 +4,7 @@ using BH.SDK.Agent;
 using BH.SDK.Agent.Messages;
 using BH.Services.Shared.Agent;
 using Cysharp.Threading.Tasks;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using VContainer.Unity;
 
@@ -19,17 +20,46 @@ namespace BH.Services.Root.Services
 
         private readonly AgentHandlerRegistry _registry;
         private readonly ScopeManager _scopes;
+        private readonly AppNavigationService _navigation;
         private IDisposable _status;
+        private IDisposable _navigate;
 
-        public RootAgentHandlers(AgentHandlerRegistry registry, ScopeManager scopes)
+        public RootAgentHandlers(AgentHandlerRegistry registry, ScopeManager scopes, AppNavigationService navigation)
         {
             _registry = registry;
             _scopes = scopes;
+            _navigation = navigation;
         }
 
-        public void Start() => _status = _registry.Register(AgentProtocol.Methods.SessionStatus, SessionStatus);
+        public void Start()
+        {
+            _status = _registry.Register(AgentProtocol.Methods.SessionStatus, SessionStatus);
+            _navigate = _registry.Register(AgentProtocol.Methods.AppNavigate, AppNavigate);
+        }
 
-        public void Dispose() => _status?.Dispose();
+        public void Dispose()
+        {
+            _status?.Dispose();
+            _navigate?.Dispose();
+        }
+
+        private async UniTask<JToken> AppNavigate(JToken parameters, CancellationToken token)
+        {
+            AppNavigateRequest request;
+            try
+            {
+                request = parameters == null || parameters.Type == JTokenType.Null
+                    ? new AppNavigateRequest()
+                    : parameters.ToObject<AppNavigateRequest>();
+            }
+            catch (JsonException exception)
+            {
+                throw new AgentException(AgentErrorCode.InvalidParams, $"AppNavigateRequest: {exception.Message}");
+            }
+
+            var result = await _navigation.Navigate(request?.Args, token);
+            return JObject.FromObject(result);
+        }
 
         private UniTask<JToken> SessionStatus(JToken parameters, CancellationToken token)
         {

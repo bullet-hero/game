@@ -237,6 +237,7 @@ namespace BH.Services.GameEditor
             builder.Register<AgentContextHandlers>(Lifetime.Singleton).AsSelf();
             builder.Register<AgentGuideHandlers>(Lifetime.Singleton).AsSelf();
             builder.Register<EditorAgentHandlers>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<EditorLeaveGuard>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             // The authoring half of the statistics. It writes only the editor block of a level file
             // - a preview run launched from here sets no record, since it plays a level that exists

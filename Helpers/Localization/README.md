@@ -34,6 +34,15 @@ change this copy with it.
 
 After the last batch, `sheet`, and hand `review.csv` to the native reviewer.
 
+## `zh_hant.py`
+
+Generates every Traditional Chinese copy from its Simplified one, whole: `game/zh.yaml` ->
+`game/zh-Hant.yaml`, `frontend/zh.yaml` -> `frontend/zh-Hant.yaml`, `zh/` -> `zh-Hant/`. OpenCC's
+`s2twp` profile (Taiwan vocabulary); the one dependency outside the standard library is
+`pip install opencc`. The UI strings go through `zh_batches.py`'s writer, so Import then Export
+moves no bytes. Rerun it after any change to a `zh` source, then `Import Strings`; never edit the
+output by hand.
+
 ## `review_prompt.md`
 
 The reviewer's checklist as a ready prompt: paste it into any model (another vendor's is the point -

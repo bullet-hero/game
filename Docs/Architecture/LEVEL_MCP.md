@@ -119,6 +119,40 @@ or any author move of the playhead). After a preempt the playhead is never touch
 are not level edits (`context.write`) take the busy slot themselves; a capture does not (it writes
 nothing, and taking the slot would preempt itself and drop the author's Ctrl+S).
 
+## Navigation and launch
+
+The AI can leave the screen it finds, which `LEVEL_MCP_PLAN_COMPLETED.md` excluded and
+`Docs/Plans/MCP_APP_CONTROL_PLAN_COMPLETED.md` added on the author's request.
+
+- **The launch-argument line is the interface.** `app.navigate` takes one line in the command line's
+  syntax (`Docs/LAUNCH-ARGUMENTS.md`, `DocsPublic/en/docs/1_game/12_launch-arguments.md`).
+  `Services.Root`'s `AppNavigationService` parses it with `LaunchArgsParser`, re-arms the pending
+  requests through `LaunchArgsService.Request` (exactly what the constructor arms from the process
+  line) and swaps with `ScopeManager.Load`, so a navigation is a launch minus the restart and there is
+  no second navigation path. The screen already up is rebuilt, as a launch would. `Args` stays the
+  process line.
+- **Process switches are refused** (`invalid_params`): `--autosave`, `--suppress-game-saves` and
+  `--frame-stats` answer the process and are read once. `app_launch` passes them.
+- **Leave guards.** A screen adds one through `AppNavigationService.AddLeaveGuard` while its scope
+  lives: the editor's `EditorLeaveGuard` refuses `user_busy` on `UserActivityMonitor.IsWriteBlocked`
+  and `unsaved_changes` on `LevelDirtyService.IsDirty`; the game's `GameLeaveGuard` refuses
+  `user_busy` while `PlayData.playLevel` is set and no bot plays. A swap in flight
+  (`ScopeManager.IsSwapping`) or a taken busy slot is `busy`. The answer comes once the swap ends; a
+  load the author cancels is `refused`.
+- **`--game` from the AI is an ordinary run** and records statistics (`LaunchSource.Menu`); the tool
+  descriptions and the server instructions say it starts one only when the player asks.
+- **`app_launch` is the server's own** (`BH.MCP/GameLauncher.cs`, no bridge method): it refuses
+  `refused` while the endpoint file names a live pid AND while any process runs the located executable
+  (`GameLauncher.RunningGamePid`) - a game with MCP off writes no endpoint, and checking the file alone
+  started a second copy. It finds the game beside itself (a sibling with a
+  `<name>_Data` folder on Windows and Linux, the enclosing `.app` on macOS, or `--game-exe`), starts it
+  detached from its own stdio (shell execute; `open -n`; `sh` with `setsid` and `/dev/null`), and waits
+  `GameLauncher.EndpointWaitSeconds` for a fresh endpoint file. A server in `BH.MCP/bin` has no game
+  beside it and answers `not_found`. The game's own MCP setting is still the consent: off, the game
+  starts and the call ends `not_connected`.
+- **`AgentLaunchLine.Split`** (SDK) is the one tokenizer for a line, used by the game's parser and by
+  the server's start on Linux and macOS.
+
 ## Two frames, one picture
 
 There are two ways the AI sees a frame, and they are deliberately different:

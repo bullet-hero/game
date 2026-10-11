@@ -1,9 +1,9 @@
-using BH.Services.Root.Services;
+using BH.Shared.Localization;
 using NUnit.Framework;
 
-namespace BH.Services.Root.Tests
+namespace BH.Shared.Tests
 {
-    public class HanFallbackOrderTests
+    public class HanScriptTests
     {
         [TestCase("zh-Hant", true)]
         [TestCase("zh-hant", true)]
@@ -24,9 +24,9 @@ namespace BH.Services.Root.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void IsTraditionalChinese_ReadsScriptThenRegion(string code, bool expected)
+        public void IsTraditional_ReadsScriptThenRegion(string code, bool expected)
         {
-            Assert.AreEqual(expected, SettingsApplier.IsTraditionalChinese(code));
+            Assert.AreEqual(expected, HanScript.IsTraditional(code));
         }
 
         [TestCase("zh", "zh-Hans")]
@@ -41,9 +41,9 @@ namespace BH.Services.Root.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void HanLanguageTag_NamesTheReadersScript(string code, string expected)
+        public void Tag_NamesTheReadersScript(string code, string expected)
         {
-            Assert.AreEqual(expected, SettingsApplier.HanLanguageTag(code));
+            Assert.AreEqual(expected, HanScript.Tag(code));
         }
     }
 }

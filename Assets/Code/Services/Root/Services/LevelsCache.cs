@@ -98,6 +98,14 @@ namespace BH.Services.Root.Services
                 return info;
             }
 
+            // An overlapping fetch registered the same folder during the await: keep the first. This copy
+            // was read without its cover, so it holds nothing to unload.
+            if (_cached.TryGetValue(key, out var first))
+            {
+                Publish(key, first);
+                return first;
+            }
+
             _cached.Add(key, info);
             Publish(key, info);
 

@@ -234,6 +234,65 @@ namespace BH.Services.Root.Tests
             Assert.DoesNotThrow(() => service.TryTakeLevel(new List<LevelMetaInfo>(), out _));
             Assert.IsTrue(service.HasPendingLevel);
         }
+
+        private static LaunchArgs Parse(string line) => LaunchArgsParser.Parse(LaunchArgsParser.Split(line));
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Request_ReplacesAnUnspentLevelTarget()
+        {
+            var service = WithArguments("--level", "a-folder-that-does-not-exist");
+
+            service.Request(Parse($"--editor --level {TargetId}"));
+
+            Assert.IsFalse(service.TryTakeLevel(new List<LevelMetaInfo> { Level(Guid.NewGuid(), "elsewhere") },
+                out _));
+            Assert.IsTrue(service.TryTakeLevel(new List<LevelMetaInfo> { Level(TargetId, "volcano") }, out _));
+            Assert.IsFalse(service.HasPendingLevel);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Request_ArmsAutoPlayOnce_WithItsOwnRunOptions()
+        {
+            var service = WithArguments();
+
+            service.Request(Parse($"--game --level {TargetId} --lives 1"));
+
+            Assert.IsTrue(service.TryTakeAutoPlay());
+            Assert.IsFalse(service.TryTakeAutoPlay());
+            Assert.AreEqual(1, service.PlayerInfo.LifeCount);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Request_LeavesTheProcessLineInArgs()
+        {
+            var service = WithArguments("--autosave", "off");
+
+            service.Request(Parse("--editor"));
+
+            Assert.AreEqual(false, service.Args.Autosave);
+            Assert.AreEqual(LaunchScreen.NotSpecified, service.Args.Screen);
+            Assert.IsNull(service.BootScopeKey, "the boot key answers the launch, not a navigation");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ScopeKeyOf_NamesTheEditorOnly()
+        {
+            Assert.AreEqual("Editor", LaunchArgsService.ScopeKeyOf(Parse("--editor --level x")));
+            Assert.IsNull(LaunchArgsService.ScopeKeyOf(Parse("--settings")));
+            Assert.IsNull(LaunchArgsService.ScopeKeyOf(Parse("--level x --game")));
+        }
 #endif
     }
 }

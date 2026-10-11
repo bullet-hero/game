@@ -23,3 +23,5 @@ depends on nothing above `Core`.
 - **`LocalizedEnumDropdown<T>`** - a `DropdownField` whose choices are localized and whose value is
   read back BY INDEX, which is the whole point: `Enum.Parse(dropdown.value)` throws the moment
   "Loop" reads «Зациклить», and only in the language nobody develops in.
+- **`HanScript`** - which Han script a language code is read in (`IsTraditional`, `Tag`); the font
+  fallback order, UniText's language and `SiteLinks`' `/zh/` vs `/zh-Hant/` share it.

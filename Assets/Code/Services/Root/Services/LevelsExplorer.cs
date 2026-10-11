@@ -19,7 +19,6 @@ namespace BH.Services.Root.Services
         private readonly LevelsCache _levelsCache;
         private readonly IReadOnlyList<ILevelSource> _sources;
 
-        private readonly List<LevelSourceEntry> _entries = new();
 
         public LevelsExplorer(LevelsCache levelsCache, IReadOnlyList<ILevelSource> sources)
         {
@@ -72,17 +71,19 @@ namespace BH.Services.Root.Services
         /// read-only source can release it first. </summary>
         public bool IsRemovable(LevelMetaInfo info) => IsWritable(info) || ReleasableSourceOf(info) != null;
 
+        // Two fetches may overlap (a browser opening while MCP lists levels), so each collects into a
+        // list of its own.
         public async UniTask Fetch(CancellationToken token = new())
         {
-            _entries.Clear();
+            var entries = new List<LevelSourceEntry>();
 
             foreach (var source in _sources)
             {
                 if (token.IsCancellationRequested) return;
-                await source.CollectAsync(_entries, token);
+                await source.CollectAsync(entries, token);
             }
 
-            foreach (var entry in _entries)
+            foreach (var entry in entries)
             {
                 if (token.IsCancellationRequested) return;
 
