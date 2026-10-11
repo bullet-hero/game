@@ -16,15 +16,15 @@ namespace BH.Services.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void Windows_OneBinaryInAnMcpFolderBesideTheExecutable()
+        public void Windows_OneBinaryBesideTheExecutable()
         {
             var outputs = AgentServerLayout.Resolve(BuildTarget.StandaloneWindows64,
                 Path.Combine("builds", "win", "Bullet Hero.exe"));
 
             Assert.AreEqual(1, outputs.Count);
             Assert.AreEqual("win-x64", outputs[0].RuntimeId);
-            Assert.AreEqual(Path.GetFullPath(Path.Combine("builds", "win", "mcp")), outputs[0].Directory);
-            Assert.AreEqual(Path.GetFullPath(Path.Combine("builds", "win", "mcp", "bh-mcp.exe")),
+            Assert.AreEqual(Path.GetFullPath(Path.Combine("builds", "win")), outputs[0].Directory);
+            Assert.AreEqual(Path.GetFullPath(Path.Combine("builds", "win", "Bullet Hero MCP.exe")),
                 outputs[0].BinaryPath);
         }
 
@@ -32,14 +32,14 @@ namespace BH.Services.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void Linux_OneBinaryInAnMcpFolderBesideTheExecutable()
+        public void Linux_OneBinaryBesideTheExecutable()
         {
             var outputs = AgentServerLayout.Resolve(BuildTarget.StandaloneLinux64,
                 Path.Combine("builds", "linux", "Bullet Hero.x86_64"));
 
             Assert.AreEqual(1, outputs.Count);
             Assert.AreEqual("linux-x64", outputs[0].RuntimeId);
-            Assert.AreEqual(Path.GetFullPath(Path.Combine("builds", "linux", "mcp", "bh-mcp")),
+            Assert.AreEqual(Path.GetFullPath(Path.Combine("builds", "linux", "Bullet Hero MCP")),
                 outputs[0].BinaryPath);
         }
 
@@ -56,8 +56,10 @@ namespace BH.Services.Shared.Tests
             Assert.AreEqual(2, outputs.Count);
             Assert.AreEqual("osx-arm64", outputs[0].RuntimeId);
             Assert.AreEqual("osx-x64", outputs[1].RuntimeId);
-            Assert.AreEqual(Path.GetFullPath(Path.Combine(resources, "osx-arm64", "bh-mcp")), outputs[0].BinaryPath);
-            Assert.AreEqual(Path.GetFullPath(Path.Combine(resources, "osx-x64", "bh-mcp")), outputs[1].BinaryPath);
+            Assert.AreEqual(Path.GetFullPath(Path.Combine(resources, "osx-arm64", "Bullet Hero MCP")),
+                outputs[0].BinaryPath);
+            Assert.AreEqual(Path.GetFullPath(Path.Combine(resources, "osx-x64", "Bullet Hero MCP")),
+                outputs[1].BinaryPath);
         }
 
         [Test]

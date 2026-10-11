@@ -10,12 +10,15 @@ namespace BH.Services.Shared.Agent
     /// <summary> The MCP server binary's name, runtime identifier and place inside a built player. </summary>
     public static class AgentServerFiles
     {
-        /// <summary> The folder holding the server inside a player. </summary>
-        public const string Folder = "mcp";
+        /// <summary> The server's name: its file name without extension, as <c>BH.SDK.Mcp.csproj</c>'s
+        /// <c>AssemblyName</c> gives it. </summary>
+        public const string ProductName = "Bullet Hero MCP";
 
-        /// <summary> The server's file name on <paramref name="os"/>, as <c>BH.SDK.Mcp.csproj</c> names it.
-        /// </summary>
-        public static string BinaryName(AgentOs os) => os == AgentOs.Windows ? "bh-mcp.exe" : "bh-mcp";
+        /// <summary> The folder grouping the per-architecture servers inside a macOS bundle. </summary>
+        public const string MacFolder = "mcp";
+
+        /// <summary> The server's file name on <paramref name="os"/>. </summary>
+        public static string BinaryName(AgentOs os) => os == AgentOs.Windows ? ProductName + ".exe" : ProductName;
 
         /// <summary> The .NET runtime identifier of <paramref name="os"/> and
         /// <paramref name="architecture"/>. </summary>
@@ -25,10 +28,11 @@ namespace BH.Services.Shared.Agent
             return prefix + (architecture == Architecture.Arm64 ? "-arm64" : "-x64");
         }
 
-        /// <summary> The server's folder relative to the player root: the folder holding the executable,
-        /// or the <c>.app</c> bundle on macOS, where every runtime identifier has its own folder. </summary>
+        /// <summary> The server's folder relative to the player root: the root itself (the folder holding
+        /// the executable), or a folder per runtime identifier inside the <c>.app</c> bundle on macOS.
+        /// </summary>
         public static string RelativeDirectory(AgentOs os, string runtimeId)
-            => os == AgentOs.MacOs ? Path.Combine("Contents", "Resources", Folder, runtimeId) : Folder;
+            => os == AgentOs.MacOs ? Path.Combine("Contents", "Resources", MacFolder, runtimeId) : string.Empty;
 
         /// <summary> The server inside a running player, from its <c>Application.dataPath</c>: the player
         /// root is the data folder's parent on every OS (<c>Game_Data</c>, <c>Game.app/Contents</c>).

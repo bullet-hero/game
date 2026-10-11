@@ -16,7 +16,7 @@ writes only through `LevelEditorOperation`s, so every change is live, undoable a
 ## Where each layer lives
 
 ```
-MCP client --stdio--> bh-mcp (net8, Assets/Plugins/BH.SDK/Mcp~)
+MCP client --stdio--> Bullet Hero MCP (net8, Assets/Plugins/BH.SDK/Mcp~)
                         | reads <persistentDataPath>/mcp/endpoint.json (port, token, pid)
                         | TCP on loopback, one JSON-RPC 2.0 object per line
                         v
@@ -207,15 +207,15 @@ from DocsPublic into `StreamingAssets` during the build (`AgentGuideManifest`).
 `Services.Editor`'s `Build/AgentServerBuildStep` publishes the server into every PC player build with
 the Editor's own bundled `dotnet` (`EditorApplication.applicationContentsPath`, `DotNetSdk/`).
 `Build/AgentServerLayout` decides what goes where; `Services.Shared`'s `AgentServerFiles` owns the
-binary name, the runtime identifiers and the folder relative to the player root, and both the layout
+binary name (`ProductName`), the runtime identifiers and the folder relative to the player root, and both the layout
 and the Settings "Copy client config" button (`McpClientConfig`) resolve through it, so the build
 writes exactly where the player looks (`AgentServerLayoutTests`).
 
 | Build target | Runtime identifiers | Binary |
 |---|---|---|
-| `StandaloneWindows64` | `win-x64` | `<folder of the .exe>/mcp/bh-mcp.exe` |
-| `StandaloneLinux64` | `linux-x64` | `<folder of the executable>/mcp/bh-mcp` |
-| `StandaloneOSX` | `osx-arm64`, `osx-x64` | `<Game>.app/Contents/Resources/mcp/<rid>/bh-mcp` |
+| `StandaloneWindows64` | `win-x64` | `<folder of the .exe>/Bullet Hero MCP.exe` |
+| `StandaloneLinux64` | `linux-x64` | `<folder of the executable>/Bullet Hero MCP` |
+| `StandaloneOSX` | `osx-arm64`, `osx-x64` | `<Game>.app/Contents/Resources/mcp/<rid>/Bullet Hero MCP` |
 | anything else | none | mobile, consoles and the web carry no server |
 
 - **Preprocess refuses** a server-carrying target when the bundled `dotnet` or the server project is
