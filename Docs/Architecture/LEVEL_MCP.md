@@ -183,6 +183,9 @@ removes everything reached only through reflection, which decides how the server
   here and is only for the server's standalone build. A protocol change is three repositories (SDK
   messages, the server tool, the game handler and both submodule pointers), and a breaking one raises
   `AgentProtocol.Version`, which `hello` compares.
+- **The server has its own version** (`pv`, `<Version>` in `BH.MCP.csproj`), released from its
+  repository by a `pv<X.Y.Z>` tag (its README, "Versions and releases"). Those binaries are for use
+  outside the game; a game build always publishes its own copy from the submodule.
 - **stdout is the MCP transport**: every log line goes to stderr.
 
 The server holds no docs: `guide_get` asks the game, which serves the pages `GuideBuildStep` rendered

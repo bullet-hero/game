@@ -2,7 +2,7 @@
 
 Read `Assets/Code/GameEditor/CLAUDE.md` first - it carries the mental model, the folder index and the layer-wide conventions. This file is folder-local.
 
-The domain half of the AI batch (`Docs/Plans/LEVEL_MCP_PLAN.md`, `edit_batch`): the composite and the step contract. The verbs themselves live in `Services.GameEditor/Agent/Steps`, because they need `KeyOperationTypes`, which this assembly cannot see.
+The domain half of the AI batch (`Docs/Plans/LEVEL_MCP_PLAN_COMPLETED.md`, `edit_batch`): the composite and the step contract. The verbs themselves live in `Services.GameEditor/Agent/Steps`, because they need `KeyOperationTypes`, which this assembly cannot see.
 
 ## Invariants
 

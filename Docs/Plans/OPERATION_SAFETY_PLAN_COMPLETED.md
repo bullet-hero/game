@@ -9,13 +9,13 @@ duplicate key or indexing `-1`.
 
 ## Context
 
-Found while fact-checking `Docs/Plans/LEVEL_MCP_PLAN.md` (2026-10-10) against the code. Each item was
+Found while fact-checking `Docs/Plans/LEVEL_MCP_PLAN_COMPLETED.md` (2026-10-10) against the code. Each item was
 re-read in the source before being written here; line numbers are from that read.
 
 **Why now.** The level MCP lets an AI build levels through these same operations, in batches, with
 none of the UI's pre-checks in front of them. Today the UI hides these defects by asking before it
 acts (a timeline does not offer a split it would refuse, a hierarchy drop checks depth first). An AI
-batch, a future script, or one missed pre-check reaches them directly. `LEVEL_MCP_PLAN.md` Phase 1
+batch, a future script, or one missed pre-check reaches them directly. `LEVEL_MCP_PLAN_COMPLETED.md` Phase 1
 depends on this plan.
 
 ### The four defects
@@ -199,7 +199,7 @@ Modified:
 - Making every leaf operation atomic against its own partial failure (a leaf that throws halfway still
   leaves its partial change; this plan only guarantees nothing is recorded and groups roll back).
 - Changing what any operation refuses, or the UI pre-checks that avoid refusals.
-- The level MCP itself (`LEVEL_MCP_PLAN.md`), which consumes this contract.
+- The level MCP itself (`LEVEL_MCP_PLAN_COMPLETED.md`), which consumes this contract.
 
 ## Execution notes (2026-10-10)
 

@@ -1442,3 +1442,15 @@ configured from Copy client config connects to the built game; `compare-translat
   tells the server which one it reached.
 - **Guide files written during preprocess** may not reach the same build; Phase 5 step 7 has the
   fallback.
+
+## After completion (2026-10-11)
+
+Changed after the phases closed, so paths above that name the old place are historical:
+
+- The server left the SDK: it is its own repository, [bullet-hero/mcp](https://github.com/bullet-hero/mcp),
+  checked out as the `BH.MCP` submodule in the game root, namespace `BH.MCP`. Inside the game it
+  compiles against the game's SDK through `BH.MCP.host.props`; on its own, against its `BH.SDK`
+  submodule. `Mcp~/` no longer exists.
+- The binary is `Bullet Hero MCP(.exe)` with its own icon, written beside the game's executable on
+  Windows and Linux (no `mcp/` folder); macOS keeps `Contents/Resources/mcp/<rid>/`.
+- Current facts: `Docs/Architecture/LEVEL_MCP.md` and `BH.MCP/README.md`.

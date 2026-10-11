@@ -264,7 +264,7 @@ namespace BH.Services.Root
             builder.Register<LocalSettingsService>(Lifetime.Singleton).AsSelf();
 
             // The MCP bridge: one registry of method handlers, the listener that feeds it, and the handlers
-            // every screen answers. The editor scope adds its own on top (Docs/Plans/LEVEL_MCP_PLAN.md).
+            // every screen answers. The editor scope adds its own on top (Docs/Plans/LEVEL_MCP_PLAN_COMPLETED.md).
             builder.Register<AgentHandlerRegistry>(Lifetime.Singleton).AsSelf();
             builder.Register<AgentBridgeService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RootAgentHandlers>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

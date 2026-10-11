@@ -12,7 +12,7 @@ namespace BH.Services.Editor.Agent
 {
     // Renders, never copies: every topic is the public en pages with the site's own substitutions done here
     // ({{v:}} from values.yaml, {{ui:}} from game/en.yaml), so the AI reads what a reader of the site reads.
-    // An unknown key fails the render as it fails the site build. LEVEL_MCP_PLAN.md, "guide(topic)".
+    // An unknown key fails the render as it fails the site build. LEVEL_MCP_PLAN_COMPLETED.md, "guide(topic)".
 
     /// <summary> Turns <see cref="AgentGuideManifest"/> topics into markdown files for <c>guide.get</c>:
     /// frontmatter stripped, placeholders substituted, wiki links reduced to plain titles. </summary>

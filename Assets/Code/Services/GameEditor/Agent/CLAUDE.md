@@ -2,7 +2,7 @@
 
 Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
 
-The editor's half of the AI bridge: what an MCP client needs to know about the running editor before it may write. The plan is `Docs/Plans/LEVEL_MCP_PLAN.md`; the transport is `Services.Shared`'s `Agent/`, the wire types are the SDK's `Agent/`. The design as a whole: `Docs/Architecture/LEVEL_MCP.md`.
+The editor's half of the AI bridge: what an MCP client needs to know about the running editor before it may write. The plan is `Docs/Plans/LEVEL_MCP_PLAN_COMPLETED.md`; the transport is `Services.Shared`'s `Agent/`, the wire types are the SDK's `Agent/`. The design as a whole: `Docs/Architecture/LEVEL_MCP.md`.
 
 ## What is here
 
