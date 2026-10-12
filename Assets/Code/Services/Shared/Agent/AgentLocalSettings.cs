@@ -33,11 +33,19 @@ namespace BH.Services.Shared.Agent
         /// <summary> What happens to the playhead after a capture. </summary>
         [JsonProperty("PlayheadAfterCapture")]
         [JsonConverter(typeof(StringEnumConverter))]
-        public PlayheadAfterCapture PlayheadAfterCapture { get; set; } = PlayheadAfterCapture.Return;
+        public PlayheadAfterCapture PlayheadAfterCapture { get; set; } = PlayheadAfterCapture.FollowAi;
 
         /// <summary> Select and ping what an AI batch created or changed. </summary>
         [JsonProperty("RevealAiEdits")]
-        public bool RevealAiEdits { get; set; }
+        public bool RevealAiEdits { get; set; } = true;
+
+        /// <summary> The longest delay between two operations, in seconds. </summary>
+        public const float MaxOperationDelay = 5f;
+
+        /// <summary> Seconds between two AI operations, so the author can follow them; 0 applies each at
+        /// once. The transport and the playhead are never delayed (<see cref="AgentPacing"/>). </summary>
+        [JsonProperty("OperationDelay")]
+        public float OperationDelay { get; set; } = 0.1f;
 
         /// <summary> The largest side of any image the AI is given, in pixels. </summary>
         [JsonProperty("MaxImageSide")]

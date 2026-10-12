@@ -554,6 +554,7 @@ namespace BH.Services.Root
             // in a screen, because a screen-owned pool dies with it and cuts off the sound of leaving that
             // screen.
             builder.Register<AppAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<UiSoundSilence>(Lifetime.Singleton).AsSelf();
             builder.Register<UiSoundRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             // The phone's text and number input, app-wide for HintRouter's reason. On desktop it ignores the

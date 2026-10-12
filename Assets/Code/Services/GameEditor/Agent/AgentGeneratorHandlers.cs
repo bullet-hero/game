@@ -133,7 +133,7 @@ namespace BH.Services.GameEditor.Agent
             var generator = Find(request.Id);
             var level = _gameData.Level;
             var framerate = level.Settings.Fps;
-            var time = Music.AgentTimeContext.Of(level);
+            var time = Music.AgentTimeContext.OfScope(level, _gameData.ActivePrefabId != null);
 
             var step = new GeneratorRunStep
             {
@@ -148,7 +148,11 @@ namespace BH.Services.GameEditor.Agent
                 SplitLayers = request.SplitLayers == true,
                 ConfirmDangerous = request.ConfirmDangerous == true,
             };
-            if (request.Layer.HasValue) step.Layer = request.Layer.Value;
+            if (request.Layer.HasValue)
+            {
+                step.Layer = request.Layer.Value;
+                step.LayerGiven = true;
+            }
 
             var warnings = new List<string>();
             step.Parameters = BuildParameters(generator, request.Parameters, warnings);
@@ -183,6 +187,7 @@ namespace BH.Services.GameEditor.Agent
             _lastCreated = step.CreatedIds;
             warnings.AddRange(context.Warnings);
             WarnFewerThanCount(step, warnings);
+            WarnHarmlessBullets(generator, step, warnings);
             if (_gameData.ActivePrefabId != null) context.Hint(AgentHintKey.PrefabMode);
 
             var result = new GeneratorRunResult
@@ -284,6 +289,29 @@ namespace BH.Services.GameEditor.Agent
 
         private const string CountField = "Count";
 
+        // A bullet generator's Collider defaults to none, so its bullets cannot hurt anyone unless asked to.
+        private void WarnHarmlessBullets(IGenerator generator, GeneratorRunStep step, List<string> warnings)
+        {
+            if (!generator.NameKey.StartsWith(BulletPrefix, StringComparison.Ordinal)) return;
+
+            var scope = _gameData.ActiveObjectScope;
+            var shapes = 0;
+            foreach (var id in step.CreatedIds)
+            {
+                if (scope == null || !scope.Objects.TryGetValue(new ObjectId(id), out var obj)
+                    || obj is not ShapeObject shape)
+                    continue;
+                if (shape.ColliderId.IsEnabled()) return;
+                shapes++;
+            }
+
+            if (shapes == 0) return;
+            warnings.Add($"none of the {shapes} shapes has a collider, so nothing here can hurt the player; run " +
+                         "it again with parameters.Collider (\"Circle\", \"Square\" or a shape id) for a hazard.");
+        }
+
+        private const string BulletPrefix = "gen_bullet_";
+
         // A shape field takes a catalog name as well as a guid, as the shape verb does.
         private JObject ResolveShapeNames(IGenerator generator, JObject values)
         {
@@ -307,7 +335,9 @@ namespace BH.Services.GameEditor.Agent
         {
             var reason = context.FailureReason ?? "The editor refused it.";
             if (reason == $"{GeneratorRunStep.StepVerb} was refused by the editor.")
-                reason = $"{generator.NameKey} produced nothing, or the scope has no object ids left.";
+                reason = generator.Kind == GeneratorKind.Modifier
+                    ? $"{generator.NameKey} found nothing to change with these parameters in [start, end)."
+                    : $"{generator.NameKey} produced nothing in [start, end) with these parameters.";
 
             return new AgentException(AgentErrorCode.Refused,
                 $"generator.run was refused: {reason} Nothing was changed.",

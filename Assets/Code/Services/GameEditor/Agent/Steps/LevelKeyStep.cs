@@ -61,10 +61,11 @@ namespace BH.Services.GameEditor.Agent.Steps
                 children.Add((LevelEditorOperation)value);
 
                 if (track == KeyTrack.CameraZoom) WarnSmallZoom(ctx, key);
+                if (track == KeyTrack.CameraRotation) WarnDegreesAsRadians(ctx, "camera rotation", Frame, Value);
             }
             catch (AgentValueException exception)
             {
-                var form = Read.AgentObjectJson.FormOf(AgentLevelTracks.KeyframeTypeOf(track));
+                var form = Read.AgentKeyForms.OfLevelTrack(track);
                 error = form == null
                     ? exception.Message
                     : $"{exception.Message} A {Owner} {TrackName} value reads like " +

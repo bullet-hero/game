@@ -41,6 +41,8 @@ build step and Copy client config both resolve through it.
   hides while stopped, so it offers no Allow). Not stored.
 - **`CallFailure` is written off the main thread and published from `Tick`**: a call may finish on a pool
   thread, and the badge subscribing to it is UI.
+- **Every call is made in `UiSoundSilence`, and a paced one waits out `OperationDelay` first**
+  (`AgentPacing`: writes yes, reads and the transport/playhead never). `Docs/Architecture/LEVEL_MCP.md`.
 - **Settings change through `Apply`**, which writes the `mcp` section of `local.json` and restarts the
   listener when `Enabled` or a fixed `Port` changed. `local.json` is not an SDK model: no generation.
   The only caller is `Services.Root`'s `McpSettingsView`; `LocalSettingsService` has no change event.

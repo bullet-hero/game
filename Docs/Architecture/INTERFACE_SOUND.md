@@ -51,6 +51,11 @@ the design record; the shape in short:
   nobody asked for anything - an action the author did not take cannot be feedback on one. That
   channel carries a bool for this and for nothing else: true when the save announced itself, false
   for a quiet one, and `EditorSoundService` is its only reader.
+- **NOTHING THE AI CAUSES IS HEARD.** An MCP call is not a press of the author's, yet the undo, the
+  save, the mode change and the refusals it causes raise exactly the outcomes `EditorSoundService`
+  sounds, and a run of calls played them as a volley. The bridge holds `UiSoundSilence` around every
+  call and one frame past it, and `PlayUi` asks it first, ahead of the policy and the throttle. It
+  silences interface sounds only: level audio the AI plays on purpose (`music.play`, play) is heard.
 - **`UiSoundPolicy` is where that rule lives, and it is asked inside `PlayUi`** rather than in the
   router - the router is not the only caller (the shared modals, `BusyGateService` and the editor's
   delete all reach the service directly, from both scales), so a gate in the router would be a rule

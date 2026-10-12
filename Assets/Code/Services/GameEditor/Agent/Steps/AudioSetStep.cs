@@ -4,6 +4,7 @@ using BH.GameEditor.Agent;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Audio;
 using BH.SDK.Models;
+using BH.SDK.Models.Audio;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
@@ -108,6 +109,7 @@ namespace BH.Services.GameEditor.Agent.Steps
                     var fit = ctx.Pool.Get<OpLevelAudioTrackSpanFit>();
                     fit.Init(id, length.Value);
                     children.Add(fit);
+                    WarnCutByLevelEnd(ctx, level, track, length.Value);
                 }
                 else
                     ctx.Warn($"{Target}: the clip of audio resource {Resource.Value} is not loaded, so the track " +
@@ -115,6 +117,21 @@ namespace BH.Services.GameEditor.Agent.Steps
             }
 
             return true;
+        }
+
+        // The fit stops at the level's end, so a clip longer than what is left plays only up to there.
+        private void WarnCutByLevelEnd(AgentStepContext ctx, Level level, LevelTrack track, float clipLength)
+        {
+            var fps = level.Settings.Fps;
+            var start = Start ?? track.Span.StartFrame;
+            var speed = System.Math.Abs(Speed ?? track.Speed);
+            var clipFrames = (int)System.Math.Ceiling((clipLength - (Offset ?? track.OffsetTime)) / speed * fps);
+            var available = FrameRules.EndBoundaryOf(level.Settings.FrameDuration) - start;
+            if (clipFrames <= available) return;
+
+            ctx.Warn($"{Target}: the clip runs to f{start + clipFrames - 1}, past the level's last frame " +
+                     $"f{level.Settings.FrameDuration}, so the track was cut to end with the level; setting " +
+                     "duration lengthens the level.");
         }
     }
 }

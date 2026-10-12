@@ -108,8 +108,8 @@ namespace BH.Services.GameEditor.Agent
                 var resolved = FrameSpanFitMath.ResolveAnchors(obj.Span, parent.Span);
                 if (parent.Span.Contains(resolved)) continue;
 
-                ctx.Warn($"#{id.value} plays {resolved}, reaching outside its parent #{parent.ObjectId.value} " +
-                         $"{parent.Span}; it only plays where they overlap.");
+                ctx.Warn($"#{id.value} is authored as {resolved}, reaching outside its parent " +
+                         $"#{parent.ObjectId.value} {parent.Span}; it only plays where they overlap.");
                 ctx.Hint(AgentHintKey.SpanOutsideParent);
             }
         }

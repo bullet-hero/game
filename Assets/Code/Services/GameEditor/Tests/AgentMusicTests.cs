@@ -183,6 +183,23 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(0, lenient.Count, "within the tolerance");
         }
 
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Check_ALeadInBeforeTheFirstBeat_IsCountedNotJudged()
+        {
+            var level = NewLevel();
+            Add(level, 1, new FrameSpan(1, 600));
+
+            var lines = MusicCheck.Lines(level.Game, Grid(Segment(1, 600, offset: 20f)), 1, 1200, 1,
+                out var checkedFrames, out var outside);
+
+            Assert.IsEmpty(lines, "a backdrop on frame 1 is not off a beat that has not come yet");
+            Assert.AreEqual(0, checkedFrames);
+            Assert.AreEqual(1, outside);
+        }
+
         private static void Add(Level level, int id, FrameSpan span)
             => level.Game.Objects.Add(new ObjectId(id), new RectObject { ObjectId = new ObjectId(id), Span = span });
 

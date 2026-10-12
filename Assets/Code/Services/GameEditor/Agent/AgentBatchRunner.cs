@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Agent;
@@ -36,8 +37,9 @@ namespace BH.Services.GameEditor.Agent
 
         public AgentBatchRunner(LevelEditor editor, OperationPool pool, GameData gameData,
             EditorAgentSession session, IAgentWriteGate gate, IAgentWorldSpace worldSpace = null,
-            RegistryManager registry = null)
+            RegistryManager registry = null, GameResources gameResources = null)
         {
+            _gameEffects = AgentResourceLines.GameEffects(gameResources);
             _registry = registry;
             _editor = editor;
             _pool = pool;
@@ -49,6 +51,8 @@ namespace BH.Services.GameEditor.Agent
 
         /// <summary> The objects the last applied batch created or touched; empty after a refusal. </summary>
         public IReadOnlyList<ObjectId> LastAffected => _lastAffected;
+
+        private readonly IReadOnlyList<KeyValuePair<EffectId, string>> _gameEffects;
 
         private float? ClipLength(BH.SDK.Models.Primitives.Resources.AudioResourceId resource)
             => _registry != null && _registry.Audios.TryGetClip(resource, out var clip) && clip != null
@@ -70,12 +74,15 @@ namespace BH.Services.GameEditor.Agent
 
             var level = _gameData.Level;
             var parsed = AgentBatchParser.Parse(request, level.Settings.Fps, _gameData.MetaInfo.Meta,
-                Music.AgentTimeContext.Of(level));
+                Music.AgentTimeContext.OfScope(level, _gameData.ActivePrefabId != null));
             foreach (var step in parsed.Steps)
                 if (step is KeyStep key)
                     key.WorldSpace = _worldSpace;
 
-            var context = new AgentStepContext(_pool) { PlannedCreates = parsed.Creates, ClipLength = ClipLength };
+            var context = new AgentStepContext(_pool)
+            {
+                PlannedCreates = parsed.Creates, ClipLength = ClipLength, GameEffects = _gameEffects,
+            };
             var caption = string.IsNullOrWhiteSpace(request.Caption) ? DefaultCaption : request.Caption;
             var batch = _pool.Get<OpAgentBatch>();
             batch.Init(caption, _pool, context, parsed.Steps);

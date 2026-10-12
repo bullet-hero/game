@@ -22,7 +22,7 @@ namespace BH.Services.GameEditor.Agent
         public int Count => _entries.Count;
 
         /// <summary> Appends one entry, forgetting the oldest when the ring is full. </summary>
-        public void Record(int revision, string source, string nameKey, string caption)
+        public void Record(int revision, string source, string nameKey, string caption, bool undo = false)
         {
             if (_entries.Count >= _capacity) _forgottenUpTo = _entries.Dequeue().Revision;
 
@@ -32,6 +32,7 @@ namespace BH.Services.GameEditor.Agent
                 Source = source,
                 NameKey = nameKey,
                 Caption = caption,
+                Undo = undo,
             });
         }
 

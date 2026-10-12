@@ -91,6 +91,19 @@ token and answered `internal`; the server has its own guard a little above that,
 player loop stalls `Tick` as well. Only pure SDK work leaves the main thread on purpose (the audio
 analysis, on the thread pool).
 
+Two things wrap every call in `Dispatch`, both so the author can follow what the AI does:
+
+- **Pacing.** A call `AgentPacing.IsPaced` names (every write, history step, selection, level and
+  prefab-mode change) waits until `AgentLocalSettings.OperationDelay` has passed since the previous
+  such call ended, capped at `MaxOperationDelay`; 0 is no wait. The wait counts against the call's
+  timeout and holds the queue, so the next request waits too. Reads are never paced (they change
+  nothing on screen), and neither is the transport or the playhead (`playback.set`, `playhead.*`,
+  captures, `music.play`): a pause or a seek that arrived late would land a capture on the wrong
+  frame. A batch is one operation, so its ops still land together.
+- **Silence.** `UiSoundSilence` is held from the call's start until the frame after it ends (what a
+  call changed is drawn, and would sound, on that frame), so nothing the AI causes plays an
+  interface sound: `INTERFACE_SOUND.md`.
+
 ## Every write is one `OpAgentBatch`
 
 Handlers never write `Level`/`LevelMeta`/`LevelState` fields. The one write tool, `edit_batch`

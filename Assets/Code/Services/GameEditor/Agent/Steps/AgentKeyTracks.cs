@@ -129,8 +129,12 @@ namespace BH.Services.GameEditor.Agent.Steps
         public static IFrame BuildFrame(Type keyframeType, JToken value, int localFrame, EaseType ease)
         {
             var token = value;
+            string wrapped = null;
             if (keyframeType == typeof(IColor4X4Key) && IsPlainColor(value))
+            {
                 token = new JObject { [AgentValueCodec.KindKey] = "Color4Key", ["value"] = value };
+                wrapped = "value";
+            }
             else if (!keyframeType.IsInterface && !keyframeType.IsAbstract)
             {
                 var payload = AgentValueCodec.MembersOf(keyframeType)
@@ -141,14 +145,34 @@ namespace BH.Services.GameEditor.Agent.Steps
                                                                 StringComparison.OrdinalIgnoreCase)));
 
                 if (payload.Count == 1 && !alreadyWhole)
-                    token = new JObject { [AgentValueCodec.MemberName(payload[0])] = value };
+                {
+                    wrapped = AgentValueCodec.MemberName(payload[0]);
+                    token = new JObject { [wrapped] = value };
+                }
             }
 
-            var key = (IFrame)AgentValueCodec.Decode(keyframeType, token);
+            IFrame key;
+            try
+            {
+                key = (IFrame)AgentValueCodec.Decode(keyframeType, token);
+            }
+            catch (AgentValueException exception) when (wrapped != null && IsUnder(exception.Path, Root + "." + wrapped))
+            {
+                // The member this method wrapped the value in is not one the caller wrote: name the path as given.
+                var given = Root + exception.Path.Substring(Root.Length + 1 + wrapped.Length);
+                throw new AgentValueException(given, exception.Message.Substring(exception.Path.Length + 2));
+            }
+
             key.Frame = localFrame;
             if (key is IKeyframe withEase) withEase.Ease = ease;
             return key;
         }
+
+        private const string Root = "value";
+
+        private static bool IsUnder(string path, string prefix)
+            => path != null && path.StartsWith(prefix, StringComparison.Ordinal)
+                            && (path.Length == prefix.Length || path[prefix.Length] is '.' or '[');
 
         // A hex string or a theme reference on its own: the one-colour shorthand for a shape colour key.
         private static bool IsPlainColor(JToken value)

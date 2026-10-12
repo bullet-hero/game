@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using BH.Core;
 using BH.GameEditor.Agent;
 using BH.GameEditor.Base;
@@ -66,13 +67,17 @@ namespace BH.Services.GameEditor.Agent.Steps
             }
             catch (AgentValueException exception)
             {
-                var form = Read.AgentObjectJson.FormOf(AgentKeyTracks.KeyframeTypeOf(Track, obj));
+                var form = Read.AgentKeyForms.OfObjectTrack(Track, obj);
                 error = form == null
                     ? exception.Message
                     : $"{exception.Message} A {AgentKeyTracks.NameOf(Track)} value reads like " +
                       $"{form.ToString(Newtonsoft.Json.Formatting.None)} (keys_get shows the forms).";
                 return false;
             }
+
+            if (Track == KeyTrack.Rotation) WarnDegreesAsRadians(ctx, $"{Target} rotation", Frame, Value);
+            if (ReadsTheme(Value) && AgentLevelTracks.Get(level, KeyTrack.Theme).Count == 0)
+                ctx.Hint(AgentHintKey.ThemeUnset);
 
             if (Space == AgentSpace.World
                 && !AgentWorldSpace.TryApply(WorldSpace, ctx.Scope is Prefab, obj, Frame, key, ref state, out error))
@@ -93,5 +98,9 @@ namespace BH.Services.GameEditor.Agent.Steps
             ctx.Hint(AgentHintKey.LocalKeyframes);
             return true;
         }
+
+        private static bool ReadsTheme(JToken value)
+            => value is JContainer container && container.DescendantsAndSelf().OfType<JProperty>()
+                .Any(property => property.Name == AgentValueCodec.ThemeKey);
     }
 }

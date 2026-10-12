@@ -98,7 +98,7 @@ namespace BH.Services.GameEditor.Agent
                 if (source == AgentChangeSource.Ai) _aiNodes.Add(current.Id);
             }
             else if (_lastCurrent != null && _lastCurrent.Parent == current)
-                _log.Record(Revision, source, _lastCurrent.NameKey, UndoCaption);
+                _log.Record(Revision, source, _lastCurrent.NameKey, _lastCurrent.Caption, undo: true);
             else
                 _log.Record(Revision, source, current?.NameKey, null);
 
@@ -109,9 +109,6 @@ namespace BH.Services.GameEditor.Agent
         /// </summary>
         public bool IsAiNode(OperationNode node)
             => node.NameKey == OpAgentBatch.NameKey || _aiNodes.Contains(node.Id);
-
-        /// <summary> The caption of an entry that took a step back. </summary>
-        public const string UndoCaption = "undo";
 
         private static string NewSessionId() => Guid.NewGuid().ToString("N");
 

@@ -13,6 +13,7 @@ using BH.SDK;
 using BH.SDK.Agent;
 using BH.SDK.Agent.Messages;
 using BH.SDK.Versions;
+using BH.Services.Shared.Audio;
 using BH.Services.Shared.Storage;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
@@ -46,6 +47,8 @@ namespace BH.Services.Shared.Agent
     {
         private readonly LocalSettingsService _local;
         private readonly AgentHandlerRegistry _registry;
+        private readonly UiSoundSilence _silence;
+        private readonly Stopwatch _clock = Stopwatch.StartNew();
         private readonly Subject<AgentBridgeState> _stateChanged = new Subject<AgentBridgeState>();
         private readonly Subject<bool> _stoppedChanged = new Subject<bool>();
         private readonly Subject<string> _callFailureChanged = new Subject<string>();
@@ -57,12 +60,17 @@ namespace BH.Services.Shared.Agent
         private bool _stopped;
         private string _lastError;
         private string _callFailure;
+
+        // Seconds on _clock when the last paced call ended; negative before the first.
+        private double _lastPacedEnd = -1;
         private volatile string _lastCallFailure;
 
-        public AgentBridgeService(LocalSettingsService local, AgentHandlerRegistry registry)
+        public AgentBridgeService(LocalSettingsService local, AgentHandlerRegistry registry,
+            UiSoundSilence silence)
         {
             _local = local;
             _registry = registry;
+            _silence = silence;
 
             // Read here, not in Start: the settings view initialises first and shows what this holds.
             _settings = AgentLocalSettings.Read(local);
@@ -250,6 +258,7 @@ namespace BH.Services.Shared.Agent
         {
             _inFlight = true;
             AgentResponse response;
+            var silence = _silence.Hold();
 
             try
             {
@@ -258,6 +267,10 @@ namespace BH.Services.Shared.Agent
             catch (Exception e)
             {
                 response = Fail(call.Request.Id, ToError(e));
+            }
+            finally
+            {
+                ReleaseNextFrame(silence).Forget();
             }
 
             if (_run == run)
@@ -298,8 +311,40 @@ namespace BH.Services.Shared.Agent
             {
                 timeout.CancelAfter(TimeSpan.FromSeconds(AgentRules.CallTimeoutSeconds));
 
-                var result = await handler(request.Params, timeout.Token).AttachExternalCancellation(timeout.Token);
-                return Ok(request.Id, result ?? new JObject());
+                var paced = AgentPacing.IsPaced(request.Method);
+                if (paced) await WaitForPace(timeout.Token);
+
+                try
+                {
+                    var result = await handler(request.Params, timeout.Token)
+                        .AttachExternalCancellation(timeout.Token);
+                    return Ok(request.Id, result ?? new JObject());
+                }
+                finally
+                {
+                    if (paced) Interlocked.Exchange(ref _lastPacedEnd, _clock.Elapsed.TotalSeconds);
+                }
+            }
+        }
+
+        private async UniTask WaitForPace(CancellationToken token)
+        {
+            var remaining = AgentPacing.Remaining(_settings.OperationDelay, Volatile.Read(ref _lastPacedEnd),
+                _clock.Elapsed.TotalSeconds);
+            if (remaining > 0)
+                await UniTask.Delay(TimeSpan.FromSeconds(remaining), DelayType.Realtime, cancellationToken: token);
+        }
+
+        // A frame later, not at once: what a call changed is drawn, and sounds, on the frame after it.
+        private static async UniTaskVoid ReleaseNextFrame(IDisposable silence)
+        {
+            try
+            {
+                await UniTask.NextFrame();
+            }
+            finally
+            {
+                silence.Dispose();
             }
         }
 

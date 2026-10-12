@@ -59,6 +59,11 @@ namespace BH.GameEditor.Agent
         /// game, where no clip is ever loaded. </summary>
         public Func<SDK.Models.Primitives.Resources.AudioResourceId, float?> ClipLength { get; set; }
 
+        /// <summary> The game's preset effects, id and name: an effect object may point at one directly, no
+        /// import needed. Empty outside the game. </summary>
+        public IReadOnlyList<KeyValuePair<EffectId, string>> GameEffects { get; set; }
+            = Array.Empty<KeyValuePair<EffectId, string>>();
+
         /// <summary> The object dictionary the batch writes to; set when the batch first runs. </summary>
         public IObjectScope Scope { get; private set; }
 

@@ -1,5 +1,6 @@
 using System.IO;
 using BH.Services.Shared.Agent;
+using BH.Services.Shared.Audio;
 using BH.Services.Shared.Storage;
 using NUnit.Framework;
 
@@ -35,7 +36,8 @@ namespace BH.Services.Shared.Tests
             new LocalSettingsService(_file).Set(AgentLocalSettings.Section,
                 new AgentLocalSettings { Enabled = true, Port = 4321 });
 
-            var bridge = new AgentBridgeService(new LocalSettingsService(_file), new AgentHandlerRegistry());
+            var bridge = new AgentBridgeService(new LocalSettingsService(_file), new AgentHandlerRegistry(),
+                new UiSoundSilence());
 
             try
             {

@@ -50,8 +50,12 @@ namespace BH.Services.GameEditor.Agent.Steps
                 var add = ctx.Pool.Get<OpLevelAddEffectResource>();
                 add.Init(new EffectData { EffectId = effectId, Name = NewName ?? LevelEffectsService.DefaultName });
                 children.Add(add);
+                ctx.Warn($"{Target}: the new effect is the editor's default, a small point burst. The game's " +
+                         "presets (resources_list effects, marked game) are ready-made; a new one's settings " +
+                         "(shape, colour, rate, lifetime, forces) have no verb of their own: raw_get and raw_set " +
+                         $"at level.resources.eff[EffectId={effectId.value}].");
             }
-            else if (!TryFind(level, Effect, out effectId, out error))
+            else if (!TryFind(level, ctx.GameEffects, Effect, out effectId, out error))
             {
                 return false;
             }
@@ -63,17 +67,23 @@ namespace BH.Services.GameEditor.Agent.Steps
             return true;
         }
 
-        /// <summary> An effect of the level by guid, or by its name when exactly one carries it. </summary>
-        public static bool TryFind(Level level, string text, out EffectId effectId, out string error)
+        /// <summary> An effect of the level or one of the game's presets, by guid, or by its name when exactly
+        /// one carries it. </summary>
+        public static bool TryFind(Level level, IReadOnlyList<KeyValuePair<EffectId, string>> presets, string text,
+            out EffectId effectId, out string error)
         {
             error = null;
             effectId = EffectId.Null;
             var effects = level.Resources.Effects;
+            presets ??= Array.Empty<KeyValuePair<EffectId, string>>();
 
             if (Guid.TryParse(text, out var guid))
             {
                 effectId = new EffectId(guid);
                 if (effects.ContainsKey(effectId)) return true;
+                foreach (var preset in presets)
+                    if (preset.Key == effectId)
+                        return true;
 
                 error = $"the level has no effect {text}; resources_list effects names them, or give \"new\".";
                 return false;
@@ -84,6 +94,13 @@ namespace BH.Services.GameEditor.Agent.Steps
             {
                 if (!string.Equals(pair.Value.Name, text, StringComparison.OrdinalIgnoreCase)) continue;
                 effectId = pair.Key;
+                matches++;
+            }
+
+            foreach (var preset in presets)
+            {
+                if (!string.Equals(preset.Value, text, StringComparison.OrdinalIgnoreCase)) continue;
+                effectId = preset.Key;
                 matches++;
             }
 

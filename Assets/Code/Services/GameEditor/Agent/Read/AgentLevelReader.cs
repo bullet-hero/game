@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using BH.Core;
 using BH.Core.Utils;
 using BH.SDK.Agent;
 using BH.SDK.Agent.Messages;
@@ -28,11 +29,13 @@ namespace BH.Services.GameEditor.Agent.Read
     {
         private readonly GameData _gameData;
         private readonly EditorAgentSession _session;
+        private readonly GameResources _gameResources;
 
-        public AgentLevelReader(GameData gameData, EditorAgentSession session)
+        public AgentLevelReader(GameData gameData, EditorAgentSession session, GameResources gameResources = null)
         {
             _gameData = gameData;
             _session = session;
+            _gameResources = gameResources;
         }
 
         /// <summary> One handler by method name, JSON text in and out, so a test needs no Newtonsoft.
@@ -87,7 +90,7 @@ namespace BH.Services.GameEditor.Agent.Read
         {
             var (level, scope) = Open();
 
-            var filter = ReadFilter(request.Type, request.Name, request.From, request.To, level);
+            var filter = ReadFilter(request.Type, request.Name, request.From, request.To, level, InTemplate);
             var start = ReadParent(scope, request.Parent);
             if (request.Depth is < 1)
                 throw new AgentException(AgentErrorCode.InvalidParams, "depth must be at least 1.");
@@ -111,7 +114,7 @@ namespace BH.Services.GameEditor.Agent.Read
         public AgentPagedResult Query(ObjectQueryRequest request)
         {
             var (level, scope) = Open();
-            var filter = ReadFilter(request.Type, request.Name, request.From, request.To, level);
+            var filter = ReadFilter(request.Type, request.Name, request.From, request.To, level, InTemplate);
             var parent = ReadParent(scope, request.Parent);
 
             var children = AgentObjectLines.BuildChildren(scope, out _);
@@ -160,7 +163,7 @@ namespace BH.Services.GameEditor.Agent.Read
             if (!scope.TryGetObject(new ObjectId(request.Id), out var obj))
                 throw new AgentException(AgentErrorCode.NotFound, $"There is no object #{request.Id}.");
 
-            var time = AgentTimeContext.Of(level);
+            var time = AgentTimeContext.OfScope(level, InTemplate);
             var from = ReadTime(request.From, level, time, "from");
             var to = ReadTime(request.To, level, time, "to");
 
@@ -183,7 +186,7 @@ namespace BH.Services.GameEditor.Agent.Read
                 // An empty track has nothing to copy a value from, so it shows the form instead.
                 if (AgentKeyTracks.GetList(track, obj).Count == 0)
                     (result.Forms ??= new Dictionary<string, JToken>())[name] =
-                        AgentObjectJson.FormOf(AgentKeyTracks.KeyframeTypeOf(track, obj));
+                        AgentKeyForms.OfObjectTrack(track, obj);
             }
 
             return AgentScope.Stamp(_gameData, _session, result);
@@ -212,7 +215,7 @@ namespace BH.Services.GameEditor.Agent.Read
 
                 result.Tracks[name] = AgentObjectJson.LevelKeys(level, track, from, to, request, out var total);
                 result.Totals[name] = total;
-                result.Forms[name] = AgentObjectJson.FormOf(AgentLevelTracks.KeyframeTypeOf(track));
+                result.Forms[name] = AgentKeyForms.OfLevelTrack(track);
             }
 
             return AgentScope.Stamp(_gameData, _session, result);
@@ -247,7 +250,7 @@ namespace BH.Services.GameEditor.Agent.Read
         public AgentPagedResult Resources(ResourcesListRequest request)
         {
             var (level, _) = Open();
-            var lines = AgentResourceLines.Of(level, request.Kind);
+            var lines = AgentResourceLines.Of(level, request.Kind, _gameResources);
             if (lines == null)
                 throw new AgentException(AgentErrorCode.InvalidParams,
                     $"\"{request.Kind}\" is not a resource kind; use one of " +
@@ -288,14 +291,17 @@ namespace BH.Services.GameEditor.Agent.Read
             return (_gameData.Level, _gameData.ActiveObjectScope);
         }
 
-        private static ObjectFilter ReadFilter(string type, string name, JToken from, JToken to, Level level)
+        private bool InTemplate => _gameData.ActivePrefabId != null;
+
+        private static ObjectFilter ReadFilter(string type, string name, JToken from, JToken to, Level level,
+            bool inTemplate)
         {
             string canonical = null;
             if (type != null && !AgentObjectLines.TryParseType(type, out canonical))
                 throw new AgentException(AgentErrorCode.InvalidParams,
                     $"\"{type}\" is not an object type; use one of {string.Join(", ", AgentObjectLines.TypeNames)}.");
 
-            var time = from == null && to == null ? null : AgentTimeContext.Of(level);
+            var time = from == null && to == null ? null : AgentTimeContext.OfScope(level, inTemplate);
             return new ObjectFilter(canonical, name, ReadTime(from, level, time, "from"),
                 ReadTime(to, level, time, "to"));
         }

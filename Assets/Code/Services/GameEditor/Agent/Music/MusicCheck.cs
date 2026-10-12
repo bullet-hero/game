@@ -11,8 +11,8 @@ using BH.Services.GameEditor.Agent.Steps;
 namespace BH.Services.GameEditor.Agent.Music
 {
     /// <summary> <c>music.check</c>: object starts and keyframes whose global frame sits further than a
-    /// tolerance from the nearest beat of the segment covering it. A frame no segment covers is counted,
-    /// not judged. </summary>
+    /// tolerance from the nearest beat of the segment covering it. A frame no segment covers, or one before
+    /// the grid's first beat (the lead-in), is counted, not judged. </summary>
     public static class MusicCheck
     {
         /// <summary> One line per object and off-grid frame, by object id then frame. </summary>
@@ -23,6 +23,7 @@ namespace BH.Services.GameEditor.Agent.Music
             outside = 0;
             var lines = new List<string>();
             var frames = new SortedDictionary<int, List<string>>();
+            var firstBeat = grid.TryFrameOfBeat(1, out var first, out _) ? first : int.MinValue;
 
             foreach (var obj in scope.Objects.Values.OrderBy(o => o.ObjectId.value))
             {
@@ -31,7 +32,7 @@ namespace BH.Services.GameEditor.Agent.Music
 
                 foreach (var pair in frames)
                 {
-                    if (!MusicBeats.TryNearest(grid, pair.Key, out var beat, out var delta))
+                    if (pair.Key < firstBeat || !MusicBeats.TryNearest(grid, pair.Key, out var beat, out var delta))
                     {
                         outside++;
                         continue;

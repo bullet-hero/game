@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BH.Core;
+using BH.Core.Utils;
 using BH.GameEditor.Agent;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
@@ -28,6 +29,10 @@ namespace BH.Services.GameEditor.Agent.Steps
         public int End;
         public int ParentId;
         public int Layer = ValueRules.DefaultLayer;
+
+        /// <summary> Whether the caller named the layer; a content run without one takes the first free
+        /// layer over its window, as <c>create</c> does, rather than piling onto layer 0. </summary>
+        public bool LayerGiven;
         public uint Seed;
         public int[] Selection = Array.Empty<int>();
         public string GroupName;
@@ -82,6 +87,10 @@ namespace BH.Services.GameEditor.Agent.Steps
                 ctx.Warn($"layer: {Layer} -> {layer} (allowed {ValueRules.MinLayer} to {ValueRules.MaxLayer}).");
 
             var content = Generator.Kind == GeneratorKind.Content;
+            if (content && !LayerGiven)
+                layer = LayerMath.GetGlobalLayer(parent, ctx.Scope)
+                        + LayerMath.FindFirstFreeLayer(ctx.Scope, ValueRules.DefaultLayer, parent, span);
+
             var group = content && !string.IsNullOrWhiteSpace(GroupName) ? GroupName : null;
             var split = content && SplitLayers;
             if (!content && (!string.IsNullOrWhiteSpace(GroupName) || SplitLayers))

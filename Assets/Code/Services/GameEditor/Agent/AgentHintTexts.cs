@@ -26,6 +26,8 @@ namespace BH.Services.GameEditor.Agent
                 "The editor is in Prefab Mode: object ids belong to the template, and level-wide calls need prefab_mode_exit.",
             [AgentHintKey.ContextMissing] =
                 "The level has no context file yet. Create ai/CONTEXT.md with context_write once you learn something a later session needs; guide topic \"context\" shows its sections.",
+            [AgentHintKey.ThemeUnset] =
+                "A {\"theme\": n} colour reads the theme the level's timeline sets, and this level sets none, so the slots read the game's default palette. Set one with levelkey game theme; resources_list themes lists the game's ready-made ones.",
             [AgentHintKey.ContextNotUndoable] =
                 "context_write saves straight to the level folder: it is no history step, and Undo does not revert it.",
         };

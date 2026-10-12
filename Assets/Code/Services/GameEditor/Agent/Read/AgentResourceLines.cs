@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using BH.Core;
 using BH.SDK.Models;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Resources;
 
 namespace BH.Services.GameEditor.Agent.Read
@@ -18,8 +20,17 @@ namespace BH.Services.GameEditor.Agent.Read
         public static readonly IReadOnlyList<string>
             Kinds = new[] { Textures, Fonts, Audios, Prefabs, Themes, Effects };
 
-        /// <summary> The lines of a kind, in id order; null for a kind that does not exist. </summary>
-        public static List<string> Of(Level level, string kind)
+        /// <summary> The game's preset effects, id and name; empty without the game's resources. </summary>
+        public static IReadOnlyList<KeyValuePair<EffectId, string>> GameEffects(GameResources game)
+            => game == null
+                ? new List<KeyValuePair<EffectId, string>>()
+                : game.EffectDataPresets.Where(p => p != null)
+                    .Select(p => new KeyValuePair<EffectId, string>(p.EffectId, p.name)).ToList();
+
+        /// <summary> The lines of a kind, in id order, the level's own first and then the game's presets
+        /// (marked <c>game</c>: usable as they are, nothing to import); null for a kind that does not exist.
+        /// </summary>
+        public static List<string> Of(Level level, string kind, GameResources game = null)
         {
             var resources = level.Resources;
             switch (Normalize(kind))
@@ -29,20 +40,37 @@ namespace BH.Services.GameEditor.Agent.Read
                         .Select(p => $"{p.Key.value} {NameOf(p.Value)} {p.Value.Kind}").ToList();
                 case Fonts:
                     return resources.Fonts.OrderBy(p => p.Key.value)
-                        .Select(p => $"{p.Key.value} {NameOf(p.Value)}").ToList();
+                        .Select(p => $"{p.Key.value} {NameOf(p.Value)}")
+                        .Concat(game == null
+                            ? Enumerable.Empty<string>()
+                            : game.FontPresets.Where(p => p != null)
+                                .Select(p => $"{p.FontResourceId.value} \"{p.name}\" game"))
+                        .ToList();
                 case Audios:
                     return resources.Audios.OrderBy(p => p.Key.value)
-                        .Select(p => $"{p.Key.value} {NameOf(p.Value)}").ToList();
+                        .Select(p => $"{p.Key.value} {NameOf(p.Value)}")
+                        .Concat(game == null
+                            ? Enumerable.Empty<string>()
+                            : game.AudioPresets.Where(p => p != null)
+                                .Select(p => $"{p.AudioResourceId.value} \"{p.name}\" game"))
+                        .ToList();
                 case Prefabs:
                     return resources.Prefabs.OrderBy(p => p.Key.value)
                         .Select(p => $"{p.Key.value} \"{p.Value.Root?.Name}\" objects:{p.Value.Objects.Count}")
                         .ToList();
                 case Themes:
                     return resources.Themes.OrderBy(p => p.Key.value)
-                        .Select(p => $"{p.Key.value} \"{p.Value.Name}\"").ToList();
+                        .Select(p => $"{p.Key.value} \"{p.Value.Name}\"")
+                        .Concat(game == null
+                            ? Enumerable.Empty<string>()
+                            : game.ThemeMatrixPresets.Where(p => p != null)
+                                .Select(p => $"{p.ThemeId.value} \"{p.name}\" game"))
+                        .ToList();
                 case Effects:
                     return resources.Effects.OrderBy(p => p.Key.value)
-                        .Select(p => $"{p.Key.value} \"{p.Value.Name}\"").ToList();
+                        .Select(p => $"{p.Key.value} \"{p.Value.Name}\"")
+                        .Concat(GameEffects(game).Select(p => $"{p.Key.value} \"{p.Value}\" game"))
+                        .ToList();
                 default:
                     return null;
             }

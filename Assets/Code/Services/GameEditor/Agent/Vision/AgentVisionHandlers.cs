@@ -206,6 +206,7 @@ namespace BH.Services.GameEditor.Agent.Vision
                     cursor.Center = Point(transform.GetCenterPoint());
                     cursor.Pivot = Point(transform.position);
                     cursor.Size = Point(transform.FullSize);
+                    cursor.Rotation = transform.rotation;
                     cursor.RotationDegrees = math.degrees(transform.rotation);
                 }
 
@@ -302,7 +303,8 @@ namespace BH.Services.GameEditor.Agent.Vision
 
             return string.Format(CultureInfo.InvariantCulture,
                 "frame {0}; world x {1:0.##}..{2:0.##}, y {3:0.##}..{4:0.##} at {5}x{6} px, y up. " +
-                "{7} shapes filled with their mean colour at half alpha; {8} colliders outlined red (hazards); " +
+                "{7} shapes in view filled with their mean colour at 3/4 alpha in draw order (the upper of two " +
+                "overlapping shapes dominates); {8} colliders in view outlined red (hazards); " +
                 "yellow = camera rect; #n = object id at its rect centre ({9}). Texts and effects are not drawn.",
                 frame, view.MinX, view.MinX + view.Width, view.MinY, view.MinY + view.Height,
                 view.PixelWidth, view.PixelHeight, image.Shapes, image.Colliders, labels);

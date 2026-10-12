@@ -15,7 +15,7 @@ namespace BH.Services.Root.ViewsUnmanaged
     // SettingsValues, so the tab's Reset leaves it alone. Absent on mobile, where the bridge never starts.
 
     /// <summary> The MCP foldout on the Settings screen's Game Editor tab: enable, port, what a capture does
-    /// to the playhead, revealing AI edits, state, client config. </summary>
+    /// to the playhead, revealing AI edits, the delay between AI operations, state, client config. </summary>
     public class McpSettingsView : View
     {
         private const string OffKey = "settings_game-editor_mcp-state-off";
@@ -32,9 +32,10 @@ namespace BH.Services.Root.ViewsUnmanaged
         private readonly IntegerField _port;
         private readonly Toggle _followAi;
         private readonly Toggle _reveal;
+        private readonly FloatField _delay;
         private readonly Label _state;
         private readonly Button _copy;
-        private readonly CompositeDisposable _disposables = new(8);
+        private readonly CompositeDisposable _disposables = new(9);
 
         public McpSettingsView(ILocalizedText text, AgentBridgeService bridge, VisualElement root) : base(root)
         {
@@ -45,6 +46,7 @@ namespace BH.Services.Root.ViewsUnmanaged
             _port = Root.Q<IntegerField>("mcp-port");
             _followAi = Root.Q<Toggle>("mcp-follow-ai");
             _reveal = Root.Q<Toggle>("mcp-reveal-edits");
+            _delay = Root.Q<FloatField>("mcp-operation-delay");
             _state = Root.Q<Label>("mcp-state");
             _copy = Root.Q<Button>("mcp-copy-config");
         }
@@ -60,6 +62,7 @@ namespace BH.Services.Root.ViewsUnmanaged
             _port.SubscribeCallbackValue<int>(OnPortChanged).AddTo(_disposables);
             _followAi.SubscribeCallbackValue<bool>(OnFollowAiChanged).AddTo(_disposables);
             _reveal.SubscribeCallbackValue<bool>(OnRevealChanged).AddTo(_disposables);
+            _delay.SubscribeCallbackValue<float>(OnDelayChanged).AddTo(_disposables);
             _copy.SubscribeCallback<ClickEvent>(_ => CopyConfig()).AddTo(_disposables);
 
             _bridge.StateChanged.Subscribe(_ => RefreshState()).AddTo(_disposables);
@@ -88,6 +91,7 @@ namespace BH.Services.Root.ViewsUnmanaged
             _port.SetValueWithoutNotify(settings.Port);
             _followAi.SetValueWithoutNotify(settings.PlayheadAfterCapture == PlayheadAfterCapture.FollowAi);
             _reveal.SetValueWithoutNotify(settings.RevealAiEdits);
+            _delay.SetValueWithoutNotify(settings.OperationDelay);
             RefreshState();
         }
 
@@ -123,6 +127,17 @@ namespace BH.Services.Root.ViewsUnmanaged
         {
             var settings = _bridge.Settings;
             settings.RevealAiEdits = e.newValue;
+            Apply(settings);
+        }
+
+        private void OnDelayChanged(ChangeEvent<float> e)
+        {
+            var value = Mathf.Clamp(e.newValue, 0f, AgentLocalSettings.MaxOperationDelay);
+            if (float.IsNaN(value)) value = 0f;
+            if (!Mathf.Approximately(value, e.newValue)) _delay.SetValueWithoutNotify(value);
+
+            var settings = _bridge.Settings;
+            settings.OperationDelay = value;
             Apply(settings);
         }
 

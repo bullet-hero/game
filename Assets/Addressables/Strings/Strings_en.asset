@@ -15574,6 +15574,14 @@ MonoBehaviour:
     m_Localized: Pack the level's ai folder into exported archives and Workshop uploads. Protected exports never carry it. Saved to a file at once - Undo does not revert it
     m_Metadata:
       m_Items: []
+  - m_Id: 42328238284857344
+    m_Localized: How long the editor waits between two AI operations, so you can follow them. <b><color=#D4B483>0</color></b> applies each at once. Playing, pausing and moving the playhead are never delayed. From 0 to 5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42328238330994688
+    m_Localized: AI Operation Delay, seconds
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

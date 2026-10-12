@@ -28,7 +28,7 @@ namespace BH.Services.GameEditor.Agent.Steps
             if (RefuseRoot(id, Target, "parent", out error)) return false;
 
             var parentId = ObjectId.Null;
-            if (!ToRoot && !ctx.TryResolveObject(Parent, out parentId, out _, out error)) return false;
+            if (!ToRoot && !TryResolveParent(ctx, Parent, out parentId, out error)) return false;
 
             // An object cannot sit under itself or under its own descendant.
             var guard = ctx.Scope.Objects.Count;

@@ -1402,7 +1402,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-mcp-port" class="hint-btn--field"/>
                         </ui:VisualElement>
                         <ui:VisualElement style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Playhead Follows the AI" name="mcp-follow-ai" value="false" class="toggle1">
+                            <ui:Toggle style="flex-grow: 1;" label="Playhead Follows the AI" name="mcp-follow-ai" value="true" class="toggle1">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(41941239350681600)"/>
                                 </Bindings>
@@ -1410,12 +1410,20 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-mcp-follow-ai" class="hint-btn--field"/>
                         </ui:VisualElement>
                         <ui:VisualElement style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Reveal AI Edits" name="mcp-reveal-edits" value="false" class="toggle1">
+                            <ui:Toggle style="flex-grow: 1;" label="Reveal AI Edits" name="mcp-reveal-edits" value="true" class="toggle1">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(41941239350681601)"/>
                                 </Bindings>
                             </ui:Toggle>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-mcp-reveal-edits" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:FloatField style="flex-grow: 1;" label="AI Operation Delay, seconds" value="0.1" name="mcp-operation-delay" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(42328238330994688)"/>
+                                </Bindings>
+                            </ui:FloatField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-mcp-operation-delay" class="hint-btn--field"/>
                         </ui:VisualElement>
                         <ui:Label text="Off" name="mcp-state" class="text1 runtime-text" style="white-space: normal;"/>
                         <ui:Button text="Copy Client Config" name="mcp-copy-config" class="btn1">

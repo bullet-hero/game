@@ -141,11 +141,9 @@ namespace BH.Services.Shared
             ResetActiveScope();
         }
 
-        // The dictionary editor operations target: Level.Game, or a Prefab's template in Prefab Mode (null
-        // ActivePrefabId = Level.Game, at every depth). THIS PAIR IS WHAT "WHICH IDS" MEANS: an ObjectId is
-        // unique only in its scope. Repointed at the INNERMOST open template (PREFAB_MODE.md).
-        // Resolved on every read, never cached: a snapshot operation (Raw edit, rule fix, their undo) replaces
-        // Level.Game and Level.Resources, and a held reference would keep editing the orphaned copy.
+        // Operations target Level.Game, or the INNERMOST open template in Prefab Mode: THIS PAIR IS WHAT "WHICH
+        // IDS" MEANS (an ObjectId is unique only in its scope). Resolved on every read, never cached, since a
+        // snapshot operation replaces Level.Game: Docs/Architecture/GAME_STATE.md, PREFAB_MODE.md.
         public IObjectScope ActiveObjectScope
         {
             get

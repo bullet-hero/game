@@ -13,6 +13,7 @@ using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Agent;
 using BH.Services.Shared.Progress;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -33,11 +34,13 @@ namespace BH.Services.GameEditor.Agent.Read
         private readonly UserActivityMonitor _activity;
         private readonly BusyGateService _busy;
         private readonly LocalizationService _localization;
+        private readonly ILocalizedText _text;
 
         public AgentSessionHandlers(GameData gameData, EditorService editorService, EditorAgentSession session,
             LevelEditor editor, OperationBuffer buffer, SelectionService selection, UserActivityMonitor activity,
-            BusyGateService busy, LocalizationService localization)
+            BusyGateService busy, LocalizationService localization, ILocalizedText text)
         {
+            _text = text;
             _gameData = gameData;
             _editorService = editorService;
             _session = session;
@@ -81,7 +84,7 @@ namespace BH.Services.GameEditor.Agent.Read
             var request = AgentRequest.Read<HistoryGetRequest>(parameters);
             RequireLevel();
 
-            var lines = AgentHistoryLines.Build(_buffer.Graph, DateTime.Now, _session.IsAiNode);
+            var lines = AgentHistoryLines.Build(_buffer.Graph, DateTime.Now, _session.IsAiNode, EnglishName);
             return Done(AgentScope.Stamp(_gameData, _session, AgentPaging.Page(request, lines)));
         }
 
@@ -96,6 +99,7 @@ namespace BH.Services.GameEditor.Agent.Read
 
             var result = AgentScope.Stamp(_gameData, _session, new ChangesSinceResult());
             result.Changes = _session.ChangesSince(request.Revision, out var truncated);
+            foreach (var change in result.Changes) change.Name ??= EnglishName(change.NameKey);
             result.Truncated = truncated;
             return Done(result);
         }
@@ -154,10 +158,18 @@ namespace BH.Services.GameEditor.Agent.Read
 
             var result = new HistoryStepResult { Applied = applied };
             if (applied)
-                result.Step = AgentHistoryLines.Describe(undo ? left : _buffer.Graph.Current, _session.IsAiNode);
+                result.Step = AgentHistoryLines.Describe(undo ? left : _buffer.Graph.Current, _session.IsAiNode,
+                    EnglishName);
 
             return Done(AgentScope.Stamp(_gameData, _session, result));
         }
+
+        // The History tab's own words, in English whatever the author's language; null for an unknown key.
+        private string EnglishName(string nameKey)
+            => nameKey != null && _text != null && _text.TryGetTemplate(nameKey, "en", out var name)
+                                && !string.IsNullOrWhiteSpace(name)
+                ? name
+                : null;
 
         private SelectionResult SelectionOf()
         {

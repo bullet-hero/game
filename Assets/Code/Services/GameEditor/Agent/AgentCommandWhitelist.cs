@@ -13,7 +13,7 @@ namespace BH.Services.GameEditor.Agent
         private const string View = "It changes what the author sees, not the level.";
         private const string Window = "It opens a window or a picker the AI cannot answer.";
         private const string Batch = "edit_batch does it with explicit ids and frames.";
-        private const string Playhead = "The playhead and playback belong to the author.";
+        private const string Playhead = "Use playback_set to play or pause, playhead_set to move the playhead.";
 
         /// <summary> The commands the AI may run, with what each does for it. </summary>
         public static readonly IReadOnlyDictionary<string, string> Allowed = new Dictionary<string, string>
@@ -69,7 +69,7 @@ namespace BH.Services.GameEditor.Agent
             [EditorCommandIds.ToggleLeftPanel] = View,
             [EditorCommandIds.ToggleRightPanel] = View,
             [EditorCommandIds.ToggleBottomPanel] = View,
-            [EditorCommandIds.ToggleMute] = View,
+            [EditorCommandIds.ToggleMute] = "It changes what the author hears, not the level.",
             [EditorCommandIds.TogglePostProcessing] = View,
             [EditorCommandIds.TogglePlayerActive] = View,
             [EditorCommandIds.ToggleCamera] = View,

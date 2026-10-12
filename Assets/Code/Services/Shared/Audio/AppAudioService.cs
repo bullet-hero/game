@@ -21,6 +21,7 @@ namespace BH.Services.Shared.Audio
     public sealed class AppAudioService : ITickable, IDisposable
     {
         private readonly GameData _data;
+        private readonly UiSoundSilence _silence;
         private readonly Transform _root;
         private readonly ObjectPool<AudioSource> _pool;
         private readonly List<AudioSource> _active = new();
@@ -40,9 +41,10 @@ namespace BH.Services.Shared.Audio
 
         // The preset map is built here, not read from RegistryManager.Audios: that registry is filled by
         // PlayerService.InitGame, after two awaits, so a boot-time sound would find it empty.
-        public AppAudioService(GameResources gameResources, GameData data)
+        public AppAudioService(GameResources gameResources, GameData data, UiSoundSilence silence)
         {
             _data = data;
+            _silence = silence;
 
             _root = new GameObject("AppAudioSources").transform;
             _pool = ObjectPoolFactory.CreateComponentToggleGo(gameResources.TrackPrefab);
@@ -59,9 +61,11 @@ namespace BH.Services.Shared.Audio
 
         /// <summary> Plays one interface sound at the live screen's own fader, saying whether it is
         /// an outcome or a control's own press. Silently does nothing when the role is throttled,
-        /// unmapped or muted. </summary>
+        /// unmapped or muted, or while <see cref="UiSoundSilence"/> is held. </summary>
         public void PlayUi(UiSound sound, UiSoundOrigin origin = UiSoundOrigin.Outcome)
         {
+            if (_silence.IsHeld) return;
+
             // The gate is here, not in the router: modals, the busy slot and the editor's delete reach this
             // directly. Asked first, so a role the live screen does not make consumes no throttle window.
             if (!UiSoundPolicy.IsAllowed(Scale, sound, origin)) return;

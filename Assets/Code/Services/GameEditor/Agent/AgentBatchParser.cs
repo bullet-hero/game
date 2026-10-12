@@ -7,6 +7,7 @@ using BH.SDK.Agent.Messages;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Enums.Meta;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Meta;
@@ -46,7 +47,7 @@ namespace BH.Services.GameEditor.Agent
         {
             "create", "delete", "name", "parent", "layer", "span", "active", "shape", "effect", "text", "key",
             "unkey", "meta", "levelkey", "levelunkey", "audiotrack", "audioset", "audiodelete", "audiokey",
-            "audiounkey", "setting",
+            "audiounkey", "setting", "resourcemeta",
             "prefab_pack", "prefab_flatten",
         };
 
@@ -63,6 +64,7 @@ namespace BH.Services.GameEditor.Agent
             var parsed = new ParsedBatch();
             var declared = new HashSet<string>();
             var layered = new HashSet<string>();
+            time = time?.WithMarkers(MarkersAdded(request, framerate, time));
 
             for (var index = 0; index < request.Ops.Count; index++)
             {
@@ -79,6 +81,33 @@ namespace BH.Services.GameEditor.Agent
 
             return parsed;
         }
+
+        // Markers a levelkey of this batch writes, by name: a later op may say "marker:drop" for one of them.
+        private static Dictionary<string, int> MarkersAdded(EditBatchRequest request, int framerate,
+            TimeAddressContext time)
+        {
+            var added = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            if (request.Ops == null) return added;
+
+            foreach (var op in request.Ops)
+            {
+                if (!string.Equals(TextOf(op?["op"]), "levelkey", StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(TextOf(op["owner"]), AgentLevelTracks.Game, StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(TextOf(op["track"]), "marker", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var name = TextOf((op["value"] as JObject)?["name"])?.Trim();
+                if (string.IsNullOrEmpty(name)
+                    || !TimeAddress.TryParseFrame(op["frame"], framerate, time, out var frame, out _))
+                    continue;
+
+                if (!added.TryGetValue(name, out var earlier) || frame < earlier) added[name] = frame;
+            }
+
+            return added;
+        }
+
+        private static string TextOf(JToken token) => token?.Type == JTokenType.String ? token.Value<string>() : null;
 
         private static void ParseOp(OpReader r, ParsedBatch parsed, HashSet<string> layered)
         {
@@ -244,6 +273,9 @@ namespace BH.Services.GameEditor.Agent
                 case "setting":
                     Add(parsed, r, ReadSetting(r));
                     break;
+                case "resourcemeta":
+                    Add(parsed, r, ReadResourceMeta(r));
+                    break;
                 case "prefab_pack":
                     ParsePack(r, parsed);
                     break;
@@ -329,10 +361,17 @@ namespace BH.Services.GameEditor.Agent
             }
             else if (template != null) throw r.Fail("prefab", "given only for type \"prefab\"");
 
+            // The camera is no object to be born under: the object is created at the root, then parented.
+            AgentObjectRef? cameraParent = null;
             if (r.Has("parent"))
             {
-                create.HasParent = true;
-                create.Parent = r.Ref("parent");
+                var parent = r.Ref("parent");
+                if (!parent.IsRef && parent.Id == ObjectId.Camera.value) cameraParent = parent;
+                else
+                {
+                    create.HasParent = true;
+                    create.Parent = parent;
+                }
             }
 
             var optionalName = r.OptionalString("name");
@@ -355,6 +394,7 @@ namespace BH.Services.GameEditor.Agent
             Add(parsed, r, create);
 
             var self = AgentObjectRef.OfRef(reference);
+            if (cameraParent.HasValue) Add(parsed, r, new ParentStep { Target = self, Parent = cameraParent.Value });
             if (optionalName != null) Add(parsed, r, new NameStep { Target = self, Value = optionalName });
             if (hasLayer)
             {
@@ -384,6 +424,51 @@ namespace BH.Services.GameEditor.Agent
 
             r.Done();
             return span;
+        }
+
+        private static ResourceMetaStep ReadResourceMeta(OpReader r)
+        {
+            var kind = r.Choice<AgentResourceKind>("kind", "texture", "font", "audio");
+            var step = new ResourceMetaStep
+            {
+                Kind = kind switch
+                {
+                    AgentResourceKind.Texture => ResourceType.Texture,
+                    AgentResourceKind.Font => ResourceType.Font,
+                    _ => ResourceType.Audio,
+                },
+                Id = r.Int("id"),
+                Title = r.OptionalString("title"),
+                Description = r.OptionalString("description"),
+                Url = r.OptionalString("url"),
+            };
+
+            if (r.Has("sources"))
+            {
+                if (r.Required("sources") is not JArray sources || sources.Any(s => s.Type != JTokenType.String))
+                    throw r.Fail("sources", "a list of texts (where the file came from)");
+                step.Sources = sources.Select(s => s.Value<string>()).ToList();
+            }
+
+            if (r.Has("authors"))
+            {
+                if (r.Required("authors") is not JArray authors)
+                    throw r.Fail("authors", "a list of authors (text or { name, url })");
+                step.Authors = authors.Select(a => ReadAuthor(r, a)).ToList();
+            }
+
+            r.Done();
+            if (step.Title == null && step.Description == null && step.Url == null && step.Sources == null
+                && step.Authors == null)
+                throw r.Fail("title", "given with at least one of title, description, url, sources, authors");
+            return step;
+        }
+
+        private enum AgentResourceKind
+        {
+            Texture,
+            Font,
+            Audio,
         }
 
         private static MetaStep ReadMeta(OpReader r)
@@ -416,12 +501,13 @@ namespace BH.Services.GameEditor.Agent
         private static Author ReadAuthor(OpReader r, JToken token)
         {
             if (token.Type == JTokenType.String)
-                return new Author(new StringValue { Value = token.Value<string>() }, null);
+                return new Author(new StringValue { Value = token.Value<string>() }, string.Empty);
 
             if (token is not JObject obj || obj["name"]?.Type != JTokenType.String)
                 throw r.Fail("value", "every author is a text or { name, url?, credit? }");
 
-            var url = obj["url"]?.Type == JTokenType.String ? obj["url"].Value<string>() : null;
+            // The format holds no null url: an author without one is an empty string, as the editor writes.
+            var url = obj["url"]?.Type == JTokenType.String ? obj["url"].Value<string>() : string.Empty;
             IString credit = obj["credit"]?.Type == JTokenType.String
                 ? new StringValue { Value = obj["credit"].Value<string>() }
                 : null;

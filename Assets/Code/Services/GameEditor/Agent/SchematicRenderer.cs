@@ -43,7 +43,8 @@ namespace BH.Services.GameEditor.Agent
     /// rect - and measures one for <c>frame.stats</c>. Main thread only. </summary>
     public sealed class SchematicRenderer
     {
-        private const float FillAlpha = 0.5f;
+        // Three quarters: an overlap still shows both shapes, and the upper one dominates, so draw order reads.
+        private const float FillAlpha = 0.75f;
         private const int LabelRowTries = 3;
 
         private static readonly (float2, float2, float2)[] UnitQuad =
@@ -106,6 +107,7 @@ namespace BH.Services.GameEditor.Agent
                 var color = AgentVisionMath.ToPixel(
                     AgentVisionMath.MeanColor(shapes.ShapeColorMatrices[shapeIndex]), FillAlpha);
                 var matrix = shapes.ShapeMatrices[shapeIndex];
+                var seen = false;
 
                 foreach (var (a, b, c) in MeshTriangles(composite, shapes.MeshIds[shapeIndex],
                              shapes.ColliderIds[shapeIndex]))
@@ -114,9 +116,10 @@ namespace BH.Services.GameEditor.Agent
                     var pb = view.ToPixel(math.mul(matrix, new float4(b, 0f, 1f)).xy);
                     var pc = view.ToPixel(math.mul(matrix, new float4(c, 0f, 1f)).xy);
                     raster.FillTriangle(pa.x, pa.y, pb.x, pb.y, pc.x, pc.y, color);
+                    seen |= InView(pa, pb, pc, raster);
                 }
 
-                image.Shapes++;
+                if (seen) image.Shapes++;
             }
 
             foreach (var shapeIndex in _order)
@@ -127,15 +130,17 @@ namespace BH.Services.GameEditor.Agent
                 if (!composite.TryGetSlice(colliderId, out var slice)) continue;
 
                 var transform = instances.GlobalTransforms[index];
+                var seen = false;
                 foreach (var (a, b) in Outline(colliderId, slice))
                 {
                     var edge = transform.LocalToGlobal(new TriangleShapeState { point1 = a, point2 = b, point3 = b });
                     var pa = view.ToPixel(edge.point1);
                     var pb = view.ToPixel(edge.point2);
                     raster.DrawLine(pa.x, pa.y, pb.x, pb.y, AgentRules.HazardColor);
+                    seen |= InView(pa, pb, pb, raster);
                 }
 
-                image.Colliders++;
+                if (seen) image.Colliders++;
             }
 
             Span<float2> camera = stackalloc float2[4];
@@ -275,7 +280,10 @@ namespace BH.Services.GameEditor.Agent
 
             foreach (var shapeIndex in _order)
             {
+                // An inactive object is neither drawn nor hit, so an id over empty space would mislead.
                 var index = built.FrameIds.ShapeIndex2Index[shapeIndex];
+                if (!built.FrameInstances.GlobalActiveMasks[index]) continue;
+
                 var centre = image.View.ToPixel(built.FrameInstances.GlobalTransforms[index].GetCenterPoint());
                 if (centre.x < 0f || centre.y < 0f || centre.x >= raster.Width || centre.y >= raster.Height) continue;
 
@@ -304,5 +312,13 @@ namespace BH.Services.GameEditor.Agent
         }
 
         private static bool IsLevelObject(ObjectId id) => id != ObjectId.Null && !id.IsInframe();
+
+        // Whether a triangle's pixel box touches the image: what the legend counts is what the region shows.
+        private static bool InView(float2 a, float2 b, float2 c, Raster raster)
+        {
+            var min = math.min(a, math.min(b, c));
+            var max = math.max(a, math.max(b, c));
+            return max.x >= 0f && max.y >= 0f && min.x < raster.Width && min.y < raster.Height;
+        }
     }
 }

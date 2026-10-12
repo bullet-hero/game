@@ -10,7 +10,8 @@ layer-wide conventions. This file is folder-local.
   leaving that screen); `UiSound` is the closed list of roles, `UiSoundCatalog` maps each to one of
   the game's own audio presets, `UiSoundClassifier` answers which role an element's USS class means,
   `UiSoundThrottle` keeps a comb of identical clips from adding up in phase, `UiSoundScale` is which
-  screen is live and `UiSoundPolicy` is what that screen is allowed to say. **The policy is asked
+  screen is live, `UiSoundPolicy` is what that screen is allowed to say and `UiSoundSilence` holds all
+  of it silent while an AI call runs. **The policy is asked
   inside `PlayUi`**, not in the router that is its loudest caller, because the shared modals,
   `BusyGateService` and the editor's delete all reach the service directly. Volume is PULLED as a
   sound starts rather than pushed by `AudioApplier`, since a one-shot has no state to keep. The
