@@ -297,6 +297,27 @@ do (`Services.Editor`'s `SteamPluginGate`, `SteamPluginBuildVerifier`, `SteamPlu
   the narrowest folder that can hold a native plugin (the `*_Data` next to the executable; a macOS `.app`
   or Gradle project is already a directory, and the output path IS that folder).
 
+## The uninstaller beside an Independent PC build
+
+An Independent (free) Windows, Linux or macOS build carries `unins` beside the player; a store build
+does not, since the store removes it (`UninstallerLayout.Applies`). The program is `BH.UNINS/` in the
+project root, a plain .NET console with no reference to the game, so it can leave for a repository of
+its own. `UninstallerBuildStep` publishes it before the player like the MCP server (a failed publish
+stops the build), and after it - last, `callbackOrder` 100 - copies it and writes `unins.json`.
+
+- **It removes exactly what the manifest lists, and nothing of the player's data.** The manifest names
+  every top-level entry of the player folder at the end of the build (the `.app` alone on macOS),
+  minus the uninstaller and what Unity marks `_DoNotShip`. A file the player put beside the game
+  stays, and the folder goes only once empty. `UninstallManifest.Parse` refuses a name with a separator
+  or `..`, so a tampered manifest cannot reach outside the folder.
+- **No question is asked**, by the author's choice; a running game refuses the whole run instead of
+  leaving half a game. Windows locks a running binary, so a hidden `cmd` deletes `unins.exe` and the
+  emptied folder after the process ends; Linux and macOS unlink it directly.
+- **macOS carries two**, `unins` (arm64) and `unins-x64`, beside the bundle: .NET publishes no universal
+  binary, and arm64 does not run on an Intel Mac.
+- The manifest's shape has two writers that change together: `UninstallerLayout.ManifestJson` (the
+  build) and `UninstallManifest` (the program).
+
 ## Profile generator notes
 
 - **Profiling is one intent expressed twice**, which is why it belongs to the variant and not to the pair:

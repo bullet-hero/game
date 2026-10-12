@@ -161,7 +161,7 @@ namespace BH.Services.Editor.Build
             throw new BuildFailedException(tail.ToString());
         }
 
-        private static ProcessRun Run(string fileName, string arguments, string workingDirectory)
+        internal static ProcessRun Run(string fileName, string arguments, string workingDirectory)
         {
             var lines = new List<string>();
             var info = new ProcessStartInfo(fileName, arguments)
@@ -213,12 +213,12 @@ namespace BH.Services.Editor.Build
             lock (lines) return new List<string>(lines);
         }
 
-        private static string DotNet() => AgentServerLayout.DotNetPath(EditorApplication.applicationContentsPath,
+        internal static string DotNet() => AgentServerLayout.DotNetPath(EditorApplication.applicationContentsPath,
             Application.platform == RuntimePlatform.WindowsEditor);
 
-        private static string ProjectRoot() => Directory.GetParent(Application.dataPath).FullName;
+        internal static string ProjectRoot() => Directory.GetParent(Application.dataPath).FullName;
 
-        private readonly struct ProcessRun
+        internal readonly struct ProcessRun
         {
             public readonly int ExitCode;
             public readonly bool TimedOut;
