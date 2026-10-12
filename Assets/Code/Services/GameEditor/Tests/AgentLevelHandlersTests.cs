@@ -186,5 +186,20 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsEmpty(AgentHistoryLines.Build(h.Buffer.Graph, DateTime.Now));
             h.Dispose();
         }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void History_MarksWhatThePredicateCallsTheAis()
+        {
+            var h = new History();
+            h.Batch("ring");
+
+            var lines = AgentHistoryLines.Build(h.Buffer.Graph, DateTime.Now, _ => false);
+
+            StringAssert.Contains(" current author ", lines[0]);
+            h.Dispose();
+        }
     }
 }

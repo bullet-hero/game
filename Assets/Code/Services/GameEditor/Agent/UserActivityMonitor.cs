@@ -49,12 +49,15 @@ namespace BH.Services.GameEditor.Agent
 
         /// <summary> True while the author plays, drags, scrubs or types, or a write holds the editor.
         /// Playback the AI started (<see cref="HoldPlayback"/>) is not the author's. </summary>
-        public bool IsAuthorBusy => (_playData.playLevel && _playbackHolds == 0)
-                                    || IsWriteBlocked
-                                    || _inputCamera.AnyPointerDown
-                                    || UIFocusUtils.IsEditingText(_panel.Root)
-                                    || _readOnly.IsReadOnly
-                                    || _busyGate.IsBusy;
+        public bool IsAuthorBusy => (_playData.playLevel && _playbackHolds == 0) || IsHandsBusy;
+
+        /// <summary> <see cref="IsAuthorBusy"/> minus playback: what a pause or a play must still wait for.
+        /// </summary>
+        public bool IsHandsBusy => IsWriteBlocked
+                                   || _inputCamera.AnyPointerDown
+                                   || UIFocusUtils.IsEditingText(_panel.Root)
+                                   || _readOnly.IsReadOnly
+                                   || _busyGate.IsBusy;
 
         /// <summary> While held, playback is the AI's own (<c>music.play</c>) and does not make the author
         /// busy. Release it only once that playback has stopped. </summary>

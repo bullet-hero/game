@@ -269,13 +269,17 @@ namespace BH.Services.GameEditor.Agent.Vision
 
         /// <summary> A required time no later than the level's last frame; <paramref name="time"/> is the
         /// level's <see cref="AgentTimeContext"/>, built once per call. </summary>
-        internal static int ReadFrame(JToken token, Level level, string field, TimeAddressContext time)
+        // endInclusive: the end of a range, where the level's end boundary ("s:60" in a 60 s level) means its
+        // last frame rather than one past it.
+        internal static int ReadFrame(JToken token, Level level, string field, TimeAddressContext time,
+            bool endInclusive = false)
         {
             if (token == null || token.Type == JTokenType.Null)
                 throw new AgentException(AgentErrorCode.InvalidParams, $"{field} is required.");
 
             var frame = ReadTime(token, level, field, time);
             var last = LastFrame(level);
+            if (endInclusive && frame == last + 1) return last;
             if (frame > last)
                 throw new AgentException(AgentErrorCode.InvalidParams,
                     $"{field}: frame {frame} is past the level's last frame ({last}).");

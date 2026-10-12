@@ -83,7 +83,11 @@ injected everywhere via VContainer's parent-scope resolution.
   NEST and the pair does not: `PrefabModeService` owns the stack and repoints the pair at the INNERMOST
   open template on every push and pop, keeping its own `ActivePlacement` / `ActivePrefab` (the top of
   the stack) for breadcrumbs. "`ActivePrefabId` is null exactly when `ActiveObjectScope == Level.Game`"
-  holds at every depth: it means no template open, never no NESTED template open. See
+  holds at every depth: it means no template open, never no NESTED template open. **The scope is
+  resolved on every read, never held**: a snapshot operation (`OpLevelRawEdit`, `OpLevelFixRules`, and
+  their undo/redo) replaces `Level.Game` and `Level.Resources`, so a stored reference kept writing to the
+  orphaned copy while the save wrote the new one (edits lost, found by the MCP audit of gv 1.3.0). The
+  pair stores only `ActivePrefabId`, looked up in `Level.Resources.Prefabs` each time. See
   `Docs/Editor/PREFAB_MODE.md`. `SelectionService.Select` is not gated on `ActivePrefabId` - it was a
   no-op while it was set, which is what made multi-selection impossible in Prefab Mode.
 - **`AvatarPresence` is written by the avatar and read by whatever is drawn with it**: one number, [0, 1]

@@ -9,10 +9,11 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
     // A write is over within its frame, so "working" is held for a moment after it ends to be readable.
+    // A client may connect for each step and leave (a script per batch), so a disconnect is held too.
 
-    /// <summary> The AI presence badge, shown only while a client is connected: the word AI coloured by
-    /// state (idle, working, last call failed) with the state in words as its tooltip, and a cross that
-    /// stops the client. </summary>
+    /// <summary> The AI presence badge, shown while a client is connected and for a moment after it leaves:
+    /// the word AI coloured by state (idle, working, last call failed) with the state in words as its
+    /// tooltip, and a cross that stops the client. </summary>
     public class AgentBadgeView : View
     {
         // The same word in every language: the state is the colour, the words are the tooltip.
@@ -23,6 +24,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private const string WorkingClass = "agent-badge--working";
         private const string FailedClass = "agent-badge--failed";
         private const long WorkingHoldMs = 1500;
+        private const long DisconnectHoldMs = 30000;
         private const int MaxCaption = 48;
         private const int MaxFailure = 160;
 
@@ -35,7 +37,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _disposables = new(7);
 
         private IVisualElementScheduledItem _hold;
+        private IVisualElementScheduledItem _disconnectHold;
         private string _shownCaption;
+        private bool _wasConnected;
+        private bool _holdingDisconnect;
 
         public AgentBadgeView(ILocalizedText text, AgentBridgeService bridge, AgentPresence presence,
             VisualElement root) : base(root)
@@ -54,12 +59,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             base.InitializeImpl();
 
             _button.SubscribeCallback<ClickEvent>(_ => OnStop()).AddTo(_disposables);
-            _bridge.StateChanged.Subscribe(_ => Refresh()).AddTo(_disposables);
+            _bridge.StateChanged.Subscribe(OnStateChanged).AddTo(_disposables);
             _bridge.StoppedChanged.Subscribe(_ => Refresh()).AddTo(_disposables);
             _bridge.CallFailureChanged.Subscribe(_ => Refresh()).AddTo(_disposables);
             _presence.WorkChanged.Subscribe(OnWorkChanged).AddTo(_disposables);
             _text.LanguageChanged.Subscribe(_ => Refresh()).AddTo(_disposables);
 
+            _wasConnected = _bridge.State == AgentBridgeState.Connected;
             Refresh();
         }
 
@@ -67,7 +73,26 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.DisposeImpl();
             _hold?.Pause();
+            _disconnectHold?.Pause();
             _disposables.Dispose();
+        }
+
+        private void OnStateChanged(AgentBridgeState state)
+        {
+            _disconnectHold?.Pause();
+            _holdingDisconnect = _wasConnected && state == AgentBridgeState.Listening;
+            _wasConnected = state == AgentBridgeState.Connected;
+
+            if (_holdingDisconnect)
+            {
+                _disconnectHold = Root.schedule.Execute(() =>
+                {
+                    _holdingDisconnect = false;
+                    Refresh();
+                }).StartingIn(DisconnectHoldMs);
+            }
+
+            Refresh();
         }
 
         private void OnWorkChanged(string caption)
@@ -95,7 +120,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void Refresh()
         {
-            var visible = !_bridge.Stopped && _bridge.State == AgentBridgeState.Connected;
+            var state = _bridge.State;
+            var visible = !_bridge.Stopped && (state == AgentBridgeState.Connected ||
+                                               (_holdingDisconnect && state == AgentBridgeState.Listening));
 
             Root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             if (!visible) return;

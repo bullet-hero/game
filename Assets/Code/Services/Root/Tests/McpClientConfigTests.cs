@@ -27,9 +27,9 @@ namespace BH.Services.Root.Tests
         {
             var data = Path.GetFullPath(Path.Combine("game", "Bullet Hero_Data"));
 
-            Assert.AreEqual(Path.GetFullPath(Path.Combine("game", "mcp.exe")),
+            Assert.AreEqual(Path.GetFullPath(Path.Combine("game", "BH.MCP.exe")),
                 McpClientConfig.BuildCommand(AgentOs.Windows, data, Architecture.X64));
-            Assert.AreEqual(Path.GetFullPath(Path.Combine("game", "mcp")),
+            Assert.AreEqual(Path.GetFullPath(Path.Combine("game", "BH.MCP")),
                 McpClientConfig.BuildCommand(AgentOs.Linux, data, Architecture.X64));
         }
 
@@ -42,7 +42,7 @@ namespace BH.Services.Root.Tests
             var data = Path.GetFullPath(Path.Combine("Game.app", "Contents"));
 
             Assert.AreEqual(Path.GetFullPath(Path.Combine("Game.app", "Contents", "Resources", "mcp",
-                    "osx-arm64", "mcp")),
+                    "osx-arm64", "BH.MCP")),
                 McpClientConfig.BuildCommand(AgentOs.MacOs, data, Architecture.Arm64));
         }
 
@@ -54,7 +54,7 @@ namespace BH.Services.Root.Tests
         {
             var root = Path.GetFullPath("project");
             var expected = Path.GetFullPath(Path.Combine("project", "BH.MCP", "bin", "publish", "win-x64",
-                "mcp.exe"));
+                "BH.MCP.exe"));
 
             Assert.AreEqual(expected, McpClientConfig.EditorCommand(AgentOs.Windows, root, Architecture.X64));
         }
@@ -65,10 +65,10 @@ namespace BH.Services.Root.Tests
         [Category(Metadata.Category.Easy)]
         public void Json_EscapesBackslashesAndCarriesBothPaths()
         {
-            var json = McpClientConfig.Json("C:\\Game\\mcp.exe", "C:\\Users\\a\\endpoint.json");
+            var json = McpClientConfig.Json("C:\\Game\\BH.MCP.exe", "C:\\Users\\a\\endpoint.json");
 
             StringAssert.Contains("\"bullet-hero\"", json);
-            StringAssert.Contains("\"command\": \"C:\\\\Game\\\\mcp.exe\"", json);
+            StringAssert.Contains("\"command\": \"C:\\\\Game\\\\BH.MCP.exe\"", json);
             StringAssert.Contains("\"args\": [\"--endpoint\", \"C:\\\\Users\\\\a\\\\endpoint.json\"]", json);
         }
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BH.GameEditor.Agent;
 using BH.GameEditor.Services;
 using BH.SDK.Agent;
 using BH.SDK.Agent.Messages;
@@ -24,6 +25,10 @@ namespace BH.Services.GameEditor.Agent
         private Func<string> _previousSessionIdSource;
         private OperationNode _lastCurrent;
         private int _aiWriteDepth;
+
+        // Ids of the history nodes the AI made outside a batch (raw edit, rule fix, command, import), so the
+        // history shows them as the AI's like the change log does.
+        private readonly HashSet<int> _aiNodes = new();
 
         /// <summary> Moves on every applied edit, undo, redo and history step, and on a level open.
         /// </summary>
@@ -88,7 +93,10 @@ namespace BH.Services.GameEditor.Agent
 
             // Forward (an edit or a redo): the node now current. Back (an undo): the node left behind.
             if (current != null && current.Parent == _lastCurrent)
+            {
                 _log.Record(Revision, source, current.NameKey, current.Caption);
+                if (source == AgentChangeSource.Ai) _aiNodes.Add(current.Id);
+            }
             else if (_lastCurrent != null && _lastCurrent.Parent == current)
                 _log.Record(Revision, source, _lastCurrent.NameKey, UndoCaption);
             else
@@ -96,6 +104,11 @@ namespace BH.Services.GameEditor.Agent
 
             _lastCurrent = current;
         }
+
+        /// <summary> Whether the AI made <paramref name="node"/>: a batch, or a step it ran in this session.
+        /// </summary>
+        public bool IsAiNode(OperationNode node)
+            => node.NameKey == OpAgentBatch.NameKey || _aiNodes.Contains(node.Id);
 
         /// <summary> The caption of an entry that took a step back. </summary>
         public const string UndoCaption = "undo";

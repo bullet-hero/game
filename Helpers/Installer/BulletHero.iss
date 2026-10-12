@@ -43,6 +43,9 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
+; Restart Manager closes a console program with Ctrl+C to its whole console, which takes down the
+; MCP client (a terminal) sharing it. The [Code] section kills the server alone instead.
+CloseApplicationsFilterExcludes=BH.MCP.exe
 WizardStyle=modern dynamic
 Compression=lzma2/max
 SolidCompression=yes
@@ -78,3 +81,39 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// An MCP client keeps the bundled server running, and a running image cannot be overwritten or
+// deleted: upgrade and uninstall both kill the copy in {app} first, and only that copy.
+const
+  ServerExe = 'BH.MCP.exe';
+
+procedure StopServer();
+var
+  Path, Script: String;
+  ResultCode: Integer;
+begin
+  Path := ExpandConstant('{app}\') + ServerExe;
+  if not FileExists(Path) then Exit;
+
+  StringChangeEx(Path, '''', '''''', True);
+  Script := 'Get-Process -Name BH.MCP -ErrorAction SilentlyContinue | ' +
+    'Where-Object { $_.Path -eq ''' + Path + ''' } | ' +
+    'ForEach-Object { $_.Kill(); [void]$_.WaitForExit(5000) }';
+  // {sysnative}: Setup is 32-bit, and a 32-bit PowerShell reads a 64-bit process's path as empty.
+  Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' + Script + '"',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Log('Stopped the MCP server running from {app}, PowerShell exit code ' + IntToStr(ResultCode));
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  StopServer();
+  Result := '';
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then StopServer();
+end;

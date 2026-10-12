@@ -109,6 +109,40 @@ namespace BH.Services.GameEditor.Agent.Read
 
         /// <summary> The keys of one track inside <c>[from, to]</c> (global frames), in frame order, windowed
         /// by the paging; <paramref name="total"/> counts them before the window. </summary>
+        /// <summary> One level track's keys inside <c>[from, to]</c> (global frames, as stored), windowed
+        /// by the paging; <paramref name="total"/> counts them before the window. </summary>
+        public static List<AgentKey> LevelKeys(Level level, KeyTrack track, int? from, int? to,
+            AgentPagedRequest paging, out int total)
+        {
+            var model = AgentLevelTracks.Get(level, track);
+            var matching = new List<IFrame>();
+            for (var i = 0; i < model.Count; i++)
+            {
+                var key = model.At(i);
+                if (from.HasValue && key.Frame < from.Value) continue;
+                if (to.HasValue && key.Frame > to.Value) continue;
+                matching.Add(key);
+            }
+
+            matching.Sort((a, b) => a.Frame.CompareTo(b.Frame));
+            total = matching.Count;
+
+            AgentPaging.Window(paging, matching.Count, out var start, out var end);
+            var keys = new List<AgentKey>(end - start);
+            for (var i = start; i < end; i++)
+            {
+                var key = matching[i];
+                keys.Add(new AgentKey
+                {
+                    Frame = key.Frame,
+                    Ease = (key as IKeyframe)?.Ease.ToString(),
+                    Value = ValueOf(key),
+                });
+            }
+
+            return keys;
+        }
+
         public static List<AgentKey> Keys(RectObject obj, KeyTrack track, int? from, int? to,
             AgentPagedRequest paging, out int total)
         {
@@ -142,13 +176,31 @@ namespace BH.Services.GameEditor.Agent.Read
         }
 
         // The mirror of AgentKeyTracks.Build: a key with one payload member shows that member alone.
-        private static JToken ValueOf(IKeyframe key)
+
+        /// <summary> A key's value in the form <c>key</c> and <c>levelkey</c> take. </summary>
+        public static JToken ValueOf(IFrame key)
         {
             var whole = (JObject)AgentValueCodec.Encode(key);
             whole.Remove(AgentValueCodec.MemberName(typeof(IKeyframe).GetProperty(nameof(IKeyframe.Ease))));
 
             var payload = AgentValueCodec.MembersOf(key.GetType()).Where(m => m.Name != nameof(IKeyframe.Ease)).ToList();
             return payload.Count == 1 ? whole[AgentValueCodec.MemberName(payload[0])] : whole;
+        }
+
+        /// <summary> A default key of <paramref name="keyframeType"/> in that form, or null when the type
+        /// cannot be built without arguments. </summary>
+        public static JToken FormOf(Type keyframeType)
+        {
+            if (keyframeType.IsInterface || keyframeType.IsAbstract) return null;
+
+            try
+            {
+                return Activator.CreateInstance(keyframeType) is IFrame key ? ValueOf(key) : null;
+            }
+            catch (Exception e) when (e is MissingMethodException || e is AgentValueException)
+            {
+                return null;
+            }
         }
 
         private static JObject SpanJson(FrameSpan span) => new()

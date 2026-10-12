@@ -182,6 +182,7 @@ namespace BH.Services.GameEditor.Agent
 
             _lastCreated = step.CreatedIds;
             warnings.AddRange(context.Warnings);
+            WarnFewerThanCount(step, warnings);
             if (_gameData.ActivePrefabId != null) context.Hint(AgentHintKey.PrefabMode);
 
             var result = new GeneratorRunResult
@@ -267,6 +268,22 @@ namespace BH.Services.GameEditor.Agent
             return parameters;
         }
 
+        // A generator places only what its timing fits into [start, end) (a stagger, a travel time), silently.
+        private static void WarnFewerThanCount(GeneratorRunStep step, List<string> warnings)
+        {
+            var field = step.Parameters?.GetType().GetField(CountField);
+            if (field == null || field.FieldType != typeof(int)) return;
+
+            var asked = (int)field.GetValue(step.Parameters);
+            if (step.CreatedIds.Length >= asked) return;
+
+            warnings.Add($"{CountField} {asked} asked, {step.CreatedIds.Length} objects created (groups included): " +
+                         "the rest did not fit [start, end) with the generator's timing; widen the window or " +
+                         "shorten its stagger.");
+        }
+
+        private const string CountField = "Count";
+
         // A shape field takes a catalog name as well as a guid, as the shape verb does.
         private JObject ResolveShapeNames(IGenerator generator, JObject values)
         {
@@ -325,9 +342,9 @@ namespace BH.Services.GameEditor.Agent
 
         private string NameOf(IGenerator generator)
             => _text != null && _text.TryGetTemplate(generator.NameKey, English, out var name)
-                && !string.IsNullOrWhiteSpace(name)
-                    ? name
-                    : GeneratorTextService.Humanize(generator.NameKey);
+                             && !string.IsNullOrWhiteSpace(name)
+                ? name
+                : GeneratorTextService.Humanize(generator.NameKey);
 
         // English, whatever the author's language: the hint's first paragraph, without its markup.
         private string DescriptionOf(IGenerator generator)

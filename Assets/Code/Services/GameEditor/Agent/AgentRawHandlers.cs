@@ -184,7 +184,8 @@ namespace BH.Services.GameEditor.Agent
             {
                 Path = node.Path,
                 Kind = node.Kind.ToString(),
-                Type = node.DeclaredType?.Name ?? string.Empty,
+                Type = TypeName(node.Kind == RawNodeKind.Leaf ? node.DeclaredType : node.Read()?.GetType()
+                                                                                    ?? node.DeclaredType),
                 Summary = RawValueCodec.Summarize(node, _serialization.Serializer, MaxSummary),
             };
 
@@ -205,6 +206,19 @@ namespace BH.Services.GameEditor.Agent
                 result.Children.Add(Line(node.Children[i]));
 
             return result;
+        }
+
+        // What the node holds, not what its slot is declared as (a shape in a RectObject slot reads ShapeObject),
+        // with C# generics instead of the CLR's backtick names.
+        private static string TypeName(Type type)
+        {
+            if (type == null) return string.Empty;
+            if (!type.IsGenericType) return type.Name;
+
+            var name = type.Name;
+            var tick = name.IndexOf('`');
+            if (tick >= 0) name = name.Substring(0, tick);
+            return $"{name}<{string.Join(", ", type.GetGenericArguments().Select(TypeName))}>";
         }
 
         private string Line(RawNode node)

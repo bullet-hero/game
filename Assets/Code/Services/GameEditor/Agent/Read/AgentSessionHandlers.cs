@@ -81,7 +81,7 @@ namespace BH.Services.GameEditor.Agent.Read
             var request = AgentRequest.Read<HistoryGetRequest>(parameters);
             RequireLevel();
 
-            var lines = AgentHistoryLines.Build(_buffer.Graph, DateTime.Now);
+            var lines = AgentHistoryLines.Build(_buffer.Graph, DateTime.Now, _session.IsAiNode);
             return Done(AgentScope.Stamp(_gameData, _session, AgentPaging.Page(request, lines)));
         }
 

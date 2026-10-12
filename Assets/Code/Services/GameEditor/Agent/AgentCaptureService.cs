@@ -105,6 +105,26 @@ namespace BH.Services.GameEditor.Agent
             new PlayDataPlayhead(_playData, _player, _gameData).SeekPaused(frame);
         }
 
+        // A pause is not fighting the author: the editor plays a level the moment it opens, and an AI that
+        // cannot stop it can never capture. Only hands on the editor (drag, scrub, typing) refuse.
+
+        /// <summary> Plays or pauses the editor, from <paramref name="frame"/> when given. </summary>
+        public void SetPlayback(bool playing, int? frame)
+        {
+            if (_busy.IsBusy || _export.IsRunning)
+                throw new AgentException(AgentErrorCode.Busy, "A save or an export is running; retry in a moment.");
+
+            if (IsCapturing || _activity.IsHandsBusy)
+                throw new AgentException(AgentErrorCode.UserBusy,
+                    "The author is dragging, scrubbing or typing; retry when they stop.");
+
+            var playhead = new PlayDataPlayhead(_playData, _player, _gameData);
+            if (frame.HasValue) playhead.SeekPaused(frame.Value);
+
+            if (playing) playhead.Play();
+            else playhead.Pause();
+        }
+
         /// <summary> Renders every frame in <paramref name="frames"/>, in order, at
         /// <paramref name="width"/> x <paramref name="height"/>, then returns or leaves the playhead per
         /// <paramref name="after"/>. One preempt aborts the whole run. </summary>
@@ -301,7 +321,8 @@ namespace BH.Services.GameEditor.Agent
 
             public void Play() => _player.Resume();
 
-            public void Pause() => _player.Pause();
+            // The editor's own pause: PlayerService.Pause is the game's and would also stop the inframe services.
+            public void Pause() => _playData.playLevel = false;
 
             public void SeekPaused(int frame)
             {

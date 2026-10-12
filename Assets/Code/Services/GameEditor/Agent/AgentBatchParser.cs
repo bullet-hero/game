@@ -123,10 +123,15 @@ namespace BH.Services.GameEditor.Agent
                     r.Done();
                     break;
                 case "shape":
-                    var shape = new ShapeStep { Target = r.Ref("id"), Shape = r.OptionalString("shape") };
+                    var shape = new ShapeStep
+                    {
+                        Target = r.Ref("id"), Shape = r.OptionalString("shape"), Collider = r.OptionalString("collider"),
+                    };
                     if (r.Has("shader")) shape.Shader = r.Choice<ShaderType>("shader");
-                    if (shape.Shape == null && !shape.Shader.HasValue) throw r.Fail("shape", "give shape and/or shader");
                     r.Done();
+                    if (shape.Shape == null && shape.Collider == null && !shape.Shader.HasValue)
+                        throw new AgentException(AgentErrorCode.InvalidParams,
+                            $"ops[{r.Index}] (shape): give at least one of shape, collider, shader.");
                     Add(parsed, r, shape);
                     break;
                 case "text":
@@ -232,6 +237,7 @@ namespace BH.Services.GameEditor.Agent
             var reference = r.NewRef();
             var step = new AudioTrackStep { Ref = reference, Start = r.Frame("start") };
             var fields = ReadAudioFields(r, new AudioSetStep { Target = AgentObjectRef.OfRef(reference) }, step.Start);
+            fields.FitToClip = !fields.Duration.HasValue && fields.Resource.HasValue;
             r.Done();
 
             Add(parsed, r, step);
@@ -311,6 +317,9 @@ namespace BH.Services.GameEditor.Agent
             var duration = hasDuration ? r.Duration("duration", create.Start) : 0;
             var shape = r.OptionalString("shape");
             if (shape != null && kind != AgentObjectKind.Shape) throw r.Fail("shape", "only a shape object has one");
+            var collider = r.OptionalString("collider");
+            if (collider != null && kind != AgentObjectKind.Shape)
+                throw r.Fail("collider", "only a shape object has one");
 
             r.Done();
             parsed.Creates++;
@@ -325,7 +334,8 @@ namespace BH.Services.GameEditor.Agent
             }
 
             if (hasDuration) Add(parsed, r, new SpanStep { Target = self, Start = create.Start, Duration = duration });
-            if (shape != null) Add(parsed, r, new ShapeStep { Target = self, Shape = shape });
+            if (shape != null || collider != null)
+                Add(parsed, r, new ShapeStep { Target = self, Shape = shape, Collider = collider });
         }
 
         private static SpanStep ReadSpan(OpReader r)

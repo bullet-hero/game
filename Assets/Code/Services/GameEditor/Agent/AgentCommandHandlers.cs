@@ -39,19 +39,24 @@ namespace BH.Services.GameEditor.Agent
 
         public UniTask<JToken> List(JToken parameters, CancellationToken token)
         {
-            var request = Read.AgentRequest.Read<AgentPagedRequest>(parameters);
+            var request = Read.AgentRequest.Read<CommandListRequest>(parameters);
 
+            // No UI labels: they come in the author's language and tell the AI nothing the id does not.
             var lines = new List<string>();
             foreach (var pair in AgentCommandWhitelist.Allowed)
             {
                 var state = _commands.TryGet(pair.Key, out var command) && command.CanExecute
                     ? "available"
                     : "unavailable now";
-                lines.Add($"{pair.Key} allowed ({state}) - {_commands.GetLabel(pair.Key)}: {pair.Value}");
+                lines.Add($"{pair.Key} allowed ({state}): {pair.Value}");
             }
 
-            foreach (var pair in AgentCommandWhitelist.Excluded)
-                lines.Add($"{pair.Key} excluded - {_commands.GetLabel(pair.Key)}: {pair.Value}");
+            if (request.All == true)
+                foreach (var pair in AgentCommandWhitelist.Excluded)
+                    lines.Add($"{pair.Key} excluded: {pair.Value}");
+            else
+                lines.Add($"({AgentCommandWhitelist.Excluded.Count} more commands are excluded; all: true lists " +
+                          "them with the tool to use instead)");
 
             var result = AgentPaging.Page(request, lines);
             AgentScope.Stamp(_gameData, _session, result);

@@ -79,7 +79,8 @@ namespace BH.Services.Editor.Agent
             if (topic.Name == AgentGuideManifest.Context) return ContextTopic();
 
             var builder = new StringBuilder();
-            builder.Append("# Guide: ").Append(topic.Name).Append("\n\n").Append(Capitalize(topic.Summary)).Append('\n');
+            builder.Append("# Guide: ").Append(topic.Name).Append("\n\n").Append(Capitalize(topic.Summary))
+                .Append('\n');
 
             if (topic.Pages.Count == 0)
             {
@@ -88,8 +89,11 @@ namespace BH.Services.Editor.Agent
                 return builder.ToString();
             }
 
-            foreach (var page in topic.Pages)
+            foreach (var entry in topic.Pages)
             {
+                var mark = entry.IndexOf(AgentGuideManifest.SectionMark);
+                var page = mark < 0 ? entry : entry.Substring(0, mark);
+
                 var markdown = readPage(page);
                 if (markdown == null)
                 {
@@ -97,11 +101,35 @@ namespace BH.Services.Editor.Agent
                     continue;
                 }
 
+                if (mark >= 0)
+                {
+                    var heading = entry.Substring(mark + 1);
+                    markdown = Section(markdown, heading);
+                    if (markdown == null)
+                    {
+                        errors.Add($"topic {topic.Name}: {page} has no section \"## {heading}\"");
+                        continue;
+                    }
+                }
+
                 builder.Append("\n---\n\nSource: ").Append(SiteAddress(page)).Append("\n\n");
                 builder.Append(RenderPage(page, markdown, errors).Trim('\n')).Append('\n');
             }
 
             return builder.ToString();
+        }
+
+        /// <summary> One <c>##</c> section of a page, its heading included, up to the next <c>##</c>; null when
+        /// the page has no such heading. </summary>
+        public static string Section(string markdown, string heading)
+        {
+            var lines = (markdown ?? string.Empty).Replace("\r\n", "\n").Split('\n');
+            var start = Array.IndexOf(lines, "## " + heading);
+            if (start < 0) return null;
+
+            var end = start + 1;
+            while (end < lines.Length && !lines[end].StartsWith("## ", StringComparison.Ordinal)) end++;
+            return string.Join("\n", lines, start, end - start);
         }
 
         /// <summary> The <c>index</c> topic: every topic with what it answers. </summary>
@@ -121,7 +149,8 @@ namespace BH.Services.Editor.Agent
             var builder = new StringBuilder("# Guide: context\n\n");
             builder.Append("The level's ai/CONTEXT.md is what the next session reads first. Read it with ")
                 .Append("context_read before working; record what a later session needs with context_write ")
-                .Append("(appendSection adds under a heading). It is a file in the level folder, not an undo step.\n\n")
+                .Append(
+                    "(heading with text appends under a heading). It is a file in the level folder, not an undo step.\n\n")
                 .Append("Sections:\n\n");
 
             foreach (var section in AiContextDocument.Sections)
@@ -187,7 +216,8 @@ namespace BH.Services.Editor.Agent
             }
 
             foreach (var pair in byName)
-                if (!repeated.Contains(pair.Key)) titles.TryAdd(pair.Key, pair.Value);
+                if (!repeated.Contains(pair.Key))
+                    titles.TryAdd(pair.Key, pair.Value);
 
             return titles;
         }

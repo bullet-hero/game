@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
@@ -53,6 +54,10 @@ namespace BH.GameEditor.Agent
         }
 
         public OperationPool Pool { get; }
+
+        /// <summary> The length in seconds of a loaded audio resource's clip, or null; absent outside the
+        /// game, where no clip is ever loaded. </summary>
+        public Func<SDK.Models.Primitives.Resources.AudioResourceId, float?> ClipLength { get; set; }
 
         /// <summary> The object dictionary the batch writes to; set when the batch first runs. </summary>
         public IObjectScope Scope { get; private set; }

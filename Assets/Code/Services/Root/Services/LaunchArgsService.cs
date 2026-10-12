@@ -107,6 +107,9 @@ namespace BH.Services.Root.Services
             return false;
         }
 
+        /// <summary> Forgets a level target nothing matched, so a later scan cannot open it unasked. </summary>
+        public void DropPendingLevel() => _pendingLevelTarget = null;
+
         // Spent like every other request: the menu is walked back INTO and must not reopen settings.
 
         /// <summary> Whether the menu should open the settings screen over itself, and on which page

@@ -35,7 +35,7 @@ build step and Copy client config both resolve through it.
   The throw a `Pending()` makes after `Stop()` is a clean shutdown only while the run's token is cancelled.
 - **One client at a time.** A second connection is answered `busy` and closed from the accept thread.
 - **The endpoint file is deleted only when it still carries this run's token**, so a second game instance
-  that took the file over keeps it.
+  that took the file over keeps it. The game's own `instances/<pid>.json` is always deleted.
 - **Stop is `StopClients`** (the editor's AI badge): the client is dropped, its call in flight cancelled through
   the per-client token, and every later handshake refused `stopped` until the bridge is switched off (the badge
   hides while stopped, so it offers no Allow). Not stored.

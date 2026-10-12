@@ -63,7 +63,7 @@ namespace BH.Services.GameEditor.Agent.Music
             if (request.From != null && request.From.Type != JTokenType.Null)
                 from = AgentVisionHandlers.ReadFrame(request.From, level, "from", time);
             if (request.To != null && request.To.Type != JTokenType.Null)
-                to = AgentVisionHandlers.ReadFrame(request.To, level, "to", time);
+                to = AgentVisionHandlers.ReadFrame(request.To, level, "to", time, endInclusive: true);
             if (to < from)
                 throw new AgentException(AgentErrorCode.InvalidParams,
                     $"the range f{from}-f{to} is empty (to before from, or the clip ends before it starts).");

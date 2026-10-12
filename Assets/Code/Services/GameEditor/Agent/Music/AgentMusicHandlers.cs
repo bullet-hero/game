@@ -216,9 +216,14 @@ namespace BH.Services.GameEditor.Agent.Music
             var level = OpenLevel(refuseTemplate: true);
             var time = AgentTimeContext.Of(level);
             var from = AgentVisionHandlers.ReadFrame(request.From, level, "from", time);
-            var to = AgentVisionHandlers.ReadFrame(request.To, level, "to", time);
+            var to = AgentVisionHandlers.ReadFrame(request.To, level, "to", time, endInclusive: true);
             if (to < from)
                 throw new AgentException(AgentErrorCode.InvalidParams, $"to ({to}) is before from ({from}).");
+
+            if (_capture.AudioMuted)
+                throw new AgentException(AgentErrorCode.Refused,
+                    "The editor's audio is muted, so the author would hear nothing; ask them to unmute it first.",
+                    new AgentErrorData { Reason = "muted" });
 
             var seconds = (to - from + 1) / (double)level.Settings.Fps;
             if (seconds > AgentRules.MaxPlaySeconds)
@@ -236,7 +241,6 @@ namespace BH.Services.GameEditor.Agent.Music
             var note = outcome == AgentPlayheadOutcome.Returned
                 ? $"Played; the playhead went back to frame {playhead}."
                 : $"Played; the playhead stays on frame {playhead}, paused.";
-            if (_capture.AudioMuted) note += " The editor's audio is muted, so the author heard nothing.";
 
             var result = new MusicPlayResult
             {
@@ -300,7 +304,7 @@ namespace BH.Services.GameEditor.Agent.Music
                 : AgentVisionHandlers.ReadFrame(fromToken, level, "from", time);
             to = toToken == null || toToken.Type == JTokenType.Null
                 ? AgentVisionHandlers.LastFrame(level)
-                : AgentVisionHandlers.ReadFrame(toToken, level, "to", time);
+                : AgentVisionHandlers.ReadFrame(toToken, level, "to", time, endInclusive: true);
 
             if (to < from)
                 throw new AgentException(AgentErrorCode.InvalidParams, $"to ({to}) is before from ({from}).");

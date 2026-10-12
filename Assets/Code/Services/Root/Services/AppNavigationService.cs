@@ -8,6 +8,7 @@ using BH.Services.Shared.Agent;
 using BH.Services.Shared.Launch;
 using BH.Services.Shared.Progress;
 using Cysharp.Threading.Tasks;
+using UniRx;
 
 namespace BH.Services.Root.Services
 {
@@ -66,20 +67,45 @@ namespace BH.Services.Root.Services
             var args = LaunchArgsParser.Parse(LaunchArgsParser.Split(line ?? string.Empty));
             Check(args, _scopes.IsSwapping, _busy.IsBusy, _guards.ToArray());
 
-            _launchArgs.Request(args);
+            // Armed as the incoming scope opens, never before: the outgoing screen lives on for the frames
+            // the loading screen takes to paint, and a browser in it would take the level and load it there.
             var key = LaunchArgsService.ScopeKeyOf(args) ?? _scopes.BootKey;
-            _scopes.Load(key);
-
-            await UniTask.WaitUntil(() => !_scopes.IsSwapping, cancellationToken: token);
+            using (_scopes.OnLoad.Take(1).Subscribe(_ => _launchArgs.Request(args)))
+            {
+                _scopes.Load(key);
+                await UniTask.WaitUntil(() => !_scopes.IsSwapping, cancellationToken: token);
+            }
 
             if (_scopes.ActiveKey != key)
                 throw new AgentException(AgentErrorCode.Refused, "The author cancelled the screen load.");
 
+            var warnings = args.Diagnostics.ToList();
+            if (args.HasLevelTarget && !await WaitForLevelTarget(token))
+            {
+                _launchArgs.DropPendingLevel();
+                warnings.Add($"no level matches '{args.LevelTarget}': give a level id as level_list prints it, " +
+                             "or its folder name. Nothing was opened.");
+            }
+
             return new AppNavigateResult
             {
                 Screen = key.ToLowerInvariant(),
-                Warnings = args.Diagnostics.ToList(),
+                Warnings = warnings,
             };
+        }
+
+        /// <summary> How long a navigation waits for its level target to be found and opened. </summary>
+        public const int LevelTargetWaitSeconds = 30;
+
+        // The target is taken by a browser once its scan finds it, and the open that follows holds the busy
+        // slot; both done means the level is up, and the caller's next session.status sees it.
+        private async UniTask<bool> WaitForLevelTarget(CancellationToken token)
+        {
+            var found = UniTask.WaitUntil(() => !_launchArgs.HasPendingLevel && !_busy.IsBusy,
+                cancellationToken: token);
+            var timeout = UniTask.Delay(TimeSpan.FromSeconds(LevelTargetWaitSeconds), cancellationToken: token);
+            await UniTask.WhenAny(found, timeout);
+            return !_launchArgs.HasPendingLevel;
         }
 
         private sealed class Guard : IDisposable

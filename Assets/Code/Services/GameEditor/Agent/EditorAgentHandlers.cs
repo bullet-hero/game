@@ -81,6 +81,7 @@ namespace BH.Services.GameEditor.Agent
             Add(AgentProtocol.Methods.ObjectQuery, _reader.ObjectQuery);
             Add(AgentProtocol.Methods.ObjectGet, _reader.ObjectGet);
             Add(AgentProtocol.Methods.KeysGet, _reader.KeysGet);
+            Add(AgentProtocol.Methods.LevelKeysGet, _reader.LevelKeysGet);
             Add(AgentProtocol.Methods.EventsGet, _reader.EventsGet);
             Add(AgentProtocol.Methods.ResourcesList, _reader.ResourcesList);
             Add(AgentProtocol.Methods.ShapesFind, _reader.ShapesFind);
@@ -123,6 +124,7 @@ namespace BH.Services.GameEditor.Agent
             Add(AgentProtocol.Methods.ViewFilmstrip, _capture.ViewFilmstrip);
             Add(AgentProtocol.Methods.PlayheadGet, _capture.PlayheadGet);
             Add(AgentProtocol.Methods.PlayheadSet, _capture.PlayheadSet);
+            Add(AgentProtocol.Methods.PlaybackSet, _capture.PlaybackSet);
 
             Add(AgentProtocol.Methods.MusicAnalyze, _music.Analyze);
             Add(AgentProtocol.Methods.MusicTable, _music.Table);

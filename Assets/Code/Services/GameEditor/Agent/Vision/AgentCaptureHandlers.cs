@@ -68,7 +68,7 @@ namespace BH.Services.GameEditor.Agent.Vision
                 Height = image.Height,
                 Legend = $"frame {frame} rendered through the level camera at {image.Width}x{image.Height} px, " +
                          "as the player sees it (black bars where the camera's aspect differs); editor overlays " +
-                         $"hidden. {PlayheadNote(run.Outcome, playhead)}",
+                         $"hidden. {PlayheadNote(run.Outcome, playhead)}{CapNote(request.Size, side)}",
             };
 
             return JObject.FromObject(AgentScope.Stamp(_gameData, _session, result));
@@ -130,6 +130,18 @@ namespace BH.Services.GameEditor.Agent.Vision
             return UniTask.FromResult<JToken>(JObject.FromObject(Playhead()));
         }
 
+        public UniTask<JToken> PlaybackSet(JToken parameters, CancellationToken token)
+        {
+            var request = Read.AgentRequest.Read<PlaybackSetRequest>(parameters);
+            var level = OpenLevel(refuseTemplate: false);
+            int? frame = request.Frame == null || request.Frame.Type == JTokenType.Null
+                ? null
+                : AgentVisionHandlers.ReadFrame(request.Frame, level, "frame", AgentTimeContext.Of(level));
+
+            _capture.SetPlayback(request.Playing, frame);
+            return UniTask.FromResult<JToken>(JObject.FromObject(Playhead()));
+        }
+
         /// <summary> The frames a filmstrip request names: its explicit list, or a range spread evenly.
         /// </summary>
         public static List<int> FilmstripFrames(ViewFilmstripRequest request, Level level, out string note)
@@ -158,7 +170,9 @@ namespace BH.Services.GameEditor.Agent.Vision
             var from = request.From == null
                 ? FrameRules.MinFrame
                 : AgentVisionHandlers.ReadFrame(request.From, level, "from", time);
-            var to = request.To == null ? last : AgentVisionHandlers.ReadFrame(request.To, level, "to", time);
+            var to = request.To == null
+                ? last
+                : AgentVisionHandlers.ReadFrame(request.To, level, "to", time, endInclusive: true);
             if (to < from)
                 throw new AgentException(AgentErrorCode.InvalidParams, $"to ({to}) is before from ({from}).");
 
@@ -190,6 +204,11 @@ namespace BH.Services.GameEditor.Agent.Vision
                 ? label + " " + position
                 : label;
         }
+
+        private static string CapNote(int? asked, int side)
+            => asked.HasValue && asked.Value > side
+                ? $" size {asked.Value} is over the image limit (MCP settings); capped at {side}."
+                : string.Empty;
 
         private PlayheadResult Playhead() => AgentScope.Stamp(_gameData, _session, new PlayheadResult
         {

@@ -216,5 +216,68 @@ namespace BH.Services.GameEditor.Tests
             var resources = f.Call(AgentProtocol.Methods.ResourcesList, "{\"kind\":\"textures\"}");
             StringAssert.Contains("\"total\":0", resources);
         }
+
+        // A Raw edit or a rule fix replaces Level.Game; a scope held from before would read (and write) the copy
+        // the level no longer has.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void TheActiveScope_FollowsAReplacedGame()
+        {
+            var f = new Fixture();
+            f.Add<ShapeObject>(1, 0, "old", 0, 1, 60);
+
+            var replaced = f.Level.Game.Copy();
+            replaced.Objects[new ObjectId(1)].Name = "new";
+            f.Level.Game = replaced;
+
+            Assert.AreSame(replaced, f.GameData.ActiveObjectScope);
+            StringAssert.Contains("\\\"new\\\"", f.Call(AgentProtocol.Methods.LevelOutline, null));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void LevelKeys_ListATrack_WithTheFormItsValueTakes()
+        {
+            var f = new Fixture();
+
+            var answer = f.Call(AgentProtocol.Methods.LevelKeysGet, "{\"owner\":\"camera\",\"tracks\":[\"zoom\"]}");
+
+            StringAssert.Contains("\"zoom\":[]", answer);
+            StringAssert.Contains("\"forms\":{\"zoom\":", answer);
+            StringAssert.Contains("FloatValue", answer);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void LevelKeys_RefuseAnUnknownOwnerOrTrack_NamingTheChoices()
+        {
+            var f = new Fixture();
+
+            var owner = Assert.Throws<AgentException>(() =>
+                f.Call(AgentProtocol.Methods.LevelKeysGet, "{\"owner\":\"sky\"}"));
+            StringAssert.Contains("camera", owner.Message);
+
+            var track = Assert.Throws<AgentException>(() =>
+                f.Call(AgentProtocol.Methods.LevelKeysGet, "{\"owner\":\"post\",\"tracks\":[\"fog\"]}"));
+            StringAssert.Contains("bloom", track.Message);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ShapesFind_ListsTheCatalog_WithNoLevelOpen()
+        {
+            var reader = new AgentLevelReader(new GameData(), new EditorAgentSession(null, null, null));
+
+            StringAssert.Contains("Circle_S2_T8",
+                reader.CallJson(AgentProtocol.Methods.ShapesFind, "{\"name\":\"Circle_S2_T8\"}"));
+        }
     }
 }

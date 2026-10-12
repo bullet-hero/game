@@ -18,23 +18,24 @@ namespace BH.Services.GameEditor.Agent.Read
 
         /// <summary> <c>#41 current ai op_group_ai-batch "Chorus 1" 12s</c>, the furthest redo step first, the
         /// current node next, then its ancestors down to (not including) the root. </summary>
-        public static List<string> Build(OperationGraph graph, DateTime now)
+        public static List<string> Build(OperationGraph graph, DateTime now, Func<OperationNode, bool> isAi = null)
         {
+            isAi ??= node => node.NameKey == OpAgentBatch.NameKey;
             var forward = new List<OperationNode>();
             for (var node = graph.Current.PreferredChild; node != null; node = node.PreferredChild) forward.Add(node);
 
             var lines = new List<string>();
-            for (var i = forward.Count - 1; i >= 0; i--) lines.Add(Line(forward[i], Redo, now));
+            for (var i = forward.Count - 1; i >= 0; i--) lines.Add(Line(forward[i], Redo, now, isAi));
 
             for (var node = graph.Current; node != null && !node.IsRoot; node = node.Parent)
-                lines.Add(Line(node, node == graph.Current ? Current : Done, now));
+                lines.Add(Line(node, node == graph.Current ? Current : Done, now, isAi));
 
             return lines;
         }
 
-        private static string Line(OperationNode node, string state, DateTime now)
+        private static string Line(OperationNode node, string state, DateTime now, Func<OperationNode, bool> isAi)
         {
-            var source = node.NameKey == OpAgentBatch.NameKey ? AiMark : AuthorMark;
+            var source = isAi(node) ? AiMark : AuthorMark;
             var line = $"#{node.Id} {state} {source} {node.NameKey}";
 
             if (!string.IsNullOrEmpty(node.Caption)) line += $" \"{node.Caption.Replace('"', '\'')}\"";

@@ -148,19 +148,39 @@ namespace BH.Services.GameEditor.Agent
             var hasSection = request.AppendSection != null;
             if (hasContent == hasSection)
                 throw new AgentException(AgentErrorCode.InvalidParams,
-                    "Give exactly one of content (the whole file) and appendSection {heading, text}.");
+                    "Give exactly one of content (the whole file) or heading with text (appended under that " +
+                    "heading).");
 
-            if (!hasSection) return;
+            if (!hasSection)
+            {
+                CheckJson(request.Content, name);
+                return;
+            }
 
             if (!string.Equals(Path.GetExtension(name), ".md", StringComparison.Ordinal))
                 throw new AgentException(AgentErrorCode.InvalidParams,
-                    $"appendSection adds a markdown section; {name} is not a .md file. Send content instead.");
+                    $"heading and text append a markdown section; {name} is not a .md file. Send content instead.");
 
             if (AiContextDocument.NormalizeHeading(request.AppendSection.Heading).Length == 0)
-                throw new AgentException(AgentErrorCode.InvalidParams, "appendSection.heading is empty.");
+                throw new AgentException(AgentErrorCode.InvalidParams, "heading is empty.");
 
             if (string.IsNullOrWhiteSpace(request.AppendSection.Text))
-                throw new AgentException(AgentErrorCode.InvalidParams, "appendSection.text is empty.");
+                throw new AgentException(AgentErrorCode.InvalidParams, "text is empty.");
+        }
+
+        // A .json the next session cannot parse is worse than no file: refused here, with the parser's reason.
+        private static void CheckJson(string content, string name)
+        {
+            if (!string.Equals(Path.GetExtension(name), ".json", StringComparison.Ordinal)) return;
+
+            try
+            {
+                JToken.Parse(content);
+            }
+            catch (Newtonsoft.Json.JsonReaderException exception)
+            {
+                throw new AgentException(AgentErrorCode.InvalidParams, $"{name} is not valid JSON: {exception.Message}");
+            }
         }
 
         // A CONTEXT.md that does not exist yet grows from the skeleton, so its sections keep their order.

@@ -12,13 +12,18 @@ using BH.SDK.Services.Shapes;
 
 namespace BH.Services.GameEditor.Agent.Steps
 {
-    /// <summary> <c>shape</c>: which geometry a shape object draws, and/or its shader. A shape is a guid or
-    /// a catalog name; one of the built-ins or one the level defines. </summary>
+    /// <summary> <c>shape</c>: which geometry a shape object draws, what it hits with, and/or its shader. A
+    /// shape or a collider is a guid or a catalog name, built-in or the level's; a collider may be "none".
+    /// </summary>
     public sealed class ShapeStep : AgentStep
     {
         public AgentObjectRef Target;
         public string Shape;
+        public string Collider;
         public ShaderType? Shader;
+
+        /// <summary> The collider value that removes the hitbox. </summary>
+        public const string NoCollider = "none";
 
         public override string Verb => "shape";
 
@@ -39,6 +44,18 @@ namespace BH.Services.GameEditor.Agent.Steps
                 var shapeOperation = ctx.Pool.Get<OpLevelObjectShapeId>();
                 shapeOperation.Init(id, shapeId);
                 children.Add(shapeOperation);
+            }
+
+            if (Collider != null)
+            {
+                var colliderId = ShapeId.Null;
+                if (!string.Equals(Collider, NoCollider, StringComparison.OrdinalIgnoreCase)
+                    && !TryFindShape(level, Collider, out colliderId, out error))
+                    return false;
+
+                var colliderOperation = ctx.Pool.Get<OpLevelObjectColliderId>();
+                colliderOperation.Init(id, colliderId);
+                children.Add(colliderOperation);
             }
 
             if (Shader.HasValue)

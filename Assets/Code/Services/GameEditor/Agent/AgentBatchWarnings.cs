@@ -27,7 +27,37 @@ namespace BH.Services.GameEditor.Agent
             var scope = ctx.Scope;
             WarnZeroSize(ctx, scope);
             WarnSpanOutsideParent(ctx, scope);
+            WarnKeysOutsideSpan(ctx, scope);
             WarnSharedRandomRolls(ctx, scope);
+        }
+
+        // A key past its object's span is legal and never reached: the value holds from the last key inside.
+        private static void WarnKeysOutsideSpan(AgentStepContext ctx, IObjectScope scope)
+        {
+            foreach (var id in ctx.Touched)
+            {
+                if (!scope.Objects.TryGetValue(id, out var obj)) continue;
+
+                foreach (var name in Steps.AgentKeyTracks.Names)
+                {
+                    if (!Steps.AgentKeyTracks.TryParse(name, out var track)
+                        || Steps.AgentKeyTracks.WhyNotOn(track, obj) != null)
+                        continue;
+
+                    var outside = new List<int>();
+                    foreach (IKeyframe key in Steps.AgentKeyTracks.GetList(track, obj))
+                    {
+                        var global = obj.Span.ToGlobalFrame(key.Frame);
+                        if (!obj.Span.Contains(global)) outside.Add(global);
+                    }
+
+                    if (outside.Count == 0) continue;
+
+                    outside.Sort();
+                    ctx.Warn($"#{id.value} {name} has {outside.Count} key(s) outside its span {obj.Span} " +
+                             $"(first f{outside[0]}); they are never reached.");
+                }
+            }
         }
 
         private static void WarnZeroSize(AgentStepContext ctx, IObjectScope scope)

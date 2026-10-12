@@ -24,6 +24,9 @@ namespace BH.Services.GameEditor.Agent.Steps
         public float? Speed;
         public float? Volume;
 
+        /// <summary> Fit the span to the clip once the resource is set: a new track with no duration. </summary>
+        public bool FitToClip;
+
         public override string Verb => "audioset";
 
         public override bool TryPrepare(AgentStepContext ctx, Level level, LevelMeta meta, ref LevelState state,
@@ -95,6 +98,20 @@ namespace BH.Services.GameEditor.Agent.Steps
                 var volume = ctx.Pool.Get<OpLevelAudioTrackVolume>();
                 volume.Init(id, ClampFloat(ctx, "volume", Volume.Value, AudioRules.MinVolume, AudioRules.MaxVolume));
                 children.Add(volume);
+            }
+
+            if (FitToClip && Resource.HasValue && (Speed ?? track.Speed) != 0f)
+            {
+                var length = ctx.ClipLength?.Invoke(new AudioResourceId(Resource.Value));
+                if (length is > 0f)
+                {
+                    var fit = ctx.Pool.Get<OpLevelAudioTrackSpanFit>();
+                    fit.Init(id, length.Value);
+                    children.Add(fit);
+                }
+                else
+                    ctx.Warn($"{Target}: the clip of audio resource {Resource.Value} is not loaded, so the track " +
+                             "keeps its default length; give duration.");
             }
 
             return true;

@@ -59,14 +59,34 @@ namespace BH.Services.GameEditor.Agent.Steps
                 var value = (ILevelKeyframeValueOperation)ctx.Pool.Get(LevelKeyValueOperationTypes.GetValue(track));
                 value.Init(frame, key);
                 children.Add((LevelEditorOperation)value);
+
+                if (track == KeyTrack.CameraZoom) WarnSmallZoom(ctx, key);
             }
             catch (AgentValueException exception)
             {
-                error = exception.Message;
+                var form = Read.AgentObjectJson.FormOf(AgentLevelTracks.KeyframeTypeOf(track));
+                error = form == null
+                    ? exception.Message
+                    : $"{exception.Message} A {Owner} {TrackName} value reads like " +
+                      $"{form.ToString(Newtonsoft.Json.Formatting.None)} (levelkeys_get shows the forms).";
                 return false;
             }
 
             return true;
+        }
+
+        // Zoom is the visible height in world units, not a factor; 1.5 meant as "zoom in a bit" shows a
+        // fifteenth of the default view.
+        private void WarnSmallZoom(AgentStepContext ctx, IFrame key)
+        {
+            var value = Read.AgentObjectJson.ValueOf(key);
+            if (value is not JObject obj || obj["value"]?.Type is not (JTokenType.Float or JTokenType.Integer)) return;
+
+            var height = obj["value"].Value<float>();
+            if (height >= ValueRules.DefaultZoom / 4f) return;
+
+            ctx.Warn($"camera zoom {height} at frame {Frame} shows {height} world units of height; zoom is the " +
+                     $"visible height (default {ValueRules.DefaultZoom}), not a multiplier.");
         }
     }
 }

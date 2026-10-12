@@ -282,10 +282,10 @@
                                         </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
-                                <!-- The AI badge (AgentBadgeView), under the search row. Its row is kept when the
-                                     viewport tools fold (viewport-tools-keep), so Stop stays reachable. Hidden until
-                                     a client connects; the status is the label's colour, the words its tooltip. -->
-                                <ui:VisualElement picking-mode="Ignore" name="" class="viewport-tools-keep" style="flex-grow: 1; flex-direction: row-reverse;">
+                                <!-- The AI badge (AgentBadgeView), under the search row; it folds with the viewport
+                                     tools. Hidden until a client connects; the status is the label's colour, the
+                                     words its tooltip. -->
+                                <ui:VisualElement picking-mode="Ignore" name="" style="flex-grow: 1; flex-direction: row-reverse;">
                                     <ui:VisualElement picking-mode="Ignore" name="agent-badge" class="container1 agent-badge" style="display: none;">
                                         <ui:Label text="AI" name="agent-badge-label" class="text1 runtime-text agent-badge__label"/>
                                         <ui:Button name="agent-badge-stop" class="btn-icon1 editor-tool agent-badge__button"/>

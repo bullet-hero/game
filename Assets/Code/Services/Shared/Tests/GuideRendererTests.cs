@@ -136,5 +136,18 @@ namespace BH.Services.Shared.Tests
                 if (Directory.Exists(output)) Directory.Delete(output, true);
             }
         }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Section_CutsOneHeadingUpToTheNext_OrIsNull()
+        {
+            const string page = "# Page\n\n## One\na\n### Deeper\nb\n## Two\nc";
+
+            Assert.AreEqual("## One\na\n### Deeper\nb", GuideRenderer.Section(page, "One"));
+            Assert.AreEqual("## Two\nc", GuideRenderer.Section(page, "Two"));
+            Assert.IsNull(GuideRenderer.Section(page, "Three"));
+        }
     }
 }

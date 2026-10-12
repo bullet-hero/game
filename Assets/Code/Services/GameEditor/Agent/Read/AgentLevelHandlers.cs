@@ -8,6 +8,7 @@ using BH.SDK.Agent.Messages;
 using BH.SDK.Models.Enums.Meta;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Views;
+using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Agent;
@@ -37,11 +38,14 @@ namespace BH.Services.GameEditor.Agent.Read
         private readonly LevelProtectionService _protection;
         private readonly LocalizationService _localization;
         private readonly ViewManager _views;
+        private readonly PlayData _playData;
 
         public AgentLevelHandlers(GameData gameData, EditorService editor, EditorAgentSession session,
             LevelDirtyService dirty, BusyGateService busy, LevelsCache cache, LevelsExplorer explorer,
-            LevelProtectionService protection, LocalizationService localization, ViewManager views)
+            LevelProtectionService protection, LocalizationService localization, ViewManager views,
+            PlayData playData)
         {
+            _playData = playData;
             _gameData = gameData;
             _editor = editor;
             _session = session;
@@ -113,7 +117,7 @@ namespace BH.Services.GameEditor.Agent.Read
                     $"{(opened ? "opened" : "no open event")}). The editor may now have no level open; " +
                     "check session_status.");
 
-            _views.Hide<EditorSettingsView>();
+            Opened();
             return JObject.FromObject(OpenResult());
         }
 
@@ -139,7 +143,7 @@ namespace BH.Services.GameEditor.Agent.Read
                 throw new AgentException(AgentErrorCode.Internal,
                     "The level was not created. The editor may now have no level open; check session_status.");
 
-            _views.Hide<EditorSettingsView>();
+            Opened();
             return JObject.FromObject(OpenResult());
         }
 
@@ -157,6 +161,14 @@ namespace BH.Services.GameEditor.Agent.Read
                 throw new AgentException(AgentErrorCode.Internal, "The save did not complete; the level is not saved.");
 
             return JObject.FromObject(AgentScope.Stamp(_gameData, _session, new LevelSaveResult { Saved = true }));
+        }
+
+        // A load starts playback (PlayerService.InitLevel restarts the level), and playback reads as the
+        // author's: left running, it would refuse every capture the AI opened the level for.
+        private void Opened()
+        {
+            _playData.playLevel = false;
+            _views.Hide<EditorSettingsView>();
         }
 
         private string Describe(LevelMetaInfo info, string id, string name)
@@ -187,7 +199,6 @@ namespace BH.Services.GameEditor.Agent.Read
             => new(AgentErrorCode.Busy, "A save or an export is running; retry in a moment.");
 
         private static AgentException PrefabMode()
-            => new(AgentErrorCode.PrefabMode, "The author is editing a prefab; leave Prefab Mode first. " +
-                                              AgentHintTexts.Of(AgentHintKey.PrefabMode));
+            => new(AgentErrorCode.PrefabMode, AgentHintTexts.Of(AgentHintKey.PrefabMode));
     }
 }

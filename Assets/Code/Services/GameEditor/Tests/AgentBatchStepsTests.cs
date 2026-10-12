@@ -1,3 +1,4 @@
+using System.Linq;
 using BH.Core;
 using BH.Core.Models.Controls;
 using BH.Core.Services;
@@ -307,6 +308,59 @@ namespace BH.Services.GameEditor.Tests
                 "{\"op\":\"parent\",\"id\":\"$a\",\"parent\":\"$p\"}]}", 60, new LevelMeta());
 
             Assert.IsTrue(parsed.Warnings.Exists(w => w.Contains("layer after parent")));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Collider_IsSetByCreate_AndRemovedByShapeWithNone()
+        {
+            var f = new Fixture();
+            Assert.IsTrue(f.Run("[{\"op\":\"create\",\"type\":\"shape\",\"ref\":\"$a\",\"start\":10," +
+                                "\"shape\":\"Circle\",\"collider\":\"Square\"}]"));
+
+            var shape = (ShapeObject)f.Object("$a");
+            Assert.AreNotEqual(ShapeId.Null, shape.ColliderId);
+            Assert.AreNotEqual(shape.ShapeId, shape.ColliderId);
+
+            var id = f.Context.Created["$a"].value;
+            Assert.IsTrue(f.Run("[{\"op\":\"shape\",\"id\":" + id + ",\"collider\":\"none\"}]"));
+            Assert.AreEqual(ShapeId.Null, ((ShapeObject)f.Scope.Objects[new ObjectId(id)]).ColliderId);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ShapeOp_NamesAnUnknownField_AndAsksForOneFieldWhenGivenNone()
+        {
+            var f = new Fixture();
+
+            var unknown = Assert.Throws<AgentException>(() =>
+                AgentBatchParser.ParseJson("{\"ops\":[{\"op\":\"shape\",\"id\":4,\"colider\":\"Square\"}]}", 60, f.Meta));
+            StringAssert.Contains("unknown field \"colider\"", unknown.Message);
+
+            var empty = Assert.Throws<AgentException>(() =>
+                AgentBatchParser.ParseJson("{\"ops\":[{\"op\":\"shape\",\"id\":4}]}", 60, f.Meta));
+            StringAssert.Contains("shape, collider, shader", empty.Message);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AKeyPastTheSpan_IsWarnedAbout()
+        {
+            var f = new Fixture();
+            Assert.IsTrue(f.Run("[" + Create("$a", ",\"duration\":20") + "," + KeyOp("$a", 100) + "]"));
+
+            AgentBatchWarnings.Collect(f.Context);
+
+            Assert.IsTrue(f.Context.Warnings.Any(w => w.Contains("outside its span") && w.Contains("f100")),
+                string.Join("; ", f.Context.Warnings));
+            f.Dispose();
         }
     }
 }

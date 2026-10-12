@@ -105,7 +105,7 @@ namespace BH.Services.GameEditor.Agent.Read
             }
 
             // The level's own shapes carry no form, sector or thickness, so only a name can find them.
-            if (form == null && slice == null && thickness == null && !anyRing)
+            if (level != null && form == null && slice == null && thickness == null && !anyRing)
             {
                 foreach (var shape in level.Resources.CompositeShapes.Values.OrderBy(s => s.ShapeId.value))
                 {

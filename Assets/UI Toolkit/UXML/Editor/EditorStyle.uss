@@ -590,8 +590,8 @@
 
 /* ==================== The AI badge (AgentBadgeView) ====================
 
-   Under the search row, in a row the viewport tool toggle keeps (viewport-tools-keep), so Stop
-   stays reachable with every tool hidden. Shown only while a client is connected. The word is "AI"
+   Under the search row; it folds with the viewport tools. Shown only while a client is connected,
+   and for a moment after it leaves. The word is "AI"
    in every language; the state is its colour - green idle, amber working, red when the last call
    failed - and the words are its tooltip. The button is a cross: it stops the client. */
 #container .agent-badge {

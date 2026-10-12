@@ -1,21 +1,24 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using BH.Core.Services;
+using BH.SDK.Agent;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace BH.Services.GameEditor.Agent.Read
 {
     /// <summary> The overrides of one prefab placement, one text line each. </summary>
     public static class AgentOverrideLines
     {
-        private const int MaxValueChars = 80;
+        private const int MaxValueChars = 160;
 
         private static Dictionary<int, string> _fieldNames;
 
@@ -84,7 +87,7 @@ namespace BH.Services.GameEditor.Agent.Read
                     null => "null",
                     string s => JsonConvert.SerializeObject(s),
                     IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
-                    _ => JsonConvert.SerializeObject(value),
+                    _ => Readable(value).ToString(Formatting.None),
                 };
             }
             catch (Exception)
@@ -93,6 +96,35 @@ namespace BH.Services.GameEditor.Agent.Read
             }
 
             return text.Length <= MaxValueChars ? text : text.Substring(0, MaxValueChars) + "...";
+        }
+
+        // The form keys_get and object_get print, so an override reads like the value it replaces. Key frames
+        // stay LOCAL to the placement (localFrame): a placement can be moved without its overrides changing.
+        private static JToken Readable(object value)
+        {
+            switch (value)
+            {
+                case IKeyframe key:
+                    return new JObject
+                    {
+                        ["localFrame"] = key.Frame,
+                        ["ease"] = key.Ease.ToString(),
+                        ["value"] = AgentObjectJson.ValueOf(key),
+                    };
+                case IList list:
+                    var array = new JArray();
+                    foreach (var item in list) array.Add(Readable(item));
+                    return array;
+                default:
+                    try
+                    {
+                        return AgentValueCodec.Encode(value);
+                    }
+                    catch (AgentValueException)
+                    {
+                        return JToken.FromObject(value);
+                    }
+            }
         }
 
         private static Dictionary<int, string> ReadFieldNames()

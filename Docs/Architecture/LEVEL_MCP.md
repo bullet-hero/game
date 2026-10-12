@@ -37,6 +37,12 @@ connects, forwards a tool call to the bridge and formats the answer. Editor logi
 pure logic lives in the SDK, so the game, the server and `dotnet test` share one copy. The bridge
 compiles on every platform and never starts on mobile (`Application.isMobilePlatform`).
 
+Every client spawns its own server and the server dies with it (stdin closes). One shared server for
+every client and every game, as Unity MCP runs, was rejected: it has to exist before a client connects,
+so with the game down `app_launch` has nothing to run in; a localhost HTTP listener reopens what raw
+TCP closes (below); and two AIs in one level break the badge, Stop and one batch per undo step.
+Several games are reached from files instead ("Several games", below).
+
 ## Transport: raw TCP on loopback, a token, one client
 
 - **Raw TCP, not HTTP or WebSocket.** A browser cannot open a raw TCP connection, which removes the
@@ -47,15 +53,24 @@ compiles on every platform and never starts on mobile (`Application.isMobilePlat
   (`AgentProtocol.TokenLength`), pid, gv. The first request must be `hello` with that token; a wrong
   token is `bad_token`, a different `AgentProtocol.Version` is `protocol_mismatch`, both close the
   socket. The file is deleted on stop only while it still carries this run's token, so a second game
-  instance that took it over keeps it; the last instance to start wins, and the pid says which one the
-  server reached.
+  instance that took it over keeps it.
+- **Several games.** Every game also writes its own `instances/<pid>.json`
+  (`FileNames.AgentInstancesDirectory`, beside the endpoint file; `AgentEndpoint.InstancePath`) and
+  always deletes it on stop. `endpoint.json` stays the default target and the last game to start wins
+  it, so a client config never changes. The server's `instance_list` reads the folder
+  (`AgentEndpoint.ListInstances`) and drops a pid that is not alive (a crashed game's file stays);
+  `instance_select` points that one server process at another pid (`BridgeClient.SelectAsync`), and
+  `app_launch` resets it to the default. Each game still takes one client. A fixed port shared by two
+  games fails on the second (its status line shows it): several games need port `0`.
 - **Framing.** UTF-8, one object per line, at most `AgentProtocol.MaxMessageBytes`
   (`AgentLineFramer`, byte-based, so a character split across reads is safe).
 - **One client at a time.** A second connection is answered `busy` and closed. The badge's Stop drops
   the client, cancels its call and refuses every handshake `stopped` until the MCP setting is switched
   off (or the game restarts); not stored.
-- **The badge** (`AgentBadgeView`, under the viewport's search row, in a `viewport-tools-keep` row the
-  tools toggle never folds) exists only while a client is connected and not stopped: the word `AI`,
+- **The badge** (`AgentBadgeView`, under the viewport's search row, folding with the viewport tools)
+  exists only while a client is connected and not stopped, and for `AgentBadgeView.DisconnectHoldMs`
+  after it leaves - a client that connects per step (a script per batch, a fresh server process each
+  time) otherwise reads as an amber flash and nothing between steps. It shows the word `AI`,
   green idle, amber while a write or capture runs (`AgentPresence`), red while the client's last call
   ended `internal` (`AgentBridgeService.CallFailure`, published from `Tick`); the state in words is its
   tooltip, its one button the Stop cross.
@@ -117,6 +132,9 @@ change it has not read. `AgentChangeLog` is a ring of `AgentRules.ChangeLogCapac
 `{ revision, source, nameKey, caption }`: `source` is `ai` only for buffer updates raised inside
 `BeginAiWrite()`, everything else is the author's; an undo names the node it left with the caption
 `undo`. `changes_since` answers `truncated` when the ring or a level open dropped what was asked for.
+`history.get` marks a node `ai` by the same rule (`EditorAgentSession.IsAiNode`: a batch, or any node a
+forward step inside `BeginAiWrite()` made), so a raw edit, a rule fix, a command or an import the AI ran
+reads as the AI's in both answers.
 
 ## The author has priority
 
@@ -130,6 +148,15 @@ or any author move of the playhead). After a preempt the playhead is never touch
 are not level edits (`context.write`) take the busy slot themselves; a capture does not (it writes
 nothing, and taking the slot would preempt itself and drop the author's Ctrl+S).
 
+**Playback is the one exception the AI may undo.** `PlayerService.InitLevel` restarts every level it
+builds, so the editor plays a level the moment it opens, and playback reads as the author's: left alone it
+refuses every capture for good. So `playback.set` plays or pauses like the play button (it writes
+`PlayData.playLevel`, never `PlayerService.Pause`, which is the game's pause and also stops the inframe
+services), refused only by `UserActivityMonitor.IsHandsBusy` (`IsAuthorBusy` minus playback), and
+`level.open`/`level.create` leave the level they opened paused. The tool description asks the AI not to
+pause playback the author watches on purpose. `music.play` is refused (`reason: muted`) while the
+editor's audio is muted, before anything plays.
+
 ## Navigation and launch
 
 The AI can leave the screen it finds, which `LEVEL_MCP_PLAN_COMPLETED.md` excluded and
@@ -142,6 +169,15 @@ The AI can leave the screen it finds, which `LEVEL_MCP_PLAN_COMPLETED.md` exclud
   line) and swaps with `ScopeManager.Load`, so a navigation is a launch minus the restart and there is
   no second navigation path. The screen already up is rebuilt, as a launch would. `Args` stays the
   process line.
+- **The request is armed as the incoming scope opens** (`ScopeManager.OnLoad`), never before the swap:
+  the outgoing screen lives on for `FramesToPaintLoadingScreen`, and an editor browser in it took the
+  level, started loading it in a scope about to die, and the load's `LevelOpened` hit a disposed
+  subject (`ObjectDisposedException`, the new editor never learning a level was open). `EditorService`
+  also ends a load silently once disposed. **With a level target the call waits** until the target is
+  taken and the busy slot released, up to `AppNavigationService.LevelTargetWaitSeconds`; a target
+  nothing matched is dropped (`LaunchArgsService.DropPendingLevel`) and reported as a warning, since
+  `--level` takes an id or a folder, not a display name. `app_launch` likewise waits for `levelId` in
+  the status when its line holds `--editor --level`.
 - **Process switches are refused** (`invalid_params`): `--autosave`, `--suppress-game-saves` and
   `--frame-stats` answer the process and are read once. `app_launch` passes them.
 - **Leave guards.** A screen adds one through `AppNavigationService.AddLeaveGuard` while its scope
@@ -272,21 +308,25 @@ writes exactly where the player looks (`AgentServerLayoutTests`).
 
 | Build target | Runtime identifiers | Binary |
 |---|---|---|
-| `StandaloneWindows64` | `win-x64` | `<folder of the .exe>/mcp.exe` |
-| `StandaloneLinux64` | `linux-x64` | `<folder of the executable>/mcp` |
-| `StandaloneOSX` | `osx-arm64`, `osx-x64` | `<Game>.app/Contents/Resources/mcp/<rid>/mcp` |
+| `StandaloneWindows64` | `win-x64` | `<folder of the .exe>/BH.MCP.exe` |
+| `StandaloneLinux64` | `linux-x64` | `<folder of the executable>/BH.MCP` |
+| `StandaloneOSX` | `osx-arm64`, `osx-x64` | `<Game>.app/Contents/Resources/mcp/<rid>/BH.MCP` |
 | anything else | none | mobile, consoles and the web carry no server |
 
 - **Preprocess refuses** a server-carrying target when the bundled `dotnet`, the server project
-  (`AgentServerFiles.ProjectFile`) or `AgentServerFiles.HostPropsFile` is missing, because only
-  preprocess can stop the player being written.
-- **Postprocess publishes** each runtime identifier into the project's `Temp/AgentServer/<rid>` and
-  copies only the binary into the player (the publish folder also holds a `.pdb` and the SDK's XML
-  docs). Build servers are off for the call, so no MSBuild node outlives it holding the redirected
-  output open. A failure (an exit code, `AgentServerBuildStep.PublishTimeout`, a missing binary) is
-  logged in full through `BHLogger` and thrown as `BuildFailedException` quoting the output's tail:
-  the player is already written then, so the build is marked failed rather than shipped without its
-  server.
+  (`AgentServerFiles.ProjectFile`) or `AgentServerFiles.HostPropsFile` is missing, **then publishes**
+  each runtime identifier into the project's `Temp/AgentServer/<rid>`, because only preprocess can
+  stop the player being written. Build servers are off for the call, so no MSBuild node outlives it
+  holding the redirected output open. A failure (an exit code, `AgentServerBuildStep.PublishTimeout`,
+  a missing binary) is logged in full through `BHLogger` and thrown as `BuildFailedException` quoting
+  the output's tail, and no player is built.
+- **Postprocess copies** only the binary from `Temp/AgentServer/<rid>` into the player (the publish
+  folder also holds a `.pdb` and the SDK's XML docs). It cannot publish earlier than preprocess and
+  cannot copy earlier than postprocess: a macOS `.app` exists only once the player is written.
+- **A server running from the build folder is killed** before the copy (`StopRunning`: every process
+  whose image is that exact binary), and the old binary deleted. An MCP client pointed at a test build
+  keeps one running, and on Windows a running image cannot be deleted or overwritten; the client
+  reconnects (`/mcp` in Claude Code) to get the new server. Nothing is renamed aside.
 - **In the Editor** Copy client config points at `BH.MCP/bin/publish/<rid>/`, which the README's
   publish command fills (run from `BH.MCP/`).
 - A macOS build carries both architectures, so one bundle serves Apple silicon and Intel; the player

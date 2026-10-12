@@ -12,7 +12,7 @@ namespace BH.Services.Shared.Agent
     {
         /// <summary> The server's file name without extension, as <c>BH.MCP.csproj</c>'s
         /// <c>AssemblyName</c> gives it. </summary>
-        public const string BaseName = "mcp";
+        public const string BaseName = "BH.MCP";
 
         /// <summary> The server's repository (submodule <c>bullet-hero/mcp</c>), relative to the project root.
         /// </summary>

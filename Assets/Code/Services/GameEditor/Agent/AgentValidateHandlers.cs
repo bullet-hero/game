@@ -106,7 +106,16 @@ namespace BH.Services.GameEditor.Agent
             try
             {
                 if (rules == null) _rules.FixAll();
-                else FixMatching(rules);
+                else
+                {
+                    var unknown = rules.Where(rule => _rules.Issues.All(entry => entry.NameKey != rule)).ToList();
+                    if (unknown.Count > 0)
+                        throw new AgentException(AgentErrorCode.InvalidParams,
+                            $"{string.Join(", ", unknown)}: no finding of the level has that rule; " +
+                            "validate_list names the rules it found.");
+
+                    FixMatching(rules);
+                }
 
                 foreach (var fix in _rules.Fixes)
                 {

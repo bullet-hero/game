@@ -24,7 +24,7 @@ namespace BH.Services.Shared.Tests
             Assert.AreEqual(1, outputs.Count);
             Assert.AreEqual("win-x64", outputs[0].RuntimeId);
             Assert.AreEqual(Path.GetFullPath(Path.Combine("builds", "win")), outputs[0].Directory);
-            Assert.AreEqual(Path.GetFullPath(Path.Combine("builds", "win", "mcp.exe")),
+            Assert.AreEqual(Path.GetFullPath(Path.Combine("builds", "win", "BH.MCP.exe")),
                 outputs[0].BinaryPath);
         }
 
@@ -39,7 +39,7 @@ namespace BH.Services.Shared.Tests
 
             Assert.AreEqual(1, outputs.Count);
             Assert.AreEqual("linux-x64", outputs[0].RuntimeId);
-            Assert.AreEqual(Path.GetFullPath(Path.Combine("builds", "linux", "mcp")),
+            Assert.AreEqual(Path.GetFullPath(Path.Combine("builds", "linux", "BH.MCP")),
                 outputs[0].BinaryPath);
         }
 
@@ -56,9 +56,9 @@ namespace BH.Services.Shared.Tests
             Assert.AreEqual(2, outputs.Count);
             Assert.AreEqual("osx-arm64", outputs[0].RuntimeId);
             Assert.AreEqual("osx-x64", outputs[1].RuntimeId);
-            Assert.AreEqual(Path.GetFullPath(Path.Combine(resources, "osx-arm64", "mcp")),
+            Assert.AreEqual(Path.GetFullPath(Path.Combine(resources, "osx-arm64", "BH.MCP")),
                 outputs[0].BinaryPath);
-            Assert.AreEqual(Path.GetFullPath(Path.Combine(resources, "osx-x64", "mcp")),
+            Assert.AreEqual(Path.GetFullPath(Path.Combine(resources, "osx-x64", "BH.MCP")),
                 outputs[1].BinaryPath);
         }
 

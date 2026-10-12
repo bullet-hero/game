@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Agent;
 using BH.GameEditor.Services;
@@ -30,11 +31,14 @@ namespace BH.Services.GameEditor.Agent
         private readonly EditorAgentSession _session;
         private readonly IAgentWriteGate _gate;
         private readonly IAgentWorldSpace _worldSpace;
+        private readonly RegistryManager _registry;
         private readonly List<ObjectId> _lastAffected = new();
 
         public AgentBatchRunner(LevelEditor editor, OperationPool pool, GameData gameData,
-            EditorAgentSession session, IAgentWriteGate gate, IAgentWorldSpace worldSpace = null)
+            EditorAgentSession session, IAgentWriteGate gate, IAgentWorldSpace worldSpace = null,
+            RegistryManager registry = null)
         {
+            _registry = registry;
             _editor = editor;
             _pool = pool;
             _gameData = gameData;
@@ -45,6 +49,11 @@ namespace BH.Services.GameEditor.Agent
 
         /// <summary> The objects the last applied batch created or touched; empty after a refusal. </summary>
         public IReadOnlyList<ObjectId> LastAffected => _lastAffected;
+
+        private float? ClipLength(BH.SDK.Models.Primitives.Resources.AudioResourceId resource)
+            => _registry != null && _registry.Audios.TryGetClip(resource, out var clip) && clip != null
+                ? clip.length
+                : null;
 
         /// <summary> <see cref="Run(EditBatchRequest)"/> for a request given as JSON text. </summary>
         public EditBatchResult RunJson(string requestJson)
@@ -66,7 +75,7 @@ namespace BH.Services.GameEditor.Agent
                 if (step is KeyStep key)
                     key.WorldSpace = _worldSpace;
 
-            var context = new AgentStepContext(_pool) { PlannedCreates = parsed.Creates };
+            var context = new AgentStepContext(_pool) { PlannedCreates = parsed.Creates, ClipLength = ClipLength };
             var caption = string.IsNullOrWhiteSpace(request.Caption) ? DefaultCaption : request.Caption;
             var batch = _pool.Get<OpAgentBatch>();
             batch.Init(caption, _pool, context, parsed.Steps);
@@ -116,7 +125,9 @@ namespace BH.Services.GameEditor.Agent
                     new AgentErrorData { Revision = _session.Revision });
 
             if (request.Ops == null || request.Ops.Count == 0)
-                throw new AgentException(AgentErrorCode.InvalidParams, "ops must hold at least one operation.");
+                throw new AgentException(AgentErrorCode.InvalidParams,
+                    "ops must be a non-empty array of operation objects, such as " +
+                    "[{\"op\":\"name\",\"id\":4,\"value\":\"x\"}].");
 
             if (request.Ops.Count > AgentRules.MaxBatchOps)
                 throw new AgentException(AgentErrorCode.InvalidParams,

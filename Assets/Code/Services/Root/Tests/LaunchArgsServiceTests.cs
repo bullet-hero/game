@@ -80,6 +80,21 @@ namespace BH.Services.Root.Tests
             Assert.IsTrue(service.HasPendingLevel);
         }
 
+        // A navigation whose target matched nothing drops it, or a later scan would open it unasked.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void DropPendingLevel_ForgetsTheTarget()
+        {
+            var service = WithArguments("--level", TargetId.ToString());
+
+            service.DropPendingLevel();
+
+            Assert.IsFalse(service.HasPendingLevel);
+            Assert.IsFalse(service.TryTakeLevel(new List<LevelMetaInfo> { Level(TargetId, "levels/target") }, out _));
+        }
+
         // The one that keeps a menu usable: the request is spent by the match, and the second ask
         // comes back empty however many times a browser reopens.
         [Test]

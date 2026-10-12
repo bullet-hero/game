@@ -1,3 +1,6 @@
+using BH.SDK.Models.Values;
+using BH.SDK.Models.Keyframes;
+using System.Collections.Generic;
 using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
@@ -85,6 +88,24 @@ namespace BH.Services.GameEditor.Tests
 
             gameData.ResetActiveScope();
             Assert.AreEqual("level", AgentScope.Of(gameData));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void AKeyframeOverride_ReadsLikeKeysGet_WithItsLocalFrame()
+        {
+            var host = HostWithPlacement(out var placement);
+            var key = new ModificationKey(ObjectId.PrefabRoot, ModificationFields.Positions);
+            var keys = new List<PosKey> { new(new Vector2Value(-4f, 2f), 1) };
+            placement.Modifications[key] = new Modification(key, keys);
+
+            Assert.IsTrue(AgentOverrideLines.TryBuild(host, placement.ObjectId, out var lines, out _));
+
+            var line = lines.Find(l => l.StartsWith("root Positions"));
+            StringAssert.Contains("\"localFrame\":1", line);
+            StringAssert.Contains("Vector2Value", line);
         }
     }
 }

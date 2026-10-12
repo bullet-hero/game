@@ -46,6 +46,8 @@ namespace BH.Services.GameEditor.Agent.Read
                 AgentProtocol.Methods.ObjectQuery => Handle<ObjectQueryRequest, AgentPagedResult>(parameters, Query),
                 AgentProtocol.Methods.ObjectGet => Handle<ObjectGetRequest, ObjectGetResult>(parameters, Get),
                 AgentProtocol.Methods.KeysGet => Handle<KeysGetRequest, KeysGetResult>(parameters, Keys),
+                AgentProtocol.Methods.LevelKeysGet =>
+                    Handle<LevelKeysGetRequest, LevelKeysGetResult>(parameters, LevelKeys),
                 AgentProtocol.Methods.EventsGet => Handle<EventsGetRequest, EventsGetResult>(parameters, Events),
                 AgentProtocol.Methods.ResourcesList => Handle<ResourcesListRequest, AgentPagedResult>(parameters, Resources),
                 AgentProtocol.Methods.ShapesFind => Handle<ShapesFindRequest, AgentPagedResult>(parameters, Shapes),
@@ -66,6 +68,9 @@ namespace BH.Services.GameEditor.Agent.Read
 
         public UniTask<JToken> KeysGet(JToken parameters, CancellationToken token)
             => UniTask.FromResult(Handle<KeysGetRequest, KeysGetResult>(parameters, Keys));
+
+        public UniTask<JToken> LevelKeysGet(JToken parameters, CancellationToken token)
+            => UniTask.FromResult(Handle<LevelKeysGetRequest, LevelKeysGetResult>(parameters, LevelKeys));
 
         public UniTask<JToken> EventsGet(JToken parameters, CancellationToken token)
             => UniTask.FromResult(Handle<EventsGetRequest, EventsGetResult>(parameters, Events));
@@ -177,6 +182,35 @@ namespace BH.Services.GameEditor.Agent.Read
             return AgentScope.Stamp(_gameData, _session, result);
         }
 
+        public LevelKeysGetResult LevelKeys(LevelKeysGetRequest request)
+        {
+            var (level, _) = Open();
+            if (!AgentLevelTracks.TryParseOwner(request.Owner, out var owner))
+                throw new AgentException(AgentErrorCode.InvalidParams,
+                    $"owner must be one of {string.Join(", ", AgentLevelTracks.Owners)}.");
+
+            var time = AgentTimeContext.Of(level);
+            var from = ReadTime(request.From, level, time, "from");
+            var to = ReadTime(request.To, level, time, "to");
+
+            var names = request.Tracks is { Count: > 0 } ? request.Tracks : AgentLevelTracks.NamesOf(owner).ToList();
+            var result = new LevelKeysGetResult();
+
+            foreach (var name in names)
+            {
+                if (!AgentLevelTracks.TryParse(owner, name, out var track))
+                    throw new AgentException(AgentErrorCode.InvalidParams,
+                        $"{owner} has no track \"{name}\"; use one of " +
+                        $"{string.Join(", ", AgentLevelTracks.NamesOf(owner))}.");
+
+                result.Tracks[name] = AgentObjectJson.LevelKeys(level, track, from, to, request, out var total);
+                result.Totals[name] = total;
+                result.Forms[name] = AgentObjectJson.FormOf(AgentLevelTracks.KeyframeTypeOf(track));
+            }
+
+            return AgentScope.Stamp(_gameData, _session, result);
+        }
+
         public EventsGetResult Events(EventsGetRequest request)
         {
             var (level, _) = Open();
@@ -217,7 +251,8 @@ namespace BH.Services.GameEditor.Agent.Read
 
         public AgentPagedResult Shapes(ShapesFindRequest request)
         {
-            var (level, _) = Open();
+            // The built-in catalog needs no level; the level's own shapes join it when one is open.
+            var level = _gameData.ValidLevel ? _gameData.Level : null;
             var lines = AgentShapeLines.Find(level, request, out var error);
             if (error != null) throw new AgentException(AgentErrorCode.InvalidParams, error);
 

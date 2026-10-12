@@ -50,7 +50,7 @@ namespace BH.Services.Shared.Agent
         private readonly Subject<bool> _stoppedChanged = new Subject<bool>();
         private readonly Subject<string> _callFailureChanged = new Subject<string>();
 
-        private AgentLocalSettings _settings = new AgentLocalSettings();
+        private AgentLocalSettings _settings;
         private Run _run;
         private AgentBridgeState _state;
         private bool _inFlight;
@@ -63,6 +63,9 @@ namespace BH.Services.Shared.Agent
         {
             _local = local;
             _registry = registry;
+
+            // Read here, not in Start: the settings view initialises first and shows what this holds.
+            _settings = AgentLocalSettings.Read(local);
         }
 
         /// <summary> The state as of the last <see cref="Tick"/>. </summary>
@@ -98,11 +101,7 @@ namespace BH.Services.Shared.Agent
         /// <summary> Raised on the main thread whenever <see cref="CallFailure"/> changes. </summary>
         public IObservable<string> CallFailureChanged => _callFailureChanged;
 
-        public void Start()
-        {
-            _settings = AgentLocalSettings.Read(_local);
-            Reconfigure();
-        }
+        public void Start() => Reconfigure();
 
         /// <summary> Stores <paramref name="value"/> in <c>local.json</c> and starts, stops or restarts the
         /// listener to match it. </summary>
@@ -201,7 +200,11 @@ namespace BH.Services.Shared.Agent
                 var endpoint = AgentEndpoint.Create(port, Process.GetCurrentProcess().Id, gv);
                 endpoint.Write(path);
 
-                _run = new Run(listener, endpoint, path) { Refusing = _stopped };
+                // endpoint.json is the default target and the last game to start wins it; this one is ours.
+                var instancePath = AgentEndpoint.InstancePath(path, endpoint.Pid);
+                endpoint.Write(instancePath);
+
+                _run = new Run(listener, endpoint, path, instancePath) { Refusing = _stopped };
                 _run.Begin();
                 BHLogger.Log<AgentBridgeService>($"MCP bridge listening on {AgentProtocol.Host}:{port}");
             }
@@ -234,6 +237,8 @@ namespace BH.Services.Shared.Agent
                 if (AgentEndpoint.TryRead(run.EndpointPath, out var stored, out _) &&
                     stored.Token == run.Endpoint.Token)
                     AgentEndpoint.Delete(run.EndpointPath);
+
+                AgentEndpoint.Delete(run.InstancePath);
             }
             catch (Exception e)
             {
@@ -387,12 +392,14 @@ namespace BH.Services.Shared.Agent
             public readonly ConcurrentQueue<PendingCall> Queue = new ConcurrentQueue<PendingCall>();
             public readonly AgentEndpoint Endpoint;
             public readonly string EndpointPath;
+            public readonly string InstancePath;
 
-            public Run(TcpListener listener, AgentEndpoint endpoint, string endpointPath)
+            public Run(TcpListener listener, AgentEndpoint endpoint, string endpointPath, string instancePath)
             {
                 _listener = listener;
                 Endpoint = endpoint;
                 EndpointPath = endpointPath;
+                InstancePath = instancePath;
             }
 
             public AgentBridgeState ThreadState => _threadState;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -12,8 +13,8 @@ using UnityEngine;
 
 namespace BH.Services.Editor.Build
 {
-    // Preprocess only checks: a postprocess failure cannot stop the player being written, so whatever can
-    // be known before the build is refused there. Layout and trim rule: Docs/Architecture/LEVEL_MCP.md.
+    // Preprocess checks and publishes: a postprocess failure cannot stop the player being written.
+    // Postprocess only copies, since a macOS bundle exists only then. Layout: Docs/Architecture/LEVEL_MCP.md.
 
     /// <summary> Publishes the MCP server into every PC player build with the Editor's own <c>dotnet</c>.
     /// </summary>
@@ -24,6 +25,9 @@ namespace BH.Services.Editor.Build
 
         // Lines of tool output quoted in the exception; the whole output goes to the log.
         private const int QuotedOutputLines = 30;
+
+        // How long a killed server gets to release its binary before the copy over it.
+        private const int StopWaitMilliseconds = 5000;
 
         public int callbackOrder => 0;
 
@@ -49,6 +53,8 @@ namespace BH.Services.Editor.Build
             if (!File.Exists(hostProps))
                 throw new BuildFailedException(
                     $"{hostProps} is missing: the MCP server would not compile against this project's SDK.");
+
+            foreach (var output in outputs) Publish(output);
         }
 
         public void OnPostprocessBuild(BuildReport report)
@@ -57,15 +63,21 @@ namespace BH.Services.Editor.Build
             if (result == BuildResult.Failed || result == BuildResult.Cancelled) return;
 
             var outputs = AgentServerLayout.Resolve(report.summary.platform, report.summary.outputPath);
-            foreach (var output in outputs) Publish(output, report.summary.outputPath);
+            foreach (var output in outputs) Install(output);
         }
+
+        private static string Staging(AgentServerOutput output)
+            => Path.Combine(ProjectRoot(), "Temp", "AgentServer", output.RuntimeId);
+
+        private static string Published(AgentServerOutput output)
+            => Path.Combine(Staging(output), Path.GetFileName(output.BinaryPath));
 
         // Published into Temp and only the binary copied: the publish folder also holds a .pdb and the
         // SDK's XML docs, and a stale binary from an earlier publish must never be the one shipped.
-        private static void Publish(AgentServerOutput output, string playerPath)
+        private static void Publish(AgentServerOutput output)
         {
             var root = ProjectRoot();
-            var staging = Path.Combine(root, "Temp", "AgentServer", output.RuntimeId);
+            var staging = Staging(output);
             if (Directory.Exists(staging)) Directory.Delete(staging, true);
 
             // No -p: flags (the csproj sets the shipped shape whenever -r is given); no build servers,
@@ -75,25 +87,70 @@ namespace BH.Services.Editor.Build
                             $"-o \"{staging}\" --disable-build-servers";
             var run = Run(DotNet(), arguments, root);
 
-            var published = Path.Combine(staging, Path.GetFileName(output.BinaryPath));
+            var published = Published(output);
             if (run.ExitCode != 0 || !File.Exists(published))
-                Fail(output, playerPath, run.TimedOut
-                    ? $"timed out after {PublishTimeout.TotalMinutes} minutes"
-                    : run.ExitCode != 0 ? $"exit code {run.ExitCode}" : $"no {published} was produced",
+                Fail(output, run.TimedOut
+                        ? $"timed out after {PublishTimeout.TotalMinutes} minutes"
+                        : run.ExitCode != 0
+                            ? $"exit code {run.ExitCode}"
+                            : $"no {published} was produced",
                     arguments, run.Output);
+        }
+
+        private static void Install(AgentServerOutput output)
+        {
+            var published = Published(output);
+            if (!File.Exists(published))
+                throw new BuildFailedException(
+                    $"[Build] The MCP server published before the build is gone: {published}. The player is " +
+                    "written but carries no MCP server, so this build is marked failed.");
 
             Directory.CreateDirectory(output.Directory);
+            StopRunning(output.BinaryPath);
+            if (File.Exists(output.BinaryPath)) File.Delete(output.BinaryPath);
+
             File.Copy(published, output.BinaryPath, true);
             BHLogger.Log($"[Build] MCP server {output.RuntimeId} -> {output.BinaryPath}");
         }
 
-        private static void Fail(AgentServerOutput output, string playerPath, string reason, string arguments,
+        // A client's server running from the build folder locks the binary on Windows, so it is killed; the
+        // client reconnects to get the new one.
+
+        /// <summary> Kills every process running <paramref name="binaryPath"/> itself. </summary>
+        private static void StopRunning(string binaryPath)
+        {
+            var full = Path.GetFullPath(binaryPath);
+            foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(full)))
+            {
+                using (process)
+                {
+                    try
+                    {
+                        var path = process.MainModule?.FileName;
+                        if (path == null ||
+                            !string.Equals(Path.GetFullPath(path), full, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        var pid = process.Id;
+                        process.Kill();
+                        process.WaitForExit(StopWaitMilliseconds);
+                        BHLogger.Log($"[Build] Stopped the MCP server pid {pid} running {full}");
+                    }
+                    catch (Exception e) when (e is Win32Exception || e is InvalidOperationException ||
+                                              e is NotSupportedException)
+                    {
+                        // Exited meanwhile, or not ours to inspect.
+                    }
+                }
+            }
+        }
+
+        private static void Fail(AgentServerOutput output, string reason, string arguments,
             IReadOnlyList<string> lines)
         {
             var message =
-                $"[Build] The MCP server failed to publish for {output.RuntimeId} ({reason}). The player is " +
-                $"already written at {playerPath} but carries no MCP server, so this build is marked failed. " +
-                $"Command: dotnet {arguments}";
+                $"[Build] The MCP server failed to publish for {output.RuntimeId} ({reason}), so the player " +
+                $"was not built. Command: dotnet {arguments}";
 
             BHLogger.LogError(message + "\n" + string.Join("\n", lines));
 
@@ -129,8 +186,13 @@ namespace BH.Services.Editor.Build
 
             if (!process.WaitForExit((int)PublishTimeout.TotalMilliseconds))
             {
-                try { process.Kill(); }
-                catch (InvalidOperationException) { }
+                try
+                {
+                    process.Kill();
+                }
+                catch (InvalidOperationException)
+                {
+                }
 
                 return new ProcessRun(-1, true, Snapshot(lines));
             }

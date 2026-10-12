@@ -215,8 +215,13 @@ namespace BH.Services.GameEditor.Services
 
         public void Dispose()
         {
+            _disposed = true;
             _disposables.Dispose();
         }
+
+        // A load outlives its screen when the scope is swapped mid-await (an MCP navigation): its subjects are
+        // disposed by then, so it ends silently instead of throwing into whoever awaited it.
+        private bool _disposed;
 
         // The end of the range is PlayerService.ApplyLoop's (it runs just before this event). What is left is
         // the FLOOR, which no loop range owns: a scrub or a negative speed can drive time below zero.
@@ -370,6 +375,7 @@ namespace BH.Services.GameEditor.Services
 
             // Resources and Building are reported by InitLevel itself - see its header.
             await _playerService.InitLevel(token);
+            if (_disposed) return;
 
             HasOpenLevel = true;
             _levelOpened.OnNext(Unit.Default);
@@ -436,6 +442,7 @@ namespace BH.Services.GameEditor.Services
             _gameData.SetLevel(level);
 
             await _playerService.InitLevel(token);
+            if (_disposed) return;
 
             HasOpenLevel = true;
             if (created) _levelCreated.OnNext(Unit.Default);

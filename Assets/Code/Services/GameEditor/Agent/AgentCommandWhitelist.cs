@@ -19,8 +19,9 @@ namespace BH.Services.GameEditor.Agent
         public static readonly IReadOnlyDictionary<string, string> Allowed = new Dictionary<string, string>
         {
             [EditorCommandIds.Duplicate] =
-                "Copies the selected objects in place, as one undo step; set the selection first with " +
-                "selection_set. Touches no clipboard buffer.",
+                "Copies the selected objects as one undo step, the copies starting at the author's playhead " +
+                "(move it first with playhead_set) with their timing kept relative; set the selection first " +
+                "with selection_set. Touches no clipboard buffer.",
         };
 
         /// <summary> The commands the AI may not run, each with the reason and what to use instead. </summary>
