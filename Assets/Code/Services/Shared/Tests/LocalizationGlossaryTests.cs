@@ -7,19 +7,17 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // Locks the `strict` rows of DocsPublic/game/zh-glossary.md; presence only, empty values skipped.
+    // Locks the `strict` rows of DocsPublic/game/<locale>-glossary.md; presence only, empty values skipped.
 
     [TestFixture]
     public class LocalizationGlossaryTests
     {
-        private const string GlossaryPath = StringsSync.Folder + "/zh-glossary.md";
         private const string SourceLocale = "en";
-        private const string TargetLocale = "zh";
         private const string Strict = "strict";
         private const int ListedProblems = 20;
 
         // A key whose English uses a strict term's WORD for something else - "frame" as the verb
-        // that fits the view to a selection. Every line here needs the reason beside it.
+        // that fits the view to a selection. The reason is in the English, so it holds for every locale.
         private static readonly HashSet<string> Exempt = new()
         {
             "field_common_mix-level", // an audio mix level, kept in English like ru keeps it
@@ -49,7 +47,7 @@ namespace BH.Services.Shared.Tests
         };
 
         // A whole family whose English uses ONE term's word in its own sense, so listing every key
-        // would only hide the reason: the audio-effect hints talk about signal level (电平).
+        // would only hide the reason: the audio-effect hints talk about signal level.
         private static readonly (string KeyPrefix, string Term)[] ExemptFamilies =
         {
             ("hint_editor_inspector-audio_", "Level"),
@@ -59,22 +57,24 @@ namespace BH.Services.Shared.Tests
 
         private static readonly Regex Tag = new(@"<[^>]*>", RegexOptions.Compiled);
 
-        [Test]
+        [TestCase("zh")]
+        [TestCase("ja")]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void EveryChineseValue_UsesTheStrictTerms()
+        public void EveryValue_UsesTheStrictTerms(string locale)
         {
-            Assert.IsTrue(File.Exists(GlossaryPath), $"{GlossaryPath} is missing - is DocsPublic checked out?");
+            var glossaryPath = $"{StringsSync.Folder}/{locale}-glossary.md";
+            Assert.IsTrue(File.Exists(glossaryPath), $"{glossaryPath} is missing - is DocsPublic checked out?");
 
-            var terms = ReadStrictTerms(File.ReadAllLines(GlossaryPath));
-            Assert.IsNotEmpty(terms, $"{GlossaryPath} has no strict rows - the table did not parse.");
+            var terms = ReadStrictTerms(File.ReadAllLines(glossaryPath));
+            Assert.IsNotEmpty(terms, $"{glossaryPath} has no strict rows - the table did not parse.");
 
             var english = StringsSync.ReadFile(StringsSync.PathOf(SourceLocale));
-            var chinese = StringsSync.ReadFile(StringsSync.PathOf(TargetLocale));
+            var translated = StringsSync.ReadFile(StringsSync.PathOf(locale));
             var problems = new List<string>();
 
-            foreach (var (key, value) in chinese)
+            foreach (var (key, value) in translated)
             {
                 if (string.IsNullOrEmpty(value) || Exempt.Contains(key)) continue;
                 if (!english.TryGetValue(key, out var source)) continue;
@@ -89,12 +89,12 @@ namespace BH.Services.Shared.Tests
                             System.StringComparison.Ordinal))) continue;
                     if (plainValue.IndexOf(translation, System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
 
-                    problems.Add($"{key}: en has '{term}', zh lacks '{translation}'");
+                    problems.Add($"{key}: en has '{term}', {locale} lacks '{translation}'");
                 }
             }
 
             Assert.IsEmpty(problems,
-                $"{problems.Count} Chinese value(s) do not use the term base ({GlossaryPath}):\n" +
+                $"{problems.Count} {locale} value(s) do not use the term base ({glossaryPath}):\n" +
                 string.Join("\n", problems.Take(ListedProblems)) +
                 (problems.Count > ListedProblems ? "\n..." : string.Empty));
         }

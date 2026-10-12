@@ -21,4 +21,8 @@ MonoBehaviour:
     primary: {fileID: 11400000, guid: 2303be214c672f747ab4f2d72ccc0520, type: 2}
     faces: []
     preferredLanguage: zh-Hant
+  - name: 
+    primary: {fileID: 11400000, guid: c474951ffbe9c1f44a896bdbc980a698, type: 2}
+    faces: []
+    preferredLanguage: ja
   fallbackStack: {fileID: 0}

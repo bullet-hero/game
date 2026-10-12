@@ -1,13 +1,14 @@
-"""Cuts the bundled CJK fallback fonts out of Google's variable Noto Sans SC/TC.
+"""Cuts the bundled CJK fallback fonts out of Google's variable Noto Sans SC/TC/JP.
 
-Every build ships Chinese, so the fonts are cut to the COMMON set of each script and the OS font
-covers the long tail (both UI Toolkit and UniText end their fallback chain in the OS font):
+Every build ships Chinese and Japanese, so the fonts are cut to the COMMON set of each script and the
+OS font covers the long tail (both UI Toolkit and UniText end their fallback chain in the OS font):
 
-    SC = GB2312 hanzi (6763)          TC = every Big5 hanzi (13051)
+    SC = GB2312 hanzi (6763)    TC = every Big5 hanzi (13051)    JP = JIS X 0208 kanji (6355)
 
-The two faces do not each need the union - both are in the fallback chain, so a character missing
-from one is found in the other. Output overwrites Assets/Art/Fonts/Sources/NotoSans{SC,TC}-{Regular,Bold}.ttf
-in place, which keeps the .meta GUIDs the UI Toolkit FontAssets reference.
+The faces do not each need the union - all are in the fallback chain, so a character missing from
+one is found in another. JP exists for the Japanese FORMS of shared ideographs and for shinjitai.
+Output overwrites Assets/Art/Fonts/Sources/NotoSans{SC,TC,JP}-{Regular,Bold}.ttf in place, which keeps
+the .meta GUIDs the UI Toolkit FontAssets reference.
 
 Requires: Python 3, fontTools. No network. See README.md for what to redo in the Editor afterwards.
 """
@@ -35,7 +36,7 @@ COMMON_RANGES = [
 HAN_FIRST, HAN_LAST = 0x4E00, 0x9FFF
 
 # The per-face ceiling a correct charset stays under; anything larger means the set is wrong.
-MAX_BYTES = {"SC": 2_500_000, "TC": 5_100_000}
+MAX_BYTES = {"SC": 2_500_000, "TC": 5_100_000, "JP": 2_800_000}
 
 
 def common():
@@ -63,6 +64,10 @@ def gb2312_hanzi():
 def big5_hanzi():
     trails = list(range(0x40, 0x7F)) + list(range(0xA1, 0xFF))
     return {c for c in decode_all("big5", range(0xA4, 0xFA), trails) if HAN_FIRST <= c <= HAN_LAST}
+
+
+def jis_x0208_kanji():
+    return {c for c in decode_all("euc_jp", range(0xB0, 0xF5), range(0xA1, 0xFF)) if HAN_FIRST <= c <= HAN_LAST}
 
 
 def han_count(codepoints):
@@ -104,12 +109,13 @@ def main():
 
     sc = gb2312_hanzi() | common()
     tc = big5_hanzi() | common()
+    jp = jis_x0208_kanji() | common()
 
-    probe = next(c for c in range(HAN_FIRST, HAN_LAST + 1) if c not in sc and c not in tc)
-    print(f"union: {han_count(sc | tc)} hanzi; probe (in neither face, drawn by the OS font): "
+    probe = next(c for c in range(HAN_FIRST, HAN_LAST + 1) if c not in sc and c not in tc and c not in jp)
+    print(f"union: {han_count(sc | tc | jp)} hanzi; probe (in no face, drawn by the OS font): "
           f"U+{probe:04X} {chr(probe)}")
 
-    ok = build("SC", sc) & build("TC", tc)
+    ok = build("SC", sc) & build("TC", tc) & build("JP", jp)
     return 0 if ok else 1
 
 

@@ -66,7 +66,7 @@ that folder.
 | Who locks the orientation, and how? | `Docs/Architecture/SCREEN_ORIENTATION.md` |
 | Anti-aliasing, display, audio - how a setting reaches the engine | `Docs/Architecture/ENGINE_SETTINGS.md` |
 | Window, vsync, F11 / low memory | `Docs/Architecture/WINDOW_AND_DISPLAY.md` / `Docs/Architecture/MEMORY_PRESSURE.md` |
-| How is Chinese drawn, and why every build carries it? | `Docs/Architecture/CJK_FONTS.md` |
+| How are Chinese and Japanese drawn, and why every build carries them? | `Docs/Architecture/CJK_FONTS.md` |
 | The inframe base classes, avatar and cursor services | `Docs/Architecture/INFRAME_SERVICES.md` |
 | Where do the UI and Editor UI volumes go? | `Docs/Architecture/INTERFACE_SOUND.md` |
 | What is a build allowed to contain? | `Docs/Architecture/BUILD_SPECIFICATIONS.md` |

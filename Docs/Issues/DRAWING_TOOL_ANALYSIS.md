@@ -2,6 +2,10 @@
 
 > **Status:** feasibility, answered yes; NOT built. No code exists. What is missing is named at the
 > top.
+>
+> **Since 2026-10-12** `ResourceRules.MaxCompositeShapes` is 1024, not the 256 this analysis was
+> written against: nothing in code caps the count, the cost is memory and load time. The numbers
+> below are kept as they were measured; scale the shape budget and the worst-case draw commands by 4.
 
 Question asked: can the editor get a freehand **drawing** tool of the kind GD's mod editors have -
 draw with a pen, get real geometry - given that a `CompositeShape` here is capped at 128 triangles

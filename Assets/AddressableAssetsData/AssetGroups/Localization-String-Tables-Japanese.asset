@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Localization-String-Tables-Japanese
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Localization-String-Tables-Japanese
+  m_GUID: da884e310a0aba84fbf50a6b71bc2c98
+  m_SerializeEntries:
+  - m_GUID: 72683b7bef3567940b6b2142960006fb
+    m_Address: Strings_ja
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ja
+    - Preload
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 1
+  m_Settings: {fileID: 11400000, guid: 2d18509fa0e479146bb14e02876db738, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 60d7dcdc403f8ba4bacd5d6ac02f8eb5, type: 2}
+    - {fileID: 11400000, guid: 766c5acf835e67845b49a0bf094896e1, type: 2}
+    - {fileID: 11400000, guid: f22e5af74b85ba6428a7c7bb86b42be7, type: 2}
+    m_SchemaDisplayOrder:
+    - Localization-String-Tables-Japanese_BundledAssetGroupSchema
+    - Localization-String-Tables-Japanese_ContentUpdateGroupSchema
+    - Localization-String-Tables-Japanese_LocalizationGroupSchema
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

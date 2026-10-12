@@ -21,8 +21,8 @@ the GAME's own text rather than to prose in general
   competition" does not
 - **Punctuation** follows the author's style file: a spaced hyphen ` - ` instead of an em dash,
   straight quotes instead of guillemets, no semicolons, and no full stop closing a line, a paragraph
-  or a list item. A full stop BETWEEN sentences on one line stays. Chinese maps these rules onto
-  full-width punctuation - section 8
+  or a list item. A full stop BETWEEN sentences on one line stays. Chinese and Japanese map these
+  rules onto full-width punctuation - sections 8 and 9
 - **Terms come from the public glossary**, `DocsPublic/en/docs/2_editor/7_reference/1_glossary.md`
   (and its `ru` twin), in every language. A new term is added there first
 
@@ -176,4 +176,39 @@ A window hint's last line:
 
 ```
 更多：<link="https://bullethero.space/en/docs/editor/basics/first-level"><color=#59A6FF>第一个关卡：路线</color></link>
+```
+
+## 9. Japanese
+
+`ja` is Japanese. Every rule above holds; this section says how they map onto Japanese, the same way
+section 8 does for Chinese. Terms come from `DocsPublic/game/ja-glossary.md`, and a new recurring
+term is added there before it is used - `LocalizationGlossaryTests` enforces its `strict` rows
+
+| Rule | Japanese |
+|---|---|
+| Register | hints, tooltips and other sentences in です/ます; a button, a field label, a menu item or a tab is a noun or the dictionary form (`設定`, `適用`, `削除`) - the register of the Japanese Unity and Blender editors |
+| Loanwords | katakana with the trailing `ー` kept (`インスペクター`, `ユーザー`, `レイヤー`), as the Japanese Unity editor writes them |
+| Punctuation | full-width `、。：？！（）`, quotes `「」`, a quote inside a quote `『』` |
+| No full stop closing a line | no line closes with `。`. A `。` BETWEEN sentences on one line stays |
+| No semicolon | no `；` - split into two sentences or use `、` |
+| No dash | no `——` or `—` - use `、` or a new sentence |
+| Ellipsis | `…` is allowed at a line end, like `...` |
+| The five labels | `推奨：` `ヒント：` `補足：` `警告：` `注意：` - same colours, same bold, the full-width colon inside `<b>` |
+| Latin inside Japanese | no space added between kana or kanji and Latin or digits - UI Toolkit draws the text as written |
+| Kept in Latin | product and format names (`Bullet Hero`, `JSON`, `BPM`), file extensions, keyboard keys |
+| Technical names (`#D4B483`) | a UI label quoted in a hint is quoted from `ja.yaml`'s own value for that label, inside `「」`; a field, file or format name that is not a UI label stays as in `en` |
+| Links | `More:` is `詳細：`; the address names the site's `ja` pages once `DocsPublic/ja/` exists, `/en/` before that - `HintSiteLinksTests` checks it |
+| Length | a button or a field label is no wider than the `en` one, a kana or kanji counting as two Latin characters - long katakana runs are where it breaks |
+| Plurals | none: `{0:plural:no tracks\|1 track\|{} tracks}` is written `{0}個のトラック`. Smart Format's plural rule for `ja` is `Singular` and always picks the FIRST form |
+
+A labelled paragraph:
+
+```
+<color=#E8B04B><b>警告：</b></color>子のスパンが親からはみ出すと、はみ出した部分は再生されません
+```
+
+A window hint's last line:
+
+```
+詳細：<link="https://bullethero.space/ja/docs/editor/basics/first-level"><color=#59A6FF>最初のレベル：道筋</color></link>
 ```

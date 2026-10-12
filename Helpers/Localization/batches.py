@@ -1,10 +1,10 @@
-"""Batch tooling for the Chinese translation of the UI strings (DocsPublic/game/zh.yaml).
+"""Batch tooling for translating the UI strings (DocsPublic/game/<lang>.yaml) - zh, ja.
 
 Three commands, Python 3 standard library only, run from the repository root:
 
-    python Helpers/Localization/zh_batches.py split
-    python Helpers/Localization/zh_batches.py merge Temp/zh/out_07.yaml
-    python Helpers/Localization/zh_batches.py sheet
+    python Helpers/Localization/batches.py <lang> split
+    python Helpers/Localization/batches.py <lang> merge Temp/<lang>/out_07.yaml
+    python Helpers/Localization/batches.py <lang> sheet
 
 See README.md beside this file for the loop they belong to.
 
@@ -23,9 +23,12 @@ ROOT = os.getcwd()
 GAME = os.path.join(ROOT, 'DocsPublic', 'game')
 EN = os.path.join(GAME, 'en.yaml')
 RU = os.path.join(GAME, 'ru.yaml')
-ZH = os.path.join(GAME, 'zh.yaml')
-GLOSSARY = os.path.join(GAME, 'zh-glossary.md')
-OUT = os.path.join(ROOT, 'Temp', 'zh')
+
+# The target language's files, set by configure() from the command line.
+LANG = None
+TARGET = None
+GLOSSARY = None
+OUT = None
 
 BOM = '\ufeff'
 BATCH_KEYS = 120
@@ -176,10 +179,18 @@ def term_pattern(term):
     return re.compile(r'(?<![A-Za-z0-9])' + re.escape(term) + r'(?:s|es)?(?![A-Za-z0-9])', re.I)
 
 
+def configure(lang):
+    global LANG, TARGET, GLOSSARY, OUT
+    LANG = lang
+    TARGET = os.path.join(GAME, f'{lang}.yaml')
+    GLOSSARY = os.path.join(GAME, f'{lang}-glossary.md')
+    OUT = os.path.join(ROOT, 'Temp', lang)
+
+
 def split():
     en, en_order = read(EN)
     ru, _ = read(RU)
-    zh, _ = read(ZH)
+    target, _ = read(TARGET)
     rows = glossary_rows()
     tag = re.compile(r'<[^>]*>')
 
@@ -231,15 +242,15 @@ def split():
         used = [r for r in rows if term_pattern(r[0]).search(text)]
         lines = [f'# Batch {index:02d} of {len(batches)} - {len(batch)} keys, '
                  f'{sum(len(en[k]) for k in batch)} chars of en', '']
-        lines += ['## Glossary rows used in this batch', '', '| en | zh | kind | note |', '|---|---|---|---|']
+        lines += ['## Glossary rows used in this batch', '', f'| en | {LANG} | kind | note |', '|---|---|---|---|']
         lines += ['| ' + ' | '.join(r) + ' |' for r in used]
         lines += ['', '## Keys', '']
         for key in batch:
             lines.append(f'### {key}')
             lines.append('en: ' + format_value(en[key]))
             lines.append('ru: ' + format_value(ru.get(key, '')))
-            if zh.get(key):
-                lines.append('zh: ' + format_value(zh[key]))
+            if target.get(key):
+                lines.append(f'{LANG}: ' + format_value(target[key]))
             lines.append('')
         path = os.path.join(OUT, f'batch_{index:02d}.md')
         with open(path, 'w', encoding='utf-8', newline='\n') as f:
@@ -258,27 +269,27 @@ def merge(path):
         print(f'refused: {len(unknown)} key(s) not in en.yaml: {", ".join(unknown[:20])}', file=sys.stderr)
         sys.exit(1)
 
-    text = read_text(ZH)
+    text = read_text(TARGET)
     bom = text.startswith(BOM)
     newline = '\r\n' if '\r\n' in text else '\n'
-    zh, order = parse(text, 'zh.yaml')
+    target, order = parse(text, os.path.basename(TARGET))
     header = [line.rstrip('\r') for line in (text[1:] if bom else text).split('\n') if line.startswith('#')][:1]
 
-    changed = sum(1 for k in incoming_order if zh.get(k, '') != incoming[k])
-    zh.update(incoming)
+    changed = sum(1 for k in incoming_order if target.get(k, '') != incoming[k])
+    target.update(incoming)
 
     out = list(header)
-    for key in sorted(zh, key=lambda k: k.encode('utf-16-be')):
-        out.append(f'{key}: {format_value(zh[key])}')
+    for key in sorted(target, key=lambda k: k.encode('utf-16-be')):
+        out.append(f'{key}: {format_value(target[key])}')
     body = newline.join('\n'.join(out).split('\n')) + newline
-    with open(ZH, 'w', encoding='utf-8', newline='') as f:
+    with open(TARGET, 'w', encoding='utf-8', newline='') as f:
         f.write((BOM if bom else '') + body)
-    print(f'merged {len(incoming_order)} key(s), {changed} changed -> {os.path.relpath(ZH, ROOT)}')
+    print(f'merged {len(incoming_order)} key(s), {changed} changed -> {os.path.relpath(TARGET, ROOT)}')
 
 
 def sheet():
     en, en_order = read(EN)
-    zh, _ = read(ZH)
+    target, _ = read(TARGET)
     back = {}
     if os.path.isdir(OUT):
         for name in sorted(os.listdir(OUT)):
@@ -294,25 +305,29 @@ def sheet():
     path = os.path.join(OUT, 'review.csv')
     with open(path, 'w', encoding='utf-8-sig', newline='') as f:
         writer = csv.writer(f)
-        writer.writerow(['key', 'en', 'zh', 'back_translation', 'reviewer_note'])
+        writer.writerow(['key', 'en', LANG, 'back_translation', 'reviewer_note'])
         for key in sorted(en_order, key=lambda k: (group_of(k), k)):
-            writer.writerow([key, en[key], zh.get(key, ''), back.get(key, ''), notes.get(key, '')])
-    done = sum(1 for k in en_order if zh.get(k))
+            writer.writerow([key, en[key], target.get(key, ''), back.get(key, ''), notes.get(key, '')])
+    done = sum(1 for k in en_order if target.get(k))
     print(f'{os.path.relpath(path, ROOT)}: {len(en_order)} rows, {done} translated, {len(back)} back-translated')
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in ('split', 'merge', 'sheet'):
+    if len(sys.argv) < 3 or sys.argv[2] not in ('split', 'merge', 'sheet'):
         print(__doc__)
         sys.exit(2)
+    configure(sys.argv[1])
+    if not os.path.exists(TARGET):
+        print(f'refused: {os.path.relpath(TARGET, ROOT)} does not exist', file=sys.stderr)
+        sys.exit(1)
     try:
-        if sys.argv[1] == 'split':
+        if sys.argv[2] == 'split':
             split()
-        elif sys.argv[1] == 'merge':
-            if len(sys.argv) != 3:
-                print('usage: zh_batches.py merge <translated batch>', file=sys.stderr)
+        elif sys.argv[2] == 'merge':
+            if len(sys.argv) != 4:
+                print('usage: batches.py <lang> merge <translated batch>', file=sys.stderr)
                 sys.exit(2)
-            merge(sys.argv[2])
+            merge(sys.argv[3])
         else:
             sheet()
     except FormatError as e:

@@ -1,3 +1,5 @@
+<!-- For a Japanese batch: read "Japanese" wherever this says "Chinese", `ja` for `zh`, `ja-glossary.md` for the term base and TEXT-STYLE.md section 9 for section 8. -->
+
 # Review prompt (paste as is, then attach one batch)
 
 You are reviewing a Simplified Chinese (Mainland) translation of the user interface of Bullet Hero, a

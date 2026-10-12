@@ -18,6 +18,8 @@ namespace BH.Services.Shared.Tests
         [TestCase("zh-Hant", "https://bullethero.space/zh-Hant/download")]
         [TestCase("zh-TW", "https://bullethero.space/zh-Hant/download")]
         [TestCase("zh-HK", "https://bullethero.space/zh-Hant/download")]
+        [TestCase("ja", "https://bullethero.space/ja/download")]
+        [TestCase("ja-JP", "https://bullethero.space/ja/download")]
         [TestCase("", "https://bullethero.space/en/download")]
         [TestCase(null, "https://bullethero.space/en/download")]
         [Author(Metadata.Author.Vertoker)]

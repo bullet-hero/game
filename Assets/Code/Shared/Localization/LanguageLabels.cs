@@ -28,7 +28,8 @@ namespace BH.Shared.Localization
         {
             // Two Chinese rows differ only by script, which the parenthesis cut below would drop.
             var han = HanScript.Tag(code);
-            if (han != null) return han == "zh-Hant" ? "繁體中文" : "简体中文";
+            if (han == "zh-Hant") return "繁體中文";
+            if (han == "zh-Hans") return "简体中文";
 
             try
             {

@@ -171,16 +171,21 @@ namespace BH.Services.Root.Services
         }
 
         // Han unification: the FONT picks the regional form of a shared ideograph, and the panel's
-        // fallback list is authored Simplified-first, so the READER's language reorders it (UniText: the
-        // zh-Hans/zh-Hant tags). Shared assets: Dispose restores them, as AntiAliasingApplier does.
+        // fallback list is authored SC, TC, JP, so the READER's language reorders it (UniText: the
+        // zh-Hans/zh-Hant/ja tags). Shared assets: Dispose restores them, as AntiAliasingApplier does.
 
-        /// <summary> Family of the Traditional Han fallback moved to the front for a Traditional
-        /// reader. </summary>
-        private const string TraditionalHanFamily = "Noto Sans TC";
+        /// <summary> Family of the Han fallback moved to the front for a reader whose
+        /// <see cref="HanScript.Tag"/> is <paramref name="tag"/>; null keeps the authored order. </summary>
+        private static string FrontHanFamily(string tag) => tag switch
+        {
+            "zh-Hant" => "Noto Sans TC",
+            "ja" => "Noto Sans JP",
+            _ => null
+        };
 
-        /// <summary> Puts the Traditional Han fallback first for a Traditional-Chinese reader, and
-        /// the authored order back for everyone else, in both text engines. Writes only when
-        /// something moves. </summary>
+        /// <summary> Puts the reader's Han fallback first (Traditional Chinese, Japanese), and the
+        /// authored order back for everyone else, in both text engines. Writes only when something
+        /// moves. </summary>
         private void ApplyHanFallbackOrder()
         {
             ApplyHanLanguage();
@@ -191,9 +196,10 @@ namespace BH.Services.Root.Services
             _authoredFallbacks ??= new List<FontAsset>(textSettings.fallbackFontAssets);
 
             var order = new List<FontAsset>(_authoredFallbacks);
-            if (HanScript.IsTraditional(_localization.Current))
+            var family = FrontHanFamily(HanScript.Tag(_localization.Current));
+            if (family != null)
             {
-                var index = order.FindIndex(font => font != null && font.faceInfo.familyName == TraditionalHanFamily);
+                var index = order.FindIndex(font => font != null && font.faceInfo.familyName == family);
                 if (index > 0)
                 {
                     var font = order[index];
@@ -210,7 +216,7 @@ namespace BH.Services.Root.Services
         }
 
         /// <summary> Points UniText's project-wide language at the reader's Han script, or back at
-        /// the authored value for a reader who is not Chinese. </summary>
+        /// the authored value for a reader who writes no Han. </summary>
         private void ApplyHanLanguage()
         {
             if (!_uniTextLanguageCaptured)

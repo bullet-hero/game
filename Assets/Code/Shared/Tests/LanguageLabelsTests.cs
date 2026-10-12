@@ -16,5 +16,15 @@ namespace BH.Shared.Tests
         {
             Assert.AreEqual(expected, LanguageLabels.Of(code));
         }
+
+        [TestCase("ja", "日本語 (ja)")]
+        [TestCase("ja-JP", "日本語 (ja-JP)")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Of_Japanese_IsNotReadAsChinese(string code, string expected)
+        {
+            Assert.AreEqual(expected, LanguageLabels.Of(code));
+        }
     }
 }

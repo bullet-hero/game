@@ -11,7 +11,7 @@ vocabulary. Three outputs, each overwritten whole:
     DocsPublic/zh/               -> DocsPublic/zh-Hant/               (every page)
 
 zh-Hant is GENERATED: a fix goes into the zh source, never into the output. The UI strings are
-written the way the game's Export writes them (zh_batches.py's writer), so Import then Export
+written the way the game's Export writes them (batches.py's writer), so Import then Export
 moves no bytes.
 """
 
@@ -23,7 +23,7 @@ import sys
 import opencc
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from zh_batches import BOM, ROOT, format_value, parse, read_text  # noqa: E402
+from batches import BOM, ROOT, format_value, parse, read_text  # noqa: E402
 
 DOCS = os.path.join(ROOT, 'DocsPublic')
 SOURCE = 'zh'

@@ -10,7 +10,7 @@ system is built this way, and what it replaced, is `Docs/Issues/LOCALIZATION_HIS
 ## Source files
 
 ```
-Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru, zh, zh-Hant)
+Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru, zh, zh-Hant, ja)
 Sync          - Tools/Localization/Import Strings / Export Strings   (Services.Editor's StringsSync)
 Runtime       - Assets/Addressables/Strings/Strings*.asset           (the table, and the ids)
 ```
@@ -46,17 +46,18 @@ Assets/Addressables/Strings/
     Strings_ru.asset              Russian values, by id
     Strings_zh.asset              Chinese (Simplified) values, by id
     Strings_zh-Hant.asset         Chinese (Traditional) values, by id
+    Strings_ja.asset              Japanese values, by id
 Assets/Addressables/Localization/
     Localization Settings.asset   project locale, available locales
     English (en).asset / Russian (ru).asset / Chinese (zh).asset /
-    Chinese Traditional (zh-Hant).asset
+    Chinese Traditional (zh-Hant).asset / Japanese (ja).asset
 ```
 
-Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. **en**, **ru**, **zh** and **zh-Hant** ship.
+Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. **en**, **ru**, **zh**, **zh-Hant** and **ja** ship.
 
 **A partially translated locale reads English, not an error.** The string database has `UseFallback`
 on, and a locale that is still being translated carries `FallbackLocale` metadata pointing at
-`English (en)` - `zh` and `zh-Hant` do. Without it an untranslated key shows Unity's
+`English (en)` - `zh`, `zh-Hant` and `ja` do. Without it an untranslated key shows Unity's
 `No translation found for '…'` (see §7). `ru` is complete and carries no fallback, so a key missing
 there still shows the message rather than hiding behind English.
 
@@ -430,7 +431,7 @@ step G). Four things are specific to it:
 - **`TEXT-STYLE.md` section 8** maps the punctuation rules onto full-width marks, and
   `LocalizationStyleTests` enforces them for any `zh*` locale - including **no Smart Format plural**:
   the plural rule for `zh` is `Singular`, which always picks the FIRST form.
-- **The batch tooling is `Helpers/Localization/`** (`zh_batches.py` split / merge / sheet, the
+- **The batch tooling is `Helpers/Localization/`** (`batches.py zh` split / merge / sheet, the
   reviewer prompt). `merge` writes exactly what Export writes, so Import is the strict check after it.
 - **Site links use `/zh/`**: `DocsPublic/zh/` exists, so `HintSiteLinksTests` requires `/zh/` on
   every `zh` link. A locale with no site folder falls back to `/en/`.
@@ -442,6 +443,27 @@ included. So a fix goes into `zh`, then the script, then `Import Strings`. The g
 `zh` alone; the style test covers both. A device reading `zh-TW`/`zh-HK` reports
 `SystemLanguage.ChineseTraditional`, i.e. `zh-Hant`; `HanScript` (`Shared/Localization/`) is the one
 answer to "which script" - the font fallback, UniText and `SiteLinks` all ask it.
+
+## 9c. Japanese (`ja`)
+
+`ja.yaml` is fully translated (every key, machine-drafted by batch against `en` with `ru` as the
+second source; a native review is still owed - `Docs/Plans/JAPANESE_LOCALIZATION_PLAN.md`). It is
+translated, not generated, and follows the same four mechanisms as `zh`:
+
+- **Its term base is `DocsPublic/game/ja-glossary.md`.** `LocalizationGlossaryTests` runs once per
+  `<code>-glossary.md` it is given a case for, with ONE shared `Exempt` list - the reasons there are
+  in the English, so they hold for every locale.
+- **`TEXT-STYLE.md` section 9** maps the punctuation rules onto Japanese, and `LocalizationStyleTests`
+  enforces them for `zh*` and `ja*` alike (`IsCjk`): no line-end `。`, no `；`, no Smart Format plural -
+  the plural rule for `ja` is `Singular` too.
+- **The batch tooling is `batches.py ja`**, the same reader and writer.
+- **Site links use `/ja/`** once `DocsPublic/ja/` exists, which it does.
+
+**A UI label quoted inside a hint sits in `「」` OUTSIDE its formatting**: `「<b>適用</b>」`, never
+`<b>「適用」</b>`. One shape, so a search for a label finds every hint that quotes it.
+
+`HanScript.Tag` answers `ja` for a Japanese reader: the panel moves `Noto Sans JP` to the front of
+its fallbacks and UniText's language becomes `ja` (`Docs/Architecture/CJK_FONTS.md`).
 
 ## 10. Terms live in the public glossary
 

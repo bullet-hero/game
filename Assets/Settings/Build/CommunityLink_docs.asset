@@ -25,4 +25,6 @@ MonoBehaviour:
     _url: https://bullethero.space/zh/docs
   - _languageCode: zh-Hant
     _url: https://bullethero.space/zh-Hant/docs
+  - _languageCode: ja
+    _url: https://bullethero.space/ja/docs
   _icon: {fileID: 0}

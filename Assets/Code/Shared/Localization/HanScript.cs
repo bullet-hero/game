@@ -7,15 +7,16 @@ namespace BH.Shared.Localization
     public static class HanScript
     {
         /// <summary> The tag UniText's CJK stack is keyed by for a reader of <paramref name="code"/>:
-        /// <c>zh-Hant</c> for Traditional, <c>zh-Hans</c> for any other Chinese, null for a reader who
-        /// is not Chinese. </summary>
+        /// <c>zh-Hant</c> for Traditional, <c>zh-Hans</c> for any other Chinese, <c>ja</c> for Japanese,
+        /// null for a reader who writes no Han. </summary>
         public static string Tag(string code)
         {
             if (string.IsNullOrEmpty(code)) return null;
             if (IsTraditional(code)) return "zh-Hant";
 
             var primary = code.Split('-', '_')[0];
-            return string.Equals(primary, "zh", StringComparison.OrdinalIgnoreCase) ? "zh-Hans" : null;
+            if (string.Equals(primary, "zh", StringComparison.OrdinalIgnoreCase)) return "zh-Hans";
+            return string.Equals(primary, "ja", StringComparison.OrdinalIgnoreCase) ? "ja" : null;
         }
 
         /// <summary> Whether a code names Chinese written in Traditional characters: an explicit

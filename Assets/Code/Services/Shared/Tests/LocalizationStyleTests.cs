@@ -51,12 +51,12 @@ namespace BH.Services.Shared.Tests
                 if (value.IndexOf(';') >= 0 && !Entity.IsMatch(value))
                     offenders.Add($"{key} [{locale}] - semicolon");
 
-                var chinese = IsChinese(locale);
-                if (chinese && value.IndexOf('；') >= 0)
+                var cjk = IsCjk(locale);
+                if (cjk && value.IndexOf('；') >= 0)
                     offenders.Add($"{key} [{locale}] - full-width semicolon");
 
-                // Smart Format's plural rule for zh is Singular: it always picks the first form.
-                if (chinese && value.IndexOf(":plural:", System.StringComparison.Ordinal) >= 0)
+                // Smart Format's plural rule for zh and ja is Singular: it always picks the first form.
+                if (cjk && value.IndexOf(":plural:", System.StringComparison.Ordinal) >= 0)
                     offenders.Add($"{key} [{locale}] - plural formatter, write a plain placeholder");
 
                 if (QuotedDocuments.Contains(key)) continue;
@@ -66,7 +66,7 @@ namespace BH.Services.Shared.Tests
                     var trimmed = line.TrimEnd();
                     if (trimmed.Length == 0) continue;
 
-                    if (chinese && trimmed.EndsWith("。"))
+                    if (cjk && trimmed.EndsWith("。"))
                         offenders.Add($"{key} [{locale}] - line closes with a full stop: '{Tail(trimmed)}'");
 
                     if (trimmed.EndsWith("...")) continue;
@@ -161,10 +161,11 @@ namespace BH.Services.Shared.Tests
 
         private static string Tail(string line) => line.Length <= 48 ? line : line[^48..];
 
-        /// <summary> Chinese maps the ASCII rules onto full-width punctuation (TEXT-STYLE.md, section
-        /// 8): `zh`, and any `zh-*` variant that ships later. </summary>
-        private static bool IsChinese(string locale) =>
-            locale == "zh" || locale.StartsWith("zh-", System.StringComparison.Ordinal);
+        /// <summary> Chinese and Japanese map the ASCII rules onto full-width punctuation (TEXT-STYLE.md,
+        /// sections 8 and 9): `zh`, `ja`, and any `zh-*`/`ja-*` variant. </summary>
+        private static bool IsCjk(string locale) =>
+            locale == "zh" || locale.StartsWith("zh-", System.StringComparison.Ordinal) ||
+            locale == "ja" || locale.StartsWith("ja-", System.StringComparison.Ordinal);
 
         /// <summary> Every non-empty (key, locale, value) in the table. </summary>
         private static IEnumerable<(string Key, string Locale, string Value)> Values()

@@ -10,3 +10,4 @@
 10. Rubik Storm - https://fonts.google.com/specimen/Rubik+Storm
 11. Noto Sans SC - https://fonts.google.com/noto/specimen/Noto+Sans+SC
 12. Noto Sans TC - https://fonts.google.com/noto/specimen/Noto+Sans+TC
+13. Noto Sans JP - https://fonts.google.com/noto/specimen/Noto+Sans+JP
