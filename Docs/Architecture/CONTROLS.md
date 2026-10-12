@@ -131,14 +131,18 @@ damage stages are `AVATAR_MOVEMENT.md`; the editor's claims on the core are
   disables every device not marked `canRunInBackground` on focus loss and drops its events, so the wheel
   over an unfocused game window zoomed nothing and scrolled nothing (measured on a Windows player
   2026-10-12: a posted `WM_MOUSEWHEEL` left the viewport camera untouched).
-- **`MouseBackgroundInput` marks the `Mouse` layout `canRunInBackground` through a layout override**,
-  installed at `BeforeSceneLoad` in desktop players only. Not `BackgroundBehavior.IgnoreFocus`: that keeps
-  keyboards and pads live too, and a pad used in another game would steer this one. The editor overrides
-  `canRunInBackground` for pointers itself (`editorInputBehaviorInPlayMode`), so the editor is untouched.
-- **The override's value is `"enabled"` or `"disabled"`.** The package changelog's example writes
-  `"off"`, which `InputControlLayout` rejects with an exception (`MouseBackgroundInputTests`).
-- **What the player log and a build must show**: the line `[MouseBackgroundInput] 'Mouse' runs in
-  background: True` (or `no mouse yet` when the device arrives later), the wheel zooming the editor
+- **`MouseBackgroundInput` turns the mouse straight back on**: it listens to `InputSystem.onDeviceChange`
+  and answers a mouse `Disabled` while `Application.isFocused` is false with `InputSystem.EnableDevice`,
+  which clears the background flag and re-enables the device in the runtime. Desktop players only. Not
+  `BackgroundBehavior.IgnoreFocus`: that keeps keyboards and pads live too, and a pad used in another game
+  would steer this one. The editor routes pointers by Game View focus itself
+  (`editorInputBehaviorInPlayMode`), so the editor is untouched.
+- **Never a layout override on `Mouse`** (refuted 2026-10-12, Input System 1.20.0): an override drops the
+  precompiled `FastMouse`, `InputManager.RecreateDevice` rebuilds the device as a plain `Mouse` and copies
+  the old device's `HasEventMerger` flag onto it, and the player throws `InvalidCastException: Mouse to
+  IEventMerger` on mouse events. The editor never runs the player-only code, so no EditMode test sees it.
+- **What the player log and a build must show**: the line `[MouseBackgroundInput] 'Mouse' kept running
+  without focus: True` after the first focus loss, no `InvalidCastException`, the wheel zooming the editor
   viewport and scrolling the timeline with the window unfocused, and a click in ANOTHER window lying over
   the game window never pressing the game's button underneath it.
 

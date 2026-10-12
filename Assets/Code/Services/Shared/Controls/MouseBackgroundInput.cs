@@ -1,35 +1,39 @@
+using UnityEngine.InputSystem;
 #if UNITY_STANDALONE && !UNITY_EDITOR
 using BH.Shared.Logging;
 using UnityEngine;
-using UnityEngine.InputSystem;
 #endif
 
 namespace BH.Services.Shared.Controls
 {
-    // The mouse alone, through a layout override: IgnoreFocus would also keep keyboards and pads live in the
-    // background. Why, and what to check by hand: Docs/Architecture/CONTROLS.md, "Input without focus".
+    // Not a layout override on Mouse: it rebuilds FastMouse as a plain Mouse keeping the event-merger flag, and
+    // the player throws on mouse events. Not IgnoreFocus: pads would stay live too. Why and what to check by
+    // hand: Docs/Architecture/CONTROLS.md, "Input without focus".
 
     /// <summary> Keeps the mouse running while the window has no focus, so the wheel and hover reach the
     /// window under the cursor as in any desktop app. Installed in desktop players only. </summary>
     public static class MouseBackgroundInput
     {
-        // The parser takes "enabled" or "disabled"; the package changelog's "off" throws.
-
-        /// <summary> The layout override that marks every <c>Mouse</c> as able to run in the background.
-        /// </summary>
-        public const string Layout =
-            "{ \"name\": \"MouseRunsInBackground\", \"extend\": \"Mouse\", \"runInBackground\": \"enabled\" }";
+        /// <summary> Whether a device change is the Input System disabling a mouse because the app lost
+        /// focus, which this undoes. </summary>
+        public static bool ShouldReenable(bool isMouse, InputDeviceChange change, bool focused)
+            => isMouse && change == InputDeviceChange.Disabled && !focused;
 
 #if UNITY_STANDALONE && !UNITY_EDITOR
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void Install()
-        {
-            InputSystem.RegisterLayoutOverride(Layout);
+        private static bool _logged;
 
-            var mouse = Mouse.current;
-            BHLogger.Log(mouse == null
-                ? "[MouseBackgroundInput] no mouse yet"
-                : $"[MouseBackgroundInput] '{mouse.layout}' runs in background: {mouse.canRunInBackground}");
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Install() => InputSystem.onDeviceChange += OnDeviceChange;
+
+        private static void OnDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (!ShouldReenable(device is Mouse, change, Application.isFocused)) return;
+
+            InputSystem.EnableDevice(device);
+            if (_logged) return;
+
+            _logged = true;
+            BHLogger.Log($"[MouseBackgroundInput] '{device.layout}' kept running without focus: {device.enabled}");
         }
 #endif
     }

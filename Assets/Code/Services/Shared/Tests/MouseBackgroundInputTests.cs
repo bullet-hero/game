@@ -1,24 +1,25 @@
-using System.Linq;
 using BH.Services.Shared.Controls;
 using NUnit.Framework;
-using UnityEngine.InputSystem.Layouts;
+using UnityEngine.InputSystem;
 
 namespace BH.Services.Shared.Tests
 {
-    /// <summary> MouseBackgroundInput's override is a valid layout that extends the mouse and marks it as able
-    /// to run in the background. The installer itself runs in desktop players only. </summary>
+    /// <summary> MouseBackgroundInput undoes exactly one change: a mouse disabled while the app has no focus.
+    /// The listener itself runs in desktop players only. </summary>
     public class MouseBackgroundInputTests
     {
-        [Test]
+        [TestCase(true, InputDeviceChange.Disabled, false, true)]
+        [TestCase(true, InputDeviceChange.Disabled, true, false)]
+        [TestCase(false, InputDeviceChange.Disabled, false, false)]
+        [TestCase(true, InputDeviceChange.Enabled, false, false)]
+        [TestCase(true, InputDeviceChange.Removed, false, false)]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void Layout_ExtendsMouse_AndRunsInBackground()
+        public void ShouldReenable_OnlyAMouseDisabledWithoutFocus(bool isMouse, InputDeviceChange change,
+            bool focused, bool expected)
         {
-            var layout = InputControlLayout.FromJson(MouseBackgroundInput.Layout);
-
-            CollectionAssert.AreEqual(new[] { "Mouse" }, layout.baseLayouts.Select(name => name.ToString()));
-            Assert.AreEqual(true, layout.canRunInBackground);
+            Assert.AreEqual(expected, MouseBackgroundInput.ShouldReenable(isMouse, change, focused));
         }
     }
 }
