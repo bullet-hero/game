@@ -4,8 +4,10 @@ using BH.GameEditor.Agent;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
 using BH.SDK.Models;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
 
 namespace BH.Services.GameEditor.Agent.Steps
@@ -72,6 +74,36 @@ namespace BH.Services.GameEditor.Agent.Steps
             ctx.DefinePrefab(Ref, pack.CreatedPrefabId);
             ctx.Touch(pack.CreatedObjectId);
             ctx.AppliedCreates++;
+
+            var copies = CopiesOf(ctx.Scope, pack.CreatedObjectId);
+            if (copies.Count > 0)
+                ctx.Warn($"{Ref}: the packed objects now live in the template, and placement " +
+                         $"#{pack.CreatedObjectId.value} shows them as #{string.Join(", #", copies)}; " +
+                         "their old ids are gone.");
+        }
+
+        // Every object under the placement, at any depth; the walk is bounded, author data can be cyclic.
+        private static List<int> CopiesOf(IObjectScope scope, ObjectId placement)
+        {
+            var copies = new List<int>();
+            foreach (var obj in scope.Objects.Values)
+            {
+                var parent = obj.ParentObjectId;
+                for (var depth = 0; depth <= LevelRules.MaxObjectDepth && parent.IsNotNull(); depth++)
+                {
+                    if (parent == placement)
+                    {
+                        copies.Add(obj.ObjectId.value);
+                        break;
+                    }
+
+                    if (!scope.Objects.TryGetValue(parent, out var next)) break;
+                    parent = next.ParentObjectId;
+                }
+            }
+
+            copies.Sort();
+            return copies;
         }
     }
 }

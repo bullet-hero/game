@@ -42,14 +42,16 @@ namespace BH.Services.GameEditor.Agent.Read
             var parameters = string.IsNullOrWhiteSpace(requestJson) ? null : JToken.Parse(requestJson);
             var answer = method switch
             {
-                AgentProtocol.Methods.LevelOutline => Handle<LevelOutlineRequest, AgentPagedResult>(parameters, Outline),
+                AgentProtocol.Methods.LevelOutline =>
+                    Handle<LevelOutlineRequest, AgentPagedResult>(parameters, Outline),
                 AgentProtocol.Methods.ObjectQuery => Handle<ObjectQueryRequest, AgentPagedResult>(parameters, Query),
                 AgentProtocol.Methods.ObjectGet => Handle<ObjectGetRequest, ObjectGetResult>(parameters, Get),
                 AgentProtocol.Methods.KeysGet => Handle<KeysGetRequest, KeysGetResult>(parameters, Keys),
                 AgentProtocol.Methods.LevelKeysGet =>
                     Handle<LevelKeysGetRequest, LevelKeysGetResult>(parameters, LevelKeys),
                 AgentProtocol.Methods.EventsGet => Handle<EventsGetRequest, EventsGetResult>(parameters, Events),
-                AgentProtocol.Methods.ResourcesList => Handle<ResourcesListRequest, AgentPagedResult>(parameters, Resources),
+                AgentProtocol.Methods.ResourcesList => Handle<ResourcesListRequest, AgentPagedResult>(parameters,
+                    Resources),
                 AgentProtocol.Methods.ShapesFind => Handle<ShapesFindRequest, AgentPagedResult>(parameters, Shapes),
                 _ => throw new ArgumentException($"{method} is not a read method.", nameof(method)),
             };
@@ -177,6 +179,11 @@ namespace BH.Services.GameEditor.Agent.Read
 
                 result.Tracks[name] = AgentObjectJson.Keys(obj, track, from, to, request, out var total);
                 result.Totals[name] = total;
+
+                // An empty track has nothing to copy a value from, so it shows the form instead.
+                if (AgentKeyTracks.GetList(track, obj).Count == 0)
+                    (result.Forms ??= new Dictionary<string, JToken>())[name] =
+                        AgentObjectJson.FormOf(AgentKeyTracks.KeyframeTypeOf(track, obj));
             }
 
             return AgentScope.Stamp(_gameData, _session, result);

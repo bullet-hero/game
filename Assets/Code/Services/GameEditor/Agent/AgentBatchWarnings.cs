@@ -4,9 +4,11 @@ using System.Collections.Generic;
 using BH.Core.Utils;
 using BH.GameEditor.Agent;
 using BH.SDK.Agent;
+using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using BH.SDK.Utils;
 
 namespace BH.Services.GameEditor.Agent
@@ -22,13 +24,36 @@ namespace BH.Services.GameEditor.Agent
             "MinMax", "MinMaxStep", "Rect", "RectStep", "Circle", "Lerp", "LerpStep",
         };
 
-        public static void Collect(AgentStepContext ctx)
+        /// <summary> Every check over the batch's objects; without <paramref name="levelDuration"/> (frames) a
+        /// level-scoped batch skips the end-of-level one. </summary>
+        public static void Collect(AgentStepContext ctx, int? levelDuration = null)
         {
             var scope = ctx.Scope;
             WarnZeroSize(ctx, scope);
             WarnSpanOutsideParent(ctx, scope);
+            WarnSpanPastEnd(ctx, scope, levelDuration);
             WarnKeysOutsideSpan(ctx, scope);
             WarnSharedRandomRolls(ctx, scope);
+        }
+
+        // A root running past the end is legal and those frames never play; a child is WarnSpanOutsideParent's.
+        private static void WarnSpanPastEnd(AgentStepContext ctx, IObjectScope scope, int? levelDuration)
+        {
+            var duration = scope is Prefab template ? template.Root.Span.FrameDuration : levelDuration;
+            if (!duration.HasValue) return;
+
+            var name = scope is Prefab ? "template" : "level";
+            var last = FrameRules.LastFrameOf(duration.Value);
+            foreach (var id in ctx.Touched)
+            {
+                if (!scope.Objects.TryGetValue(id, out var obj) || obj.ParentObjectId.IsNotNull()) continue;
+                if (scope is Prefab && id == ObjectId.PrefabRoot) continue;
+
+                if (obj.Span.LastFrame <= last) continue;
+
+                ctx.Warn($"#{id.value} runs to f{obj.Span.LastFrame}, past the {name}'s last frame f{last}; " +
+                         "the frames after it never play.");
+            }
         }
 
         // A key past its object's span is legal and never reached: the value holds from the last key inside.

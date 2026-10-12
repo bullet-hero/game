@@ -100,7 +100,7 @@ namespace BH.Services.GameEditor.Agent
             foreach (var pair in context.Created) _lastAffected.Add(pair.Value);
             _lastAffected.AddRange(context.Touched);
 
-            AgentBatchWarnings.Collect(context);
+            AgentBatchWarnings.Collect(context, level.Settings.FrameDuration);
             if (_gameData.ActivePrefabId != null) context.Hint(AgentHintKey.PrefabMode);
             return Answer(context, parsed);
         }
@@ -141,7 +141,8 @@ namespace BH.Services.GameEditor.Agent
 
             var index = parsed.OpIndexOfStep[context.FailureIndex];
             return new AgentException(AgentErrorCode.Refused,
-                $"ops[{index}] was refused: {context.FailureReason} Nothing was changed.",
+                $"ops[{index}] was refused: {context.FailureReason} Nothing was changed, but object ids the " +
+                "batch minted stay spent: ids are never reused, so the next one skips them.",
                 new AgentErrorData { Index = index, Reason = context.FailureReason });
         }
 

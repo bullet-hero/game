@@ -71,7 +71,7 @@ namespace BH.Services.GameEditor.Agent
             if (!_registries.Audios.TryGetClip(resource, out var clip) || clip == null)
                 throw new AgentException(AgentErrorCode.NotFound,
                     $"Audio resource {resource.value} is not loaded (no such resource, or its file failed to " +
-                    "load); resources_list kind audio names the ones there are.");
+                    "load); resources_list kind audios names the ones there are.");
 
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, _lifetime.Token);
             var cancel = linked.Token;

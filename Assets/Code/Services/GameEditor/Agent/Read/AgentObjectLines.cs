@@ -89,7 +89,8 @@ namespace BH.Services.GameEditor.Agent.Read
 
                 if (parentId.IsNotNull() && scope.Objects.ContainsKey(parentId))
                 {
-                    if (!children.TryGetValue(parentId, out var list)) children[parentId] = list = new List<RectObject>();
+                    if (!children.TryGetValue(parentId, out var list))
+                        children[parentId] = list = new List<RectObject>();
                     list.Add(obj);
                 }
                 else
@@ -139,11 +140,13 @@ namespace BH.Services.GameEditor.Agent.Read
             var found = new List<RectObject>();
 
             IEnumerable<RectObject> source;
-            if (parent.HasValue) source = children.TryGetValue(parent.Value, out var own) ? own : new List<RectObject>();
+            if (parent.HasValue)
+                source = children.TryGetValue(parent.Value, out var own) ? own : new List<RectObject>();
             else source = scope.Objects.Values;
 
             foreach (var obj in source)
-                if (Matches(scope, obj, filter, cache)) found.Add(obj);
+                if (Matches(scope, obj, filter, cache))
+                    found.Add(obj);
 
             found.Sort((a, b) => a.ObjectId.value.CompareTo(b.ObjectId.value));
             return found;
@@ -167,8 +170,8 @@ namespace BH.Services.GameEditor.Agent.Read
             return true;
         }
 
-        /// <summary> <c>#12 Shape "boss-ring" L5(+2) f120+60 shape:Circle_S2_T8 kids:3</c>, indented by depth.
-        /// </summary>
+        /// <summary> <c>#12 Shape "boss-ring" L5(+2) f120+60 shape:Circle_S2_T8 collider:Circle kids:3</c>,
+        /// indented by depth; a shape with no collider names none. </summary>
         public static string Line(Level level, IObjectScope scope, RectObject obj, int depth, int kids,
             Dictionary<ObjectId, FrameSpan> cache)
         {
@@ -187,6 +190,8 @@ namespace BH.Services.GameEditor.Agent.Read
             {
                 case ShapeObject shape:
                     builder.Append(" shape:").Append(ShapeName(level, shape.ShapeId));
+                    if (shape.ColliderId.IsEnabled())
+                        builder.Append(" collider:").Append(ShapeName(level, shape.ColliderId));
                     break;
                 case TextObject text:
                     builder.Append(" text:\"").Append(Preview(AgentText.Of(text.Text))).Append('"');
@@ -208,7 +213,8 @@ namespace BH.Services.GameEditor.Agent.Read
         /// <summary> The catalog name of a built-in shape, a level shape's own name, else its id. </summary>
         public static string ShapeName(Level level, ShapeId shapeId)
         {
-            if (ShapeCatalogService.TryDecode(shapeId, out var parameters)) return ShapeCatalogService.GetName(parameters);
+            if (ShapeCatalogService.TryDecode(shapeId, out var parameters))
+                return ShapeCatalogService.GetName(parameters);
 
             if (level?.Resources?.CompositeShapes != null
                 && level.Resources.CompositeShapes.TryGetValue(shapeId, out var shape)
@@ -220,6 +226,7 @@ namespace BH.Services.GameEditor.Agent.Read
 
         private static string EffectName(Level level, EffectObject effect)
         {
+            if (!effect.EffectId.IsEnabled()) return "none";
             if (level?.Resources?.Effects != null
                 && level.Resources.Effects.TryGetValue(effect.EffectId, out var data)
                 && !string.IsNullOrEmpty(data.Name))

@@ -72,6 +72,12 @@ namespace BH.Services.GameEditor.Agent
             _builtSession = _session.SessionId;
         }
 
+        /// <summary> Whether <paramref name="effectId"/> names an effect the level plays: its own or a
+        /// game-defined preset. </summary>
+        public bool HasEffect(EffectId effectId)
+            => effectId.IsEnabled() && _gameData.ValidLevel && _gameData.LevelState.Initialized
+               && _gameData.LevelState.EffectInstances.States.ContainsKey(effectId);
+
         /// <summary> Forgets the reusable build; the next <see cref="Build"/> builds anew. </summary>
         public void Invalidate() => _valid = false;
 

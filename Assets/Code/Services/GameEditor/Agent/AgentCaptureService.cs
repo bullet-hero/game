@@ -4,6 +4,7 @@ using System.Threading;
 using BH.GamePlayer;
 using BH.SDK.Agent;
 using BH.SDK.Agent.Imaging;
+using BH.SDK.Agent.Messages;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.VideoExport;
 using BH.Services.Root.Models;
@@ -92,9 +93,18 @@ namespace BH.Services.GameEditor.Agent
             if (_busy.IsBusy || _export.IsRunning)
                 throw new AgentException(AgentErrorCode.Busy, "A save or an export is running; retry in a moment.");
 
-            if (IsCapturing || _activity.IsAuthorBusy)
-                throw new AgentException(AgentErrorCode.UserBusy,
-                    "The author is playing, dragging, scrubbing or typing; retry when they stop.");
+            if (IsCapturing)
+                throw new AgentException(AgentErrorCode.UserBusy, "Another capture is running; retry when it ends.",
+                    new AgentErrorData { Reason = "capturing" });
+
+            var reason = _activity.BusyReason;
+            if (reason == null) return;
+
+            throw new AgentException(AgentErrorCode.UserBusy, reason == UserActivityMonitor.Playing
+                    ? "The editor is playing. playback_set with playing false pauses it; if the author is " +
+                      "watching on purpose, ask first."
+                    : $"The author is busy ({reason.Replace('_', ' ')}); retry when they stop.",
+                new AgentErrorData { Reason = reason });
         }
 
         /// <summary> Moves the playhead to <paramref name="frame"/>, paused, for the AI. Refused like a
@@ -115,8 +125,12 @@ namespace BH.Services.GameEditor.Agent
                 throw new AgentException(AgentErrorCode.Busy, "A save or an export is running; retry in a moment.");
 
             if (IsCapturing || _activity.IsHandsBusy)
+            {
+                var reason = IsCapturing ? "capturing" : _activity.BusyReason;
                 throw new AgentException(AgentErrorCode.UserBusy,
-                    "The author is dragging, scrubbing or typing; retry when they stop.");
+                    $"The author is busy ({reason?.Replace('_', ' ')}); retry when they stop.",
+                    new AgentErrorData { Reason = reason });
+            }
 
             var playhead = new PlayDataPlayhead(_playData, _player, _gameData);
             if (frame.HasValue) playhead.SeekPaused(frame.Value);
@@ -198,7 +212,8 @@ namespace BH.Services.GameEditor.Agent
             CheckIdle();
 
             var speed = Math.Max(0.01f, _playData.speedModifier);
-            var limit = (to - from + 1) / (double)_gameData.Level.Settings.Fps / speed + AgentRules.CaptureTimeoutSeconds;
+            var limit = (to - from + 1) / (double)_gameData.Level.Settings.Fps / speed +
+                        AgentRules.CaptureTimeoutSeconds;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token, _lifetime.Token);
             timeout.CancelAfter(TimeSpan.FromSeconds(limit));
             var cancel = timeout.Token;

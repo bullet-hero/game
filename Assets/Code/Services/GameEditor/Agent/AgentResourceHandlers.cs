@@ -44,6 +44,7 @@ namespace BH.Services.GameEditor.Agent
         public async UniTask<JToken> Import(JToken parameters, CancellationToken token)
         {
             var request = Read.AgentRequest.Read<ResourceImportRequest>(parameters);
+            request.Kind = AgentResourceImport.Normalize(request.Kind);
 
             AgentWriteGuards.Check(_gameData, _editor, _gate, _session, request.ExpectedRevision);
             AgentWriteGuards.RefuseInPrefabMode(_gameData);

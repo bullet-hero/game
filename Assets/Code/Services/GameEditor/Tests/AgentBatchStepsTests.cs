@@ -7,6 +7,7 @@ using BH.GameEditor;
 using BH.GameEditor.Agent;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Enums.Meta;
 using BH.SDK.Models.Objects;
@@ -360,6 +361,94 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.IsTrue(f.Context.Warnings.Any(w => w.Contains("outside its span") && w.Contains("f100")),
                 string.Join("; ", f.Context.Warnings));
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Create_PastTheScopesLastFrame_IsRefused()
+        {
+            var f = new Fixture();
+
+            Assert.IsFalse(f.Run("[{\"op\":\"create\",\"type\":\"shape\",\"ref\":\"$a\",\"start\":700}]"));
+
+            StringAssert.Contains("past the template's last frame f600", f.Context.FailureReason);
+            Assert.AreEqual(0, f.Scope.Objects.Count);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Create_AChildWithNoDuration_TakesItsOwnStartAndItsParentsEnd()
+        {
+            var f = new Fixture();
+            Assert.IsTrue(f.Run("[" + Create("$p", ",\"duration\":100") + "," +
+                                "{\"op\":\"create\",\"type\":\"rect\",\"ref\":\"$c\",\"start\":50,\"parent\":\"$p\"}]"));
+
+            var child = f.Object("$c").Span;
+            Assert.AreEqual(50, child.StartFrame);
+            Assert.AreEqual(f.Object("$p").Span.EndFrame, child.EndFrame);
+            Assert.IsTrue(child.IsAnchoredEnd, "the end follows the parent's");
+            Assert.IsFalse(child.IsAnchoredStart, "the start is the one asked for");
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ASpanRunningPastTheEnd_IsWarnedAbout()
+        {
+            var f = new Fixture();
+            Assert.IsTrue(f.Run("[{\"op\":\"create\",\"type\":\"rect\",\"ref\":\"$a\",\"start\":590,\"duration\":30}]"));
+
+            AgentBatchWarnings.Collect(f.Context);
+
+            Assert.IsTrue(f.Context.Warnings.Any(w => w.Contains("runs to f619") && w.Contains("f600")),
+                string.Join("; ", f.Context.Warnings));
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Effect_IsSetByCreateAndByName_AndAnUnknownOneIsRefused()
+        {
+            var f = new Fixture();
+            var sparks = EffectId.NewGuid();
+            f.Level.Resources.Effects.Add(sparks, new EffectData { EffectId = sparks, Name = "sparks" });
+
+            Assert.IsTrue(f.Run("[{\"op\":\"create\",\"type\":\"effect\",\"ref\":\"$e\",\"start\":10," +
+                                "\"effect\":\"SPARKS\"}]"));
+            var effect = (EffectObject)f.Object("$e");
+            Assert.AreEqual(sparks, effect.EffectId);
+
+            var id = effect.ObjectId.value;
+            Assert.IsTrue(f.Run("[{\"op\":\"effect\",\"id\":" + id + ",\"value\":\"none\"}]"));
+            Assert.IsFalse(effect.EffectId.IsEnabled());
+
+            Assert.IsFalse(f.Run("[{\"op\":\"effect\",\"id\":" + id + ",\"value\":\"smoke\"}]"));
+            StringAssert.Contains("no effect named \"smoke\"", f.Context.FailureReason);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Rotation_TakesABareNumber()
+        {
+            var f = new Fixture();
+
+            Assert.IsTrue(f.Run("[" + Create("$a") + ",{\"op\":\"key\",\"id\":\"$a\",\"track\":\"rotation\"," +
+                                "\"frame\":10,\"value\":1.5}]"));
+
+            Assert.AreEqual(1.5f, ((FloatValue)f.Object("$a").Rotations[0].Angle).Value);
             f.Dispose();
         }
     }

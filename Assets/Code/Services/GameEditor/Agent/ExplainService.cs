@@ -14,12 +14,16 @@ namespace BH.Services.GameEditor.Agent
     {
         /// <summary> A rect object or a prefab placement: a group, nothing of its own on screen. </summary>
         Group,
+
         /// <summary> A shape: fill and collider. </summary>
         Shape,
+
         /// <summary> A text. </summary>
         Text,
+
         /// <summary> An effect. </summary>
         Effect,
+
         /// <summary> Anything else that draws. </summary>
         Other,
     }
@@ -33,30 +37,42 @@ namespace BH.Services.GameEditor.Agent
 
         public int SpanStart;
         public int SpanEnd;
+
         /// <summary> False when no frame of it survives its ancestors' spans. </summary>
         public bool Resolves;
+
         public int ResolvedStart;
         public int ResolvedEnd;
 
         /// <summary> Its parent reference is set. </summary>
         public bool HasParent;
+
         public int ParentId;
+
         /// <summary> The parent is in the built frame (or, when the object is not, exists at all). </summary>
         public bool ParentPresent;
 
         /// <summary> The built frame holds the object. </summary>
         public bool InFrame;
+
         /// <summary> The built frame dropped objects even after growing. </summary>
         public bool FrameOverflowed;
+
         /// <summary> It is in the frame but its pool had no slot left for it. </summary>
         public bool DroppedFromPool;
 
         public bool ZeroSize;
         public bool Active;
+
         /// <summary> A shape whose mesh id is empty. </summary>
         public bool NoMesh;
+
+        /// <summary> An effect object whose effect id names no effect, its own or a game preset. </summary>
+        public bool NoEffect;
+
         /// <summary> Every corner alpha is zero; checked only where the colour is known. </summary>
         public bool Transparent;
+
         public bool OnCamera;
     }
 
@@ -122,6 +138,10 @@ namespace BH.Services.GameEditor.Agent
             if (f.NoMesh)
                 return new ExplainVerdict(AgentExplainReason.NoMesh,
                     $"{self} has no mesh: it is a hitbox only.");
+
+            if (f.NoEffect)
+                return new ExplainVerdict(AgentExplainReason.NoEffect,
+                    $"{self} plays no effect: its effect id names none (edit_batch effect sets one).");
 
             if (f.Transparent)
                 return new ExplainVerdict(AgentExplainReason.Transparent,
@@ -219,6 +239,7 @@ namespace BH.Services.GameEditor.Agent
                     break;
                 case ExplainKind.Effect:
                     facts.DroppedFromPool = ids.Index2EffectIndex[index] == FrameIndex.Invalid;
+                    facts.NoEffect = !_probe.HasEffect(((EffectObject)obj).EffectId);
                     break;
             }
 

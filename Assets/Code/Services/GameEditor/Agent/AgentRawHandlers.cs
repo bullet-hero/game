@@ -92,7 +92,8 @@ namespace BH.Services.GameEditor.Agent
             // Cheap refusals first, on the live model.
             var live = Resolve(_gameData.Level, _gameData.MetaInfo.Meta, request.Path);
             if (live.Slot == RawSlot.Root)
-                throw new AgentException(AgentErrorCode.InvalidParams, "A root cannot be replaced; set a node below it.");
+                throw new AgentException(AgentErrorCode.InvalidParams,
+                    "A root cannot be replaced; set a node below it.");
 
             var level = _gameData.Level;
             var meta = _gameData.MetaInfo.Meta;
@@ -144,6 +145,17 @@ namespace BH.Services.GameEditor.Agent
 
             var fresh = AgentValidationLines.NewSince(before, after);
             var result = new RawSetResult { Path = request.Path.Trim(), NewIssueCount = fresh.Count };
+
+            // A leaf's setter may normalise what it is given, so the answer reads it back from the file.
+            var written = Resolve(_gameData.Level, _gameData.MetaInfo.Meta, request.Path);
+            if (written.Kind == RawNodeKind.Leaf)
+            {
+                result.Stored = ValueOf(written);
+                if (!JToken.DeepEquals(result.Stored, request.Value))
+                    result.Warnings.Add($"The file holds {result.Stored.ToString(Formatting.None)}, not the " +
+                                        $"{request.Value.ToString(Formatting.None)} given: the field normalised it.");
+            }
+
             result.NewIssues.AddRange(fresh.Take(MaxListed).Select(finding => finding.Line));
             if (ResourceIdsDiffer(beforeLevel, afterLevel))
                 result.Warnings.Add("Resource ids changed. The registries are not rebuilt: textures, fonts and " +
@@ -184,8 +196,10 @@ namespace BH.Services.GameEditor.Agent
             {
                 Path = node.Path,
                 Kind = node.Kind.ToString(),
-                Type = TypeName(node.Kind == RawNodeKind.Leaf ? node.DeclaredType : node.Read()?.GetType()
-                                                                                    ?? node.DeclaredType),
+                Type = TypeName(node.Kind == RawNodeKind.Leaf
+                    ? node.DeclaredType
+                    : node.Read()?.GetType()
+                      ?? node.DeclaredType),
                 Summary = RawValueCodec.Summarize(node, _serialization.Serializer, MaxSummary),
             };
 
@@ -270,7 +284,8 @@ namespace BH.Services.GameEditor.Agent
             }
             catch (ArgumentException exception)
             {
-                throw new AgentException(AgentErrorCode.InvalidParams, $"The slot refused the value: {exception.Message}");
+                throw new AgentException(AgentErrorCode.InvalidParams,
+                    $"The slot refused the value: {exception.Message}");
             }
         }
 

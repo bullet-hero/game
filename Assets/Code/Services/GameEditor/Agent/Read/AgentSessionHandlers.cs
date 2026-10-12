@@ -112,12 +112,14 @@ namespace BH.Services.GameEditor.Agent.Read
             RequireLevel();
 
             if (_activity.IsWriteBlocked)
-                throw new AgentException(AgentErrorCode.UserBusy, "The author is dragging or scrubbing; retry in a moment.");
+                throw new AgentException(AgentErrorCode.UserBusy,
+                    "The author is dragging or scrubbing; retry in a moment.");
 
             var scope = _gameData.ActiveObjectScope;
             var missing = new List<int>();
             foreach (var id in request.Ids ?? new List<int>())
-                if (!scope.TryGetObject(new ObjectId(id), out _)) missing.Add(id);
+                if (!scope.TryGetObject(new ObjectId(id), out _))
+                    missing.Add(id);
 
             if (missing.Count > 0)
                 throw new AgentException(AgentErrorCode.NotFound,
@@ -136,18 +138,25 @@ namespace BH.Services.GameEditor.Agent.Read
             RequireLevel();
             if (_editor.IsLocked) throw new AgentException(AgentErrorCode.Locked, "The editor is read-only right now.");
             if (_activity.IsWriteBlocked)
-                throw new AgentException(AgentErrorCode.UserBusy, "The author is dragging or scrubbing; retry in a moment.");
+                throw new AgentException(AgentErrorCode.UserBusy,
+                    "The author is dragging or scrubbing; retry in a moment.");
             if (request.ExpectedRevision.HasValue && request.ExpectedRevision.Value != _session.Revision)
                 throw new AgentException(AgentErrorCode.Stale,
                     $"The level is at revision {_session.Revision}, not {request.ExpectedRevision.Value}. " +
                     AgentHintTexts.Of(AgentHintKey.StaleRead),
                     new AgentErrorData { Revision = _session.Revision });
 
+            // An undo names the node it leaves, a redo the node it arrives at.
+            var left = _buffer.Graph.Current;
             bool applied;
             using (_session.BeginAiWrite())
                 applied = (undo ? _editor.Undo(_gameData) : _editor.Redo(_gameData)) != null;
 
-            return Done(AgentScope.Stamp(_gameData, _session, new HistoryStepResult { Applied = applied }));
+            var result = new HistoryStepResult { Applied = applied };
+            if (applied)
+                result.Step = AgentHistoryLines.Describe(undo ? left : _buffer.Graph.Current, _session.IsAiNode);
+
+            return Done(AgentScope.Stamp(_gameData, _session, result));
         }
 
         private SelectionResult SelectionOf()

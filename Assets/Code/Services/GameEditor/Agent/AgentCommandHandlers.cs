@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using BH.Core.Utils;
 using BH.GameEditor;
 using BH.SDK.Agent;
 using BH.SDK.Agent.Messages;
+using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Agent.Read;
 using BH.Services.GameEditor.Services;
 using BH.Services.Shared;
@@ -54,11 +57,12 @@ namespace BH.Services.GameEditor.Agent
             if (request.All == true)
                 foreach (var pair in AgentCommandWhitelist.Excluded)
                     lines.Add($"{pair.Key} excluded: {pair.Value}");
-            else
-                lines.Add($"({AgentCommandWhitelist.Excluded.Count} more commands are excluded; all: true lists " +
-                          "them with the tool to use instead)");
 
+            // The note goes after the page, so total counts commands only.
             var result = AgentPaging.Page(request, lines);
+            if (request.All != true)
+                result.Lines.Add($"({AgentCommandWhitelist.Excluded.Count} more commands are excluded; all: true " +
+                                 "lists them with the tool to use instead)");
             AgentScope.Stamp(_gameData, _session, result);
             return UniTask.FromResult<JToken>(JObject.FromObject(result));
         }
@@ -76,7 +80,8 @@ namespace BH.Services.GameEditor.Agent
                     throw new AgentException(AgentErrorCode.NotFound,
                         $"There is no command {request.Id}; command_list prints them.");
 
-                throw new AgentException(AgentErrorCode.Forbidden, $"{request.Id} is not available to the AI. {reason}");
+                throw new AgentException(AgentErrorCode.Forbidden,
+                    $"{request.Id} is not available to the AI. {reason}");
             }
 
             AgentWriteGuards.Check(_gameData, _editor, _gate, _session, request.ExpectedRevision);
@@ -92,6 +97,8 @@ namespace BH.Services.GameEditor.Agent
                     new AgentErrorData { Reason = "unavailable" });
 
             var before = _session.Revision;
+            var scope = _gameData.ActiveObjectScope;
+            var existed = new HashSet<ObjectId>(scope.Objects.Keys);
             try
             {
                 using (_session.BeginAiWrite()) _commands.Execute(request.Id);
@@ -103,8 +110,28 @@ namespace BH.Services.GameEditor.Agent
             }
 
             var result = new CommandRunResult { Id = request.Id, Changed = _session.Revision != before };
+            Report(scope, existed, result);
             AgentScope.Stamp(_gameData, _session, result);
             return UniTask.FromResult<JToken>(JObject.FromObject(result));
+        }
+
+        // A command answers with no ids of its own, so what it made is read off the scope.
+        private static void Report(IObjectScope scope, HashSet<ObjectId> existed, CommandRunResult result)
+        {
+            var cache = new Dictionary<ObjectId, FrameSpan>();
+            foreach (var id in scope.Objects.Keys)
+            {
+                if (existed.Contains(id)) continue;
+
+                (result.Created ??= new List<int>()).Add(id.value);
+                if (FrameSpanFitMath.TryResolve(scope, id, cache, out _)) continue;
+
+                (result.Warnings ??= new List<string>()).Add(
+                    $"#{id.value} never plays: its parent's span leaves none of its frames " +
+                    "(object_explain says why).");
+            }
+
+            result.Created?.Sort();
         }
     }
 }

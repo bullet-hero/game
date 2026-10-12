@@ -39,13 +39,15 @@ namespace BH.Services.GameEditor.Agent.Read
         private readonly LocalizationService _localization;
         private readonly ViewManager _views;
         private readonly PlayData _playData;
+        private readonly PlayerService _player;
 
         public AgentLevelHandlers(GameData gameData, EditorService editor, EditorAgentSession session,
             LevelDirtyService dirty, BusyGateService busy, LevelsCache cache, LevelsExplorer explorer,
             LevelProtectionService protection, LocalizationService localization, ViewManager views,
-            PlayData playData)
+            PlayData playData, PlayerService player)
         {
             _playData = playData;
+            _player = player;
             _gameData = gameData;
             _editor = editor;
             _session = session;
@@ -164,10 +166,12 @@ namespace BH.Services.GameEditor.Agent.Read
         }
 
         // A load starts playback (PlayerService.InitLevel restarts the level), and playback reads as the
-        // author's: left running, it would refuse every capture the AI opened the level for.
+        // author's: left running, it would refuse every capture the AI opened the level for. It has run a
+        // frame or more by now, so the playhead goes back to the first.
         private void Opened()
         {
             _playData.playLevel = false;
+            _player.SeekFrame(BH.SDK.Rules.FrameRules.MinFrame);
             _views.Hide<EditorSettingsView>();
         }
 

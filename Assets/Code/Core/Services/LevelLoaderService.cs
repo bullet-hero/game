@@ -116,7 +116,7 @@ namespace BH.Core.Services
             }
 
             var resourceId = ResourceId.Null;
-            if (loadLogo)
+            if (loadLogo && !IsCoverMissing(meta, location.Directory))
                 resourceId = await _resourceManager.Load(meta.LevelLogo.Uri, meta.LevelLogo.UriType,
                     ResourceType.Texture,
                     ResourceUtils.CreateContext(location.BaseLocation, _textureSettings), token);
@@ -145,7 +145,8 @@ namespace BH.Core.Services
         /// the build finds its cover exactly as a folder-backed one does. </summary>
         public async UniTask<LevelMetaInfo> LoadLogo(LevelMetaInfo metaInfo, CancellationToken token = new())
         {
-            if (metaInfo.IsNotValid() || metaInfo.NewerFile || metaInfo.LogoResourceId != ResourceId.Null)
+            if (metaInfo.IsNotValid() || metaInfo.NewerFile || metaInfo.LogoResourceId != ResourceId.Null
+                || IsCoverMissing(metaInfo.Meta, metaInfo.LevelDirectory))
                 return metaInfo;
 
             var resourceId = await _resourceManager.Load(metaInfo.Meta.LevelLogo.Uri,
@@ -155,6 +156,21 @@ namespace BH.Core.Services
             return resourceId == ResourceId.Null
                 ? metaInfo
                 : metaInfo.WithLogo(_resourceManager.GetTexture(resourceId), resourceId);
+        }
+
+        // A level with no cover still names the default one, so absence is probed here: a load would
+        // report it as a failed request with the whole exception.
+
+        /// <summary> True when the cover is a level-folder file that is not there; warns once per call. </summary>
+        private static bool IsCoverMissing(LevelMeta meta, DirectoryInfo levelDirectory)
+        {
+            var key = meta.LevelLogo;
+            if (key == null || key.UriType != ResourceUriType.LevelPath || levelDirectory == null) return false;
+            if (string.IsNullOrEmpty(key.Uri)) return true;
+            if (File.Exists(ResourceUtils.CombineUri(levelDirectory.FullName, key.Uri))) return false;
+
+            BHLogger.LogWarning<LevelLoaderService>($"Level {levelDirectory.Name} has no cover file {key.Uri}");
+            return true;
         }
 
         public void UnloadMetaInfo(LevelMetaInfo metaInfo)

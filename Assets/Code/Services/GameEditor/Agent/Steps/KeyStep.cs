@@ -66,7 +66,11 @@ namespace BH.Services.GameEditor.Agent.Steps
             }
             catch (AgentValueException exception)
             {
-                error = exception.Message;
+                var form = Read.AgentObjectJson.FormOf(AgentKeyTracks.KeyframeTypeOf(Track, obj));
+                error = form == null
+                    ? exception.Message
+                    : $"{exception.Message} A {AgentKeyTracks.NameOf(Track)} value reads like " +
+                      $"{form.ToString(Newtonsoft.Json.Formatting.None)} (keys_get shows the forms).";
                 return false;
             }
 

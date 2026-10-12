@@ -9,6 +9,8 @@ using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
+using BH.Shared.Utils;
 
 namespace BH.Services.GameEditor.Agent.Steps
 {
@@ -31,6 +33,9 @@ namespace BH.Services.GameEditor.Agent.Steps
         public bool HasParent;
         public AgentObjectRef Parent;
         public int Start;
+
+        /// <summary> Whether the op named a duration; without one a root takes the editor's default. </summary>
+        public bool DurationGiven;
 
         /// <summary> The template a <see cref="AgentObjectKind.Prefab"/> placement points at. </summary>
         public PrefabId Template;
@@ -85,6 +90,17 @@ namespace BH.Services.GameEditor.Agent.Steps
             }
 
             var start = Clamp(ctx, "start", Start, FrameRules.MinFrame, FrameRules.MaxFrame);
+
+            // The operation fits a new span into the scope, so a start past the end would land, squeezed,
+            // on the last frame.
+            var last = FrameRules.LastFrameOf(ScopeDuration(ctx, level));
+            if (start > last)
+            {
+                error = $"start f{start} is past the {ScopeName(ctx)}'s last frame f{last}; lengthen it first " +
+                        "(setting duration) or start earlier.";
+                return false;
+            }
+
             children.Add(Rent(ctx, start, parentId));
             return true;
         }
@@ -95,7 +111,20 @@ namespace BH.Services.GameEditor.Agent.Steps
             ctx.TryDefineRef(Ref, id);
             ctx.Touch(id);
             ctx.AppliedCreates++;
+
+            if (DurationGiven || HasParent || Kind == AgentObjectKind.Prefab) return;
+            if (!ctx.Scope.TryGetObject(id, out var obj) || obj == null) return;
+
+            var wanted = FrameUtils.ToFrameCount(CreateObjectOperation<RectObject>.SecondsExists, ctx.Framerate);
+            if (obj.Span.FrameDuration < wanted)
+                ctx.Warn($"{Ref} (#{id.value}) lasts {obj.Span.FrameDuration} frames, not the default {wanted}: " +
+                         $"it was cut to end with the {ScopeName(ctx)}.");
         }
+
+        private static int ScopeDuration(AgentStepContext ctx, Level level)
+            => ctx.Scope is Prefab template ? template.Root.Span.FrameDuration : level.Settings.FrameDuration;
+
+        private static string ScopeName(AgentStepContext ctx) => ctx.Scope is Prefab ? "template" : "level";
 
         private LevelEditorOperation Rent(AgentStepContext ctx, int start, ObjectId parentId)
         {

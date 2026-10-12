@@ -55,6 +55,8 @@ namespace BH.Services.Shared.Tests
             Assert.IsFalse(BuildSpecSceneProcessor.ShouldReportMissingAssignment(BuildResult.Failed, false),
                 "A build that already failed reports its own error - this one would only bury it.");
             Assert.IsFalse(BuildSpecSceneProcessor.ShouldReportMissingAssignment(BuildResult.Cancelled, false));
+            Assert.IsFalse(BuildSpecSceneProcessor.ShouldReportMissingAssignment(BuildResult.Succeeded, false, true),
+                "A scene the build cache reused already carries the spec its last processing wrote.");
         }
 
         private static List<string> FindScenesCarryingTheField()

@@ -1,3 +1,5 @@
+using System.IO;
+using System.Linq;
 using System.Text;
 using BH.Services.Shared.Build;
 using UnityEditor;
@@ -9,8 +11,8 @@ using UnityEngine.SceneManagement;
 namespace BH.Services.Editor.Build
 {
     // The per-build asset exclusion: RootScope holds ONE BuildSpec reference and this rewrites it on the
-    // temporary scene copy (never the scene on disk). It FAILS the build on zero or two matches and on
-    // one that assigned nothing at all. Docs/Architecture/BUILD_SPECIFICATIONS.md
+    // temporary scene copy (never the scene on disk). It FAILS the build on zero or two matches and on one
+    // that assigned nothing, bar a scene the build cache reused. Docs/Architecture/BUILD_SPECIFICATIONS.md
 
     /// <summary> Points the built scene at this build's own <see cref="BuildSpec"/>. </summary>
     public class BuildSpecSceneProcessor : IProcessSceneWithReport, IPreprocessBuildWithReport,
@@ -19,6 +21,17 @@ namespace BH.Services.Editor.Build
         // Static because Unity constructs a fresh instance per callback, and one build is one
         // process - `OnPreprocessBuild` clears it before every build, so nothing carries over.
         private static bool _assigned;
+
+        // Asset guid of the one spec this build must carry; set before the scenes are built.
+        private static string _expectedSpec;
+
+        /// <summary> The scenes this build was asked for, captured by <see cref="BuildSpecScenesCollector"/>;
+        /// null when no collector ran. </summary>
+        internal static string[] ScenesInBuild;
+
+        /// <summary> Where the spec a target's scene was last given is recorded, beside Unity's build cache.
+        /// </summary>
+        public const string RecordFolder = "Library/BuildSpec";
 
         // Addressed by field name: naming RootScope would pull Services.Root and VContainer into this
         // tooling assembly. The name is the contract, checked at build time with a message that says so.
@@ -44,6 +57,7 @@ namespace BH.Services.Editor.Build
             var matching = BuildSpecCatalog.FindMatching(platform, channel);
             if (matching.Count == 1)
             {
+                _expectedSpec = GuidOf(matching[0]);
                 ReportMissingSymbols(platform, channel, target, report);
                 return;
             }
@@ -79,6 +93,7 @@ namespace BH.Services.Editor.Build
 
             Assign(scope, matching[0]);
             _assigned = true;
+            WriteRecord(report.summary.platform, GuidOf(matching[0]));
             Debug.Log($"[Build] {scene.name} points at '{matching[0].name}' for {platform}/{channel}.");
         }
 
@@ -86,7 +101,21 @@ namespace BH.Services.Editor.Build
         // a success: a failed build is not uploaded.
         public void OnPostprocessBuild(BuildReport report)
         {
-            if (!ShouldReportMissingAssignment(report.summary.result, _assigned)) return;
+            var target = report.summary.platform;
+            var cached = ReusedFromCache(target, out var recorded);
+            if (!ShouldReportMissingAssignment(report.summary.result, _assigned, cached))
+            {
+                if (!_assigned && cached)
+                    Debug.Log($"[Build] The root scope's scene came from the build cache unchanged; it carries " +
+                              $"the spec its last build for {target} wrote ({AssetDatabase.GUIDToAssetPath(recorded)}).");
+                return;
+            }
+
+            if (recorded != null && ScenesCarryTheField())
+                throw new BuildFailedException(
+                    $"The root scope's scene came from the build cache with the spec of an earlier build " +
+                    $"({AssetDatabase.GUIDToAssetPath(recorded)}), not this one's " +
+                    $"({AssetDatabase.GUIDToAssetPath(_expectedSpec)}). Build again with Clean Build.");
 
             throw new BuildFailedException(
                 $"No scene in this build carries a '{SpecFieldName}' field, so it ships with no BuildSpec: " +
@@ -96,11 +125,37 @@ namespace BH.Services.Editor.Build
 
         /// <summary> Whether a finished build must be refused for having assigned no spec. A build
         /// that already failed or was cancelled is left alone - its own error is the one to read. </summary>
-        public static bool ShouldReportMissingAssignment(BuildResult result, bool assigned)
+        public static bool ShouldReportMissingAssignment(BuildResult result, bool assigned,
+            bool reusedFromCache = false)
         {
-            if (assigned) return false;
+            if (assigned || reusedFromCache) return false;
             return result != BuildResult.Failed && result != BuildResult.Cancelled;
         }
+
+        // An incremental build reuses an unchanged scene's last output without processing it again, and that
+        // output already holds the spec written then: accepted only while the spec it holds is this build's.
+        private static bool ReusedFromCache(BuildTarget target, out string recorded)
+        {
+            var path = RecordPath(target);
+            recorded = File.Exists(path) ? File.ReadAllText(path).Trim() : null;
+            return recorded != null && recorded == _expectedSpec && ScenesCarryTheField();
+        }
+
+        // Read as text, not opened: the same test BuildSpecAssignmentTests makes over the build settings.
+        private static bool ScenesCarryTheField()
+            => ScenesInBuild != null && ScenesInBuild.Any(path =>
+                File.Exists(path) && File.ReadAllText(path).Contains(SpecFieldName + ":"));
+
+        private static void WriteRecord(BuildTarget target, string specGuid)
+        {
+            Directory.CreateDirectory(RecordFolder);
+            File.WriteAllText(RecordPath(target), specGuid);
+        }
+
+        private static string RecordPath(BuildTarget target) => Path.Combine(RecordFolder, target + ".txt");
+
+        private static string GuidOf(Object asset)
+            => AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out var guid, out long _) ? guid : null;
 
         /// <summary> Writes <paramref name="spec"/> into the scope's spec field. </summary>
         public static void Assign(Object scope, BuildSpec spec)

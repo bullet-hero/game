@@ -59,6 +59,30 @@ namespace BH.Services.GameEditor.Agent
                                    || _readOnly.IsReadOnly
                                    || _busyGate.IsBusy;
 
+        public const string Playing = "playing";
+        public const string Dragging = "dragging";
+        public const string Scrubbing = "scrubbing";
+        public const string Pointer = "pointer";
+        public const string Typing = "typing";
+        public const string HistoryWalk = "history_walk";
+        public const string Writing = "writing";
+
+        /// <summary> Why <see cref="IsAuthorBusy"/> holds, hands first (a pause cannot clear those); null when
+        /// it does not. </summary>
+        public string BusyReason
+        {
+            get
+            {
+                if (_gizmos.IsDragging) return Dragging;
+                if (_scrub.IsScrubbing) return Scrubbing;
+                if (_inputCamera.AnyPointerDown) return Pointer;
+                if (UIFocusUtils.IsEditingText(_panel.Root)) return Typing;
+                if (_readOnly.IsReadOnly) return HistoryWalk;
+                if (_busyGate.IsBusy) return Writing;
+                return _playData.playLevel && _playbackHolds == 0 ? Playing : null;
+            }
+        }
+
         /// <summary> While held, playback is the AI's own (<c>music.play</c>) and does not make the author
         /// busy. Release it only once that playback has stopped. </summary>
         public IDisposable HoldPlayback()

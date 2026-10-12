@@ -20,6 +20,9 @@ namespace BH.Services.GameEditor.Agent.Steps
         public bool? AnchorStart;
         public bool? AnchorEnd;
 
+        /// <summary> With no <see cref="Duration"/>, a moved start keeps the end where it was. </summary>
+        public bool KeepEnd;
+
         public override string Verb => "span";
 
         public override bool TryPrepare(AgentStepContext ctx, Level level, LevelMeta meta, ref LevelState state,
@@ -35,7 +38,9 @@ namespace BH.Services.GameEditor.Agent.Steps
                 : current.StartFrame;
             var duration = Duration.HasValue
                 ? Clamp(ctx, "duration", Duration.Value, FrameRules.MinFrameDuration, FrameRules.MaxFrameDuration)
-                : current.FrameDuration;
+                : KeepEnd
+                    ? System.Math.Max(FrameRules.MinFrameDuration, current.EndFrame - start)
+                    : current.FrameDuration;
 
             var anchors = FrameAnchor.None;
             if (AnchorStart ?? (!Start.HasValue && current.IsAnchoredStart)) anchors |= FrameAnchor.Start;

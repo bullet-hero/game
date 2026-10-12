@@ -93,6 +93,13 @@ namespace BH.Services.GameEditor.Agent.Music
                 });
             }
 
+            // The analysis hears the whole clip; the level may stop it earlier.
+            var last = FrameRules.LastFrameOf(level.Settings.FrameDuration);
+            var clipEnd = placement.FrameOf(map.DurationSeconds);
+            if (clipEnd > last)
+                result.Notes.Add($"The clip runs to f{clipEnd}, past the level's last frame f{last}; what is " +
+                                 "described after it is never heard in the level (setting duration lengthens it).");
+
             return JObject.FromObject(AgentScope.Stamp(_gameData, _session, result));
         }
 
@@ -263,7 +270,7 @@ namespace BH.Services.GameEditor.Agent.Music
                 : AgentAudioPlacement.MainResource(level);
             if (resource.value == AudioResourceId.NullValue)
                 throw new AgentException(AgentErrorCode.InvalidParams,
-                    "The level has no audio track with a resource; give resource (resources_list kind audio).");
+                    "The level has no audio track with a resource; give resource (resources_list kind audios).");
 
             var placement = AgentAudioPlacement.Of(level, resource, out var error);
             if (placement == null) throw new AgentException(AgentErrorCode.InvalidParams, error);

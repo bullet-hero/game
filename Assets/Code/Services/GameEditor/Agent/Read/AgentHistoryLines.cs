@@ -33,16 +33,26 @@ namespace BH.Services.GameEditor.Agent.Read
             return lines;
         }
 
-        private static string Line(OperationNode node, string state, DateTime now, Func<OperationNode, bool> isAi)
+        /// <summary> <c>#41 ai op_group_ai-batch "Chorus 1"</c>: one step, without its state and age. </summary>
+        public static string Describe(OperationNode node, Func<OperationNode, bool> isAi = null)
+            => Describe(node, null, isAi ?? (n => n.NameKey == OpAgentBatch.NameKey));
+
+        private static string Describe(OperationNode node, string state, Func<OperationNode, bool> isAi)
         {
             var source = isAi(node) ? AiMark : AuthorMark;
-            var line = $"#{node.Id} {state} {source} {node.NameKey}";
+            var line = state == null
+                ? $"#{node.Id} {source} {node.NameKey}"
+                : $"#{node.Id} {state} {source} {node.NameKey}";
 
             if (!string.IsNullOrEmpty(node.Caption)) line += $" \"{node.Caption.Replace('"', '\'')}\"";
             if (!string.IsNullOrEmpty(node.Details)) line += $" ({node.Details.Replace('\n', ' ').Replace('\r', ' ')})";
+            return line;
+        }
 
+        private static string Line(OperationNode node, string state, DateTime now, Func<OperationNode, bool> isAi)
+        {
             var seconds = Math.Max(0, (int)(now - node.Time).TotalSeconds);
-            return line + " " + seconds.ToString(CultureInfo.InvariantCulture) + "s";
+            return Describe(node, state, isAi) + " " + seconds.ToString(CultureInfo.InvariantCulture) + "s";
         }
     }
 }

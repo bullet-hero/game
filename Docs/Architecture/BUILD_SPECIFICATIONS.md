@@ -108,6 +108,14 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   that assigned no spec at all** (a scene left out of the build settings, a renamed field, a scope
   moved into a runtime-instantiated prefab). `Services.Shared.Tests`' `BuildSpecAssignmentTests`
   pins both halves: a scene in the build carries the field, and it carries nothing in it.
+  **An incremental build is the one exception**: an unchanged scene is taken from Unity's build
+  cache without `OnProcessScene` running, and its cached output already holds the spec written the
+  last time it was processed. So every assignment is recorded per target in
+  `Library/BuildSpec/<target>.txt` (the spec's asset guid), `BuildSpecScenesCollector` hands over the
+  scenes the build was asked for, and a build that assigned nothing passes only when one of those
+  scenes carries the field AND the record names this build's spec; a record naming another spec
+  fails it with "build again with Clean Build". Seen on 2026-10-12: a second Windows build in a
+  row with no scene change succeeded and was then refused by this check alone.
 - **A spec's `Texts` are the one text that can be kept out of other builds.** The string table is
   Addressable and ships whole no matter who references it, so a key that must not exist in another
   build cannot live there. `LocalizationTextService` consults `BuildSpecService` first and the table

@@ -44,8 +44,9 @@ namespace BH.Services.GameEditor.Agent
     {
         private static readonly string[] Verbs =
         {
-            "create", "delete", "name", "parent", "layer", "span", "active", "shape", "text", "key", "unkey", "meta",
-            "levelkey", "levelunkey", "audiotrack", "audioset", "audiodelete", "audiokey", "audiounkey", "setting",
+            "create", "delete", "name", "parent", "layer", "span", "active", "shape", "effect", "text", "key",
+            "unkey", "meta", "levelkey", "levelunkey", "audiotrack", "audioset", "audiodelete", "audiokey",
+            "audiounkey", "setting",
             "prefab_pack", "prefab_flatten",
         };
 
@@ -99,7 +100,8 @@ namespace BH.Services.GameEditor.Agent
                 case "parent":
                     var parent = new ParentStep { Target = r.Ref("id") };
                     var target = r.Required("parent");
-                    if (target.Type == JTokenType.Null || (target.Type == JTokenType.Integer && target.Value<int>() == 0))
+                    if (target.Type == JTokenType.Null ||
+                        (target.Type == JTokenType.Integer && target.Value<int>() == 0))
                         parent.ToRoot = true;
                     else
                         parent.Parent = r.ReadRef("parent", target);
@@ -125,7 +127,8 @@ namespace BH.Services.GameEditor.Agent
                 case "shape":
                     var shape = new ShapeStep
                     {
-                        Target = r.Ref("id"), Shape = r.OptionalString("shape"), Collider = r.OptionalString("collider"),
+                        Target = r.Ref("id"), Shape = r.OptionalString("shape"),
+                        Collider = r.OptionalString("collider"),
                     };
                     if (r.Has("shader")) shape.Shader = r.Choice<ShaderType>("shader");
                     r.Done();
@@ -133,6 +136,13 @@ namespace BH.Services.GameEditor.Agent
                         throw new AgentException(AgentErrorCode.InvalidParams,
                             $"ops[{r.Index}] (shape): give at least one of shape, collider, shader.");
                     Add(parsed, r, shape);
+                    break;
+                case "effect":
+                    Add(parsed, r, new EffectStep
+                    {
+                        Target = r.Ref("id"), Effect = r.String("value"), NewName = r.OptionalString("effectName"),
+                    });
+                    r.Done();
                     break;
                 case "text":
                     var text = new TextStep { Target = r.Ref("id") };
@@ -143,8 +153,11 @@ namespace BH.Services.GameEditor.Agent
                     Add(parsed, r, text);
                     break;
                 case "key":
-                    var key = new KeyStep { Target = r.Ref("id"), Track = r.Track(), Frame = r.Frame("frame"),
-                        Value = r.Required("value") };
+                    var key = new KeyStep
+                    {
+                        Target = r.Ref("id"), Track = r.Track(), Frame = r.Frame("frame"),
+                        Value = r.Required("value")
+                    };
                     if (r.Has("ease")) key.Ease = r.Choice<EaseType>("ease");
                     if (r.Has("space"))
                     {
@@ -176,16 +189,22 @@ namespace BH.Services.GameEditor.Agent
             {
                 case "levelkey":
                     r.LevelTrackNames(out var owner, out var trackName);
-                    var levelKey = new LevelKeyStep { Owner = owner, TrackName = trackName,
-                        Frame = r.Frame("frame"), Value = r.Required("value") };
+                    var levelKey = new LevelKeyStep
+                    {
+                        Owner = owner, TrackName = trackName,
+                        Frame = r.Frame("frame"), Value = r.Required("value")
+                    };
                     if (r.Has("ease")) levelKey.Ease = r.Choice<EaseType>("ease");
                     r.Done();
                     Add(parsed, r, levelKey);
                     break;
                 case "levelunkey":
                     r.LevelTrackNames(out var unkeyOwner, out var unkeyTrack);
-                    var levelUnkey = new LevelUnkeyStep { Owner = unkeyOwner, TrackName = unkeyTrack,
-                        Frame = r.Frame("frame") };
+                    var levelUnkey = new LevelUnkeyStep
+                    {
+                        Owner = unkeyOwner, TrackName = unkeyTrack,
+                        Frame = r.Frame("frame")
+                    };
                     r.Done();
                     Add(parsed, r, levelUnkey);
                     break;
@@ -205,15 +224,21 @@ namespace BH.Services.GameEditor.Agent
                     Add(parsed, r, audioDelete);
                     break;
                 case "audiokey":
-                    var audioKey = new AudioKeyStep { Target = r.Ref("id"), Track = r.AudioTrack(),
-                        Frame = r.Frame("frame"), Value = r.Required("value") };
+                    var audioKey = new AudioKeyStep
+                    {
+                        Target = r.Ref("id"), Track = r.AudioTrack(),
+                        Frame = r.Frame("frame"), Value = r.Required("value")
+                    };
                     if (r.Has("ease")) audioKey.Ease = r.Choice<EaseType>("ease");
                     r.Done();
                     Add(parsed, r, audioKey);
                     break;
                 case "audiounkey":
-                    Add(parsed, r, new AudioUnkeyStep { Target = r.Ref("id"), Track = r.AudioTrack(),
-                        Frame = r.Frame("frame") });
+                    Add(parsed, r, new AudioUnkeyStep
+                    {
+                        Target = r.Ref("id"), Track = r.AudioTrack(),
+                        Frame = r.Frame("frame")
+                    });
                     r.Done();
                     break;
                 case "setting":
@@ -320,8 +345,12 @@ namespace BH.Services.GameEditor.Agent
             var collider = r.OptionalString("collider");
             if (collider != null && kind != AgentObjectKind.Shape)
                 throw r.Fail("collider", "only a shape object has one");
+            var effect = r.OptionalString("effect");
+            if (effect != null && kind != AgentObjectKind.Effect)
+                throw r.Fail("effect", "only an effect object has one");
 
             r.Done();
+            create.DurationGiven = hasDuration;
             parsed.Creates++;
             Add(parsed, r, create);
 
@@ -333,9 +362,13 @@ namespace BH.Services.GameEditor.Agent
                 Add(parsed, r, new LayerStep { Target = self, Value = layerValue });
             }
 
+            // A child is born spanning its parent: with no duration it keeps the parent's end, not its start.
             if (hasDuration) Add(parsed, r, new SpanStep { Target = self, Start = create.Start, Duration = duration });
+            else if (create.HasParent && kind != AgentObjectKind.Prefab)
+                Add(parsed, r, new SpanStep { Target = self, Start = create.Start, KeepEnd = true });
             if (shape != null || collider != null)
                 Add(parsed, r, new ShapeStep { Target = self, Shape = shape, Collider = collider });
+            if (effect != null) Add(parsed, r, new EffectStep { Target = self, Effect = effect });
         }
 
         private static SpanStep ReadSpan(OpReader r)
@@ -345,7 +378,8 @@ namespace BH.Services.GameEditor.Agent
             if (r.Has("duration")) span.Duration = r.Duration("duration", span.Start);
             if (r.Has("anchorStart")) span.AnchorStart = r.Bool("anchorStart");
             if (r.Has("anchorEnd")) span.AnchorEnd = r.Bool("anchorEnd");
-            if (!span.Start.HasValue && !span.Duration.HasValue && !span.AnchorStart.HasValue && !span.AnchorEnd.HasValue)
+            if (!span.Start.HasValue && !span.Duration.HasValue && !span.AnchorStart.HasValue &&
+                !span.AnchorEnd.HasValue)
                 throw r.Fail("start", "give at least one of start, duration, anchorStart, anchorEnd");
 
             r.Done();
@@ -433,7 +467,7 @@ namespace BH.Services.GameEditor.Agent
             {
                 var name = Required("ref");
                 if (name.Type != JTokenType.String || !name.Value<string>().StartsWith("$")
-                    || name.Value<string>().Length < 2)
+                                                   || name.Value<string>().Length < 2)
                     throw Fail("ref", "a name starting with $, like \"$a\"");
 
                 var reference = name.Value<string>();
@@ -566,8 +600,9 @@ namespace BH.Services.GameEditor.Agent
             public TEnum Choice<TEnum>(string field, params string[] names) where TEnum : struct, System.Enum
             {
                 var token = Required(field);
-                if (token.Type == JTokenType.String && System.Enum.TryParse<TEnum>(token.Value<string>(), true, out var value)
-                    && System.Enum.IsDefined(typeof(TEnum), value))
+                if (token.Type == JTokenType.String && System.Enum.TryParse<TEnum>(token.Value<string>(), true,
+                                                        out var value)
+                                                    && System.Enum.IsDefined(typeof(TEnum), value))
                     return value;
 
                 var options = names.Length > 0 ? names : System.Enum.GetNames(typeof(TEnum));

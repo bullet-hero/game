@@ -48,6 +48,14 @@ namespace BH.Services.GameEditor.Agent
 
         public static bool IsKind(string kind) => kind is Texture or Font or Audio;
 
+        /// <summary> The kind in its singular form, so <c>resources_list</c>'s plural names work here too.
+        /// </summary>
+        public static string Normalize(string kind)
+        {
+            var lower = kind?.Trim().ToLowerInvariant();
+            return lower is "textures" or "fonts" or "audios" ? lower.Substring(0, lower.Length - 1) : lower;
+        }
+
         public static bool IsAccepted(string kind, string extension)
         {
             if (string.IsNullOrEmpty(extension)) return false;

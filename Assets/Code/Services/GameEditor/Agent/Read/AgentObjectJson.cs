@@ -54,7 +54,13 @@ namespace BH.Services.GameEditor.Agent.Read
                 result["plays"] = false;
             }
 
-            if (obj is ShapeObject shape) result["shapeName"] = AgentObjectLines.ShapeName(level, shape.ShapeId);
+            if (obj is ShapeObject shape)
+            {
+                result["shapeName"] = AgentObjectLines.ShapeName(level, shape.ShapeId);
+                result["colliderName"] = shape.ColliderId.IsEnabled()
+                    ? AgentObjectLines.ShapeName(level, shape.ColliderId)
+                    : "none";
+            }
 
             foreach (var member in AgentValueCodec.MembersOf(obj.GetType()))
             {
@@ -107,8 +113,6 @@ namespace BH.Services.GameEditor.Agent.Read
             return tracks;
         }
 
-        /// <summary> The keys of one track inside <c>[from, to]</c> (global frames), in frame order, windowed
-        /// by the paging; <paramref name="total"/> counts them before the window. </summary>
         /// <summary> One level track's keys inside <c>[from, to]</c> (global frames, as stored), windowed
         /// by the paging; <paramref name="total"/> counts them before the window. </summary>
         public static List<AgentKey> LevelKeys(Level level, KeyTrack track, int? from, int? to,
@@ -143,6 +147,8 @@ namespace BH.Services.GameEditor.Agent.Read
             return keys;
         }
 
+        /// <summary> The keys of one track inside <c>[from, to]</c> (global frames), in frame order, windowed
+        /// by the paging; <paramref name="total"/> counts them before the window. </summary>
         public static List<AgentKey> Keys(RectObject obj, KeyTrack track, int? from, int? to,
             AgentPagedRequest paging, out int total)
         {
@@ -183,7 +189,8 @@ namespace BH.Services.GameEditor.Agent.Read
             var whole = (JObject)AgentValueCodec.Encode(key);
             whole.Remove(AgentValueCodec.MemberName(typeof(IKeyframe).GetProperty(nameof(IKeyframe.Ease))));
 
-            var payload = AgentValueCodec.MembersOf(key.GetType()).Where(m => m.Name != nameof(IKeyframe.Ease)).ToList();
+            var payload = AgentValueCodec.MembersOf(key.GetType()).Where(m => m.Name != nameof(IKeyframe.Ease))
+                .ToList();
             return payload.Count == 1 ? whole[AgentValueCodec.MemberName(payload[0])] : whole;
         }
 

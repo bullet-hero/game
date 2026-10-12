@@ -38,6 +38,16 @@ namespace BH.Services.GameEditor.Agent.Steps
         /// <summary> The names a client may use, for an error that lists them. </summary>
         public static IEnumerable<string> Names => ByName.Keys;
 
+        /// <summary> The name a client uses for <paramref name="track"/>. </summary>
+        public static string NameOf(KeyTrack track)
+        {
+            foreach (var pair in ByName)
+                if (pair.Value == track)
+                    return pair.Key;
+
+            return track.ToString();
+        }
+
         public static bool TryParse(string name, out KeyTrack track)
         {
             track = default;
@@ -126,9 +136,9 @@ namespace BH.Services.GameEditor.Agent.Steps
                 var payload = AgentValueCodec.MembersOf(keyframeType)
                     .Where(m => m.Name != nameof(IKeyframe.Ease)).ToList();
                 var alreadyWhole = value is JObject obj && obj[AgentValueCodec.KindKey] == null
-                                   && payload.Any(m => obj.Properties().Any(p =>
-                                       string.Equals(p.Name, AgentValueCodec.MemberName(m),
-                                           StringComparison.OrdinalIgnoreCase)));
+                                                        && payload.Any(m => obj.Properties().Any(p =>
+                                                            string.Equals(p.Name, AgentValueCodec.MemberName(m),
+                                                                StringComparison.OrdinalIgnoreCase)));
 
                 if (payload.Count == 1 && !alreadyWhole)
                     token = new JObject { [AgentValueCodec.MemberName(payload[0])] = value };
@@ -144,6 +154,6 @@ namespace BH.Services.GameEditor.Agent.Steps
         private static bool IsPlainColor(JToken value)
             => value.Type == JTokenType.String
                || (value is JObject obj && obj[AgentValueCodec.KindKey] == null
-                   && obj[AgentValueCodec.ThemeKey] != null);
+                                        && obj[AgentValueCodec.ThemeKey] != null);
     }
 }
