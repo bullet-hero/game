@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BH.SDK.Agent;
+using BH.SDK.Rules;
 using BH.SDK.Transforms;
 using BH.Services.GameEditor.Agent;
 using NUnit.Framework;
@@ -136,6 +137,20 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(math.SQRT2, max.y, 1e-4f);
             Assert.IsTrue(AgentVisionMath.Overlaps(min, max, new float2(1.3f, -0.1f), new float2(5f, 0.1f)));
             Assert.IsFalse(AgentVisionMath.Overlaps(min, max, new float2(1.5f, -0.1f), new float2(5f, 0.1f)));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void FartherFirst_DrawsTheHigherAuthoredLayerLast()
+        {
+            var authored = new List<int> { 35, 30, 40, -5 };
+
+            authored.Sort((a, b) => AgentVisionMath.FartherFirst(
+                a * ValueRules.LayerCoefficient, b * ValueRules.LayerCoefficient));
+
+            CollectionAssert.AreEqual(new[] { -5, 30, 35, 40 }, authored);
         }
 
         [Test]

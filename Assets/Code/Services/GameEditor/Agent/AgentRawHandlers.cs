@@ -151,12 +151,16 @@ namespace BH.Services.GameEditor.Agent
             if (written.Kind == RawNodeKind.Leaf)
             {
                 result.Stored = ValueOf(written);
-                if (!JToken.DeepEquals(result.Stored, request.Value))
+                if (!JToken.DeepEquals(result.Stored, request.Value) && !SameText(result.Stored, request.Value))
                     result.Warnings.Add($"The file holds {result.Stored.ToString(Formatting.None)}, not the " +
                                         $"{request.Value.ToString(Formatting.None)} given: the field normalised it.");
             }
 
             result.NewIssues.AddRange(fresh.Take(MaxListed).Select(finding => finding.Line));
+            if (request.Path.Trim().StartsWith(ShapesPath, StringComparison.Ordinal))
+                result.Warnings.Add("Shapes written here are data only: their meshes are built when the level is " +
+                                    "reopened, so until then they collide but draw nothing. edit_batch shapedef " +
+                                    "defines a shape that draws at once.");
             if (ResourceIdsDiffer(beforeLevel, afterLevel))
                 result.Warnings.Add("Resource ids changed. The registries are not rebuilt: textures, fonts and " +
                                     "audio keep resolving against the old ids until the level is reloaded.");
@@ -288,6 +292,13 @@ namespace BH.Services.GameEditor.Agent
                     $"The slot refused the value: {exception.Message}");
             }
         }
+
+        private const string ShapesPath = "level.resources.shapes";
+
+        // A bool stored as its text ("False" for false) is the same value, not a normalisation worth a warning.
+        private static bool SameText(JToken stored, JToken given)
+            => stored is JValue a && given is JValue b
+                                  && string.Equals(a.ToString(), b.ToString(), StringComparison.OrdinalIgnoreCase);
 
         private static bool ResourceIdsDiffer(Level before, Level after)
             => !SameKeys(before.Resources.Textures, after.Resources.Textures)

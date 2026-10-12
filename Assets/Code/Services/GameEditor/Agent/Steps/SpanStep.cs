@@ -23,12 +23,17 @@ namespace BH.Services.GameEditor.Agent.Steps
         /// <summary> With no <see cref="Duration"/>, a moved start keeps the end where it was. </summary>
         public bool KeepEnd;
 
+        /// <summary> Applies only inside a template, where a root object is the template root's child and is
+        /// born spanning all of it. </summary>
+        public bool TemplateOnly;
+
         public override string Verb => "span";
 
         public override bool TryPrepare(AgentStepContext ctx, Level level, LevelMeta meta, ref LevelState state,
             List<LevelEditorOperation> children, out string error)
         {
             if (!ctx.TryResolveObject(Target, out var id, out var obj, out error)) return false;
+            if (TemplateOnly && ctx.Scope is not BH.SDK.Models.Objects.Prefab) return true;
 
             if (RefuseRoot(id, Target, "span", out error)) return false;
 

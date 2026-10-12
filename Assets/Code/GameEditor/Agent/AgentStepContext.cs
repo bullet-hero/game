@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using BH.Core.Services;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Utils;
 
 namespace BH.GameEditor.Agent
@@ -44,6 +46,8 @@ namespace BH.GameEditor.Agent
         private readonly Dictionary<string, ObjectId> _refs = new();
         private readonly Dictionary<string, AudioId> _audioRefs = new();
         private readonly Dictionary<string, PrefabId> _prefabRefs = new();
+        private readonly Dictionary<string, ShapeId> _shapeRefs = new();
+        private readonly Dictionary<string, ThemeId> _themeRefs = new();
         private readonly List<string> _warnings = new();
         private readonly List<string> _hints = new();
         private readonly HashSet<ObjectId> _touched = new();
@@ -63,6 +67,26 @@ namespace BH.GameEditor.Agent
         /// import needed. Empty outside the game. </summary>
         public IReadOnlyList<KeyValuePair<EffectId, string>> GameEffects { get; set; }
             = Array.Empty<KeyValuePair<EffectId, string>>();
+
+        /// <summary> The game's preset themes, id and name: a theme key may select one directly. </summary>
+        public IReadOnlyList<KeyValuePair<ThemeId, string>> GameThemes { get; set; }
+            = Array.Empty<KeyValuePair<ThemeId, string>>();
+
+        /// <summary> The game's preset themes' palettes, what a new level theme may start from. </summary>
+        public IReadOnlyDictionary<ThemeId, SDK.Models.Values.Color4Value[]> GameThemeMatrices { get; set; }
+            = new Dictionary<ThemeId, SDK.Models.Values.Color4Value[]>();
+
+        /// <summary> The game's preset sounds, id and name: an audio track may play one directly. </summary>
+        public IReadOnlyList<KeyValuePair<AudioResourceId, string>> GameAudios { get; set; }
+            = Array.Empty<KeyValuePair<AudioResourceId, string>>();
+
+        /// <summary> The game's preset fonts, id and name: a text may use one directly. </summary>
+        public IReadOnlyList<KeyValuePair<FontResourceId, string>> GameFonts { get; set; }
+            = Array.Empty<KeyValuePair<FontResourceId, string>>();
+
+        /// <summary> Registers a level shape's mesh as it is defined; null outside the game, where a shape is
+        /// data only. </summary>
+        public RegistryManager Registry { get; set; }
 
         /// <summary> The object dictionary the batch writes to; set when the batch first runs. </summary>
         public IObjectScope Scope { get; private set; }
@@ -93,6 +117,12 @@ namespace BH.GameEditor.Agent
 
         /// <summary> Each declared ref of a pack to the template it made. </summary>
         public IReadOnlyDictionary<string, PrefabId> CreatedPrefabs => _prefabRefs;
+
+        /// <summary> Each declared ref of a <c>shapedef</c> to the level shape it names. </summary>
+        public IReadOnlyDictionary<string, ShapeId> CreatedShapes => _shapeRefs;
+
+        /// <summary> Each declared ref of a <c>theme</c> to the level theme it made. </summary>
+        public IReadOnlyDictionary<string, ThemeId> CreatedThemes => _themeRefs;
 
         /// <summary> Clamps and legal oddities worth a sentence; never a failure. </summary>
         public IReadOnlyList<string> Warnings => _warnings;
@@ -136,7 +166,20 @@ namespace BH.GameEditor.Agent
         /// <summary> Records the template a pack made, beside the placement ref. </summary>
         public void DefinePrefab(string name, PrefabId id) => _prefabRefs[name] = id;
 
-        public bool IsRefDefined(string name) => _refs.ContainsKey(name) || _audioRefs.ContainsKey(name);
+        /// <summary> Records the level shape a <c>shapedef</c> named. </summary>
+        public void DefineShape(string name, ShapeId id) => _shapeRefs[name] = id;
+
+        /// <summary> Records the level theme a <c>theme</c> op made. </summary>
+        public void DefineTheme(string name, ThemeId id) => _themeRefs[name] = id;
+
+        public bool TryResolveShapeRef(string name, out ShapeId id) => _shapeRefs.TryGetValue(name, out id);
+
+        public bool TryResolveThemeRef(string name, out ThemeId id) => _themeRefs.TryGetValue(name, out id);
+
+        public bool TryResolvePrefabRef(string name, out PrefabId id) => _prefabRefs.TryGetValue(name, out id);
+
+        public bool IsRefDefined(string name) => _refs.ContainsKey(name) || _audioRefs.ContainsKey(name)
+                                                 || _shapeRefs.ContainsKey(name) || _themeRefs.ContainsKey(name);
 
         /// <summary> An id the level has, or the object a ref named. </summary>
         public bool TryResolve(AgentObjectRef reference, out ObjectId id, out string error)

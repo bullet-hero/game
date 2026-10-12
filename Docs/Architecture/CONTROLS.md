@@ -123,6 +123,25 @@ damage stages are `AVATAR_MOVEMENT.md`; the editor's claims on the core are
   something else. The driver never learns which screen is up; the override already IS that fact, and
   it is set by exactly one caller (`EditorAvatarService`).
 
+## Input without focus
+
+- **The mouse keeps running while the window has no focus; nothing else does.** Windows, macOS and X11
+  send the wheel and hover to the window under the cursor whether it is focused or not, and every desktop
+  app answers them. The Input System's default `BackgroundBehavior.ResetAndDisableNonBackgroundDevices`
+  disables every device not marked `canRunInBackground` on focus loss and drops its events, so the wheel
+  over an unfocused game window zoomed nothing and scrolled nothing (measured on a Windows player
+  2026-10-12: a posted `WM_MOUSEWHEEL` left the viewport camera untouched).
+- **`MouseBackgroundInput` marks the `Mouse` layout `canRunInBackground` through a layout override**,
+  installed at `BeforeSceneLoad` in desktop players only. Not `BackgroundBehavior.IgnoreFocus`: that keeps
+  keyboards and pads live too, and a pad used in another game would steer this one. The editor overrides
+  `canRunInBackground` for pointers itself (`editorInputBehaviorInPlayMode`), so the editor is untouched.
+- **The override's value is `"enabled"` or `"disabled"`.** The package changelog's example writes
+  `"off"`, which `InputControlLayout` rejects with an exception (`MouseBackgroundInputTests`).
+- **What the player log and a build must show**: the line `[MouseBackgroundInput] 'Mouse' runs in
+  background: True` (or `no mouse yet` when the device arrives later), the wheel zooming the editor
+  viewport and scrolling the timeline with the window unfocused, and a click in ANOTHER window lying over
+  the game window never pressing the game's button underneath it.
+
 ## Not the control core
 
 - **`InterfaceDeviceTracker` is in this folder but is NOT part of the control core.** It answers which

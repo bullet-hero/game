@@ -1,8 +1,12 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using BH.SDK.Agent;
 using BH.SDK.Models;
 using BH.SDK.Models.Audio;
+using BH.SDK.Models.Keyframes;
+using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using Newtonsoft.Json;
 
 namespace BH.Services.GameEditor.Agent.Read
@@ -56,9 +60,27 @@ namespace BH.Services.GameEditor.Agent.Read
                 lines.Add($"audio#{track.AudioId.value} \"{track.Name}\" f{track.Span.StartFrame}+" +
                           $"{track.Span.FrameDuration} resource:{track.AudioResourceId.value} " +
                           $"volume:{Number(track.Volume)} speed:{Number(track.Speed)} " +
-                          $"offsetSeconds:{Number(track.OffsetTime)} layer:{track.AudioLayer}");
+                          $"offsetSeconds:{Number(track.OffsetTime)} layer:{track.AudioLayer}" +
+                          Keys(" volumeKeys:", track, track.Effects?.Volumes) +
+                          Keys(" stereoPanKeys:", track, track.Effects?.StereoPans));
 
             return lines;
+        }
+
+        // The keys audiokey wrote, at global frames: f1801=0, f1861=1 OutQuad (the ease shapes the move in).
+        private static string Keys(string label, LevelTrack track, List<FloatKey> keys)
+        {
+            if (keys == null || keys.Count == 0) return string.Empty;
+
+            var parts = keys.OrderBy(k => k.Frame).Select(k =>
+            {
+                var value = k.Value is FloatValue plain
+                    ? Number(plain.Value)
+                    : JsonConvert.SerializeObject(AgentValueCodec.Encode(k.Value));
+                var ease = k.Ease == FrameRules.DefaultEase ? string.Empty : " " + k.Ease;
+                return $"f{track.Span.ToGlobalFrame(k.Frame)}={value}{ease}";
+            });
+            return label + "[" + string.Join(", ", parts) + "]";
         }
 
         private static string Number(float value) => value.ToString("0.###", CultureInfo.InvariantCulture);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
@@ -8,6 +9,8 @@ using BH.GameEditor.Services;
 using BH.SDK.Agent;
 using BH.SDK.Agent.Messages;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Agent.Read;
 using BH.Services.GameEditor.Agent.Steps;
@@ -40,6 +43,9 @@ namespace BH.Services.GameEditor.Agent
             RegistryManager registry = null, GameResources gameResources = null)
         {
             _gameEffects = AgentResourceLines.GameEffects(gameResources);
+            _gameThemes = AgentResourceLines.GameThemes(gameResources, out _gameThemeMatrices);
+            _gameFonts = AgentResourceLines.GameFonts(gameResources);
+            _gameAudios = AgentResourceLines.GameAudios(gameResources);
             _registry = registry;
             _editor = editor;
             _pool = pool;
@@ -53,6 +59,10 @@ namespace BH.Services.GameEditor.Agent
         public IReadOnlyList<ObjectId> LastAffected => _lastAffected;
 
         private readonly IReadOnlyList<KeyValuePair<EffectId, string>> _gameEffects;
+        private readonly IReadOnlyList<KeyValuePair<ThemeId, string>> _gameThemes;
+        private readonly IReadOnlyDictionary<ThemeId, Color4Value[]> _gameThemeMatrices;
+        private readonly IReadOnlyList<KeyValuePair<FontResourceId, string>> _gameFonts;
+        private readonly IReadOnlyList<KeyValuePair<AudioResourceId, string>> _gameAudios;
 
         private float? ClipLength(BH.SDK.Models.Primitives.Resources.AudioResourceId resource)
             => _registry != null && _registry.Audios.TryGetClip(resource, out var clip) && clip != null
@@ -82,6 +92,8 @@ namespace BH.Services.GameEditor.Agent
             var context = new AgentStepContext(_pool)
             {
                 PlannedCreates = parsed.Creates, ClipLength = ClipLength, GameEffects = _gameEffects,
+                GameThemes = _gameThemes, GameThemeMatrices = _gameThemeMatrices, GameFonts = _gameFonts,
+                GameAudios = _gameAudios, Registry = _registry,
             };
             var caption = string.IsNullOrWhiteSpace(request.Caption) ? DefaultCaption : request.Caption;
             var batch = _pool.Get<OpAgentBatch>();
@@ -182,6 +194,11 @@ namespace BH.Services.GameEditor.Agent
                 foreach (var pair in context.CreatedPrefabs)
                     result.CreatedPrefabs[pair.Key] = pair.Value.value.ToString();
             }
+
+            if (context.CreatedShapes.Count > 0)
+                result.CreatedShapes = context.CreatedShapes.ToDictionary(p => p.Key, p => p.Value.value.ToString());
+            if (context.CreatedThemes.Count > 0)
+                result.CreatedThemes = context.CreatedThemes.ToDictionary(p => p.Key, p => p.Value.value.ToString());
 
             if (context.Hints.Count > 0) result.Hints = AgentHintTexts.Build(context.Hints);
             return result;

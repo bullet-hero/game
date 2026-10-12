@@ -37,13 +37,39 @@ namespace BH.Services.GameEditor.Agent.Read
         public static List<string> Find(Level level, ShapesFindRequest request, out string error)
         {
             var entries = Entries(level, request.Form, request.Sector, request.Thickness, request.Name, out error);
-            return entries?.Select(Line).ToList();
+            return entries?.Select(e => Line(e) + Drawn(level, e)).ToList();
         }
 
         /// <summary> <see cref="Find"/>'s line for one shape. </summary>
         public static string Line(AgentShapeEntry entry) => entry.OwnedByLevel
             ? $"{entry.Id.value} \"{entry.Name}\" (level)"
             : $"{entry.Id.value} {entry.Name} ({entry.Display})";
+
+        // What the shape fills of its rect when it does not fill it all: a triangle at size (2, 2) draws 2 x 1.73.
+        private static string Drawn(Level level, AgentShapeEntry entry)
+        {
+            List<BH.SDK.Models.Values.Vector2Value> vertices = null;
+            if (entry.OwnedByLevel && level.Resources.CompositeShapes.TryGetValue(entry.Id, out var own))
+                vertices = own.Vertices;
+            else if (ShapeCatalogService.TryDecode(entry.Id, out var parameters))
+                vertices = ShapeCatalogService.Build(parameters)?.Vertices;
+            if (vertices == null || vertices.Count == 0) return string.Empty;
+
+            float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+            foreach (var v in vertices)
+            {
+                if (v == null) continue;
+                minX = Math.Min(minX, v.X);
+                maxX = Math.Max(maxX, v.X);
+                minY = Math.Min(minY, v.Y);
+                maxY = Math.Max(maxY, v.Y);
+            }
+
+            var width = maxX - minX;
+            var height = maxY - minY;
+            if (width > 0.995f && height > 0.995f) return string.Empty;
+            return FormattableString.Invariant($" draws {width:0.###}x{height:0.###} of its rect");
+        }
 
         /// <summary> The shapes matching the filters: the catalog's in its order, then the level's own by id.
         /// Null with <paramref name="error"/> set when a filter value is not one the catalog has. </summary>

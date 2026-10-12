@@ -47,7 +47,9 @@ namespace BH.GameEditor.Agent
         /// <summary> Why it failed, or null. </summary>
         public string FailureReason { get; private set; }
 
-        public override string Describe(Level level) => _children.Count + " operations";
+        // Counts the low-level edits, not the ops of the request: a create alone is several.
+        public override string Describe(Level level)
+            => _children.Count == 1 ? "1 edit" : _children.Count + " edits";
 
         // Summed, not stored: a delete caches its subtree on its first Redo.
         public override int RetainedObjects

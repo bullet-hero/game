@@ -34,6 +34,21 @@ namespace BH.Services.GameEditor.Agent
             WarnSpanPastEnd(ctx, scope, levelDuration);
             WarnKeysOutsideSpan(ctx, scope);
             WarnSharedRandomRolls(ctx, scope);
+            HintSameLayerShapes(ctx, scope);
+        }
+
+        // Equal layers order by id, the newer behind (BuildInstancesParentingJob.GetLayerZOffset).
+        private static void HintSameLayerShapes(AgentStepContext ctx, IObjectScope scope)
+        {
+            var layers = new HashSet<int>();
+            foreach (var pair in ctx.Created)
+            {
+                if (!scope.Objects.TryGetValue(pair.Value, out var obj) || obj is not ShapeObject) continue;
+                if (layers.Add(LayerMath.GetGlobalLayer(obj, scope))) continue;
+
+                ctx.Hint(AgentHintKey.SameLayerOrder);
+                return;
+            }
         }
 
         // A root running past the end is legal and those frames never play; a child is WarnSpanOutsideParent's.

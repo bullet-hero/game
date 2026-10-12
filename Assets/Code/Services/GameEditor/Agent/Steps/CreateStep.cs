@@ -40,6 +40,10 @@ namespace BH.Services.GameEditor.Agent.Steps
         /// <summary> The template a <see cref="AgentObjectKind.Prefab"/> placement points at. </summary>
         public PrefabId Template;
 
+        /// <summary> The ref of a <c>prefab_pack</c> earlier in the batch, whose template the placement points at
+        /// instead of <see cref="Template"/>. </summary>
+        public string TemplateRef;
+
         public override string Verb => "create";
 
         public override bool TryPrepare(AgentStepContext ctx, Level level, LevelMeta meta, ref LevelState state,
@@ -63,6 +67,12 @@ namespace BH.Services.GameEditor.Agent.Steps
 
             if (Kind == AgentObjectKind.Prefab)
             {
+                if (TemplateRef != null && !ctx.TryResolvePrefabRef(TemplateRef, out Template))
+                {
+                    error = $"{TemplateRef} names no prefab_pack earlier in this batch.";
+                    return false;
+                }
+
                 if (!level.Resources.Prefabs.ContainsKey(Template))
                 {
                     error = $"there is no prefab {Template.value}; resources_list prefabs prints them.";

@@ -129,10 +129,16 @@ namespace BH.Services.GameEditor.Agent
 
         private async UniTask<float[]> ReadMono(AudioClip clip, AudioResourceId resource, CancellationToken cancel)
         {
+            // A game preset is loaded on demand: no track has played it yet.
+            if (clip.loadType == AudioClipLoadType.DecompressOnLoad && clip.loadState == AudioDataLoadState.Unloaded
+                && clip.LoadAudioData())
+                await UniTask.WaitUntil(() => clip.loadState != AudioDataLoadState.Loading, cancellationToken: cancel);
+
             if (clip.loadState != AudioDataLoadState.Loaded || clip.loadType != AudioClipLoadType.DecompressOnLoad)
-                throw new AgentException(AgentErrorCode.Internal,
-                    $"Audio resource {resource.value} has no samples in memory (load type {clip.loadType}, " +
-                    $"state {clip.loadState}); the editor loads clips decompressed, so reopen the level.");
+                throw new AgentException(AgentErrorCode.Refused,
+                    $"Audio resource {resource.value} cannot be read sample by sample (load type " +
+                    $"{clip.loadType}, state {clip.loadState}); analyse a level audio (resources_list audios, " +
+                    "marked level) instead.");
 
             var channels = Math.Max(1, clip.channels);
             var total = clip.samples;

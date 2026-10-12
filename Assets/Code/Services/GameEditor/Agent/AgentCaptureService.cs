@@ -16,6 +16,7 @@ using BH.Shared.Logging;
 using BH.Shared.Utils;
 using Cysharp.Threading.Tasks;
 using UniRx;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace BH.Services.GameEditor.Agent
@@ -145,7 +146,7 @@ namespace BH.Services.GameEditor.Agent
         /// <exception cref="AgentException"> <c>preempted</c>, <c>user_busy</c>, <c>busy</c>, or
         /// <c>internal</c> on a timeout or a failed readback. </exception>
         public async UniTask<AgentCaptureRun> CaptureAsync(IReadOnlyList<int> frames, int width, int height,
-            PlayheadAfterCapture after, CancellationToken token)
+            PlayheadAfterCapture after, CancellationToken token, float4? region = null)
         {
             CheckIdle();
 
@@ -164,13 +165,14 @@ namespace BH.Services.GameEditor.Agent
             {
                 grip.Take();
                 _preview.SetExporting(true);
-                capture = new VideoFrameCapture();
+                capture = new VideoFrameCapture { Region = region };
                 capture.Begin(_camera, width, height, postProcessing: true);
 
                 for (var index = 0; index < frames.Count; index++)
                 {
-                    // Seeking early in the frame lets the player's own Update build it before it renders.
-                    if (index > 0) await UniTask.Yield(PlayerLoopTiming.EarlyUpdate);
+                    // Seeking early in the frame lets the player's own Update build it before it renders; the
+                    // first seek too, or its texts still show the frame the playhead came from.
+                    await UniTask.Yield(PlayerLoopTiming.EarlyUpdate);
                     Check(grip, cancel, token);
                     grip.Seek(frames[index]);
 

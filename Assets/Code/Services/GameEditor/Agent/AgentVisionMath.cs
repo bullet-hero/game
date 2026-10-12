@@ -135,6 +135,11 @@ namespace BH.Services.GameEditor.Agent
             return false;
         }
 
+        /// <summary> Draw order of two shapes by frame depth: the authored layer times
+        /// <c>ValueRules.LayerCoefficient</c> plus the game's tie-break. The farther one comes first, so the
+        /// upper of two overlapping shapes is drawn last. </summary>
+        public static int FartherFirst(float depthA, float depthB) => depthB.CompareTo(depthA);
+
         /// <summary> The mean of four corner colours, one per matrix column. </summary>
         public static float4 MeanColor(in float4x4 corners)
             => (corners.c0 + corners.c1 + corners.c2 + corners.c3) * 0.25f;

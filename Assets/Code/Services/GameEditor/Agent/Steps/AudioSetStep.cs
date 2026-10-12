@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using BH.Core;
 using BH.GameEditor.Agent;
 using BH.GameEditor.Base;
@@ -21,6 +23,10 @@ namespace BH.Services.GameEditor.Agent.Steps
         public int? Duration;
         public int? Layer;
         public int? Resource;
+
+        /// <summary> The resource by name instead: the file a level audio came from, or a game preset's name.
+        /// </summary>
+        public string ResourceName;
         public float? Offset;
         public float? Speed;
         public float? Volume;
@@ -63,6 +69,12 @@ namespace BH.Services.GameEditor.Agent.Steps
                 var layer = ctx.Pool.Get<OpLevelAudioTrackLayer>();
                 layer.Init(id, Clamp(ctx, "layer", Layer.Value, AudioRules.MinAudioLayer, AudioRules.MaxAudioLayer));
                 children.Add(layer);
+            }
+
+            if (ResourceName != null)
+            {
+                if (!TryFindAudio(ctx, level, ResourceName, out var found, out error)) return false;
+                Resource = found.value;
             }
 
             if (Resource.HasValue)
@@ -132,6 +144,26 @@ namespace BH.Services.GameEditor.Agent.Steps
             ctx.Warn($"{Target}: the clip runs to f{start + clipFrames - 1}, past the level's last frame " +
                      $"f{level.Settings.FrameDuration}, so the track was cut to end with the level; setting " +
                      "duration lengthens the level.");
+        }
+
+        /// <summary> A level audio by the file it came from, or a game preset by name. </summary>
+        public static bool TryFindAudio(AgentStepContext ctx, Level level, string text, out AudioResourceId id,
+            out string error)
+        {
+            error = null;
+            var named = level.Resources.Audios
+                .Where(p => string.Equals(ShapeStep.FileName(p.Value), text, StringComparison.OrdinalIgnoreCase))
+                .Select(p => p.Key)
+                .Concat(ctx.GameAudios.Where(p => string.Equals(p.Value, text, StringComparison.OrdinalIgnoreCase))
+                    .Select(p => p.Key))
+                .ToList();
+            id = named.Count == 1 ? named[0] : AudioResourceId.Null;
+            if (named.Count == 1) return true;
+
+            error = named.Count > 1
+                ? $"{named.Count} audio resources are named \"{text}\"; give the id."
+                : $"no audio resource is named \"{text}\"; resources_list audios prints them.";
+            return false;
         }
     }
 }

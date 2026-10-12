@@ -8,6 +8,7 @@ using BH.Shared.Rendering;
 using BH.GamePlayer;
 using BH.GamePlayer.Utils;
 using Unity.Collections;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
@@ -101,6 +102,10 @@ namespace BH.Services.GameEditor.VideoExport
         /// so the letterbox bars are black. Main thread, before this frame renders. With
         /// <paramref name="render"/> false the camera is switched off for the frame instead: a substep
         /// or a hold draws nothing anybody keeps. </summary>
+        /// <summary> A world rect (x, y, width, height) the camera frames instead of the level camera's view;
+        /// null for the level camera. </summary>
+        public float4? Region { get; set; }
+
         public void Apply(in LevelFrameState frame, bool render = true)
         {
             if (_camera == null) return;
@@ -108,6 +113,16 @@ namespace BH.Services.GameEditor.VideoExport
             if (!render || !frame.Initialized) return;
 
             var cameraTransform = frame.FrameInstances.CameraTransform;
+            if (Region.HasValue)
+            {
+                var region = Region.Value;
+                cameraTransform.position = region.xy + region.zw * 0.5f;
+                cameraTransform.size = region.zw;
+                cameraTransform.rotation = 0f;
+                cameraTransform.scale = new float2(1f, 1f);
+                cameraTransform.pivot = new float2(0.5f, 0.5f);
+            }
+
             _camera.rect = LetterboxRect(_width / (float)_height, cameraTransform.Aspect);
             cameraTransform.ApplyTo(_camera, setAspect: true);
             _camera.backgroundColor = frame.FrameBackground.Value.ToColor();

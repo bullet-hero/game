@@ -38,6 +38,7 @@ The full description is `Docs/Architecture/CONTROLS.md`; the design record is
 - **Gamepad buttons are fixed** (`GamepadDriver.DashButtons`); `ControlBindings` reads masks by
   POSITION; edges via `WasPressedThisFrame`.
 - **`InterfaceDeviceTracker` is NOT the control core** - it answers who drives the INTERFACE.
+- **Only the mouse runs without focus** (`MouseBackgroundInput`, desktop players) - never `IgnoreFocus`.
 
 ## Docs
 

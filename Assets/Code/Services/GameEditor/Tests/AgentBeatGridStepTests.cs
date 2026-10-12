@@ -3,6 +3,7 @@ using BH.GameEditor.Agent;
 using BH.SDK.Models.Events;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
+using BH.Services.GameEditor.Agent.Music;
 using BH.Services.GameEditor.Agent.Steps;
 using NUnit.Framework;
 
@@ -129,6 +130,31 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsFalse(bed.RunSteps(Steps(Step(1, 600))));
             StringAssert.Contains("prefab_mode_exit", bed.Context.FailureReason);
             Assert.AreEqual(0, bed.Level.Game.Events.Beats.Count);
+        }
+
+        // 120 bpm at 60 fps, 4 beats a bar: a bar is 120 frames.
+        [TestCase(30f, 30f)]
+        [TestCase(-90f, 30f)]
+        [TestCase(150f, 30f)]
+        [TestCase(0f, 0f)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void NormalizedOffset_FoldsIntoOneBar(float offset, float expected)
+        {
+            Assert.AreEqual(expected, AgentBeatgridHandlers.NormalizedOffset(offset, 120f, 4, 60), 1e-4f);
+        }
+
+        [TestCase(166.999161f, 167f)]
+        [TestCase(167.004f, 167f)]
+        [TestCase(166.98f, 166.98f)]
+        [TestCase(128f, 128f)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void RoundedBpm_SnapsOnlyWithinAHundredth(float bpm, float expected)
+        {
+            Assert.AreEqual(expected, AgentBeatgridHandlers.RoundedBpm(bpm), 1e-4f);
         }
     }
 }

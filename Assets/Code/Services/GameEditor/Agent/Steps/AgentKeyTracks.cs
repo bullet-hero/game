@@ -6,6 +6,7 @@ using BH.SDK.Agent;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Interfaces.Keyframes;
+using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
@@ -135,6 +136,17 @@ namespace BH.Services.GameEditor.Agent.Steps
                 token = new JObject { [AgentValueCodec.KindKey] = "Color4Key", ["value"] = value };
                 wrapped = "value";
             }
+            else if (keyframeType == typeof(IFontSizeKey) && IsPlainNumber(value))
+            {
+                token = new JObject { [AgentValueCodec.KindKey] = nameof(FontSizeKey), ["value"] = value };
+                wrapped = "value";
+            }
+            else if (keyframeType == typeof(IFontSizeKey) && value is JObject band && band[AgentValueCodec.KindKey] == null
+                     && (band["minValue"] != null || band["maxValue"] != null))
+            {
+                token = (JObject)band.DeepClone();
+                token[AgentValueCodec.KindKey] = nameof(AutoFontSizeKey);
+            }
             else if (!keyframeType.IsInterface && !keyframeType.IsAbstract)
             {
                 var payload = AgentValueCodec.MembersOf(keyframeType)
@@ -173,6 +185,13 @@ namespace BH.Services.GameEditor.Agent.Steps
         private static bool IsUnder(string path, string prefix)
             => path != null && path.StartsWith(prefix, StringComparison.Ordinal)
                             && (path.Length == prefix.Length || path[prefix.Length] is '.' or '[');
+
+        // A number, or a float value with its kind: the one-size shorthand for a font size key.
+        private static bool IsPlainNumber(JToken value)
+            => value.Type is JTokenType.Integer or JTokenType.Float
+               || (value is JObject obj && obj[AgentValueCodec.KindKey]?.Type == JTokenType.String
+                                        && obj[AgentValueCodec.KindKey].Value<string>() != nameof(FontSizeKey)
+                                        && obj[AgentValueCodec.KindKey].Value<string>() != nameof(AutoFontSizeKey));
 
         // A hex string or a theme reference on its own: the one-colour shorthand for a shape colour key.
         private static bool IsPlainColor(JToken value)

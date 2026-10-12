@@ -129,6 +129,15 @@ carried on `OperationNode.Caption` because a pooled operation is reset on evicti
   musical addresses through `MusicGrid`), layers are effective, positions may be world units; the
   steps convert to what the file stores (keyframe frames local to the span, the local layer). Verb
   inputs are clamped with the SDK `Rules` constant that owns the range and reported as warnings.
+- **Refs are one namespace.** A `$ref` names an object, an audio track, a `prefab_pack` template, a
+  `shapedef` shape or a `theme`, each resolved by the step that takes that kind (`AgentStepContext`).
+  `create ... polygon` is a `ShapeDefStep` under the internal ref `$a#shape` plus a size and a position
+  key, so the outline draws where it was given; an outline the level already holds is reused, not
+  added again. A shape is added through `OpLevelAddShapeResource`, which registers its mesh at once -
+  the reason `shapedef` exists beside `raw.set`, whose shapes stay data until the level is reopened.
+- **A template's root objects are the root's children.** `CreateObjectOperation` spans a new child over
+  its parent, so in Prefab Mode a `create` with no duration would cover the whole template and drop its
+  start; the parser adds a `SpanStep` (`TemplateOnly`, a no-op in the level) that keeps the start.
 
 A few writes are not batches: `resource.import` (the service executes its own operation),
 `validate.fix` (`OpLevelFixRules`), `command.run` (a whitelisted editor command) and `raw.set`

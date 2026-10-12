@@ -14,6 +14,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.Agent;
 using Cysharp.Threading.Tasks;
 using Newtonsoft.Json.Linq;
+using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Agent.Vision
 {
@@ -49,13 +50,26 @@ namespace BH.Services.GameEditor.Agent.Vision
             var frame = AgentVisionHandlers.ReadFrame(request.Frame, level, "frame", AgentTimeContext.Of(level));
             _capture.CheckIdle();
 
+            float4? region = null;
+            if (request.Region != null)
+            {
+                var r = request.Region;
+                if (!(r.Width > 0f) || !(r.Height > 0f) || float.IsInfinity(r.Width) || float.IsInfinity(r.Height)
+                    || float.IsNaN(r.X) || float.IsNaN(r.Y))
+                    throw new AgentException(AgentErrorCode.InvalidParams,
+                        "region needs a finite x and y and a positive width and height, in world units.");
+                region = new float4(r.X, r.Y, r.Width, r.Height);
+            }
+
             var settings = _bridge.Settings;
             var side = AgentVisionMath.LongestSide(request.Size, settings.MaxImageSide);
-            AgentCaptureMath.ImageSize(side, _capture.CameraAspect, out var width, out var height);
+            var aspect = region.HasValue ? region.Value.z / region.Value.w : _capture.CameraAspect;
+            AgentCaptureMath.ImageSize(side, aspect, out var width, out var height);
 
             AgentCaptureRun run;
             using (_presence.BeginWork($"capture f{frame}"))
-                run = await _capture.CaptureAsync(new[] { frame }, width, height, settings.PlayheadAfterCapture, token);
+                run = await _capture.CaptureAsync(new[] { frame }, width, height, settings.PlayheadAfterCapture, token,
+                    region);
 
             var image = run.Images[0];
             var playhead = _capture.PlayheadFrame;
@@ -66,13 +80,20 @@ namespace BH.Services.GameEditor.Agent.Vision
                 Png = Convert.ToBase64String(PngEncoder.Encode(image)),
                 Width = image.Width,
                 Height = image.Height,
-                Legend = $"frame {frame} rendered through the level camera at {image.Width}x{image.Height} px, " +
-                         "as the player sees it (black bars where the camera's aspect differs); editor overlays " +
-                         $"hidden. {PlayheadNote(run.Outcome, playhead)}{CapNote(request.Size, side)}",
+                Legend = (region.HasValue
+                             ? RegionLegend(frame, region.Value, image.Width, image.Height)
+                             : $"frame {frame} rendered through the level camera at {image.Width}x{image.Height} px, " +
+                               "as the player sees it (black bars where the camera's aspect differs); ") +
+                         $"editor overlays hidden. {PlayheadNote(run.Outcome, playhead)}{CapNote(request.Size, side)}",
             };
 
             return JObject.FromObject(AgentScope.Stamp(_gameData, _session, result));
         }
+
+        private static string RegionLegend(int frame, float4 region, int width, int height)
+            => FormattableString.Invariant($"frame {frame}, world x {region.x}..{region.x + region.z}, ") +
+               FormattableString.Invariant($"y {region.y}..{region.y + region.w}, rendered at {width}x{height} px ") +
+               "(a close look; the player sees the level camera's view); ";
 
         public async UniTask<JToken> ViewFilmstrip(JToken parameters, CancellationToken token)
         {

@@ -71,7 +71,8 @@ namespace BH.Services.GameEditor.Agent.Steps
         protected static float ClampFloat(AgentStepContext ctx, string field, float value, float min, float max)
         {
             var clamped = value < min ? min : value > max ? max : value;
-            if (clamped != value) ctx.Warn($"{field}: {value} -> {clamped} (allowed {min} to {max}).");
+            if (clamped != value)
+                ctx.Warn(FormattableString.Invariant($"{field}: {value} -> {clamped} (allowed {min} to {max})."));
             return clamped;
         }
 

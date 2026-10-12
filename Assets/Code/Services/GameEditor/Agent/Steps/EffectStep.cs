@@ -50,10 +50,12 @@ namespace BH.Services.GameEditor.Agent.Steps
                 var add = ctx.Pool.Get<OpLevelAddEffectResource>();
                 add.Init(new EffectData { EffectId = effectId, Name = NewName ?? LevelEffectsService.DefaultName });
                 children.Add(add);
-                ctx.Warn($"{Target}: the new effect is the editor's default, a small point burst. The game's " +
-                         "presets (resources_list effects, marked game) are ready-made; a new one's settings " +
-                         "(shape, colour, rate, lifetime, forces) have no verb of their own: raw_get and raw_set " +
-                         $"at level.resources.eff[EffectId={effectId.value}].");
+                var presets = ctx.GameEffects.Count > 0
+                    ? "The game's presets (resources_list effects, marked game) are ready-made; "
+                    : string.Empty;
+                ctx.Warn($"{Target}: the new effect is the editor's default, a small point burst. {presets}Its " +
+                         "settings (shape, colour, rate, lifetime, forces) have no verb of their own: raw_get and " +
+                         $"raw_set at level.resources.eff[EffectId={effectId.value}].");
             }
             else if (!TryFind(level, ctx.GameEffects, Effect, out effectId, out error))
             {

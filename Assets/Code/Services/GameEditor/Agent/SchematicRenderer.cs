@@ -4,6 +4,7 @@ using BH.Core.Models.Primitives;
 using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.GamePlayer;
+using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Utils;
 using BH.SDK.Agent;
 using BH.SDK.Agent.Imaging;
@@ -236,11 +237,11 @@ namespace BH.Services.GameEditor.Agent
                 _order.Add(shapeIndex);
             }
 
-            _order.Sort((x, y) =>
-            {
-                var byLayer = transforms[map[x]].layer.CompareTo(transforms[map[y]].layer);
-                return byLayer != 0 ? byLayer : objectIds[map[x]].value.CompareTo(objectIds[map[y]].value);
-            });
+            _order.Sort((x, y) => AgentVisionMath.FartherFirst(Depth(x), Depth(y)));
+
+            float Depth(int shapeIndex)
+                => transforms[map[shapeIndex]].layer
+                   + BuildInstancesParentingJob.GetLayerZOffset(objectIds[map[shapeIndex]]);
         }
 
         private List<(float2, float2, float2)> MeshTriangles(

@@ -134,8 +134,7 @@ namespace BH.Services.GameEditor.Tests
                                 "{\"op\":\"name\",\"id\":9999,\"value\":\"y\"}]");
 
             Assert.IsFalse(applied);
-            Assert.AreEqual(2, f.Context.FailureIndex);
-            Assert.AreEqual(2, f.Parsed.OpIndexOfStep[f.Context.FailureIndex]);
+            Assert.AreEqual(2, f.Parsed.OpIndexOfStep[f.Context.FailureIndex], "the failure names the op");
             Assert.AreSame(f.Buffer.Graph.Root, f.Buffer.Current, "the history is untouched");
 
             f.Scope.ObjectIdCounter = counter; // ids are never handed back, by design
@@ -234,7 +233,7 @@ namespace BH.Services.GameEditor.Tests
                                 KeyOp("$a", 50) + "]");
 
             Assert.IsFalse(applied);
-            Assert.AreEqual(2, f.Context.FailureIndex);
+            Assert.AreEqual(2, f.Parsed.OpIndexOfStep[f.Context.FailureIndex]);
             f.Dispose();
         }
 
@@ -345,7 +344,7 @@ namespace BH.Services.GameEditor.Tests
 
             var empty = Assert.Throws<AgentException>(() =>
                 AgentBatchParser.ParseJson("{\"ops\":[{\"op\":\"shape\",\"id\":4}]}", 60, f.Meta));
-            StringAssert.Contains("shape, collider, shader", empty.Message);
+            StringAssert.Contains("shape, collider, texture, shader", empty.Message);
         }
 
         [Test]

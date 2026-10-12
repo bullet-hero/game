@@ -44,6 +44,18 @@ namespace BH.Services.GameEditor.Agent.Steps
                 return false;
             }
 
+            if (track == KeyTrack.Theme && Value?.Type == JTokenType.String
+                && !System.Guid.TryParse(Value.Value<string>(), out _))
+            {
+                if (!ThemeStep.TryFind(ctx, level, Value.Value<string>(), out var themeId, out error)) return false;
+                Value = new JValue(themeId.value.ToString());
+            }
+
+            // A value track holds its first key from frame 1, so a lone later key recolours the start too.
+            if (model.Count == 0 && frame > FrameRules.MinFrame && track is not (KeyTrack.Marker or KeyTrack.Checkpoint))
+                ctx.Warn($"{Owner} {TrackName} had no keys, so this one at f{frame} also holds on frames 1-{frame - 1}; " +
+                         "key frame 1 with the value the start should keep.");
+
             try
             {
                 var ease = Ease ?? (existing as IKeyframe)?.Ease ?? FrameRules.DefaultEase;
@@ -86,8 +98,10 @@ namespace BH.Services.GameEditor.Agent.Steps
             var height = obj["value"].Value<float>();
             if (height >= ValueRules.DefaultZoom / 4f) return;
 
-            ctx.Warn($"camera zoom {height} at frame {Frame} shows {height} world units of height; zoom is the " +
-                     $"visible height (default {ValueRules.DefaultZoom}), not a multiplier.");
+            ctx.Warn(System.FormattableString.Invariant(
+                $"camera zoom {height} at frame {Frame} shows {height} world units of height; zoom is the ") +
+                     System.FormattableString.Invariant(
+                         $"visible height (default {ValueRules.DefaultZoom}), not a multiplier."));
         }
     }
 }

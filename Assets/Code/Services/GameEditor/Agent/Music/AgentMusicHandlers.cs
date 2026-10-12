@@ -30,6 +30,9 @@ namespace BH.Services.GameEditor.Agent.Music
         public const string ByBar = "bar";
         public const string ByBeat = "beat";
 
+        /// <summary> Below this a clip holds too few beats for its tempo to mean anything. </summary>
+        public const double ShortClipSeconds = 4.0;
+
         private readonly GameData _gameData;
         private readonly EditorAgentSession _session;
         private readonly AudioAnalysisService _analysis;
@@ -73,6 +76,11 @@ namespace BH.Services.GameEditor.Agent.Music
                 Cached = heard.Analysis.Cached,
                 Notes = new List<string>(map.Notes),
             };
+
+            // A few beats are too few to tell a tempo from noise; a sound effect is not music.
+            if (map.DurationSeconds < ShortClipSeconds)
+                result.Notes.Insert(0, FormattableString.Invariant($"The clip lasts {map.DurationSeconds:0.###} s, ") +
+                                       "too short to measure a tempo: the bpm, phase and sections here mean nothing.");
 
             result.Onsets["low"] = map.Onsets.Low.Count;
             result.Onsets["mid"] = map.Onsets.Mid.Count;

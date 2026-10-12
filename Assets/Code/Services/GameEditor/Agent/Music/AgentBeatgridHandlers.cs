@@ -72,12 +72,18 @@ namespace BH.Services.GameEditor.Agent.Music
             var segment = BeatGridProposal.Propose(heard.Analysis.Map, heard.Placement, from, to, result.Notes);
             if (segment != null)
             {
+                var bpm = RoundedBpm(segment.BPM);
+                if (bpm != segment.BPM)
+                    result.Notes.Add(FormattableString.Invariant(
+                        $"The tempo {segment.BPM:0.###} is within 0.01 of {bpm}; proposed as {bpm}."));
+
                 result.Segments.Add(new BeatgridSegment
                 {
                     Start = segment.Span.StartFrame,
                     Duration = segment.Span.FrameDuration,
-                    Bpm = segment.BPM,
-                    Offset = (float)Math.Round(segment.Offset, 3),
+                    Bpm = bpm,
+                    Offset = (float)Math.Round(
+                        NormalizedOffset(segment.Offset, bpm, segment.BeatsPerBar, level.Settings.Fps), 3),
                     BeatsPerBar = segment.BeatsPerBar,
                 });
 
@@ -172,7 +178,7 @@ namespace BH.Services.GameEditor.Agent.Music
                 {
                     Span = span,
                     Bpm = segment.Bpm,
-                    Offset = segment.Offset,
+                    Offset = NormalizedOffset(segment.Offset, segment.Bpm, segment.BeatsPerBar, framerate),
                     BeatsPerBar = segment.BeatsPerBar,
                 };
                 if (!step.Validate(level, out error))
@@ -183,6 +189,26 @@ namespace BH.Services.GameEditor.Agent.Music
             }
 
             return steps;
+        }
+
+        /// <summary> A downbeat offset folded into one bar, [0, bar): the same grid, one canonical number.
+        /// </summary>
+        public static float NormalizedOffset(float offset, float bpm, int beatsPerBar, int framerate)
+        {
+            if (bpm <= 0f || beatsPerBar <= 0 || framerate <= 0) return offset;
+
+            var bar = beatsPerBar * 60.0 * framerate / bpm;
+            var folded = offset % bar;
+            if (folded < 0) folded += bar;
+            return (float)folded;
+        }
+
+        /// <summary> A tempo within 0.01 of a whole number, as that number: an analysed 166.999 means 167.
+        /// </summary>
+        public static float RoundedBpm(float bpm)
+        {
+            var whole = (float)Math.Round(bpm);
+            return Math.Abs(bpm - whole) < 0.01f ? whole : bpm;
         }
 
         /// <summary> Where a proposal goes by default: from the clip's first frame on the timeline to its
