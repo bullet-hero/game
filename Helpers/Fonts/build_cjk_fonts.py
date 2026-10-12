@@ -1,13 +1,16 @@
-"""Cuts the bundled CJK fallback fonts out of Google's variable Noto Sans SC/TC/JP.
+"""Cuts the bundled CJK fallback fonts out of Google's variable Noto Sans SC/TC/JP/KR.
 
-Every build ships Chinese and Japanese, so the fonts are cut to the COMMON set of each script and the
-OS font covers the long tail (both UI Toolkit and UniText end their fallback chain in the OS font):
+Every build ships Chinese, Japanese and Korean, so the fonts are cut to the COMMON set of each script and
+the OS font covers the long tail (both UI Toolkit and UniText end their fallback chain in the OS font):
 
     SC = GB2312 hanzi (6763)    TC = every Big5 hanzi (13051)    JP = JIS X 0208 kanji (6355)
+    KR = every modern Hangul syllable (11172) and the jamo, nothing else
 
 The faces do not each need the union - all are in the fallback chain, so a character missing from
-one is found in another. JP exists for the Japanese FORMS of shared ideographs and for shinjitai.
-Output overwrites Assets/Art/Fonts/Sources/NotoSans{SC,TC,JP}-{Regular,Bold}.ttf in place, which keeps
+one is found in another. JP exists for the Japanese FORMS of shared ideographs and for shinjitai. KR
+holds no Han and no punctuation: it shares no codepoint with the other faces, so the fallback ORDER
+never decides a Korean glyph and nothing reorders for a Korean reader.
+Output overwrites Assets/Art/Fonts/Sources/NotoSans{SC,TC,JP,KR}-{Regular,Bold}.ttf in place, which keeps
 the .meta GUIDs the UI Toolkit FontAssets reference.
 
 Requires: Python 3, fontTools. No network. See README.md for what to redo in the Editor afterwards.
@@ -35,15 +38,26 @@ COMMON_RANGES = [
 
 HAN_FIRST, HAN_LAST = 0x4E00, 0x9FFF
 
+# Hangul syllables, jamo, compatibility jamo.
+HANGUL_RANGES = [(0xAC00, 0xD7A3), (0x1100, 0x11FF), (0x3130, 0x318F)]
+
 # The per-face ceiling a correct charset stays under; anything larger means the set is wrong.
-MAX_BYTES = {"SC": 2_500_000, "TC": 5_100_000, "JP": 2_800_000}
+MAX_BYTES = {"SC": 2_500_000, "TC": 5_100_000, "JP": 2_800_000, "KR": 4_500_000}
+
+
+def ranges(pairs):
+    result = set()
+    for first, last in pairs:
+        result.update(range(first, last + 1))
+    return result
 
 
 def common():
-    result = set()
-    for first, last in COMMON_RANGES:
-        result.update(range(first, last + 1))
-    return result
+    return ranges(COMMON_RANGES)
+
+
+def hangul():
+    return ranges(HANGUL_RANGES)
 
 
 def decode_all(encoding, leads, trails):
@@ -74,6 +88,10 @@ def han_count(codepoints):
     return sum(1 for c in codepoints if HAN_FIRST <= c <= HAN_LAST)
 
 
+def syllable_count(codepoints):
+    return sum(1 for c in codepoints if 0xAC00 <= c <= 0xD7A3)
+
+
 def build(script, codepoints):
     source = os.path.join(SOURCES, f"NotoSans{script}-VariableFont_wght.ttf")
     ok = True
@@ -98,7 +116,8 @@ def build(script, codepoints):
 
         within = len(data) <= MAX_BYTES[script]
         ok &= within
-        print(f"{os.path.basename(target)}: {han_count(codepoints)} hanzi, {len(data):,} bytes"
+        print(f"{os.path.basename(target)}: {han_count(codepoints)} hanzi, "
+              f"{syllable_count(codepoints)} Hangul syllables, {len(data):,} bytes"
               + ("" if within else f"  OVER {MAX_BYTES[script]:,}"))
     return ok
 
@@ -110,12 +129,13 @@ def main():
     sc = gb2312_hanzi() | common()
     tc = big5_hanzi() | common()
     jp = jis_x0208_kanji() | common()
+    kr = hangul()
 
     probe = next(c for c in range(HAN_FIRST, HAN_LAST + 1) if c not in sc and c not in tc and c not in jp)
     print(f"union: {han_count(sc | tc | jp)} hanzi; probe (in no face, drawn by the OS font): "
           f"U+{probe:04X} {chr(probe)}")
 
-    ok = build("SC", sc) & build("TC", tc) & build("JP", jp)
+    ok = build("SC", sc) & build("TC", tc) & build("JP", jp) & build("KR", kr)
     return 0 if ok else 1
 
 

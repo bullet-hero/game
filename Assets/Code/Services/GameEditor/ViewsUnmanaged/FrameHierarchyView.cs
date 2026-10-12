@@ -80,6 +80,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly List<ContextMenuItem> _rowMenuItems = new(6);
 
         private readonly TreeView _treeView;
+        private readonly ScrollView _scrollView;
         private readonly Button _expansionCycle;
 
         // The button's own HOLD opens a window, not a menu. LongPressGesture does not consume the press, so a
@@ -175,7 +176,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             // A TreeView builds its own ScrollView, so `scrollview1` cannot be authored in UXML; tagging it
             // reuses Style.uss instead of forking the scrollbar look.
-            _treeView.Q<ScrollView>()?.AddToClassList("scrollview1");
+            _scrollView = _treeView.Q<ScrollView>();
+            _scrollView?.AddToClassList("scrollview1");
             // Only initial capacities - these collections grow on their own, unlike the per-frame
             // native buffers the same number sizes (see LevelPlayerSettings.Recommended).
             var instancesCapacity = playerSettings.Recommended.Instances;
@@ -320,6 +322,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     () => ToggleTimelineCollapse(objectId),
                     iconClass: expanded ? "ctx-icon--collapse" : "ctx-icon--expand"));
             }
+
             // Offered on the row rather than on the selection, unlike the command palette entry: the
             // author right-clicked one placement. PrefabFlattenService decides whether it is one at
             // all - a materialized copy of another placement is not the author's to unlink.
@@ -623,7 +626,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void OnRowPointerDown(PointerDownEvent e)
         {
             if (_dragging) return;
-            if (e.pointerType == UnityEngine.UIElements.PointerType.touch) return; // the list owns a finger's vertical drag
+            if (e.pointerType == UnityEngine.UIElements.PointerType.touch)
+                return; // the list owns a finger's vertical drag
             if (e.button != EditorInputRoles.LeftButton) return;
 
             var row = FindRow(e.target as VisualElement);
@@ -1098,6 +1102,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             UpdateFramePrePass();
             UpdateFramePass();
 
+            // SetRootItems hands back a collapsed tree, which clamps the scroll before RestoreExpansion
+            // grows it again: an edit (an Active toggle) would jump the list to the top.
+            var scrollOffset = _scrollView?.scrollOffset ?? Vector2.zero;
+
             // SetRootItems rebuilds row identities and resets the TreeView's selection, firing
             // selectedIndicesChanged([]) once; unsuppressed, that deselects the real selection in
             // SelectionService. Suppress, then resync the visual selection FROM SelectionService (OnAdd).
@@ -1106,9 +1114,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RestoreExpansion();
             _treeView.RefreshItems();
             _suppressSelectionSync = false;
+            RestoreScrollOffset(scrollOffset);
 
             ResyncTreeSelection();
             TryReveal(); // the row this was waiting for may only now exist
+        }
+
+        // The scrollers' range follows layout, so an offset clamped now is retried once layout has run -
+        // unless something (a reveal, the author) moved the list in between.
+        private void RestoreScrollOffset(Vector2 offset)
+        {
+            if (_scrollView == null) return;
+            _scrollView.scrollOffset = offset;
+            if (_scrollView.scrollOffset == offset) return;
+
+            var clamped = _scrollView.scrollOffset;
+            _scrollView.schedule.Execute(() =>
+            {
+                if (_scrollView.scrollOffset == clamped) _scrollView.scrollOffset = offset;
+            });
         }
 
         // Clears before re-adding, and never early-outs on an empty selection: this now also runs
