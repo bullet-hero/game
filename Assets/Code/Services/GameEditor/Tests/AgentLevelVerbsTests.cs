@@ -71,7 +71,8 @@ namespace BH.Services.GameEditor.Tests
             f.WithCameraState();
 
             Assert.IsTrue(f.Run("[{\"op\":\"levelkey\",\"owner\":\"camera\",\"track\":\"zoom\",\"frame\":10," +
-                                "\"value\":{\"kind\":\"FloatValue\",\"value\":2},\"ease\":\"Linear\"}]"), f.Context.FailureReason);
+                                "\"value\":{\"kind\":\"FloatValue\",\"value\":2},\"ease\":\"Linear\"}]"),
+                f.Context.FailureReason);
             Assert.AreEqual(1, f.Level.Game.CameraEvents.Zooms.Count);
             Assert.AreEqual(10, f.Level.Game.CameraEvents.Zooms[0].Frame);
 
@@ -184,6 +185,53 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.IsFalse(f.Run("[{\"op\":\"audiounkey\",\"id\":" + id + ",\"track\":\"volume\",\"frame\":99}]"));
             Assert.IsTrue(f.Run("[{\"op\":\"audiounkey\",\"id\":" + id + ",\"track\":\"volume\",\"frame\":5}]"));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AudioSet_AFrozenAReversedAndALateClip_AreEachWarnedAbout_AndTheWarningRemembersItsStep()
+        {
+            using var f = new AgentTestBed();
+            f.WithAudioState();
+            f.Run("[{\"op\":\"audiotrack\",\"ref\":\"$t\",\"start\":10,\"duration\":\"f:300\"}]");
+            var id = f.Context.CreatedAudio["$t"].value;
+
+            Assert.IsTrue(f.Run("[{\"op\":\"audioset\",\"id\":" + id + ",\"volume\":0.5}," +
+                                "{\"op\":\"audioset\",\"id\":" + id + ",\"speed\":0,\"offset\":-2}]"));
+            Assert.IsTrue(f.Context.Warnings.Any(w => w.Contains("speed 0 freezes")),
+                string.Join("; ", f.Context.Warnings));
+            var late = f.Context.Warnings.ToList().FindIndex(w => w.Contains("2 s after the track"));
+            Assert.GreaterOrEqual(late, 0, string.Join("; ", f.Context.Warnings));
+            Assert.AreEqual(1, f.Context.WarningSteps[late], "the audioset is the batch's second step");
+
+            Assert.IsTrue(f.Run("[{\"op\":\"audioset\",\"id\":" + id + ",\"speed\":-1}]"));
+            Assert.IsTrue(f.Context.Warnings.Any(w => w.Contains("plays the clip backwards")));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AudioKey_ALoneLaterKey_WarnsItHoldsBackToTheTrackStart_AKeyOnTheStartDoesNot()
+        {
+            using var f = new AgentTestBed();
+            f.WithAudioState();
+            f.Run("[{\"op\":\"audiotrack\",\"ref\":\"$t\",\"start\":10,\"duration\":\"f:300\"}]");
+            var id = f.Context.CreatedAudio["$t"].value;
+
+            Assert.IsTrue(f.Run("[{\"op\":\"audiokey\",\"id\":" + id + ",\"track\":\"stereoPan\",\"frame\":10," +
+                                "\"value\":0.5}]"));
+            Assert.IsFalse(f.Context.Warnings.Any(w => w.Contains("had no keys")), "a key on the start frame");
+
+            Assert.IsTrue(f.Run("[{\"op\":\"audiokey\",\"id\":" + id + ",\"track\":\"volume\",\"frame\":40," +
+                                "\"value\":0.5}]"));
+            Assert.IsTrue(f.Context.Warnings.Any(w => w.Contains("volume had no keys") && w.Contains("10-39")));
+
+            Assert.IsTrue(f.Run("[{\"op\":\"audiokey\",\"id\":" + id + ",\"track\":\"volume\",\"frame\":80," +
+                                "\"value\":1}]"));
+            Assert.IsFalse(f.Context.Warnings.Any(w => w.Contains("had no keys")), "the track has a key already");
         }
 
         [Test]

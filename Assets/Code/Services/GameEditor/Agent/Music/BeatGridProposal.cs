@@ -18,13 +18,21 @@ namespace BH.Services.GameEditor.Agent.Music
     public static class BeatGridProposal
     {
         /// <summary> One segment over [<paramref name="from"/>, <paramref name="to"/>], or null with a note
-        /// when the analysis found no usable tempo. </summary>
+        /// when the analysis found no usable tempo. A <paramref name="window"/> range fits its own tempo
+        /// from its onsets alone, so each part of a track whose tempo changes gets its own. </summary>
         public static BeatSegment Propose(AudioMap map, AgentAudioPlacement placement, int from, int to,
-            List<string> notes)
+            List<string> notes, bool window = false)
         {
             if (to < from) throw new ArgumentException($"to ({to}) is before from ({from}).");
 
             var tempo = map.Tempo;
+            var downbeatSeconds = map.Downbeat.Seconds;
+            if (window && WindowTempo(map, placement, from, to, notes, out var own, out var ownDownbeat))
+            {
+                tempo = own;
+                downbeatSeconds = ownDownbeat.Seconds;
+            }
+
             if (!(tempo.Bpm > 0))
             {
                 notes.Add("The analysis found no tempo, so there is nothing to propose; tap the beat in the Beat " +
@@ -42,7 +50,7 @@ namespace BH.Services.GameEditor.Agent.Music
             }
 
             var perBar = Math.Max(LevelRules.MinBeatsPerBar, Math.Min(LevelRules.MaxBeatsPerBar, map.BeatsPerBar));
-            var downbeat = placement.FramePosition(map.Downbeat.Seconds);
+            var downbeat = placement.FramePosition(downbeatSeconds);
             var offset = Offset(downbeat, from, framesPerBeat, perBar);
 
             if (tempo.Confidence < AudioAnalysisRules.LowConfidence)
@@ -57,6 +65,26 @@ namespace BH.Services.GameEditor.Agent.Music
 
             return new BeatSegment(new FrameSpan(from, to - from + 1), bpm, offset, perBar, string.Empty,
                 new Color4Value());
+        }
+
+        // The whole clip's tempo is kept when the range is too sparse to fit one of its own.
+        private static bool WindowTempo(AudioMap map, AgentAudioPlacement placement, int from, int to,
+            List<string> notes, out AudioTempo tempo, out AudioDownbeat downbeat)
+        {
+            var a = placement.ClipSecondsOf(from);
+            var b = placement.ClipSecondsOf(to + 1);
+            tempo = AudioAnalyzer.FitWindow(map, Math.Min(a, b), Math.Max(a, b), null, out downbeat);
+            if (!(tempo.Bpm > 0))
+            {
+                notes.Add($"f{from}-f{to} holds too few attacks for a tempo of its own; the whole clip's " +
+                          $"({Number(placement.LevelBpm(map.Tempo.Bpm))} bpm) is used.");
+                return false;
+            }
+
+            if (Math.Abs(tempo.Bpm - map.Tempo.Bpm) > map.Tempo.Bpm * 0.005)
+                notes.Add($"The tempo is f{from}-f{to}'s own, {Number(placement.LevelBpm(tempo.Bpm))} bpm; the " +
+                          $"whole clip's is {Number(placement.LevelBpm(map.Tempo.Bpm))}.");
+            return true;
         }
 
         /// <summary> Frames from <paramref name="start"/> to beat 0 of a grid whose downbeats sit at

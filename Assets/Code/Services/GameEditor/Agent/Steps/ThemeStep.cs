@@ -114,7 +114,7 @@ namespace BH.Services.GameEditor.Agent.Steps
             var named = level.Resources.Themes
                 .Where(p => string.Equals(p.Value?.Name, text, StringComparison.OrdinalIgnoreCase))
                 .Select(p => p.Key)
-                .Concat(ctx.GameThemes.Where(p => string.Equals(p.Value, text, StringComparison.OrdinalIgnoreCase))
+                .Concat(ctx.GameThemes.Where(p => AgentStepContext.IsPresetNamed(p.Value, text))
                     .Select(p => p.Key))
                 .ToList();
             if (named.Count == 1)

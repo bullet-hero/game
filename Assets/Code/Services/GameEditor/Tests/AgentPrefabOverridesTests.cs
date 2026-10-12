@@ -42,7 +42,7 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.AreEqual(2, lines.Count);
             Assert.Contains("root Name = \"boss\"", lines);
-            Assert.Contains("#5 Layer = 7", lines);
+            Assert.Contains("#5 (copy #2) Layer = 7", lines);
         }
 
         [Test]
@@ -55,7 +55,7 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.IsTrue(AgentOverrideLines.TryBuild(host, new ObjectId(2), out var lines, out _));
 
-            Assert.AreEqual(new[] { "#5 Layer = 7" }, lines.ToArray());
+            Assert.AreEqual(new[] { "#5 (copy #2) Layer = 7" }, lines.ToArray());
         }
 
         [Test]

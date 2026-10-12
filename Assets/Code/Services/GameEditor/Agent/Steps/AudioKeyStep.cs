@@ -48,6 +48,15 @@ namespace BH.Services.GameEditor.Agent.Steps
                 return false;
             }
 
+            // Lockstep: LevelKeyStep's warning; a lone later key holds back to the track's start too.
+            if (list.Count == 0 && local > FrameRules.MinFrame)
+            {
+                var name = Track == KeyTrack.Volume ? "volume" : "stereoPan";
+                var start = track.Span.StartFrame;
+                ctx.Warn($"audio track {Target} {name} had no keys, so this one at f{Frame} also holds on frames " +
+                         $"{start}-{Frame - 1}; key f{start} with the value the start should keep.");
+            }
+
             try
             {
                 var value = Plain(ctx);
@@ -78,7 +87,8 @@ namespace BH.Services.GameEditor.Agent.Steps
         internal static FloatKey Find(List<FloatKey> list, int local)
         {
             foreach (var key in list)
-                if (key.Frame == local) return key;
+                if (key.Frame == local)
+                    return key;
 
             return null;
         }

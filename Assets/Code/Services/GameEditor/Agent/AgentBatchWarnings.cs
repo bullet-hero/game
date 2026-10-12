@@ -35,6 +35,39 @@ namespace BH.Services.GameEditor.Agent
             WarnKeysOutsideSpan(ctx, scope);
             WarnSharedRandomRolls(ctx, scope);
             HintSameLayerShapes(ctx, scope);
+            WarnPlacementLayers(ctx, scope);
+        }
+
+        // A pack leaves the packed layer on its placement, so a later placement at another layer under the same
+        // parent draws its copies elsewhere - often under the backdrop the first one sat above.
+        private static void WarnPlacementLayers(AgentStepContext ctx, IObjectScope scope)
+        {
+            var warned = new HashSet<PrefabId>();
+            foreach (var pair in ctx.Created)
+            {
+                if (!scope.Objects.TryGetValue(pair.Value, out var obj) || obj is not PrefabObject placed) continue;
+                if (warned.Contains(placed.PrefabId)) continue;
+
+                // The oldest placement of the template under that parent is the one the others follow.
+                PrefabObject first = null;
+                foreach (var other in scope.Objects.Values)
+                {
+                    if (other is not PrefabObject sibling || sibling.ObjectId == placed.ObjectId) continue;
+                    if (sibling.PrefabId != placed.PrefabId || sibling.ParentObjectId != placed.ParentObjectId) continue;
+                    if (first == null || sibling.ObjectId.value < first.ObjectId.value) first = sibling;
+                }
+
+                if (first == null || first.ObjectId.value > placed.ObjectId.value) continue;
+
+                var layer = LayerMath.GetGlobalLayer(placed, scope);
+                var firstLayer = LayerMath.GetGlobalLayer(first, scope);
+                if (firstLayer == layer) continue;
+
+                warned.Add(placed.PrefabId);
+                ctx.Warn($"#{placed.ObjectId.value} places its template at layer {layer}, but #" +
+                         $"{first.ObjectId.value} places the same one at {firstLayer} under the same parent; " +
+                         "a copy draws at its placement's layer plus its own.");
+            }
         }
 
         // Equal layers order by id, the newer behind (BuildInstancesParentingJob.GetLayerZOffset).

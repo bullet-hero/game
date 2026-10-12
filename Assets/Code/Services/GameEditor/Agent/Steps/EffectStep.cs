@@ -101,7 +101,7 @@ namespace BH.Services.GameEditor.Agent.Steps
 
             foreach (var preset in presets)
             {
-                if (!string.Equals(preset.Value, text, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!AgentStepContext.IsPresetNamed(preset.Value, text)) continue;
                 effectId = preset.Key;
                 matches++;
             }

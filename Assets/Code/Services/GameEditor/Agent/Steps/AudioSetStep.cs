@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using BH.Core;
 using BH.GameEditor.Agent;
@@ -94,16 +95,28 @@ namespace BH.Services.GameEditor.Agent.Steps
             if (Offset.HasValue)
             {
                 var offset = ctx.Pool.Get<OpLevelAudioTrackOffsetTime>();
-                offset.Init(id, ClampFloat(ctx, "offset", Offset.Value, AudioRules.MinOffsetTime,
-                    AudioRules.MaxOffsetTime));
+                var seconds = ClampFloat(ctx, "offset", Offset.Value, AudioRules.MinOffsetTime,
+                    AudioRules.MaxOffsetTime);
+                offset.Init(id, seconds);
                 children.Add(offset);
+                if (seconds < 0f)
+                    ctx.Warn($"{Target}: offset {seconds.ToString("0.###", CultureInfo.InvariantCulture)} s starts the " +
+                             $"clip {(-seconds).ToString("0.###", CultureInfo.InvariantCulture)} s after the " +
+                             "track does; the track is silent until then.");
             }
 
             if (Speed.HasValue)
             {
                 var speed = ctx.Pool.Get<OpLevelAudioTrackSpeed>();
-                speed.Init(id, ClampFloat(ctx, "speed", Speed.Value, AudioRules.MinSpeed, AudioRules.MaxSpeed));
+                var rate = ClampFloat(ctx, "speed", Speed.Value, AudioRules.MinSpeed, AudioRules.MaxSpeed);
+                speed.Init(id, rate);
                 children.Add(speed);
+                if (rate == 0f)
+                    ctx.Warn($"{Target}: speed 0 freezes the track: it plays nothing, and music_* cannot map its " +
+                             "frames to the clip.");
+                else if (rate < 0f)
+                    ctx.Warn($"{Target}: a negative speed plays the clip backwards; music_* cannot follow a " +
+                             "reversed track.");
             }
 
             if (Volume.HasValue)
@@ -154,7 +167,7 @@ namespace BH.Services.GameEditor.Agent.Steps
             var named = level.Resources.Audios
                 .Where(p => string.Equals(ShapeStep.FileName(p.Value), text, StringComparison.OrdinalIgnoreCase))
                 .Select(p => p.Key)
-                .Concat(ctx.GameAudios.Where(p => string.Equals(p.Value, text, StringComparison.OrdinalIgnoreCase))
+                .Concat(ctx.GameAudios.Where(p => AgentStepContext.IsPresetNamed(p.Value, text))
                     .Select(p => p.Key))
                 .ToList();
             id = named.Count == 1 ? named[0] : AudioResourceId.Null;

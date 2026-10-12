@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BH.Core;
+using BH.GameEditor.Agent;
 using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
@@ -77,12 +78,12 @@ namespace BH.Services.GameEditor.Agent.Read
                 case Fonts:
                     return resources.Fonts.OrderBy(p => p.Key.value)
                         .Select(p => $"{p.Key.value} \"{NameOf(p.Value)}\" level")
-                        .Concat(GameFonts(game).Select(p => $"{p.Key.value} \"{p.Value}\" game"))
+                        .Concat(GameFonts(game).Select(p => $"{p.Key.value} \"{AgentStepContext.PresetName(p.Value)}\" game"))
                         .ToList();
                 case Audios:
                     return resources.Audios.OrderBy(p => p.Key.value)
                         .Select(p => $"{p.Key.value} \"{NameOf(p.Value)}\" level")
-                        .Concat(GameAudios(game).Select(p => $"{p.Key.value} \"{p.Value}\" game sound"))
+                        .Concat(GameAudios(game).Select(p => $"{p.Key.value} \"{AgentStepContext.PresetName(p.Value)}\" game sound"))
                         .ToList();
                 case Prefabs:
                     return resources.Prefabs.OrderBy(p => p.Key.value)
@@ -91,12 +92,12 @@ namespace BH.Services.GameEditor.Agent.Read
                 case Themes:
                     return resources.Themes.OrderBy(p => p.Key.value)
                         .Select(p => $"{p.Key.value} \"{p.Value.Name}\" level")
-                        .Concat(GameThemes(game, out _).Select(p => $"{p.Key.value} \"{p.Value}\" game"))
+                        .Concat(GameThemes(game, out _).Select(p => $"{p.Key.value} \"{AgentStepContext.PresetName(p.Value)}\" game"))
                         .ToList();
                 case Effects:
                     return resources.Effects.OrderBy(p => p.Key.value)
                         .Select(p => $"{p.Key.value} \"{p.Value.Name}\" level")
-                        .Concat(GameEffects(game).Select(p => $"{p.Key.value} \"{p.Value}\" game"))
+                        .Concat(GameEffects(game).Select(p => $"{p.Key.value} \"{AgentStepContext.PresetName(p.Value)}\" game"))
                         .ToList();
                 default:
                     return null;

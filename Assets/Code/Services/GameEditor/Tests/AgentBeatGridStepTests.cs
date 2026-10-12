@@ -148,11 +148,12 @@ namespace BH.Services.GameEditor.Tests
         [TestCase(166.999161f, 167f)]
         [TestCase(167.004f, 167f)]
         [TestCase(166.98f, 166.98f)]
+        [TestCase(150.010284f, 150f)]
         [TestCase(128f, 128f)]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void RoundedBpm_SnapsOnlyWithinAHundredth(float bpm, float expected)
+        public void RoundedBpm_SnapsOnlyWithinATenThousandthOfTheTempo(float bpm, float expected)
         {
             Assert.AreEqual(expected, AgentBeatgridHandlers.RoundedBpm(bpm), 1e-4f);
         }

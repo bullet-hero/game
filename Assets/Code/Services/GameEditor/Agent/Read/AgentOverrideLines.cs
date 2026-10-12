@@ -60,7 +60,7 @@ namespace BH.Services.GameEditor.Agent.Read
 
             lines = new List<string>(rows.Count);
             foreach (var key in rows)
-                lines.Add(Line(key, placement.Modifications[key].Value));
+                lines.Add(Line(placement, key, placement.Modifications[key].Value));
             return true;
         }
 
@@ -70,9 +70,13 @@ namespace BH.Services.GameEditor.Agent.Read
             return _fieldNames.TryGetValue(field, out var name) ? name : "0x" + field.ToString("X");
         }
 
-        private static string Line(ModificationKey key, object value)
+        // The key names the TEMPLATE's id; the copy the caller can address is ObjectIds' outer id.
+        private static string Line(PrefabObject placement, ModificationKey key, object value)
         {
             var target = key.ObjectId == ObjectId.PrefabRoot ? "root" : "#" + key.ObjectId.value;
+            if (key.ObjectId != ObjectId.PrefabRoot && placement.ObjectIds != null
+                && placement.ObjectIds.TryGetValue(key.ObjectId, out var copy))
+                target += " (copy #" + copy.value + ")";
             var index = key.Index == ModificationKey.WholeField ? string.Empty : "[" + key.Index + "]";
             return $"{target} {FieldName(key.Field)}{index} = {Show(value)}";
         }

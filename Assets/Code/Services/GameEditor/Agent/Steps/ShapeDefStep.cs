@@ -6,6 +6,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Resources;
 using BH.SDK.Models;
 using BH.SDK.Models.Data;
+using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
@@ -29,6 +30,10 @@ namespace BH.Services.GameEditor.Agent.Steps
         /// <summary> A level shape (guid, name or ref) whose geometry this rewrites; null to define one.
         /// </summary>
         public string Replace;
+
+        /// <summary> The outline of a polygon <c>create</c>, named after its object rather than by the AI.
+        /// </summary>
+        public bool FromObject;
 
         /// <summary> The outline's bounds as given: the size and centre an object drawing it at scale 1
         /// takes. Set by <see cref="TryBuild"/>. </summary>
@@ -69,6 +74,7 @@ namespace BH.Services.GameEditor.Agent.Steps
             var existing = FindSame(level, vertices, indices);
             if (existing.HasValue)
             {
+                RenameSharedOutline(ctx, level, existing.Value, name, children);
                 ctx.DefineShape(Ref, existing.Value);
                 return true;
             }
@@ -122,6 +128,34 @@ namespace BH.Services.GameEditor.Agent.Steps
 
             return true;
         }
+
+        // A shape named after the first object that drew it reads as that object's everywhere it is reused,
+        // so a second object reusing it renames it by its form. A name the AI gave a shapedef stays.
+        private void RenameSharedOutline(AgentStepContext ctx, Level level, ShapeId id, string name,
+            List<LevelEditorOperation> children)
+        {
+            if (!FromObject || ctx.Registry == null || ctx.Scope == null) return;
+            if (!level.Resources.CompositeShapes.TryGetValue(id, out var shape) || shape.ShapeName == name) return;
+
+            var namedAfterUser = false;
+            foreach (var obj in ctx.Scope.Objects.Values)
+                if (obj is ShapeObject user && user.ShapeId == id && user.Name == shape.ShapeName)
+                    namedAfterUser = true;
+            if (!namedAfterUser) return;
+
+            var update = ctx.Pool.Get<OpLevelUpdateShapeResource>();
+            update.Init(id, ctx.Registry, FormName(shape.Vertices.Count), new List<Vector2Value>(shape.Vertices),
+                new List<int>(shape.Indices));
+            children.Add(update);
+        }
+
+        /// <summary> The name a shared outline takes: what it is, not who drew it first. </summary>
+        public static string FormName(int corners) => corners switch
+        {
+            3 => "triangle",
+            4 => "quad",
+            _ => "polygon " + corners,
+        };
 
         private static ShapeId? FindSame(Level level, List<Vector2Value> vertices, List<int> indices)
         {

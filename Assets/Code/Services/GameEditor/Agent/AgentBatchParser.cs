@@ -49,7 +49,7 @@ namespace BH.Services.GameEditor.Agent
         {
             "create", "delete", "name", "parent", "layer", "span", "active", "shape", "effect", "text", "key",
             "unkey", "meta", "levelkey", "levelunkey", "audiotrack", "audioset", "audiodelete", "audiokey",
-            "audiounkey", "setting", "resourcemeta", "shapedef", "textstyle", "theme",
+            "audiounkey", "setting", "resourcemeta", "shapedef", "shapedelete", "textstyle", "theme",
             "prefab_pack", "prefab_flatten",
         };
 
@@ -288,6 +288,23 @@ namespace BH.Services.GameEditor.Agent
                     r.Done();
                     Add(parsed, r, shapeDef);
                     break;
+                case "shapedelete":
+                    var shapeDelete = new ShapeDeleteStep { Unused = r.Has("unused") && r.Bool("unused") };
+                    if (r.Has("shapes"))
+                    {
+                        if (r.Required("shapes") is not JArray names || names.Count == 0)
+                            throw r.Fail("shapes", "a non-empty list of level shapes (guid, name or ref)");
+                        foreach (var item in names)
+                            shapeDelete.Shapes.Add(item.Type == JTokenType.String
+                                ? item.Value<string>()
+                                : throw r.Fail("shapes", "a list of texts"));
+                    }
+
+                    if (shapeDelete.Shapes.Count == 0 && !shapeDelete.Unused)
+                        throw r.Fail("shapes", "given, or unused: true");
+                    r.Done();
+                    Add(parsed, r, shapeDelete);
+                    break;
                 case "textstyle":
                     Add(parsed, r, ReadTextStyle(r));
                     break;
@@ -457,7 +474,7 @@ namespace BH.Services.GameEditor.Agent
                 r.Declare(outlineRef);
                 Add(parsed, r, new ShapeDefStep
                 {
-                    Ref = outlineRef, Name = optionalName ?? reference.TrimStart('$'), Points = polygon,
+                    Ref = outlineRef, Name = optionalName ?? reference.TrimStart('$'), Points = polygon, FromObject = true,
                 });
                 ShapePolygonUtils.FitToBox(polygon, out var cx, out var cy, out var width, out var height);
                 shape = outlineRef;

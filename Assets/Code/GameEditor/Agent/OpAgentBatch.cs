@@ -104,6 +104,7 @@ namespace BH.GameEditor.Agent
                 if (!RunStep(index, level, meta, ref levelState)) return;
             }
 
+            _context.CurrentStep = -1;
             _applied = true;
         }
 
@@ -125,6 +126,7 @@ namespace BH.GameEditor.Agent
             string error;
             try
             {
+                _context.CurrentStep = index;
                 prepared = step.TryPrepare(_context, level, meta, ref levelState, _pending, out error);
             }
             catch

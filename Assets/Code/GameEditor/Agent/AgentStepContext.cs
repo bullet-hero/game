@@ -44,6 +44,7 @@ namespace BH.GameEditor.Agent
     public sealed class AgentStepContext
     {
         private readonly Dictionary<string, ObjectId> _refs = new();
+        private readonly List<int> _warningSteps = new();
         private readonly Dictionary<string, AudioId> _audioRefs = new();
         private readonly Dictionary<string, PrefabId> _prefabRefs = new();
         private readonly Dictionary<string, ShapeId> _shapeRefs = new();
@@ -83,6 +84,23 @@ namespace BH.GameEditor.Agent
         /// <summary> The game's preset fonts, id and name: a text may use one directly. </summary>
         public IReadOnlyList<KeyValuePair<FontResourceId, string>> GameFonts { get; set; }
             = Array.Empty<KeyValuePair<FontResourceId, string>>();
+
+        /// <summary> A preset's name as the AI reads it: the asset name without the ordinal its folder sorts
+        /// by ("5_bong_001" is "bong_001"). </summary>
+        public static string PresetName(string assetName)
+        {
+            if (string.IsNullOrEmpty(assetName)) return assetName;
+            var digits = 0;
+            while (digits < assetName.Length && char.IsDigit(assetName[digits])) digits++;
+            return digits > 0 && digits < assetName.Length - 1 && assetName[digits] == '_'
+                ? assetName.Substring(digits + 1)
+                : assetName;
+        }
+
+        /// <summary> Whether <paramref name="text"/> names the preset, with its ordinal or without. </summary>
+        public static bool IsPresetNamed(string assetName, string text)
+            => string.Equals(assetName, text, StringComparison.OrdinalIgnoreCase)
+               || string.Equals(PresetName(assetName), text, StringComparison.OrdinalIgnoreCase);
 
         /// <summary> Registers a level shape's mesh as it is defined; null outside the game, where a shape is
         /// data only. </summary>
@@ -147,7 +165,18 @@ namespace BH.GameEditor.Agent
             FailureReason = reason;
         }
 
-        public void Warn(string message) => _warnings.Add(message);
+        public void Warn(string message)
+        {
+            _warnings.Add(message);
+            _warningSteps.Add(CurrentStep);
+        }
+
+        /// <summary> The step being prepared, -1 between steps; each warning remembers it. </summary>
+        public int CurrentStep { get; set; } = -1;
+
+        /// <summary> The step each of <see cref="Warnings"/> came from, -1 for a verdict on the whole batch.
+        /// </summary>
+        public IReadOnlyList<int> WarningSteps => _warningSteps;
 
         public void Touch(ObjectId id) => _touched.Add(id);
 

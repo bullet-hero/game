@@ -60,22 +60,30 @@ namespace BH.Services.GameEditor.Agent.Music
             var heard = await _music.Hear(level, request.Resource, token);
 
             DefaultRange(level, heard, out var from, out var to);
+            var window = false;
             if (request.From != null && request.From.Type != JTokenType.Null)
+            {
                 from = AgentVisionHandlers.ReadFrame(request.From, level, "from", time);
+                window = true;
+            }
+
             if (request.To != null && request.To.Type != JTokenType.Null)
+            {
                 to = AgentVisionHandlers.ReadFrame(request.To, level, "to", time, endInclusive: true);
+                window = true;
+            }
             if (to < from)
                 throw new AgentException(AgentErrorCode.InvalidParams,
                     $"the range f{from}-f{to} is empty (to before from, or the clip ends before it starts).");
 
             var result = new BeatgridProposeResult { Confidence = Math.Round(heard.Analysis.Map.Tempo.Confidence, 3) };
-            var segment = BeatGridProposal.Propose(heard.Analysis.Map, heard.Placement, from, to, result.Notes);
+            var segment = BeatGridProposal.Propose(heard.Analysis.Map, heard.Placement, from, to, result.Notes, window);
             if (segment != null)
             {
                 var bpm = RoundedBpm(segment.BPM);
                 if (bpm != segment.BPM)
                     result.Notes.Add(FormattableString.Invariant(
-                        $"The tempo {segment.BPM:0.###} is within 0.01 of {bpm}; proposed as {bpm}."));
+                        $"The tempo {segment.BPM:0.####} is within 0.01 % of {bpm}; proposed as {bpm}."));
 
                 result.Segments.Add(new BeatgridSegment
                 {
@@ -203,13 +211,17 @@ namespace BH.Services.GameEditor.Agent.Music
             return (float)folded;
         }
 
-        /// <summary> A tempo within 0.01 of a whole number, as that number: an analysed 166.999 means 167.
-        /// </summary>
+        /// <summary> A tempo within <see cref="BpmSnapShare"/> of a whole number (at least 0.01), as that
+        /// number: an analysed 166.999 means 167, 150.0103 means 150. </summary>
         public static float RoundedBpm(float bpm)
         {
             var whole = (float)Math.Round(bpm);
-            return Math.Abs(bpm - whole) < 0.01f ? whole : bpm;
+            return Math.Abs(bpm - whole) < Math.Max(0.01f, whole * BpmSnapShare) ? whole : bpm;
         }
+
+        /// <summary> The share of a tempo it may sit off a whole number and still be read as it: 0.01 %.
+        /// </summary>
+        public const float BpmSnapShare = 1e-4f;
 
         /// <summary> Where a proposal goes by default: from the clip's first frame on the timeline to its
         /// last, inside the track's span and the level. </summary>

@@ -32,8 +32,12 @@ namespace BH.Services.GameEditor.VideoExport
         private readonly BlockingCollection<(int Index, byte[] Data)> _frames =
             new(new ConcurrentQueue<(int, byte[])>());
 
+        private const string MainCameraTag = "MainCamera";
+
         private GameObject _host;
         private Camera _camera;
+        private Camera _main;
+        private string _mainTag;
         private RenderTexture _target;
         private RenderTexture _resolved;
         private int _width;
@@ -96,6 +100,12 @@ namespace BH.Services.GameEditor.VideoExport
 
             OverlayUICompositeFeature.ExcludedCamera = _camera;
             RenderPipelineManager.endCameraRendering += OnEndCameraRendering;
+
+            // UniTextWorld meshes only what Camera.main sees; while this camera renders, it must be the one.
+            _main = main;
+            _mainTag = main.tag;
+            main.tag = "Untagged";
+            _camera.tag = MainCameraTag;
         }
 
         /// <summary> Places the camera where the level's camera is this frame and clears the target,
@@ -179,6 +189,9 @@ namespace BH.Services.GameEditor.VideoExport
             RenderPipelineManager.endCameraRendering -= OnEndCameraRendering;
             if (OverlayUICompositeFeature.ExcludedCamera == _camera) OverlayUICompositeFeature.ExcludedCamera = null;
             CompleteAdding();
+
+            if (_main != null) _main.tag = _mainTag;
+            _main = null;
 
             if (_camera != null) _camera.targetTexture = null;
             if (_host != null) UnityEngine.Object.Destroy(_host);

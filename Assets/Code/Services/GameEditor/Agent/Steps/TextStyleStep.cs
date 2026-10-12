@@ -94,7 +94,7 @@ namespace BH.Services.GameEditor.Agent.Steps
             var named = fonts.Where(p => string.Equals(ShapeStep.FileName(p.Value), text,
                     StringComparison.OrdinalIgnoreCase))
                 .Select(p => p.Key)
-                .Concat(ctx.GameFonts.Where(p => string.Equals(p.Value, text, StringComparison.OrdinalIgnoreCase))
+                .Concat(ctx.GameFonts.Where(p => AgentStepContext.IsPresetNamed(p.Value, text))
                     .Select(p => p.Key))
                 .ToList();
             fontId = named.Count == 1 ? named[0] : FontResourceId.Null;

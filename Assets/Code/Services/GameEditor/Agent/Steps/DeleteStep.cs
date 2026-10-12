@@ -5,6 +5,7 @@ using BH.GameEditor.Agent;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.SDK.Models;
+using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 
 namespace BH.Services.GameEditor.Agent.Steps
@@ -32,6 +33,8 @@ namespace BH.Services.GameEditor.Agent.Steps
             var targets = new List<ObjectId>();
             ObjectSubtreeUtils.CollectIds(ctx.Scope, roots, targets);
 
+            WarnOrphanedShapes(ctx, level, targets);
+
             for (var i = targets.Count - 1; i >= 0; i--)
             {
                 var operation = ctx.Pool.Get<OpLevelDeleteObject>();
@@ -41,6 +44,28 @@ namespace BH.Services.GameEditor.Agent.Steps
 
             error = null;
             return true;
+        }
+
+        // Lockstep: ShapeDeleteStep.UsedShapes - a level shape outlives the last object drawing it.
+        private static void WarnOrphanedShapes(AgentStepContext ctx, Level level, List<ObjectId> targets)
+        {
+            var mine = new HashSet<ShapeId>();
+            foreach (var id in targets)
+                if (ctx.Scope.Objects.TryGetValue(id, out var obj) && obj is ShapeObject shape)
+                {
+                    mine.Add(shape.ShapeId);
+                    mine.Add(shape.ColliderId);
+                }
+
+            var still = ShapeDeleteStep.UsedShapes(level, new HashSet<ObjectId>(targets), ctx.Scope);
+            var orphaned = 0;
+            foreach (var id in mine)
+                if (level.Resources.CompositeShapes.ContainsKey(id) && !still.Contains(id))
+                    orphaned++;
+
+            if (orphaned > 0)
+                ctx.Warn($"delete: {orphaned} level shape(s) are now used by no object and stay in the level; " +
+                         "shapedelete with unused: true removes them.");
         }
     }
 }

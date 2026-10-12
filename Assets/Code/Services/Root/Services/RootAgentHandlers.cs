@@ -23,6 +23,7 @@ namespace BH.Services.Root.Services
         private readonly AppNavigationService _navigation;
         private IDisposable _status;
         private IDisposable _navigate;
+        private IDisposable _guide;
 
         public RootAgentHandlers(AgentHandlerRegistry registry, ScopeManager scopes, AppNavigationService navigation)
         {
@@ -35,12 +36,14 @@ namespace BH.Services.Root.Services
         {
             _status = _registry.Register(AgentProtocol.Methods.SessionStatus, SessionStatus);
             _navigate = _registry.Register(AgentProtocol.Methods.AppNavigate, AppNavigate);
+            _guide = _registry.Register(AgentProtocol.Methods.GuideGet, GuideGet);
         }
 
         public void Dispose()
         {
             _status?.Dispose();
             _navigate?.Dispose();
+            _guide?.Dispose();
         }
 
         private async UniTask<JToken> AppNavigate(JToken parameters, CancellationToken token)
@@ -58,6 +61,26 @@ namespace BH.Services.Root.Services
             }
 
             var result = await _navigation.Navigate(request?.Args, token);
+            return JObject.FromObject(result);
+        }
+
+        // The guide is static public docs: the first thing a session reads, often before any editor is open.
+        private async UniTask<JToken> GuideGet(JToken parameters, CancellationToken token)
+        {
+            GuideGetRequest request;
+            try
+            {
+                request = parameters == null || parameters.Type == JTokenType.Null
+                    ? new GuideGetRequest()
+                    : parameters.ToObject<GuideGetRequest>();
+            }
+            catch (JsonException exception)
+            {
+                throw new AgentException(AgentErrorCode.InvalidParams, $"GuideGetRequest: {exception.Message}");
+            }
+
+            var result = await AgentGuideReader.Read(request?.Topic, token);
+            result.SessionId = string.Empty;
             return JObject.FromObject(result);
         }
 

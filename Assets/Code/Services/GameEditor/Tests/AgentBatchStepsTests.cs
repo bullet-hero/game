@@ -366,6 +366,69 @@ namespace BH.Services.GameEditor.Tests
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void CreatedShapes_GroupTheRefsOfOneShapeOnOneLine()
+        {
+            var paper = ShapeId.NewGuid();
+            var wedge = ShapeId.NewGuid();
+            var refs = new System.Collections.Generic.Dictionary<string, ShapeId>
+            {
+                ["$a#shape"] = paper, ["$b#shape"] = wedge, ["$c#shape"] = paper,
+            };
+
+            var byId = AgentBatchRunner.ShapesById(refs);
+
+            Assert.AreEqual(2, byId.Count);
+            Assert.AreEqual("$a#shape $c#shape", byId[paper.value.ToString()]);
+            Assert.AreEqual("$b#shape", byId[wedge.value.ToString()]);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void APresetName_DropsTheOrdinalItsFolderSortsBy_AndAnswersToBothForms()
+        {
+            Assert.AreEqual("bong_001", AgentStepContext.PresetName("5_bong_001"));
+            Assert.AreEqual("Roboto", AgentStepContext.PresetName("2_Roboto"));
+            Assert.AreEqual("bong", AgentStepContext.PresetName("bong"));
+            Assert.AreEqual("12_", AgentStepContext.PresetName("12_"));
+            Assert.IsTrue(AgentStepContext.IsPresetNamed("5_bong_001", "BONG_001"));
+            Assert.IsTrue(AgentStepContext.IsPresetNamed("5_bong_001", "5_bong_001"));
+            Assert.IsFalse(AgentStepContext.IsPresetNamed("5_bong_001", "bong"));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void APlacementAtAnotherLayerThanItsPackedSibling_IsWarnedAbout()
+        {
+            var f = new Fixture();
+            var template = PrefabId.NewGuid();
+            var packed = new PrefabObject { ObjectId = new ObjectId(1), PrefabId = template, Layer = 51 };
+            var later = new PrefabObject { ObjectId = new ObjectId(2), PrefabId = template, Layer = 0 };
+            var same = new PrefabObject { ObjectId = new ObjectId(3), PrefabId = template, Layer = 51 };
+            f.Scope.Objects.Add(packed.ObjectId, packed);
+            f.Scope.Objects.Add(later.ObjectId, later);
+            f.Scope.Objects.Add(same.ObjectId, same);
+            var ctx = new AgentStepContext(f.Pool);
+            ctx.Bind(f.Scope, f.Scope, 60);
+            ctx.TryDefineRef("$same", same.ObjectId);
+            AgentBatchWarnings.Collect(ctx);
+            Assert.AreEqual(0, ctx.Warnings.Count, string.Join("; ", ctx.Warnings));
+
+            ctx.TryDefineRef("$later", later.ObjectId);
+            AgentBatchWarnings.Collect(ctx);
+
+            Assert.IsTrue(ctx.Warnings.Any(w => w.Contains("#2 places its template at layer 0") && w.Contains("51")),
+                string.Join("; ", ctx.Warnings));
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
         public void Create_PastTheScopesLastFrame_IsRefused()
         {

@@ -11,6 +11,7 @@ using BH.SDK.Models.Values;
 using BH.SDK.Services.AudioAnalysis;
 using BH.Services.GameEditor.Agent.Music;
 using BH.Services.GameEditor.Agent.Vision;
+using BH.Services.Shared.Agent;
 using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
@@ -299,6 +300,60 @@ namespace BH.Services.GameEditor.Tests
             }
 
             Assert.AreEqual(37, (int)(placement.FramePosition(1.5) + 0.5), "a time on a frame boundary");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ClipEndNote_AClipExactlyAsLongAsTheLevel_IsSilent_ALongerOneNamesItsLastFrame()
+        {
+            var placement = Unplaced();
+            Assert.IsNull(AgentMusicHandlers.ClipEndNote(placement.FrameOf(60.0), 3600));
+            Assert.IsNull(AgentMusicHandlers.ClipEndNote(placement.FrameOf(30.0), 3600));
+
+            var note = AgentMusicHandlers.ClipEndNote(placement.FrameOf(61.0), 3600);
+            StringAssert.Contains("runs to f3660", note);
+            StringAssert.Contains("last frame f3600", note);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ResolveFrame_TheEndBoundary_IsAnsweredWithANote_OnePastItIsRefused()
+        {
+            var level = NewLevel();
+            var grid = Grid(Segment(1, 1200));
+
+            var boundary = AgentMusicHandlers.ResolveFrame(level, grid, 1201);
+            Assert.AreEqual(1201, boundary.Frame);
+            Assert.AreEqual(20.0, boundary.Seconds, 1e-9);
+            Assert.IsNull(boundary.Bar);
+            StringAssert.Contains("f1200", boundary.Note);
+
+            var last = AgentMusicHandlers.ResolveFrame(level, grid, 1200);
+            Assert.IsNotNull(last.Bar);
+            Assert.IsNull(last.Note);
+
+            Assert.Throws<AgentException>(() => AgentMusicHandlers.ResolveFrame(level, grid, 1202));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ARangeEnd_GivenAsAnInstant_EndsBeforeItsFrame_AFrameIsTheLastOneItself()
+        {
+            Assert.IsTrue(AgentVisionHandlers.IsInstantAddress("s:45"));
+            Assert.IsTrue(AgentVisionHandlers.IsInstantAddress("bar:12"));
+            Assert.IsTrue(AgentVisionHandlers.IsInstantAddress("bar:12.3"));
+            Assert.IsTrue(AgentVisionHandlers.IsInstantAddress("marker:drop+2beats"));
+            Assert.IsFalse(AgentVisionHandlers.IsInstantAddress("120"));
+            Assert.IsFalse(AgentVisionHandlers.IsInstantAddress("f:120"));
+            Assert.IsFalse(AgentVisionHandlers.IsInstantAddress("bar:17-1f"));
+            Assert.IsFalse(AgentVisionHandlers.IsInstantAddress("bar:17 + 3F"));
+            Assert.IsFalse(AgentVisionHandlers.IsInstantAddress(null));
         }
 
         private static LevelTrack Track(int id, AudioResourceId resource, int start, float offset, float speed) =>

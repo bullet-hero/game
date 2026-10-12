@@ -168,7 +168,8 @@ namespace BH.Services.GameEditor.Agent
         private EditBatchResult Answer(AgentStepContext context, ParsedBatch parsed)
         {
             var warnings = new List<string>(parsed.Warnings);
-            warnings.AddRange(context.Warnings);
+            for (var i = 0; i < context.Warnings.Count; i++)
+                warnings.Add(WithOp(context.Warnings[i], context.WarningSteps[i], parsed));
 
             var created = new Dictionary<string, int>();
             foreach (var pair in context.Created) created[pair.Key] = pair.Value.value;
@@ -196,12 +197,32 @@ namespace BH.Services.GameEditor.Agent
             }
 
             if (context.CreatedShapes.Count > 0)
-                result.CreatedShapes = context.CreatedShapes.ToDictionary(p => p.Key, p => p.Value.value.ToString());
+                result.CreatedShapes = ShapesById(context.CreatedShapes);
             if (context.CreatedThemes.Count > 0)
                 result.CreatedThemes = context.CreatedThemes.ToDictionary(p => p.Key, p => p.Value.value.ToString());
 
             if (context.Hints.Count > 0) result.Hints = AgentHintTexts.Build(context.Hints);
             return result;
+        }
+
+        /// <summary> A step's warning led by the request's op index, as a refusal names it. </summary>
+        public static string WithOp(string warning, int step, ParsedBatch parsed)
+            => step < 0 || step >= parsed.OpIndexOfStep.Count || warning.StartsWith("ops[")
+                ? warning
+                : $"ops[{parsed.OpIndexOfStep[step]}]: {warning}";
+
+        /// <summary> A batch's shape refs grouped under the shape they name, space-separated in batch order:
+        /// equal polygons share one shape. </summary>
+        public static Dictionary<string, string> ShapesById(IReadOnlyDictionary<string, ShapeId> refs)
+        {
+            var byId = new Dictionary<string, string>();
+            foreach (var pair in refs)
+            {
+                var id = pair.Value.value.ToString();
+                byId[id] = byId.TryGetValue(id, out var named) ? named + " " + pair.Key : pair.Key;
+            }
+
+            return byId;
         }
     }
 }

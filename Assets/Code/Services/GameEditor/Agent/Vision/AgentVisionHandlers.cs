@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
@@ -270,8 +271,9 @@ namespace BH.Services.GameEditor.Agent.Vision
 
         /// <summary> A required time no later than the level's last frame; <paramref name="time"/> is the
         /// level's <see cref="AgentTimeContext"/>, built once per call. </summary>
-        // endInclusive: the end of a range, where the level's end boundary ("s:60" in a 60 s level) means its
-        // last frame rather than one past it.
+        // endInclusive: the end of a range. A frame ("120", "f:120", "bar:17-1f") is its last cell; an instant
+        // ("s:45", "bar:12", "marker:drop") ends the range, so its last cell is the frame before - which is
+        // also why the level's end boundary ("s:60" in a 60 s level) means its last frame.
         internal static int ReadFrame(JToken token, Level level, string field, TimeAddressContext time,
             bool endInclusive = false)
         {
@@ -280,12 +282,27 @@ namespace BH.Services.GameEditor.Agent.Vision
 
             var frame = ReadTime(token, level, field, time);
             var last = LastFrame(level);
+            if (endInclusive && IsInstant(token) && frame > FrameRules.MinFrame) frame--;
             if (endInclusive && frame == last + 1) return last;
             if (frame > last)
                 throw new AgentException(AgentErrorCode.InvalidParams,
                     $"{field}: frame {frame} is past the level's last frame ({last}).");
 
             return frame;
+        }
+
+        /// <summary> Whether a time names an instant (seconds, a bar, a beat, a marker) rather than a frame:
+        /// a number, <c>f:N</c> and any address moved by whole frames (<c>bar:17-1f</c>) are frames. </summary>
+        public static bool IsInstant(JToken token)
+            => token != null && token.Type == JTokenType.String && IsInstantAddress(token.Value<string>());
+
+        /// <summary> <see cref="IsInstant"/> over the address text. </summary>
+        public static bool IsInstantAddress(string address)
+        {
+            var text = address?.Trim();
+            if (string.IsNullOrEmpty(text) || char.IsDigit(text[0])) return false;
+            if (text.StartsWith(TimeAddress.FramePrefix, StringComparison.OrdinalIgnoreCase)) return false;
+            return !Regex.IsMatch(text, @"[+-]\s*\d+\s*f\s*$", RegexOptions.IgnoreCase);
         }
 
         internal static int ReadTime(JToken token, Level level, string field, TimeAddressContext time)

@@ -90,6 +90,10 @@ session, nothing stepped, the mix is computed from the level's data alone.
   the class owns at the export's size, so the video does not depend on the editor window. Its URP half
   lives in `GamePlayer`'s `ExportCameraUtils`, since this assembly has no URP reference; the readback is
   ordered `AsyncGPUReadback`.
+- **It is `Camera.main` while it lives**: it takes the `MainCamera` tag and the editor camera gives it up
+  until `Dispose` hands it back. `UniTextWorld` meshes a text only where `Camera.main` sees it
+  (`ResolveDisplayBounds`), so with the editor camera zoomed elsewhere a capture or a video drew texts cut
+  off or not at all. Nothing in this project reads `Camera.main`; UniText is the one reader.
 - **It is excluded from the UI composite** (`OverlayUICompositeFeature.ExcludedCamera`): a camera with a
   target texture still resolves a final target, so otherwise the editor UI and the letterbox bars would
   be drawn into every frame.

@@ -102,13 +102,21 @@ namespace BH.Services.GameEditor.Agent.Music
             }
 
             // The analysis hears the whole clip; the level may stop it earlier.
-            var last = FrameRules.LastFrameOf(level.Settings.FrameDuration);
-            var clipEnd = placement.FrameOf(map.DurationSeconds);
-            if (clipEnd > last)
-                result.Notes.Add($"The clip runs to f{clipEnd}, past the level's last frame f{last}; what is " +
-                                 "described after it is never heard in the level (setting duration lengthens it).");
+            var clipNote = ClipEndNote(placement.FrameOf(map.DurationSeconds), level.Settings.FrameDuration);
+            if (clipNote != null) result.Notes.Add(clipNote);
 
             return JObject.FromObject(AgentScope.Stamp(_gameData, _session, result));
+        }
+
+        /// <summary> The note for a clip that outlasts the level, or null. <paramref name="clipEnd"/> is the
+        /// frame holding the clip's end time, a boundary like the level's own end, so an exact fit is silent.
+        /// </summary>
+        public static string ClipEndNote(int clipEnd, int frameDuration)
+        {
+            if (clipEnd <= FrameRules.EndBoundaryOf(frameDuration)) return null;
+            return
+                $"The clip runs to f{clipEnd - 1}, past the level's last frame f{FrameRules.LastFrameOf(frameDuration)}; " +
+                "what is described after it is never heard in the level (setting duration lengthens it).";
         }
 
         public async UniTask<JToken> Table(JToken parameters, CancellationToken token)
@@ -176,7 +184,22 @@ namespace BH.Services.GameEditor.Agent.Music
             var request = Read.AgentRequest.Read<MusicResolveRequest>(parameters);
             var level = OpenLevel(refuseTemplate: false);
             var time = AgentTimeContext.Of(level);
-            var frame = AgentVisionHandlers.ReadFrame(request.Time, level, "time", time);
+            if (request.Time == null || request.Time.Type == JTokenType.Null)
+                throw new AgentException(AgentErrorCode.InvalidParams, "time is required.");
+
+            var frame = AgentVisionHandlers.ReadTime(request.Time, level, "time", time);
+            var result = ResolveFrame(level, time.Grid, frame);
+            return UniTask.FromResult<JToken>(JObject.FromObject(AgentScope.Stamp(_gameData, _session, result)));
+        }
+
+        /// <summary> What <c>music.resolve</c> answers for a frame. The end boundary is answered with a note,
+        /// not refused: every <c>to</c> reads it as the last frame. </summary>
+        public static MusicResolveResult ResolveFrame(Level level, MusicGrid grid, int frame)
+        {
+            var last = AgentVisionHandlers.LastFrame(level);
+            if (frame > last + 1)
+                throw new AgentException(AgentErrorCode.InvalidParams,
+                    $"time: frame {frame} is past the level's last frame ({last}).");
 
             var result = new MusicResolveResult
             {
@@ -184,14 +207,17 @@ namespace BH.Services.GameEditor.Agent.Music
                 Seconds = Math.Round((frame - FrameRules.MinFrame) / (double)level.Settings.Fps, 4),
             };
 
-            if (time.Grid.TryPositionOf(frame, out var position, out var why))
+            if (frame == last + 1)
+                result.Note = $"The level's end boundary, one past its last frame f{last}: as a range end (to) " +
+                              $"it means f{last}; as one frame (a start, a capture) it lies past the level.";
+            else if (grid.TryPositionOf(frame, out var position, out var why))
             {
                 result.Bar = position.ToString();
                 result.Beat = Math.Round(position.GlobalBeat, 3);
             }
             else result.Note = why;
 
-            return UniTask.FromResult<JToken>(JObject.FromObject(AgentScope.Stamp(_gameData, _session, result)));
+            return result;
         }
 
         public UniTask<JToken> Check(JToken parameters, CancellationToken token)
@@ -243,7 +269,8 @@ namespace BH.Services.GameEditor.Agent.Music
             var seconds = (to - from + 1) / (double)level.Settings.Fps;
             if (seconds > AgentRules.MaxPlaySeconds)
                 throw new AgentException(AgentErrorCode.InvalidParams,
-                    $"{seconds.ToString("0.#", CultureInfo.InvariantCulture)} s is longer than " +
+                    $"f{from}-f{to} is {to - from + 1} frames, " +
+                    $"{seconds.ToString("0.###", CultureInfo.InvariantCulture)} s, longer than " +
                     $"{AgentRules.MaxPlaySeconds} s; play it in parts.");
 
             _capture.CheckIdle();
