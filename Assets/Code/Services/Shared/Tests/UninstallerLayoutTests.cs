@@ -30,16 +30,20 @@ namespace BH.Services.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void TheManifest_ListsThePlayer_ButNotTheUninstallerOrWhatUnityKeepsBack()
+        public void TheManifest_ListsThePlayer_AndIl2CppBackup_ButNotTheUninstallerOrBurstDebug()
         {
             var output = Path.Combine(Path.GetTempPath(), "Build", "Bullet Hero.exe");
             var entries = UninstallerLayout.Entries(BuildTarget.StandaloneWindows64, output, new[]
             {
                 "Bullet Hero.exe", "Bullet Hero_Data", "BH.MCP.exe", "unins000.exe", "unins000.json",
-                "Bullet Hero_BurstDebugInformation_DoNotShip",
+                "Bullet Hero_BurstDebugInformation_DoNotShip", "Bullet Hero_BackUpThisFolder_ButDontShipItWithYourGame",
             });
 
-            CollectionAssert.AreEqual(new[] { "BH.MCP.exe", "Bullet Hero.exe", "Bullet Hero_Data" }, entries);
+            CollectionAssert.AreEqual(new[]
+            {
+                "BH.MCP.exe", "Bullet Hero.exe", "Bullet Hero_BackUpThisFolder_ButDontShipItWithYourGame",
+                "Bullet Hero_Data",
+            }, entries);
         }
 
         [Test]

@@ -311,7 +311,9 @@ stops the build), and after it - last, `callbackOrder` 100 - copies it and write
 
 - **It removes exactly what the manifest lists, and nothing of the player's data.** The manifest names
   every top-level entry of the player folder at the end of the build (the `.app` alone on macOS),
-  minus the uninstaller and what Unity marks `_DoNotShip`. A file the player put beside the game
+  minus the uninstaller and Burst's `_DoNotShip` folder. The IL2CPP
+  `_BackUpThisFolder_ButDontShipItWithYourGame` folder IS listed: it sits in the folder the build wrote,
+  and a game run from there is removed with it. A file the player put beside the game
   stays, and the folder goes only once empty. `UninstallManifest.Parse` refuses a name with a separator
   or `..`, so a tampered manifest cannot reach outside the folder.
 - **No question is asked**, by the author's choice. **What runs from the folder is closed first**

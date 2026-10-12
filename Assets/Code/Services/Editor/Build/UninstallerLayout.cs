@@ -44,11 +44,9 @@ namespace BH.Services.Editor.Build
         /// <summary> The manifest beside the uninstaller. </summary>
         public const string ManifestName = BaseName + ".json";
 
-        // Unity writes these next to the player and says itself they are not to be shipped.
-        private static readonly string[] NotShippedSuffixes =
-        {
-            "_BurstDebugInformation_DoNotShip", "_BackUpThisFolder_ButDontShipItWithYourGame",
-        };
+        // Unity writes these next to the player and says itself they are not to be shipped. Not the IL2CPP
+        // backup folder: it lands in the player's folder all the same, so the uninstaller removes it.
+        private static readonly string[] NotShippedSuffixes = { "_BurstDebugInformation_DoNotShip" };
 
         /// <summary> Whether a build carries the uninstaller: a PC build of the Independent channel. A
         /// store build is removed by its store. </summary>
@@ -82,7 +80,7 @@ namespace BH.Services.Editor.Build
         }
 
         /// <summary> What the uninstaller removes: the <c>.app</c> bundle on macOS, else every name in the
-        /// player's folder but the uninstaller's own files and what Unity marks as not shipped. </summary>
+        /// player's folder but the uninstaller's own files and Burst's debug folder. </summary>
         public static List<string> Entries(BuildTarget target, string outputPath, IEnumerable<string> folderNames)
         {
             AgentServerLayout.TryGetOs(target, out var os);
