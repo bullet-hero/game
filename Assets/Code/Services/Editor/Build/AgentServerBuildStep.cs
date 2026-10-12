@@ -161,7 +161,9 @@ namespace BH.Services.Editor.Build
             throw new BuildFailedException(tail.ToString());
         }
 
-        internal static ProcessRun Run(string fileName, string arguments, string workingDirectory,
+        /// <summary> Runs a tool to its end or the publish timeout, collecting its output;
+        /// <paramref name="pathPrefix"/> goes first on its <c>PATH</c>. </summary>
+        public static ProcessRun Run(string fileName, string arguments, string workingDirectory,
             string pathPrefix = null)
         {
             var lines = new List<string>();
@@ -176,8 +178,7 @@ namespace BH.Services.Editor.Build
             info.EnvironmentVariables["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
             info.EnvironmentVariables["DOTNET_NOLOGO"] = "1";
             info.EnvironmentVariables["MSBUILDDISABLENODEREUSE"] = "1";
-            if (pathPrefix != null)
-                info.EnvironmentVariables["PATH"] = pathPrefix + Path.PathSeparator + info.EnvironmentVariables["PATH"];
+            if (pathPrefix != null) PrependPath(info, pathPrefix);
 
             using var process = new Process { StartInfo = info };
             process.OutputDataReceived += (_, e) => Collect(lines, e.Data);
@@ -205,6 +206,20 @@ namespace BH.Services.Editor.Build
             return new ProcessRun(process.ExitCode, false, Snapshot(lines));
         }
 
+        // The Editor's dictionary is case-sensitive while Windows spells it "Path": writing "PATH" beside it
+        // leaves two, and the child keeps one of them. Every spelling goes, one full value is written.
+        private static void PrependPath(ProcessStartInfo info, string prefix)
+        {
+            var current = Environment.GetEnvironmentVariable("PATH");
+            var spellings = new List<string>();
+            foreach (string key in info.EnvironmentVariables.Keys)
+                if (string.Equals(key, "PATH", StringComparison.OrdinalIgnoreCase))
+                    spellings.Add(key);
+
+            foreach (var key in spellings) info.EnvironmentVariables.Remove(key);
+            info.EnvironmentVariables["PATH"] = prefix + Path.PathSeparator + current;
+        }
+
         private static void Collect(List<string> lines, string line)
         {
             if (line == null) return;
@@ -221,7 +236,8 @@ namespace BH.Services.Editor.Build
 
         internal static string ProjectRoot() => Directory.GetParent(Application.dataPath).FullName;
 
-        internal readonly struct ProcessRun
+        /// <summary> What <see cref="Run"/> saw: the exit code, a timeout, every output line. </summary>
+        public readonly struct ProcessRun
         {
             public readonly int ExitCode;
             public readonly bool TimedOut;
