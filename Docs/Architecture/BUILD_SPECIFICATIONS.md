@@ -314,9 +314,14 @@ stops the build), and after it - last, `callbackOrder` 100 - copies it and write
   minus the uninstaller and what Unity marks `_DoNotShip`. A file the player put beside the game
   stays, and the folder goes only once empty. `UninstallManifest.Parse` refuses a name with a separator
   or `..`, so a tampered manifest cannot reach outside the folder.
-- **No question is asked**, by the author's choice; a running game refuses the whole run instead of
-  leaving half a game. Windows locks a running binary, so a hidden PowerShell started BEFORE the
-  closing pause waits for the process to end, however it ends, then deletes `unins000.exe` and the
+- **No question is asked**, by the author's choice. **What runs from the folder is closed first**
+  (`RunningProcesses`): every process whose executable lies in it, helpers before the game, so BH.MCP
+  goes before Bullet Hero. Each is asked to quit (its window's close message on Windows, SIGTERM
+  elsewhere), so the game writes what it keeps on quit; one still alive after
+  `RunningProcesses.QuitMilliseconds` is ended by force (BH.MCP has no window, so it always is). One that
+  survives even that refuses the whole run instead of leaving half a game.
+- **The uninstaller removes itself last.** Windows locks a running binary, so a hidden PowerShell
+  started BEFORE the closing pause waits for the process to end, however it ends, then deletes `unins000.exe` and the
   emptied folder. Started after the pause instead, closing the window on the result kills the process
   first and leaves the uninstaller behind. Linux and macOS unlink it directly.
 - **Windows is NativeAOT, the others are self-contained**: native is about a tenth of the size (measured

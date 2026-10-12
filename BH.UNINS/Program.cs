@@ -44,9 +44,11 @@ namespace BH.UNINS
             Console.WriteLine($"Removing {manifest.Product} from {folder}");
             Console.WriteLine("Your levels, settings and statistics are kept.");
 
-            if (IsRunning(manifest.Product, folder))
+            var running = RunningProcesses.CloseAll(folder, manifest.Product, Console.Out);
+            if (running.Count > 0)
             {
-                Console.WriteLine($"{manifest.Product} is running. Close it, then start the uninstaller again.");
+                Console.WriteLine($"Still running: {string.Join(", ", running)}. Close it, then start the " +
+                                  "uninstaller again.");
                 Console.WriteLine("Nothing was removed.");
                 return 2;
             }
@@ -60,32 +62,6 @@ namespace BH.UNINS
 
             Console.WriteLine($"{manifest.Product} is removed.");
             return 0;
-        }
-
-        // A running player holds its files open; a half-removed game is worse than none removed.
-        private static bool IsRunning(string product, string folder)
-        {
-            var prefix = folder.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            foreach (var process in Process.GetProcessesByName(product))
-            {
-                using (process)
-                {
-                    try
-                    {
-                        var path = process.MainModule?.FileName;
-                        if (path != null && Path.GetFullPath(path).StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                            return true;
-                    }
-                    catch (Exception e) when (e is InvalidOperationException ||
-                                              e is System.ComponentModel.Win32Exception ||
-                                              e is NotSupportedException)
-                    {
-                        // Exited meanwhile, or another user's process.
-                    }
-                }
-            }
-
-            return false;
         }
 
         // A running binary can unlink itself on Linux and macOS; Windows locks it, so a hidden PowerShell waits
