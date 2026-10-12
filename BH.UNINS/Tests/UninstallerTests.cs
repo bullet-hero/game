@@ -28,7 +28,7 @@ namespace BH.UNINS.Tests
         public void Manifest_RoundTrips()
         {
             var manifest = new UninstallManifest("Bullet Hero", new[] { "Bullet Hero.exe", "Bullet Hero_Data" },
-                new[] { "unins.exe" });
+                new[] { "unins000.exe" });
 
             var back = UninstallManifest.Parse(manifest.ToJson());
 
@@ -78,7 +78,7 @@ namespace BH.UNINS.Tests
             File.WriteAllText(Path.Combine(_folder, "my notes.txt"), "the player's own");
 
             var manifest = new UninstallManifest("Bullet Hero",
-                new[] { "Bullet Hero.exe", "Bullet Hero_Data", "UnityPlayer.dll" }, new[] { "unins.exe" });
+                new[] { "Bullet Hero.exe", "Bullet Hero_Data", "UnityPlayer.dll" }, new[] { "unins000.exe" });
             var log = new StringWriter();
 
             var failed = Uninstaller.RemoveEntries(_folder, manifest, log);

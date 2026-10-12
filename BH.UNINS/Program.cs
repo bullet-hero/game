@@ -17,12 +17,13 @@ namespace BH.UNINS
 
         public static int Main()
         {
-            var self = Path.GetFullPath(Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "unins"));
+            var self = Path.GetFullPath(Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "unins000"));
             var folder = Path.GetDirectoryName(self);
             var code = Run(folder, out var manifest);
 
-            Thread.Sleep(code == 0 ? CloseDelayMilliseconds : FailureCloseDelayMilliseconds);
+            // Before the wait, not after: a player closing the window on the result kills this process.
             if (code == 0) RemoveSelf(folder, self, manifest);
+            Thread.Sleep(code == 0 ? CloseDelayMilliseconds : FailureCloseDelayMilliseconds);
             return code;
         }
 
@@ -87,8 +88,8 @@ namespace BH.UNINS
             return false;
         }
 
-        // A running binary can unlink itself on Linux and macOS; Windows locks it, so a hidden shell waits
-        // for this process to end and deletes it, then the folder if nothing else is left in it.
+        // A running binary can unlink itself on Linux and macOS; Windows locks it, so a hidden PowerShell waits
+        // for this process to end, however it ends, and deletes it, then the folder if nothing is left in it.
         private static void RemoveSelf(string folder, string self, UninstallManifest manifest)
         {
             TryDelete(Path.Combine(folder, UninstallManifest.FileName));
@@ -105,14 +106,36 @@ namespace BH.UNINS
                 return;
             }
 
-            var command = $"/c ping 127.0.0.1 -n 3 > nul & del /f /q \"{self}\" & rmdir \"{folder}\"";
-            Process.Start(new ProcessStartInfo("cmd.exe", command)
+            var script = $"Wait-Process -Id {Environment.ProcessId} -ErrorAction SilentlyContinue; " +
+                         $"Remove-Item -LiteralPath {Quote(self)} -Force -ErrorAction SilentlyContinue; " +
+                         $"if (-not (Get-ChildItem -LiteralPath {Quote(folder)} -Force)) " +
+                         $"{{ Remove-Item -LiteralPath {Quote(folder)} -Force }}";
+            var shell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),
+                "WindowsPowerShell", "v1.0", "powershell.exe");
+            var start = new ProcessStartInfo(shell)
             {
                 CreateNoWindow = true,
                 UseShellExecute = false,
                 WorkingDirectory = Path.GetTempPath(),
-            })?.Dispose();
+            };
+            foreach (var argument in new[]
+                     {
+                         "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script,
+                     })
+                start.ArgumentList.Add(argument);
+
+            try
+            {
+                Process.Start(start)?.Dispose();
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is InvalidOperationException)
+            {
+                Console.WriteLine($"The uninstaller could not remove itself: {e.Message}");
+            }
         }
+
+        // A PowerShell single-quoted literal: nothing in it expands, a quote is doubled.
+        private static string Quote(string text) => "'" + text.Replace("'", "''") + "'";
 
         private static void TryDelete(string path)
         {

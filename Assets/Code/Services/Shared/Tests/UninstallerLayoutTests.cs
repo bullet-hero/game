@@ -35,7 +35,7 @@ namespace BH.Services.Shared.Tests
             var output = Path.Combine(Path.GetTempPath(), "Build", "Bullet Hero.exe");
             var entries = UninstallerLayout.Entries(BuildTarget.StandaloneWindows64, output, new[]
             {
-                "Bullet Hero.exe", "Bullet Hero_Data", "BH.MCP.exe", "unins.exe", "unins.json",
+                "Bullet Hero.exe", "Bullet Hero_Data", "BH.MCP.exe", "unins000.exe", "unins000.json",
                 "Bullet Hero_BurstDebugInformation_DoNotShip",
             });
 
@@ -55,7 +55,7 @@ namespace BH.Services.Shared.Tests
 
             Assert.AreEqual(Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Build")), folder);
             CollectionAssert.AreEqual(new[] { "Bullet Hero.app" }, entries);
-            CollectionAssert.AreEqual(new[] { "unins", "unins-x64" },
+            CollectionAssert.AreEqual(new[] { "unins000" },
                 UninstallerLayout.Binaries(BuildTarget.StandaloneOSX).Select(b => b.FileName));
         }
 
@@ -70,7 +70,7 @@ namespace BH.Services.Shared.Tests
 
             StringAssert.Contains("\"product\": \"Bullet \\\"Hero\\\"\"", json);
             StringAssert.Contains("\"entries\": [\"a\\\\b\"]", json);
-            StringAssert.Contains("\"uninstaller\": [\"unins.exe\"]", json);
+            StringAssert.Contains("\"uninstaller\": [\"unins000.exe\"]", json);
         }
     }
 }

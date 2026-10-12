@@ -110,12 +110,15 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   pins both halves: a scene in the build carries the field, and it carries nothing in it.
   **An incremental build is the one exception**: an unchanged scene is taken from Unity's build
   cache without `OnProcessScene` running, and its cached output already holds the spec written the
-  last time it was processed. So every assignment is recorded per target in
-  `Library/BuildSpec/<target>.txt` (the spec's asset guid), `BuildSpecScenesCollector` hands over the
-  scenes the build was asked for, and a build that assigned nothing passes only when one of those
-  scenes carries the field AND the record names this build's spec; a record naming another spec
-  fails it with "build again with Clean Build". Seen on 2026-10-12: a second Windows build in a
-  row with no scene change succeeded and was then refused by this check alone.
+  last time it was processed. A PC player is then asked directly: `BuildSpecOutputScan` reads its
+  data folder for each spec's serialized name (an int32 length, then the bytes), and that answer is
+  final - exactly this build's spec passes, another fails with "build again with Clean Build", none
+  fails as missing. Where the data cannot be read (a mobile package, an LZ4-packed `data.unity3d`)
+  the fallback is a record: every assignment and every passing scan writes the spec's guid to
+  `Library/BuildSpec/<target>.txt`, `BuildSpecScenesCollector` hands over the scenes the build was
+  asked for, and the build passes only when one of them carries the field AND the record names this
+  build's spec. `[BuildCallbackVersion]` does not help: raised, the next incremental build still
+  reused the scene unprocessed (2026-10-12).
 - **A spec's `Texts` are the one text that can be kept out of other builds.** The string table is
   Addressable and ships whole no matter who references it, so a key that must not exist in another
   build cannot live there. `LocalizationTextService` consults `BuildSpecService` first and the table
@@ -299,11 +302,12 @@ do (`Services.Editor`'s `SteamPluginGate`, `SteamPluginBuildVerifier`, `SteamPlu
 
 ## The uninstaller beside an Independent PC build
 
-An Independent (free) Windows, Linux or macOS build carries `unins` beside the player; a store build
+An Independent (free) Windows, Linux or macOS build carries `unins000` beside the player (the name
+Inno Setup gives its own uninstaller, for consistency); a store build
 does not, since the store removes it (`UninstallerLayout.Applies`). The program is `BH.UNINS/` in the
 project root, a plain .NET console with no reference to the game, so it can leave for a repository of
 its own. `UninstallerBuildStep` publishes it before the player like the MCP server (a failed publish
-stops the build), and after it - last, `callbackOrder` 100 - copies it and writes `unins.json`.
+stops the build), and after it - last, `callbackOrder` 100 - copies it and writes `unins000.json`.
 
 - **It removes exactly what the manifest lists, and nothing of the player's data.** The manifest names
   every top-level entry of the player folder at the end of the build (the `.app` alone on macOS),
@@ -311,10 +315,18 @@ stops the build), and after it - last, `callbackOrder` 100 - copies it and write
   stays, and the folder goes only once empty. `UninstallManifest.Parse` refuses a name with a separator
   or `..`, so a tampered manifest cannot reach outside the folder.
 - **No question is asked**, by the author's choice; a running game refuses the whole run instead of
-  leaving half a game. Windows locks a running binary, so a hidden `cmd` deletes `unins.exe` and the
-  emptied folder after the process ends; Linux and macOS unlink it directly.
-- **macOS carries two**, `unins` (arm64) and `unins-x64`, beside the bundle: .NET publishes no universal
-  binary, and arm64 does not run on an Intel Mac.
+  leaving half a game. Windows locks a running binary, so a hidden PowerShell started BEFORE the
+  closing pause waits for the process to end, however it ends, then deletes `unins000.exe` and the
+  emptied folder. Started after the pause instead, closing the window on the result kills the process
+  first and leaves the uninstaller behind. Linux and macOS unlink it directly.
+- **Windows is NativeAOT, the others are self-contained**: native is about a tenth of the size (measured
+  2026-10-12: 1.6 MB against 12.3 MB; single-file compression only reached 10.6 MB). NativeAOT cannot
+  cross the host OS, so only a Windows Editor publishes it, linking with the MSVC an IL2CPP Windows build
+  needs anyway; the linker finds MSVC through `vswhere`, which the build step puts on `PATH`.
+- **macOS carries arm64 alone**, beside the bundle: the player itself is Apple silicon only (see the
+  profile generator notes below).
+- **The Windows installer leaves it out** (`Helpers/Installer/BulletHero.iss`): Inno Setup writes its own
+  `unins000.exe`, which also clears the Apps entry, and the two would overwrite each other.
 - The manifest's shape has two writers that change together: `UninstallerLayout.ManifestJson` (the
   build) and `UninstallManifest` (the program).
 

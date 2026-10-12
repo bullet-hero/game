@@ -71,8 +71,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Type: filesandordirs; Name: "{app}\Bullet Hero_Data"
 
 [Files]
+; unins000.exe and unins000.json are the free build's own uninstaller (BH.UNINS), for a player who
+; unpacked a zip. Installed, Setup's own uninstaller removes the game and its Apps entry, and it is ALSO
+; named unins000.exe: let in, ours would overwrite it or be overwritten by it.
 Source: "{#SourceDir}\*"; DestDir: "{app}"; \
-  Excludes: "*.zip,*.pdb,*_BurstDebugInformation_DoNotShip\,*_BackUpThisFolder_ButDontShipItWithYourGame\"; \
+  Excludes: "*.zip,*.pdb,*_BurstDebugInformation_DoNotShip\,*_BackUpThisFolder_ButDontShipItWithYourGame\,\unins000.exe,\unins000.json"; \
   Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]

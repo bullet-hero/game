@@ -6,12 +6,12 @@ using System.Text.Json;
 
 namespace BH.UNINS
 {
-    /// <summary> <c>unins.json</c>, written by the build beside the player: what the build put into this
+    /// <summary> <c>unins000.json</c>, written by the build beside the player: what the build put into this
     /// folder. The uninstaller removes these names and nothing else. </summary>
     public sealed class UninstallManifest
     {
         /// <summary> The manifest's file name, beside the uninstaller. </summary>
-        public const string FileName = "unins.json";
+        public const string FileName = "unins000.json";
 
         /// <summary> The game's name, for the console and for finding it running. </summary>
         public string Product { get; }

@@ -39,10 +39,10 @@ namespace BH.Services.Editor.Build
 
         /// <summary> The published binary's name without extension, as the csproj's <c>AssemblyName</c>
         /// gives it. </summary>
-        public const string BaseName = "unins";
+        public const string BaseName = "unins000";
 
         /// <summary> The manifest beside the uninstaller. </summary>
-        public const string ManifestName = "unins.json";
+        public const string ManifestName = BaseName + ".json";
 
         // Unity writes these next to the player and says itself they are not to be shipped.
         private static readonly string[] NotShippedSuffixes =
@@ -55,8 +55,8 @@ namespace BH.Services.Editor.Build
         public static bool Applies(BuildTarget target, GameDistributionChannel channel)
             => AgentServerLayout.TryGetOs(target, out _) && channel == GameDistributionChannel.Independent;
 
-        /// <summary> The uninstaller binaries of <paramref name="target"/>: both architectures on macOS, since
-        /// one bundle serves Apple silicon and Intel alike. </summary>
+        /// <summary> The uninstaller binaries of <paramref name="target"/>: arm64 alone on macOS, the one
+        /// architecture the player is built for there. </summary>
         public static IReadOnlyList<UninstallerBinary> Binaries(BuildTarget target)
         {
             if (!AgentServerLayout.TryGetOs(target, out var os)) return Array.Empty<UninstallerBinary>();
@@ -66,10 +66,7 @@ namespace BH.Services.Editor.Build
                 case AgentOs.Windows:
                     return new[] { new UninstallerBinary("win-x64", BaseName + ".exe") };
                 case AgentOs.MacOs:
-                    return new[]
-                    {
-                        new UninstallerBinary("osx-arm64", BaseName), new UninstallerBinary("osx-x64", BaseName + "-x64"),
-                    };
+                    return new[] { new UninstallerBinary("osx-arm64", BaseName) };
                 default:
                     return new[] { new UninstallerBinary("linux-x64", BaseName) };
             }

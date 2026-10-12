@@ -22,8 +22,9 @@ namespace BH.Services.Editor.Build
         // process - `OnPreprocessBuild` clears it before every build, so nothing carries over.
         private static bool _assigned;
 
-        // Asset guid of the one spec this build must carry; set before the scenes are built.
+        // Asset guid and name of the one spec this build must carry; set before the scenes are built.
         private static string _expectedSpec;
+        private static string _expectedSpecName;
 
         /// <summary> The scenes this build was asked for, captured by <see cref="BuildSpecScenesCollector"/>;
         /// null when no collector ran. </summary>
@@ -58,6 +59,7 @@ namespace BH.Services.Editor.Build
             if (matching.Count == 1)
             {
                 _expectedSpec = GuidOf(matching[0]);
+                _expectedSpecName = matching[0].name;
                 ReportMissingSymbols(platform, channel, target, report);
                 return;
             }
@@ -102,12 +104,13 @@ namespace BH.Services.Editor.Build
         public void OnPostprocessBuild(BuildReport report)
         {
             var target = report.summary.platform;
-            var cached = ReusedFromCache(target, out var recorded);
-            if (!ShouldReportMissingAssignment(report.summary.result, _assigned, cached))
+            if (!ShouldReportMissingAssignment(report.summary.result, _assigned)) return;
+            if (CheckedTheOutput(target, report.summary.outputPath)) return;
+
+            if (ReusedFromCache(target, out var recorded))
             {
-                if (!_assigned && cached)
-                    Debug.Log($"[Build] The root scope's scene came from the build cache unchanged; it carries " +
-                              $"the spec its last build for {target} wrote ({AssetDatabase.GUIDToAssetPath(recorded)}).");
+                Debug.Log($"[Build] The root scope's scene came from the build cache unchanged; it carries " +
+                          $"the spec its last build for {target} wrote ({AssetDatabase.GUIDToAssetPath(recorded)}).");
                 return;
             }
 
@@ -117,11 +120,13 @@ namespace BH.Services.Editor.Build
                     $"({AssetDatabase.GUIDToAssetPath(recorded)}), not this one's " +
                     $"({AssetDatabase.GUIDToAssetPath(_expectedSpec)}). Build again with Clean Build.");
 
-            throw new BuildFailedException(
-                $"No scene in this build carries a '{SpecFieldName}' field, so it ships with no BuildSpec: " +
-                "every community link, store text and build asset is missing from it. Check that the scene " +
-                "holding the root scope is in the build settings and that the field is still named that.");
+            throw new BuildFailedException(MissingMessage);
         }
+
+        private const string MissingMessage =
+            "No scene in this build carries a '" + SpecFieldName + "' field, so it ships with no BuildSpec: " +
+            "every community link, store text and build asset is missing from it. Check that the scene " +
+            "holding the root scope is in the build settings and that the field is still named that.";
 
         /// <summary> Whether a finished build must be refused for having assigned no spec. A build
         /// that already failed or was cancelled is left alone - its own error is the one to read. </summary>
@@ -130,6 +135,28 @@ namespace BH.Services.Editor.Build
         {
             if (assigned || reusedFromCache) return false;
             return result != BuildResult.Failed && result != BuildResult.Cancelled;
+        }
+
+        // A PC player's own data says which spec it carries and is final: true when that is this build's,
+        // after recording it; false only when the data cannot be read and the record is all there is.
+        private static bool CheckedTheOutput(BuildTarget target, string outputPath)
+        {
+            var names = BuildSpecCatalog.FindAll().Select(spec => spec.name);
+            var carried = BuildSpecOutputScan.Carried(BuildSpecOutputScan.DataFolder(target, outputPath), names);
+            if (carried == null) return false;
+
+            if (carried.Count == 1 && carried[0] == _expectedSpecName)
+            {
+                WriteRecord(target, _expectedSpec);
+                Debug.Log($"[Build] The root scope's scene came from the build cache unchanged; the player's data " +
+                          $"carries '{_expectedSpecName}', this build's spec.");
+                return true;
+            }
+
+            if (carried.Count == 0) throw new BuildFailedException(MissingMessage);
+            throw new BuildFailedException(
+                $"The player's data carries {string.Join(", ", carried)}, not this build's '{_expectedSpecName}' " +
+                "alone: the build cache reused a scene processed for another build. Build again with Clean Build.");
         }
 
         // An incremental build reuses an unchanged scene's last output without processing it again, and that

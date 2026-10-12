@@ -1,9 +1,11 @@
 using System.IO;
 using System.Linq;
+using System;
 using BH.Shared.Logging;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEngine;
 
 namespace BH.Services.Editor.Build
 {
@@ -64,7 +66,7 @@ namespace BH.Services.Editor.Build
         private static string Staging(string root, UninstallerBinary binary)
             => Path.Combine(root, "Temp", "Uninstaller", binary.RuntimeId);
 
-        // The publish names the binary after the csproj's AssemblyName; the macOS x64 one is renamed on copy.
+        // The publish names the binary after the csproj's AssemblyName.
         private static string Published(string root, UninstallerBinary binary)
             => Path.Combine(Staging(root, binary),
                 binary.RuntimeId.StartsWith("win") ? UninstallerLayout.BaseName + ".exe" : UninstallerLayout.BaseName);
@@ -74,16 +76,28 @@ namespace BH.Services.Editor.Build
             var staging = Staging(root, binary);
             if (Directory.Exists(staging)) Directory.Delete(staging, true);
 
+            var aot = IsNative(binary);
             var arguments = $"publish \"{project}\" -c Release -r {binary.RuntimeId} -o \"{staging}\" " +
-                            "--disable-build-servers";
-            var run = AgentServerBuildStep.Run(dotnet, arguments, root);
+                            "--disable-build-servers" + (aot ? " -p:PublishAot=true" : "");
+            var run = AgentServerBuildStep.Run(dotnet, arguments, root, aot ? VsWhereFolder() : null);
             if (run.ExitCode == 0 && File.Exists(Published(root, binary))) return;
 
             var reason = run.TimedOut ? "timed out" : $"exit code {run.ExitCode}";
             BHLogger.LogError($"[Build] dotnet {arguments}\n" + string.Join("\n", run.Output));
             throw new BuildFailedException(
                 $"[Build] The uninstaller failed to publish for {binary.RuntimeId} ({reason}), so the player was " +
-                $"not built. The whole output is in the console. Last line: {run.Output.LastOrDefault()}");
+                $"not built. The whole output is in the console. Last line: {run.Output.LastOrDefault()}" +
+                (aot ? " A native publish links with MSVC, the same C++ tools an IL2CPP Windows build needs." : ""));
         }
+
+        // NativeAOT cannot cross the host OS, so only a Windows Editor builds the Windows binary natively.
+        private static bool IsNative(UninstallerBinary binary)
+            => binary.RuntimeId.StartsWith("win") && Application.platform == RuntimePlatform.WindowsEditor;
+
+        // The native linker finds MSVC through vswhere, called by name, which the Visual Studio installer
+        // keeps here rather than on PATH.
+        private static string VsWhereFolder()
+            => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                "Microsoft Visual Studio", "Installer");
     }
 }

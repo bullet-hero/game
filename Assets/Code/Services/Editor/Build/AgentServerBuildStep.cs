@@ -161,7 +161,8 @@ namespace BH.Services.Editor.Build
             throw new BuildFailedException(tail.ToString());
         }
 
-        internal static ProcessRun Run(string fileName, string arguments, string workingDirectory)
+        internal static ProcessRun Run(string fileName, string arguments, string workingDirectory,
+            string pathPrefix = null)
         {
             var lines = new List<string>();
             var info = new ProcessStartInfo(fileName, arguments)
@@ -175,6 +176,8 @@ namespace BH.Services.Editor.Build
             info.EnvironmentVariables["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
             info.EnvironmentVariables["DOTNET_NOLOGO"] = "1";
             info.EnvironmentVariables["MSBUILDDISABLENODEREUSE"] = "1";
+            if (pathPrefix != null)
+                info.EnvironmentVariables["PATH"] = pathPrefix + Path.PathSeparator + info.EnvironmentVariables["PATH"];
 
             using var process = new Process { StartInfo = info };
             process.OutputDataReceived += (_, e) => Collect(lines, e.Data);
