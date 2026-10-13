@@ -15582,6 +15582,14 @@ MonoBehaviour:
     m_Localized: AI Operation Delay, seconds
     m_Metadata:
       m_Items: []
+  - m_Id: 42734525137018880
+    m_Localized: Restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42734525170573312
+    m_Localized: An update is ready
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

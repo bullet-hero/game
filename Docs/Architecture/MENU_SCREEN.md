@@ -21,7 +21,7 @@ What draws behind the buttons - the router, the arena, the shapes - is
   interfaces would let VContainer initialize and tick one the player did not pick.
   `ConfigureUI` wires **six** managed views via `RegisterView` (visibility owned by `ViewManager`):
   `StartMenuView`, `ExitGameView`, `LevelsView`, `LevelView` and the two credits modals, plus the
-  one unmanaged `DeviceToastView`. `SettingsView` and `ErrorView` are not registered here - they
+  two unmanaged ones, `DeviceToastView` and `UpdateReadyView`. `SettingsView` and `ErrorView` are not registered here - they
   live in `BH.Services.Root.Views` and are registered once, in `RootScope`.
 - `MenuEntryPoint.cs` - `IStartable`. Applies `BH.Core.Utils.CameraMath.DefaultCameraTransform` to
   the scene camera, then shows `StartMenuView`. `Services/MenuCameraService.cs` (`MenuCameraService`,
@@ -131,13 +131,21 @@ swapchain-update-bug workaround lives in that shared helper (also used by `Servi
 
 ### `Views/DeviceToastView.cs`
 
-The picture that flashes bottom right when the player switches control device, and the only thing
-in this folder that is registered UNMANAGED (`RegisterViewUnmanaged`): it belongs to no navigation
+The picture that flashes bottom right when the player switches control device, registered UNMANAGED
+(`RegisterViewUnmanaged`) like `UpdateReadyView`: it belongs to no navigation
 stack, nothing but its own timer shows it, and a Back press must never reach it. Its element lives
 inside `StartMenuScreen.uxml`, which is what makes "the main menu and nowhere else" true with no
 visibility rule - it appears and goes away with that screen. Which device is in use is
 `Services.Root`'s `InterfaceDeviceService` (which also hides the mouse cursor while a pad leads); the
 first answer of a session is never announced, so arriving with a mouse draws nothing.
+
+### `Views/UpdateReadyView.cs`
+
+The bottom-left bar of a store build saying an update is downloaded, with a button that restarts into
+it. On every menu entry it awaits `Services.Shared`'s `StoreUpdates.Check` (null outside a store
+build, which leaves it hidden); a first check may start the background download, a later entry finds
+it waiting. Unmanaged for `DeviceToastView`'s reasons, and hidden by `display` rather than opacity
+because a hidden button must not take a press. The store half is `SPECIFICS_LAYER.md`, "Google Play".
 
 ## Conventions specific to this screen
 

@@ -33,6 +33,7 @@ that folder.
 | `Statistics/` | the pure half of statistics | `Statistics/CLAUDE.md` |
 | `Steam/` | the seams `Specifics.Steam` installs into | `Steam/CLAUDE.md` |
 | `Storage/` | the native-storage seam | `Storage/CLAUDE.md` |
+| `Store/` | the store seams: rating prompt, in-app update | `Docs/Architecture/SPECIFICS_LAYER.md` |
 | `Tutorial/` | the sandbox tutorial's pure steps | `Assets/Code/Services/Sandbox/CLAUDE.md` |
 | `UI/` | wrappers, faces over bound fields, safe-area math | `UI/CLAUDE.md` |
 | `Utils/` | settings binding, scope extensions, pure helpers | `Utils/CLAUDE.md` |

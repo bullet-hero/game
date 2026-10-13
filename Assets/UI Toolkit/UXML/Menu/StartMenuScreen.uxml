@@ -45,4 +45,18 @@
     <ui:VisualElement name="device-toast" picking-mode="Ignore" class="device-toast">
         <ui:VisualElement name="device-toast-icon" picking-mode="Ignore" class="controls-device-icon device-toast-icon"/>
     </ui:VisualElement>
+    <!-- Bottom left, the corner nobody else takes. Shown only when the store has an update
+         downloaded and waiting; hidden by display, so the hidden button takes no press. -->
+    <ui:VisualElement name="update-ready" class="bg1 update-ready">
+        <ui:Label text="An update is ready" name="update-ready-text" class="text1 update-ready-text">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(42734525170573312)"/>
+            </Bindings>
+        </ui:Label>
+        <ui:Button text="Restart" name="update-ready-install" class="btn1 update-ready-btn">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(42734525137018880)"/>
+            </Bindings>
+        </ui:Button>
+    </ui:VisualElement>
 </ui:UXML>

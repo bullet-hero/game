@@ -261,7 +261,9 @@ the binary. There is no all-in-one build, so nothing here may assume one.
 
 Keeps the Steam binaries out of every build that is not a Steam build, the half a scripting symbol cannot
 do (`Services.Editor`'s `SteamPluginGate`, `SteamPluginBuildVerifier`, `SteamPluginCatalog`,
-`SteamPluginPolicy`).
+`SteamPluginPolicy`). The same mechanism keeps each store's Android library module out of every build
+of another channel: `StorePluginGate`, a per-channel table of `.androidlib` folders
+(`SPECIFICS_LAYER.md`, "Google Play").
 
 - **A plugin's only build-time axis is the PLATFORM.** `BH_BUILD_FREE` says nothing about which files are
   packed, so a Windows/Independent build ships `steam_api64.dll` exactly as a Windows/Steam one does.

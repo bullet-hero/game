@@ -24,7 +24,7 @@ the `ANDROID_GOOGLEPLAY` build to Play Games Services, and on those two the plat
   channel is local only, through the same code path as FREE.
 - Integrations live in `Assets/Code/Specifics/` and reach down only through a static delegate owned
   by `Services.Shared` (`Docs/Architecture/SPECIFICS_LAYER.md`, `Assets/Code/Specifics/CLAUDE.md`).
-- **Depends on `GOOGLE_PLAY_INTEGRATION_PLAN.md`** for Phase C only: that plan creates
+- **Depends on `GOOGLE_PLAY_INTEGRATION_PLAN_COMPLETED.md`** for Phase C only: that plan creates
   `Specifics.GooglePlay`, the gated `GooglePlay.androidlib` module and `PlayTaskListener`. Phases A,
   B and D do not wait for it.
 - **Interlocks with `STEAM_CLOUD_PLAN.md`** (not executed either): `stats/achievements.json` lies
@@ -363,7 +363,7 @@ behave as FREE for the session.
 B5. **Author, in Steamworks** (Stats & Achievements): one achievement per catalog entry, API name =
 `Id`, Hidden as in the catalog, icons and localized names from D1. Publish.
 
-### Phase C - Google Play (after `GOOGLE_PLAY_INTEGRATION_PLAN.md` is completed)
+### Phase C - Google Play (after `GOOGLE_PLAY_INTEGRATION_PLAN_COMPLETED.md` is completed)
 
 C1. **Author**: Play Console > Play Games Services: create the game project, link the app, create the
 achievements (D1's export), give the executor each generated id for `GooglePlayId`. In

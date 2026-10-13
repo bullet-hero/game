@@ -7,6 +7,8 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Statistics;
+using BH.Services.Shared.Store;
+using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
 using VContainer.Unity;
@@ -224,6 +226,10 @@ namespace BH.Services.Game.Services
             var meta = _gameData.MetaInfo.Meta;
             _statistics.SubmitRun(snapshot, _accumulator, MayRecord(), meta?.LevelName,
                 meta?.LevelVersion);
+
+            // The run is closed and its result shown; MayRecord() keeps a run from the editor out.
+            if (outcome.IsCleared() && MayRecord())
+                StoreReview.Request?.Invoke(_statistics.Global.Totals.TotalClears).Forget();
         }
 
         // The editor rule: a run from the editor plays an in-memory level, so it counts towards play time

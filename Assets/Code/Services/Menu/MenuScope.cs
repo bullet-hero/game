@@ -56,6 +56,7 @@ namespace BH.Services.Menu
             // visibility rule of its own. Unmanaged for the stats overlay's reasons: it belongs to no
             // navigation stack, nothing but its own timer shows it, and Back must never reach it.
             builder.RegisterViewUnmanaged<DeviceToastView>(root, "device-toast");
+            builder.RegisterViewUnmanaged<UpdateReadyView>(root, "update-ready");
             builder.RegisterView<ExitGameView>(root, "exit-game-view");
             // The Controls tab's panels: each is its own .uxml and its own unmanaged view, adopted by
             // SettingsView (and the device panel adopts the four device ones plus the shared gamepad block).

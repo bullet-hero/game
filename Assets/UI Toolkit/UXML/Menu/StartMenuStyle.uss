@@ -110,3 +110,26 @@
     margin: 0;
     -unity-background-image-tint-color: var(--color-foreground1);
 }
+
+/* THE UPDATE PROMPT - a store build only, and only once the store has the update downloaded. The
+   bottom left is the one corner left: the cross takes the top right, the device picture the
+   bottom right. DISPLAY rather than opacity, unlike the device picture: this one holds a button, and
+   a hidden button must not take a press. Inside the safe area, unlike the cross - nothing here needs
+   a thumb to find it blind. */
+.update-ready {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 12px;
+    display: none;
+}
+
+.update-ready--visible {
+    display: flex;
+}
+
+.update-ready-text {
+    margin-right: 12px;
+}

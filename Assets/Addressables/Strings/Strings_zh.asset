@@ -14768,6 +14768,14 @@ MonoBehaviour:
     m_Localized: "AI\u64CD\u4F5C\u95F4\u9694\uFF08\u79D2\uFF09"
     m_Metadata:
       m_Items: []
+  - m_Id: 42734525137018880
+    m_Localized: "\u91CD\u65B0\u542F\u52A8"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42734525170573312
+    m_Localized: "\u66F4\u65B0\u5DF2\u5C31\u7EEA"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

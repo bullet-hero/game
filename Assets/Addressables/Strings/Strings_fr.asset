@@ -14768,6 +14768,14 @@ MonoBehaviour:
     m_Localized: Clique pour copier
     m_Metadata:
       m_Items: []
+  - m_Id: 42734525137018880
+    m_Localized: "Red\xE9marrer"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42734525170573312
+    m_Localized: "Une mise \xE0 jour est pr\xEAte"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

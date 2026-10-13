@@ -14768,6 +14768,14 @@ MonoBehaviour:
     m_Localized: Clique para copiar
     m_Metadata:
       m_Items: []
+  - m_Id: 42734525137018880
+    m_Localized: Reiniciar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42734525170573312
+    m_Localized: "Uma atualiza\xE7\xE3o est\xE1 pronta"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

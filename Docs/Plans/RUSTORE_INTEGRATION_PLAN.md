@@ -1,6 +1,6 @@
 # RuStore integration - in-app review and in-app updates
 
-Date: 2026-10-13. Runs AFTER `GOOGLE_PLAY_INTEGRATION_PLAN.md`. Step 0 verifies every RuStore API fact
+Date: 2026-10-13. Runs AFTER `GOOGLE_PLAY_INTEGRATION_PLAN_COMPLETED.md`. Step 0 verifies every RuStore API fact
 the plan rests on, and a mismatch there stops the plan (`execute-plan`).
 
 ## Goal
@@ -11,7 +11,7 @@ library, no RuStore class and no new code path.
 
 ## Context
 
-- **This is the second half of `GOOGLE_PLAY_INTEGRATION_PLAN.md`, which runs first and builds the
+- **This is the second half of `GOOGLE_PLAY_INTEGRATION_PLAN_COMPLETED.md`, which runs first and builds the
   channel-free half**: `StorePluginGate` (a per-channel table of `.androidlib` folders), the seams
   `StoreReview.Request` (`Func<int, UniTask>`, the argument is the profile's total clears) and
   `StoreUpdates.Check` / `StoreUpdates.Complete`, `ReviewPromptPolicy` and `StoreReviewThrottle` in

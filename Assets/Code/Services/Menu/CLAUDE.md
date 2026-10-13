@@ -10,7 +10,8 @@ details, credits, exit confirmation, the background). Never depends on `GameEdit
 - `MenuScope.cs` / `MenuEntryPoint.cs` / `MenuSettings.cs` - composition root; the entry point resets
   the camera, shows the start menu and asks the one-time tutorial offer.
 - `Views/` - start menu, `LevelsView` (browser host), `LevelView` (play setup), the two credits
-  modals over `CreditRowFactory`, `ExitGameView`, the unmanaged `DeviceToastView`.
+  modals over `CreditRowFactory`, `ExitGameView`, the unmanaged `DeviceToastView` and
+  `UpdateReadyView`.
 - `Services/` - the background router and its two backgrounds (arena, shapes), the menu avatar,
   `MenuCameraService`.
 
@@ -31,7 +32,8 @@ details, credits, exit confirmation, the background). Never depends on `GameEdit
   opening `level.json`, which nothing on these screens may do.
 - **`ExitGameView` passes `ManagedMode.View` explicitly** and quits through
   `ApplicationUtils.QuitAsync()` - no local `DelayFrame` here.
-- **`DeviceToastView` is the only unmanaged view** - no navigation stack, a Back never reaches it.
+- **`DeviceToastView` and `UpdateReadyView` are the only unmanaged views** - no navigation stack, a
+  Back never reaches them.
 - **The arena claims a synthetic `LevelMetaInfo` only when none is valid, and clears it only while it
   is still its own**; `MenuAvatarService.AllowInput` is false so a click never walks the avatar.
 - **The menu's bot is REACTIVE** (inframe hazards have no future): `ReflexProfile.MenuArena` with
