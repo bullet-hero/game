@@ -14776,6 +14776,42 @@ MonoBehaviour:
     m_Localized: "Hay una actualizaci\xF3n lista"
     m_Metadata:
       m_Items: []
+  - m_Id: 42828928312664064
+    m_Localized: "{0} \"{1}\" tiene la licencia {2}, as\xED que nadie puede usar este nivel con fines comerciales, diga lo que diga su propia licencia. Considera una licencia no comercial para el nivel"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 42828928534962176
+    m_Localized: "{0} \"{1}\" tiene la licencia {2}, as\xED que el nivel debe llevar las mismas condiciones: {3}. Cambia la licencia en Configuraci\xF3n del nivel, Metadatos, o sustituye el recurso"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 42828928534962177
+    m_Localized: "{0} \"{1}\" tiene la licencia {2}, que proh\xEDbe modificaciones, y la m\xFAsica sincronizada con un nivel cuenta como una modificaci\xF3n. Sustituye el recurso o registra el permiso del titular de los derechos en sus cr\xE9ditos"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 42828928534962178
+    m_Localized: '{0} "{1}" ({2}) y {3} "{4}" ({5}) exigen cada uno su propia licencia para el nivel, y ninguna licencia cumple con ambos. Sustituye uno de ellos'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 42828928534962179
+    m_Localized: La licencia del nivel permite el uso comercial, la de un recurso no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962180
+    m_Localized: La licencia de un recurso exige otra licencia para el nivel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962181
+    m_Localized: "La licencia de un recurso proh\xEDbe usarlo en un nivel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962182
+    m_Localized: Dos recursos exigen licencias distintas para el nivel
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15009,3 +15045,7 @@ MonoBehaviour:
         - id: 41917261093527552
         - id: 41926412590899202
         - id: 41941239317127173
+        - id: 42828928312664064
+        - id: 42828928534962176
+        - id: 42828928534962177
+        - id: 42828928534962178

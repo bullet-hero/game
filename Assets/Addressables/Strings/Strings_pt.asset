@@ -14776,6 +14776,42 @@ MonoBehaviour:
     m_Localized: "Uma atualiza\xE7\xE3o est\xE1 pronta"
     m_Metadata:
       m_Items: []
+  - m_Id: 42828928312664064
+    m_Localized: "{0} \"{1}\" est\xE1 sob a licen\xE7a {2}, ent\xE3o ningu\xE9m pode usar este n\xEDvel comercialmente, n\xE3o importa o que diga a licen\xE7a dele. Considere uma licen\xE7a n\xE3o comercial para o n\xEDvel"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359334
+  - m_Id: 42828928534962176
+    m_Localized: "{0} \"{1}\" est\xE1 sob a licen\xE7a {2}, ent\xE3o o n\xEDvel precisa ter as mesmas condi\xE7\xF5es: {3}. Altere a licen\xE7a em Configura\xE7\xF5es do n\xEDvel, Metadados, ou substitua o recurso"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359334
+  - m_Id: 42828928534962177
+    m_Localized: "{0} \"{1}\" est\xE1 sob a licen\xE7a {2}, que pro\xEDbe modifica\xE7\xF5es, e a m\xFAsica sincronizada com um n\xEDvel conta como modifica\xE7\xE3o. Substitua o recurso ou registre a permiss\xE3o do titular dos direitos nos cr\xE9ditos dele"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359334
+  - m_Id: 42828928534962178
+    m_Localized: "{0} \"{1}\" ({2}) e {3} \"{4}\" ({5}) exigem cada um a pr\xF3pria licen\xE7a para o n\xEDvel, e nenhuma licen\xE7a atende aos dois. Substitua um deles"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359334
+  - m_Id: 42828928534962179
+    m_Localized: "A licen\xE7a do n\xEDvel permite uso comercial, a de um recurso n\xE3o"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962180
+    m_Localized: "A licen\xE7a de um recurso exige outra licen\xE7a para o n\xEDvel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962181
+    m_Localized: "A licen\xE7a de um recurso pro\xEDbe us\xE1-lo em um n\xEDvel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962182
+    m_Localized: "Dois recursos exigem licen\xE7as diferentes para o n\xEDvel"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15009,3 +15045,7 @@ MonoBehaviour:
         - id: 41917261093527552
         - id: 41926412590899202
         - id: 41941239317127173
+        - id: 42828928312664064
+        - id: 42828928534962176
+        - id: 42828928534962177
+        - id: 42828928534962178

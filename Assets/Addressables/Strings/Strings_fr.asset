@@ -14776,6 +14776,42 @@ MonoBehaviour:
     m_Localized: "Une mise \xE0 jour est pr\xEAte"
     m_Metadata:
       m_Items: []
+  - m_Id: 42828928312664064
+    m_Localized: '{0} "{1}" est sous licence {2}, donc personne ne peut utiliser ce niveau commercialement, quoi que dise sa propre licence. Envisage une licence non commerciale pour le niveau'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 42828928534962176
+    m_Localized: "{0} \"{1}\" est sous licence {2}, donc le niveau doit porter les m\xEAmes conditions\_: {3}. Change la licence dans Param\xE8tres du niveau, M\xE9tadonn\xE9es, ou remplace la ressource"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 42828928534962177
+    m_Localized: "{0} \"{1}\" est sous licence {2}, qui interdit les modifications, et une musique synchronis\xE9e avec un niveau compte comme une modification. Remplace la ressource ou enregistre l'autorisation de l'ayant droit dans ses cr\xE9dits"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 42828928534962178
+    m_Localized: '{0} "{1}" ({2}) et {3} "{4}" ({5}) exigent chacune leur propre licence pour le niveau, et aucune licence ne satisfait les deux. Remplace l''une d''elles'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 42828928534962179
+    m_Localized: La licence du niveau permet l'usage commercial, celle d'une ressource non
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962180
+    m_Localized: La licence d'une ressource exige une autre licence pour le niveau
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962181
+    m_Localized: La licence d'une ressource interdit de l'utiliser dans un niveau
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962182
+    m_Localized: "Deux ressources exigent des licences diff\xE9rentes pour le niveau"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15009,3 +15045,7 @@ MonoBehaviour:
         - id: 41917261093527552
         - id: 41926412590899202
         - id: 41941239317127173
+        - id: 42828928312664064
+        - id: 42828928534962176
+        - id: 42828928534962177
+        - id: 42828928534962178

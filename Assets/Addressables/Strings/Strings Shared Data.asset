@@ -14547,6 +14547,38 @@ MonoBehaviour:
     m_Key: menu_update-ready_text
     m_Metadata:
       m_Items: []
+  - m_Id: 42828928312664064
+    m_Key: editor_publish-rule-detail_level-license-omits-non-commercial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962176
+    m_Key: editor_publish-rule-detail_level-license-share-alike-mismatch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962177
+    m_Key: editor_publish-rule-detail_resource-forbids-adaptation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962178
+    m_Key: editor_publish-rule-detail_resource-share-alike-conflict
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962179
+    m_Key: editor_publish-rule_level-license-omits-non-commercial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962180
+    m_Key: editor_publish-rule_level-license-share-alike-mismatch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962181
+    m_Key: editor_publish-rule_resource-forbids-adaptation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962182
+    m_Key: editor_publish-rule_resource-share-alike-conflict
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

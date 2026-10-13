@@ -15590,6 +15590,42 @@ MonoBehaviour:
     m_Localized: An update is ready
     m_Metadata:
       m_Items: []
+  - m_Id: 42828928312664064
+    m_Localized: '{0} "{1}" is licensed as {2}, so nobody may use this level commercially, whatever its own license says. Consider a NonCommercial license for the level'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 42828928534962176
+    m_Localized: '{0} "{1}" is licensed as {2}, so the level must carry the same terms: {3}. Change the license in Level Settings, Metadata, or replace the resource'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 42828928534962177
+    m_Localized: '{0} "{1}" is licensed as {2}, which forbids changes, and music synced to a level counts as a change. Replace it or record the rights holder''s permission in its credits'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 42828928534962178
+    m_Localized: '{0} "{1}" ({2}) and {3} "{4}" ({5}) each require the level to carry their own license, and no license satisfies both. Replace one of them'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 42828928534962179
+    m_Localized: The level's license allows commercial use, a resource's does not
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962180
+    m_Localized: A resource's license demands a different license for the level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962181
+    m_Localized: A resource's license forbids using it in a level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42828928534962182
+    m_Localized: Two resources demand different licenses for the level
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15823,3 +15859,7 @@ MonoBehaviour:
         - id: 41917261093527552
         - id: 41926412590899202
         - id: 41941239317127173
+        - id: 42828928312664064
+        - id: 42828928534962176
+        - id: 42828928534962177
+        - id: 42828928534962178

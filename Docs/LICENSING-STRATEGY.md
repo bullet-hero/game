@@ -74,7 +74,9 @@ Consequences that matter:
 - **Which licenses are acceptable is a property of the service, not of the license.** CC BY-SA is
   fine for a server that does not mind ShareAlike propagating and refused by one that publishes
   everything as CC BY-NC. A table baked into the SDK would state one operator's opinion as if it
-  were a fact.
+  were a fact. Whether a level's license fits the licenses of the tracks it syncs is the opposite
+  case - a fact of the license texts, the same for every service - so `LicenseTerms` grades it
+  everywhere (`Assets/Plugins/BH.SDK/Docs/PUBLISHING.md`, "License compatibility").
 - **Adding Google Play is shipping a stricter file**, not rewriting an analyzer. This is the whole
   reason the work is being done before publishing opens rather than after it.
 - **OWS ships open source with its profile in config**, so an operator can run a stricter or looser
