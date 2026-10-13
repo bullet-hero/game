@@ -16,6 +16,7 @@ namespace BH.Services.Editor.Build
         public static readonly (string AndroidLibPath, GameDistributionChannel Channel)[] Modules =
         {
             ("Assets/Plugins/Android/GooglePlay.androidlib", GameDistributionChannel.GooglePlay),
+            ("Assets/Plugins/Android/RuStore.androidlib", GameDistributionChannel.RuStore),
         };
 
         static StorePluginGate() => Apply();

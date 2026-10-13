@@ -37,7 +37,7 @@ library, no Play class and no new code path.
   the module's consumer rules and are gated with it; `proguard-user.txt` is not touched.
 - Rule 11: nothing here touches the on-disk format. The review throttle's timestamp is device-local
   `PlayerPrefs` - a member on a settings or statistics model would be a generation bump.
-- **This plan runs first; `RUSTORE_INTEGRATION_PLAN.md` is the twin and runs after it.** Steps 2-4,
+- **This plan runs first; `RUSTORE_INTEGRATION_PLAN_COMPLETED.md` is the twin and runs after it.** Steps 2-4,
   6 and 7 here are channel-free and serve both stores: `StorePluginGate` is a per-channel table, the
   seams name no store, `ReviewPromptPolicy` and the throttle wrapper are shared. Nothing here may say
   "Google" outside `Specifics.GooglePlay`, the `.androidlib` and the gate's one row.
@@ -199,4 +199,4 @@ Modified:
 
 Play Games Services (achievements, leaderboards, Saved Games), Play Integrity, Play Billing,
 immediate (blocking) updates, Play Asset Delivery, Google Play Games on PC, the store-policy work of
-`LICENSING_ENFORCEMENT_PLAN.md` Stage 3, and anything RuStore (`RUSTORE_INTEGRATION_PLAN.md`).
+`LICENSING_ENFORCEMENT_PLAN.md` Stage 3, and anything RuStore (`RUSTORE_INTEGRATION_PLAN_COMPLETED.md`).

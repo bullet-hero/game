@@ -12,6 +12,7 @@ everything a build has because of WHERE it ships or WHAT it runs on, one assembl
 | `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]` | Facepunch client, Workshop sources and publisher, `Discord/` Rich Presence |
 | `Specifics.Android` | `defineConstraints: ["UNITY_ANDROID"]` | SAF over JNI, the storage and launch-argument installers |
 | `Specifics.GooglePlay` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_GOOGLEPLAY"]` | Play In-App Review and In-App Updates over JNI, `GooglePlayInstaller` |
+| `Specifics.RuStore` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_RUSTORE"]` | RuStore review and updates over JNI, `RuStoreInstaller` |
 | `Specifics.Shared.Tests` | EditMode | all of `Specifics.Shared` |
 
 ## Invariants and traps
@@ -41,6 +42,9 @@ everything a build has because of WHERE it ships or WHAT it runs on, one assembl
   callback arrives on Android's UI thread. No storage permission is declared anywhere.
 - **Google Play code is JNI-only** - no `.java` may import `com.google.android.play.*` (it would compile
   into every Android build); the libraries come from the gated `Plugins/Android/GooglePlay.androidlib`.
+  RuStore is the same, from `RuStore.androidlib`.
+- **RuStore failures are ordinary and silent** (not installed, not signed in, quota, unpublished
+  build), and **RuStore's `Task` is not Google's** - two listeners, no `onComplete`.
 - **`BHStorage.java` mirrors `ISafNative` one for one** - a member added on either side needs the
   other; nothing throws across JNI.
 

@@ -211,6 +211,32 @@ S. **The shared half must be there.** Check that these exist: `Services.Shared/S
   - **Other builds.** `ANDROID_GOOGLEPLAY` and `ANDROID_FREE`: no `ru/rustore` class in any
     `classes*.dex` (`apkanalyzer dex packages` or `dexdump`).
 
+## Execution notes (2026-10-14)
+
+Factual corrections absorbed from step 0; nothing built differs from the steps otherwise.
+
+- **The repository is `https://nexus-external.rustore.ru/repository/maven-rustore-exposed`**, the
+  one RuStore's 10.5.1 pages and the Pay 11.1.0 page give; the vkpartner artifactory named in Context
+  and step 2 answers 404 at every path, the root included.
+- **BOM `2026.08.01`**, which pins `review` and `appupdate` 10.5.1 (`core` 10.5.0). The review page
+  still shows `2026.03.01`, which pins 10.2.0.
+- Every expected name confirmed by `javap`. Factories and `RuStoreUtils` are Kotlin objects
+  (`INSTANCE`), `create(Context)` suffices, `AppUpdateInfo` has `getInstallStatus()`,
+  `completeUpdate(AppUpdateOptions)` takes options. Constants: `AppUpdateType.FLEXIBLE` 0,
+  `UpdateAvailability.UPDATE_AVAILABLE` 2, `InstallStatus.DOWNLOADED` 1. No UI-thread requirement in
+  the docs. An extra package root, `ru.vk.store.sdk.lib`, is kept in `proguard-rules.pro`.
+- The verified names are recorded as named constants with their Java name in the `<summary>`, not as
+  a comment block - a block of that length breaks `.claude/rules/code-comments.md`.
+- Steps 1-2 were written by the executor on the author's word. The Player Settings toggle
+  (`useCustomGradleSettingsTemplate`) is the author's: an `.asset` write behind a live Editor reverts.
+- Step 3, the `ANDROID_RUSTORE` merged manifest: one permission beyond the two allowed,
+  `RECEIVE_BOOT_COMPLETED`, from `ru.rustore.sdk:metrics`. Reported; the author keeps it (the reason
+  is in `SPECIFICS_LAYER.md`, "RuStore").
+- Verified: `ANDROID_RUSTORE` and `ANDROID_GOOGLEPLAY` release bundles (each `settings.gradle` holds
+  only its own module plus the nexus line, `ru/rustore` only in the first, Play review/appupdate only
+  in the second, each carries only its own installer); `Specifics.Shared.Tests` 96/96. Not verified
+  here: the `ANDROID_FREE` build and the device checks, which the author runs later.
+
 ## Out of scope
 
 RuStore Pay SDK (payments and subscriptions - the game takes no money, `Docs/LICENSING-STRATEGY.md`),
