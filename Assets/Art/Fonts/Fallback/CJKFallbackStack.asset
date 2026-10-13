@@ -25,4 +25,8 @@ MonoBehaviour:
     primary: {fileID: 11400000, guid: c474951ffbe9c1f44a896bdbc980a698, type: 2}
     faces: []
     preferredLanguage: ja
+  - name: 
+    primary: {fileID: 11400000, guid: 2bbd4f4b4c4138144a7c3b3e2f440f1c, type: 2}
+    faces: []
+    preferredLanguage: ko
   fallbackStack: {fileID: 0}

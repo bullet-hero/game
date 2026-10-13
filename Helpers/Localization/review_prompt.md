@@ -1,4 +1,5 @@
 <!-- For a Japanese batch: read "Japanese" wherever this says "Chinese", `ja` for `zh`, `ja-glossary.md` for the term base and TEXT-STYLE.md section 9 for section 8. -->
+<!-- For a Korean batch: read "Korean" for "Chinese", `ko` for `zh`, `ko-glossary.md` and TEXT-STYLE.md section 10, and replace the punctuation, spacing, address and label bullets with: 합니다체 sentences, noun labels; ASCII punctuation and straight quotes, no line ending with `.`, no `;`, no dash; ordinary Korean word spacing; no bare particle after a placeholder or a Latin word (`을(를)`, `이(가)` or rephrase); labels `권장:` `팁:` `참고:` `경고:` `주의:`, last line `자세히:`; one Hangul syllable counts as two Latin characters. -->
 
 # Review prompt (paste as is, then attach one batch)
 

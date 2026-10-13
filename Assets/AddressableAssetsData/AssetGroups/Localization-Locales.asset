@@ -27,6 +27,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 772c8cc41559ac043b1ff06742ea1d7d
+    m_Address: Korean
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 971c2b8233483df4aa0fe4e4f81fa8a7
     m_Address: English (en)
     m_ReadOnly: 1

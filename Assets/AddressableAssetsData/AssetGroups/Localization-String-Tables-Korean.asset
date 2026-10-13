@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Localization-String-Tables-Korean
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Localization-String-Tables-Korean
+  m_GUID: a658bcac3972d2044bff4cfc74e844de
+  m_SerializeEntries:
+  - m_GUID: c493719ce82886644a5602add504dc86
+    m_Address: Strings_ko
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ko
+    - Preload
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 1
+  m_Settings: {fileID: 11400000, guid: 2d18509fa0e479146bb14e02876db738, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 30afee846c87fb448a1e4e42273d5b42, type: 2}
+    - {fileID: 11400000, guid: d7168d28e5569ec40ad85d4c5610f4c4, type: 2}
+    - {fileID: 11400000, guid: c96bfa06d008abc48876ad479b52c83d, type: 2}
+    m_SchemaDisplayOrder:
+    - Localization-String-Tables-Korean_BundledAssetGroupSchema
+    - Localization-String-Tables-Korean_ContentUpdateGroupSchema
+    - Localization-String-Tables-Korean_LocalizationGroupSchema
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

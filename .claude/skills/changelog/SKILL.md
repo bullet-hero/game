@@ -104,6 +104,10 @@ Bullet Hero gv 1.0.1
 
 (the same four fields)
 
+### Steam (ko)
+
+(the same four fields)
+
 ### Google Play
 
 <en-US>
@@ -118,6 +122,9 @@ Bullet Hero gv 1.0.1
 <ja-JP>
 - ...
 </ja-JP>
+<ko-KR>
+- ...
+</ko-KR>
 
 ### itch.io
 
@@ -141,7 +148,8 @@ Bullet Hero gv 1.0.1
 | Steam (ru) | the same post, Russian | the same, in Russian | the same | about a screen |
 | Steam (zh) | the same post, Simplified Chinese | the same, in Chinese | the same | about a screen |
 | Steam (ja) | the same post, Japanese | the same, in Japanese | the same | about a screen |
-| Google Play | release notes, all languages in one box: `<en-US>`, `<ru-RU>`, `<zh-CN>`, `<ja-JP>` | a player on a phone, in each language | plain text, lines starting with `- `, inside the language tags | **500 characters per language**, counted |
+| Steam (ko) | the same post, Korean | the same, in Korean | the same | about a screen |
+| Google Play | release notes, all languages in one box: `<en-US>`, `<ru-RU>`, `<zh-CN>`, `<ja-JP>`, `<ko-KR>` | a player on a phone, in each language | plain text, lines starting with `- `, inside the language tags | **500 characters per language**, counted |
 | itch.io | the devlog post | a player who follows the game | markdown | about a screen |
 | RuStore | "What's new" of the version in the RuStore Console | a player on a phone, in Russian | plain text, lines starting with `- `, no tags | the console's own, counted |
 
@@ -156,7 +164,7 @@ each one pasted into its own box:
 | Body | Event description | about a screen | the paragraphs, as the table above says |
 
 **The three Google Play texts are ONE block**, in the form the Play Console's release notes box takes
-all languages at once: each language wrapped in its own tag - `<en-US>`, `<ru-RU>`, `<zh-CN>`, `<ja-JP>`, in
+all languages at once: each language wrapped in its own tag - `<en-US>`, `<ru-RU>`, `<zh-CN>`, `<ja-JP>`, `<ko-KR>`, in
 that order - each tag on its own line, the text between them, nothing outside them. The whole block
 is pasted into the console as it is. A language added to the game adds its tag here, spelled as the
 Play Console's locale code.
@@ -177,7 +185,7 @@ rewritten for RuStore or dropped.
 as for Google Play. Whoever first meets the number writes it into the table above.
 
 **Every store block that takes a language exists in EVERY language the game ships** - `en`, `ru`,
-`zh` and `ja` today (`zh-Hant` has no store block), the set `DocsPublic/game/<lang>.yaml` has (`ls` it rather than trusting this line).
+`zh`, `ja` and `ko` today (`zh-Hant` has no store block), the set `DocsPublic/game/<lang>.yaml` has (`ls` it rather than trusting this line).
 A language added to the game adds a Steam block and a Google Play tag to the next release, and
 this skill's template with it. Each one is written in its own language, not translated line by line.
 itch.io and the Technical block stay English only; RuStore stays Russian only.
@@ -214,6 +222,9 @@ What it means here:
 - A `ja` block follows section 9 of the same file the same way: no dash of any kind and no spaced
   hyphen, full-width `、。：`, `「」`, です/ます, no space between kana or kanji and Latin, every term
   from `DocsPublic/game/ja-glossary.md`
+- A `ko` block follows section 10: ASCII punctuation and the spaced hyphen as in `en`, 합니다체 or
+  해요체 by the block's reader, no bare particle after a Latin name, every term from
+  `DocsPublic/game/ko-glossary.md`
 
 **The DocsPublic page is NOT in that voice.** It follows DocsPublic's own
 `bullet-hero-text-style` (`DocsPublic/.claude/skills/bullet-hero-text-style/SKILL.md` - read it
@@ -244,7 +255,7 @@ there): "you" and "the developers", never "I".
 ## The DocsPublic page
 
 `DocsPublic/<lang>/docs/5_changelog/gv-X-Y-Z.md` for EVERY language DocsPublic has (`en`, `ru`, `zh`,
-`ja` today, `zh-Hant` generated from `zh` by `Helpers/Localization/zh_hant.py`) - the same file name in every language, written at once (DocsPublic's Rule 4), then checked with its `compare-translations`
+`ja`, `ko` today, `zh-Hant` generated from `zh` by `Helpers/Localization/zh_hant.py`) - the same file name in every language, written at once (DocsPublic's Rule 4), then checked with its `compare-translations`
 skill.
 
 ```markdown

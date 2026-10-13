@@ -1,4 +1,4 @@
-"""Batch tooling for translating the UI strings (DocsPublic/game/<lang>.yaml) - zh, ja.
+"""Batch tooling for translating the UI strings (DocsPublic/game/<lang>.yaml) - zh, ja, ko.
 
 Three commands, Python 3 standard library only, run from the repository root:
 

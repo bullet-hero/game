@@ -1,6 +1,6 @@
 # Localization helpers
 
-Tooling for translating the UI strings (`DocsPublic/game/<code>.yaml`) in batches - `zh` and `ja`. Built for the Chinese
+Tooling for translating the UI strings (`DocsPublic/game/<code>.yaml`) in batches - `zh`, `ja` and `ko`. Built for the Chinese
 translation (`Docs/Plans/CHINESE_TRANSLATION_PLAN_COMPLETED.md`); nothing here ships with the game.
 
 Python 3, standard library only. Run everything from the repository root. Output goes to `Temp/<lang>/`,
@@ -22,7 +22,7 @@ change this copy with it.
 
 1. `split` once (again only if `en.yaml` changed).
 2. Translate `batch_NN.md` into `out_NN.yaml`, following `DocsPublic/game/<lang>-glossary.md` and
-   `Assets/Addressables/TEXT-STYLE.md` (section 8 for `zh`, 9 for `ja`). A new recurring term goes into the glossary first.
+   `Assets/Addressables/TEXT-STYLE.md` (section 8 for `zh`, 9 for `ja`, 10 for `ko`). A new recurring term goes into the glossary first.
 3. `batches.py <lang> merge Temp/<lang>/out_NN.yaml`.
 4. In Unity: `Tools/Localization/Import Strings (YAML → table)`. An import refusing a line is a
    `merge` bug - fix the script, never the YAML by hand.

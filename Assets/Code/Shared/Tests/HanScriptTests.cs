@@ -38,6 +38,8 @@ namespace BH.Shared.Tests
         [TestCase("ja-JP", "ja")]
         [TestCase("JA", "ja")]
         [TestCase("jv", null)]
+        [TestCase("ko", null)]
+        [TestCase("ko-KR", null)]
         [TestCase("en", null)]
         [TestCase("", null)]
         [TestCase(null, null)]

@@ -55,7 +55,7 @@ namespace BH.Services.Shared.Tests
                 if (cjk && value.IndexOf('；') >= 0)
                     offenders.Add($"{key} [{locale}] - full-width semicolon");
 
-                // Smart Format's plural rule for zh and ja is Singular: it always picks the first form.
+                // Smart Format's plural rule for zh, ja and ko is Singular: it always picks the first form.
                 if (cjk && value.IndexOf(":plural:", System.StringComparison.Ordinal) >= 0)
                     offenders.Add($"{key} [{locale}] - plural formatter, write a plain placeholder");
 
@@ -161,11 +161,12 @@ namespace BH.Services.Shared.Tests
 
         private static string Tail(string line) => line.Length <= 48 ? line : line[^48..];
 
-        /// <summary> Chinese and Japanese map the ASCII rules onto full-width punctuation (TEXT-STYLE.md,
-        /// sections 8 and 9): `zh`, `ja`, and any `zh-*`/`ja-*` variant. </summary>
+        /// <summary> `zh`, `ja`, `ko` and their variants: no plural formatter, and the ASCII rules mapped onto
+        /// full-width punctuation for the two that use it (TEXT-STYLE.md, sections 8-10). </summary>
         private static bool IsCjk(string locale) =>
             locale == "zh" || locale.StartsWith("zh-", System.StringComparison.Ordinal) ||
-            locale == "ja" || locale.StartsWith("ja-", System.StringComparison.Ordinal);
+            locale == "ja" || locale.StartsWith("ja-", System.StringComparison.Ordinal) ||
+            locale == "ko" || locale.StartsWith("ko-", System.StringComparison.Ordinal);
 
         /// <summary> Every non-empty (key, locale, value) in the table. </summary>
         private static IEnumerable<(string Key, string Locale, string Value)> Values()

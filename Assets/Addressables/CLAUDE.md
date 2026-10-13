@@ -2,7 +2,7 @@
 
 Read the root `CLAUDE.md` first. This file is what must not go wrong with a **UI string** - a key,
 the table assets or the public string files. The full description (two systems, two copies, the menu
-items, the file format, the test locks, what stays English, `zh`, `ja`) is
+items, the file format, the test locks, what stays English, `zh`, `ja`, `ko`) is
 `Docs/Architecture/LOCALIZATION.md`, its sections numbered as this file's used to be; moving strings
 between the copies is the `localization-sync` skill.
 
@@ -58,7 +58,7 @@ NAME (`RuleCoverageTests` - rename the type, not the key), an enum's is `EnumKey
 ## Docs
 
 - `Docs/Architecture/LOCALIZATION.md` - how the UI strings work: every section above in full, the
-  workflows not in the skill (diagnose, add, remove, add a locale), the audit tools, `zh` and `ja`.
+  workflows not in the skill (diagnose, add, remove, add a locale), the audit tools, `zh`, `ja` and `ko`.
 - `localization-sync` skill - which copy to edit, Import/Export, scripted YAML edits, permission.
 - `Assets/Addressables/TEXT-STYLE.md` - how every string is written; `LocalizationStyleTests` locks it.
 - `DocsPublic/game/README.md` - the translator-facing rules; the glossary is

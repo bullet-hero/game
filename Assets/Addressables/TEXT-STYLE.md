@@ -22,7 +22,7 @@ the GAME's own text rather than to prose in general
 - **Punctuation** follows the author's style file: a spaced hyphen ` - ` instead of an em dash,
   straight quotes instead of guillemets, no semicolons, and no full stop closing a line, a paragraph
   or a list item. A full stop BETWEEN sentences on one line stays. Chinese and Japanese map these
-  rules onto full-width punctuation - sections 8 and 9
+  rules onto full-width punctuation - sections 8 and 9; Korean keeps the ASCII ones - section 10
 - **Terms come from the public glossary**, `DocsPublic/en/docs/2_editor/7_reference/1_glossary.md`
   (and its `ru` twin), in every language. A new term is added there first
 
@@ -211,4 +211,46 @@ A window hint's last line:
 
 ```
 詳細：<link="https://bullethero.space/ja/docs/editor/basics/first-level"><color=#59A6FF>最初のレベル：道筋</color></link>
+```
+
+## 10. Korean
+
+`ko` is Korean. Every rule above holds, and unlike Chinese and Japanese, Korean keeps the ASCII
+punctuation and the spaces between words, so most of them apply as written. Terms come from
+`DocsPublic/game/ko-glossary.md`, and a new recurring term is added there before it is used -
+`LocalizationGlossaryTests` enforces its `strict` rows
+
+| Rule | Korean |
+|---|---|
+| Register | hints, tooltips and other sentences in 합니다체 (`-ㅂ니다`/`-습니다`), a question to confirm as `-하시겠습니까?`; a button, a field label, a menu item or a tab is a noun (`설정`, `적용`, `삭제`) - the register of the Korean Unity and Blender editors |
+| Loanwords | Hangul transliteration as the Korean Unity editor writes it (`레이어`, `인스펙터`, `키프레임`) |
+| Spacing | ordinary Korean word spacing (띄어쓰기); a space between Hangul and Latin or digits only where Korean puts one |
+| Particles after a variable | a particle after `{0}` cannot know whether the value ends in a consonant: rephrase so no particle follows it, or write the paired form `을(를)`, `이(가)`, `은(는)`, `과(와)`, `(으)로`. Never a bare `를` or `가` after a placeholder. After a FIXED Latin name (`TAA`, `Rate`, `Steam`) the particle follows its Korean reading (`TAA는`, `Rate를`) |
+| Punctuation | ASCII `. , ? ! : ( )` and straight quotes, as in `en` |
+| No full stop closing a line | no line closes with `.`, as in `en`. A `.` BETWEEN sentences on one line stays |
+| No semicolon, no dash | as in `en`: split into two sentences or use `,` |
+| Ellipsis | `...` at a line end, as in `en` |
+| The five labels | `권장:` `팁:` `참고:` `경고:` `주의:` - same colours, same bold, the colon inside `<b>` |
+| Kept in Latin | product and format names (`Bullet Hero`, `JSON`, `BPM`), file extensions, keyboard keys |
+| Technical names (`#D4B483`) | a UI label quoted in a hint is quoted from `ko.yaml`'s own value for that label; a field, file or format name that is not a UI label stays as in `en` |
+| Links | `More:` is `자세히:`; the address names the site's `ko` pages once `DocsPublic/ko/` exists, `/en/` before that - `HintSiteLinksTests` checks it |
+| Length | a button or a field label is no wider than the `en` one, a Hangul syllable counting as two Latin characters - Korean words run longer than kanji, so a label is often a shorter word, not a shorter spelling |
+| Plurals | none: `{0:plural:no tracks\|1 track\|{} tracks}` is written `트랙 {0}개`. Smart Format's plural rule for `ko` is `Singular` and always picks the FIRST form |
+
+A particle after a variable:
+
+```
+wrong: {0}를 삭제합니다       right: {0}을(를) 삭제합니다       better: 삭제할 항목: {0}
+```
+
+A labelled paragraph:
+
+```
+<color=#E8B04B><b>경고:</b></color> 자식의 구간이 부모를 벗어나면 벗어난 부분은 재생되지 않습니다
+```
+
+A window hint's last line:
+
+```
+자세히: <link="https://bullethero.space/ko/docs/editor/basics/first-level"><color=#59A6FF>첫 레벨: 경로</color></link>
 ```

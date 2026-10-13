@@ -26,5 +26,15 @@ namespace BH.Shared.Tests
         {
             Assert.AreEqual(expected, LanguageLabels.Of(code));
         }
+
+        [TestCase("ko", "한국어 (ko)")]
+        [TestCase("ko-KR", "한국어 (ko-KR)")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Of_Korean_IsNamedInHangul(string code, string expected)
+        {
+            Assert.AreEqual(expected, LanguageLabels.Of(code));
+        }
     }
 }

@@ -59,6 +59,7 @@ namespace BH.Services.Shared.Tests
 
         [TestCase("zh")]
         [TestCase("ja")]
+        [TestCase("ko")]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]

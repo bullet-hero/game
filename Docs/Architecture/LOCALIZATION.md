@@ -10,7 +10,7 @@ system is built this way, and what it replaced, is `Docs/Issues/LOCALIZATION_HIS
 ## Source files
 
 ```
-Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru, zh, zh-Hant, ja)
+Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru, zh, zh-Hant, ja, ko)
 Sync          - Tools/Localization/Import Strings / Export Strings   (Services.Editor's StringsSync)
 Runtime       - Assets/Addressables/Strings/Strings*.asset           (the table, and the ids)
 ```
@@ -47,17 +47,18 @@ Assets/Addressables/Strings/
     Strings_zh.asset              Chinese (Simplified) values, by id
     Strings_zh-Hant.asset         Chinese (Traditional) values, by id
     Strings_ja.asset              Japanese values, by id
+    Strings_ko.asset              Korean values, by id
 Assets/Addressables/Localization/
     Localization Settings.asset   project locale, available locales
     English (en).asset / Russian (ru).asset / Chinese (zh).asset /
-    Chinese Traditional (zh-Hant).asset / Japanese (ja).asset
+    Chinese Traditional (zh-Hant).asset / Japanese (ja).asset / Korean (ko).asset
 ```
 
-Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. **en**, **ru**, **zh**, **zh-Hant** and **ja** ship.
+Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. **en**, **ru**, **zh**, **zh-Hant**, **ja** and **ko** ship.
 
 **A partially translated locale reads English, not an error.** The string database has `UseFallback`
 on, and a locale that is still being translated carries `FallbackLocale` metadata pointing at
-`English (en)` - `zh`, `zh-Hant` and `ja` do. Without it an untranslated key shows Unity's
+`English (en)` - `zh`, `zh-Hant`, `ja` and `ko` do. Without it an untranslated key shows Unity's
 `No translation found for '…'` (see §7). `ru` is complete and carries no fallback, so a key missing
 there still shows the message rather than hiding behind English.
 
@@ -464,6 +465,25 @@ translated, not generated, and follows the same four mechanisms as `zh`:
 
 `HanScript.Tag` answers `ja` for a Japanese reader: the panel moves `Noto Sans JP` to the front of
 its fallbacks and UniText's language becomes `ja` (`Docs/Architecture/CJK_FONTS.md`).
+
+## 9d. Korean (`ko`)
+
+`ko.yaml` is fully translated the same way as `ja` (machine-drafted by batch against `en` with `ru` as
+the second source; a native review is still owed - `Docs/Plans/KOREAN_LOCALIZATION_PLAN_COMPLETED.md`), with
+the same four mechanisms:
+
+- **Its term base is `DocsPublic/game/ko-glossary.md`**, one more `LocalizationGlossaryTests` case
+  sharing the one `Exempt` list.
+- **`TEXT-STYLE.md` section 10.** Korean keeps the ASCII punctuation and the word spaces, so the
+  `en` rules apply as written; `LocalizationStyleTests` counts `ko*` among `IsCjk` for the one rule it
+  needs - no Smart Format plural, the plural rule for `ko` being `Singular` too.
+- **The particle rule is Korean-only and no test enforces it**: a particle after a `{placeholder}` is
+  written in its paired form (`을(를)`) or the sentence is rephrased - the particle depends on a final
+  consonant the string cannot know. After a fixed Latin name it follows the name's Korean reading.
+- **The batch tooling is `batches.py ko`**; **site links use `/ko/`**, `DocsPublic/ko/` existing.
+
+`HanScript.Tag` is null for `ko`: Hangul comes from `Noto Sans KR`, which shares no codepoint with
+the Han faces, so neither text engine reorders anything for a Korean reader (`CJK_FONTS.md`).
 
 ## 10. Terms live in the public glossary
 

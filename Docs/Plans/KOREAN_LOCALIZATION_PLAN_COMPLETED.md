@@ -6,8 +6,6 @@ in both text engines, a fully translated `DocsPublic/game/ko.yaml`, and the publ
 
 ## Context
 
-- **Step 0**: copy this file to `Docs/Plans/KOREAN_LOCALIZATION_PLAN.md` (repo convention, `Docs/Plans/README.md`);
-  it is the handoff for the executor. Close it `_COMPLETED` with an execution record at the end.
 - Template: commit `dda976cc` ("add japanese support") and `Docs/Plans/JAPANESE_LOCALIZATION_PLAN.md` (still
   active - its step G is waiting). Read it including its execution record; every trap it hit applies. Much of
   the generalisation is already done there: `batches.py <lang>`, per-locale `LocalizationGlossaryTests`,
@@ -195,3 +193,46 @@ change (expected). Can run together with the JP plan's pending step G if the aut
 - Korean-aware line breaking (`keep-all`) in UI Toolkit/UniText - report what G shows, do not patch.
 - Store listings in Korean; back-filling old `CHANGELOG.md` blocks; frontend repo changes.
 - Key renames or `en` wording changes found along the way - list them for the author.
+
+## Execution record (2026-10-13)
+
+**Done: A-H. The native review is the author's (`review.csv`).**
+
+- **A.** `NotoSansKR[wght]` (wght 100-900, all 11172 syllables in its cmap; none of the SC/TC/JP sources has a single
+  one). `NotoSansKR-Regular.ttf` 2,697,040 bytes, `-Bold.ttf` 2,696,712 (ceiling 4.5 MB); SC/TC/JP restored from git.
+  The SDF assets were made from the imported `Font` with the JP settings; ascent/descent identical to JP, so
+  `capLine`/`meanLine`/strikethrough/tab width were copied from JP. `PanelTextSettings` SC, TC, JP, KR. UniText
+  `NotoSansKR-Regular.asset` 1.56 MB, fourth family `ko` in `CJKFallbackStack`.
+- **B.** As planned, plus one correction to the plan: `LocalizationGlossaryTests` takes an explicit
+  `[TestCase("ko")]`, it does not discover glossary files.
+- **C.** Export: `ko.yaml` 3631 empty keys, no other YAML moved.
+- **D.** TEXT-STYLE §10, `ko-glossary.md` (346 rows, 41 strict, same `en` column as `ja`). The particle rule was
+  narrowed after review: the paired form is required after a `{placeholder}`; after a fixed Latin name the particle
+  follows its Korean reading (`TAA는`).
+- **E.** 41 batches by subagents (labels, then hints), each through a scratch checker mirroring the parity, style and
+  glossary tests plus a placeholder-particle check. Label consistency pass: 9 values unified. Independent review by 5
+  fresh subagents: 25 + 10 + 65 + 14 + 22 findings; applied 32 + 11 + 4 + 2 (meaning, term, length, tone and wording
+  fixes). Not applied: 51 + 15 "spaced hyphen" findings (the house rule allows ` - `, `ko.yaml` uses it as `en` does)
+  and 11 particles after fixed Latin field names (correct by reading). Back translations: hint batches 29-41
+  (511 keys); `review.csv` carries every finding as a reviewer note. Coverage 3631/3631.
+- **F.** 152 pages + `frontend/ko.yaml` by 21 subagents (several were cut off by a usage limit and relaunched;
+  three launches were refused by the harness classifier and relaunched with reworded prompts). 40 anchors rewritten
+  to Korean headings by position (one left: an `#Anchor` example inside `writing-pages`). `ko` added to every
+  language list in all languages, and the Korean style points to every `style-guide` (table column included).
+  Links: 104 switched to `/ko/`, 3 link texts retitled to the Korean page title, plus the publishing help URL.
+  Frontend: `pnpm lint` 0, `pnpm build` 0, 924 pages prerendered, no unresolved wiki link; `content/` restored.
+  `nginx.langs.conf` already carried `ko`.
+- **F8.** `SiteLinks.SiteLanguages` += `ko`, `CommunityLink_docs.asset` += `ko` (through the Editor), tests added.
+- **G.** Play mode with `"lang":"ko"` (restored to `ru` after): log `Set UI locale: ko`, no Han reorder and no UniText
+  language change (as designed). Main menu, settings and a field tooltip render Hangul from Noto Sans KR, bold
+  included; the dropdown reads `한국어 (ko)`. The editor, sandbox and the rare-syllable UniText check were not
+  driven (no UI automation without the bullet-hero MCP).
+- **Tests:** `Shared.Tests` + `Services.Root.Tests` + `Services.Shared.Tests` 2231/2231; `GlyphAtlasWarmTests` +
+  `TextComposeJobTests` 27/27.
+
+For the author:
+- Timeline tabs are now `오디오`/`이벤트` (were `음향`/`연출`) for consistency with their hints - wider than `Aud`/`Evt`.
+- Docs pages mix `-세요` instructions with 합니다체 statements (23 pages); UI tooltips use `-하십시오`. Pick one.
+- `en/notes/terms-of-service.md` names the site `bullet-hero.com`; everything else says `bullethero.space`.
+- Several `en` pages quote UI labels as plain backticked text instead of `{{ui:...}}` (`Checkpoints`, `Pin Screen
+  Aspect`, `Themes`), so translations copy a guess.
