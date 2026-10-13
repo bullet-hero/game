@@ -276,7 +276,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void OnProgressChanged(ChangeEvent<float> progress)
         {
             if (!_playData.levelInitialized) return;
-            _playData.timeLevel = progress.newValue * _playerService.SecondsDuration;
+            _playData.timeLevel = _playerService.GetTimeAtProgress(progress.newValue);
         }
 
         // Mirrors PlayData and must never report it as an edit: writing a snapped frame back into

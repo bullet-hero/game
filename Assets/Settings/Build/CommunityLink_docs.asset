@@ -31,4 +31,10 @@ MonoBehaviour:
     _url: https://bullethero.space/ko/docs
   - _languageCode: es
     _url: https://bullethero.space/es/docs
+  - _languageCode: pt
+    _url: https://bullethero.space/pt/docs
+  - _languageCode: de
+    _url: https://bullethero.space/de/docs
+  - _languageCode: fr
+    _url: https://bullethero.space/fr/docs
   _icon: {fileID: 0}

@@ -477,6 +477,11 @@ namespace BH.Services.Root.Services
         public float GetLevelPercent(int frame) => GetLevelProgress(frame) * 100f;
         public float GetLevelPercent() => GetLevelProgress() * 100f;
 
+        /// <summary> Time of the frame a seek bar at <paramref name="progress"/> addresses - never the
+        /// end boundary, which plays nothing. </summary>
+        public float GetTimeAtProgress(float progress) =>
+            FrameUtils.ToTime(FrameRules.FrameAtProgress(progress, FrameDuration), Framerate);
+
         // Populated externally (PlayData.loopRangeActive); EditorPanelsService is the only writer.
         private void ApplyLoop()
         {

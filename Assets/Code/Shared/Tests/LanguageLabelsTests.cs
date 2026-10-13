@@ -47,5 +47,38 @@ namespace BH.Shared.Tests
         {
             Assert.AreEqual(expected, LanguageLabels.Of(code));
         }
+
+        [TestCase("fr", "Français (fr)")]
+        [TestCase("fr-FR", "Français (fr-FR)")]
+        [TestCase("fr-CA", "Français (fr-CA)")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Of_French_IsCapitalised(string code, string expected)
+        {
+            Assert.AreEqual(expected, LanguageLabels.Of(code));
+        }
+
+        [TestCase("pt", "Português (pt)")]
+        [TestCase("pt-BR", "Português (pt-BR)")]
+        [TestCase("pt-PT", "Português (pt-PT)")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Of_Portuguese_IsCapitalised(string code, string expected)
+        {
+            Assert.AreEqual(expected, LanguageLabels.Of(code));
+        }
+
+        [TestCase("de", "Deutsch (de)")]
+        [TestCase("de-DE", "Deutsch (de-DE)")]
+        [TestCase("de-AT", "Deutsch (de-AT)")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Of_German_IsCapitalised(string code, string expected)
+        {
+            Assert.AreEqual(expected, LanguageLabels.Of(code));
+        }
     }
 }

@@ -29,6 +29,6 @@ layer-wide conventions. This file is folder-local.
   **A community link may open a different page per language** - `CommunityLinkAsset._localizedUrls`
   (`en`/`ru` → address), with `_url` as the fallback, read through `UrlFor(LocalizationService.Current)`
   by `Services.GameEditor`'s `CommunityView`. It exists for `CommunityLink_docs` (`/en/docs`,
-  `/ru/docs`, `/zh/docs`, `/zh-Hant/docs`, `/ja/docs`, `/ko/docs`, `/es/docs`), which every spec lists. The match is EXACT, so a
+  `/ru/docs`, `/zh/docs`, `/zh-Hant/docs`, `/ja/docs`, `/ko/docs`, `/es/docs`, `/pt/docs`), which every spec lists. The match is EXACT, so a
   following-the-device `zh-Hans` needs its own row beside `zh`; `CommunityLinkUrlTests` pins both
   the lookup and that no spec drops it. A different SITE per channel is still a different asset, not a localized url.

@@ -23,7 +23,8 @@ the GAME's own text rather than to prose in general
   straight quotes instead of guillemets, no semicolons, and no full stop closing a line, a paragraph
   or a list item. A full stop BETWEEN sentences on one line stays. Chinese and Japanese map these
   rules onto full-width punctuation - sections 8 and 9; Korean keeps the ASCII ones - section 10;
-  Spanish keeps them too and drops its own guillemets and dashes - section 11
+  Spanish, Portuguese and German keep them too and drop their own guillemets, quotes and dashes - sections
+  11, 12 and 13; French does the same and keeps a no-break space before `? ! :` - section 14
 - **Terms come from the public glossary**, `DocsPublic/en/docs/2_editor/7_reference/1_glossary.md`
   (and its `ru` twin), in every language. A new term is added there first
 
@@ -293,4 +294,121 @@ A window hint's last line:
 
 ```
 Más: <link="https://bullethero.space/es/docs/editor/basics/first-level"><color=#59A6FF>Tu primer nivel: la ruta</color></link>
+```
+
+## 12. Portuguese
+
+`pt` is Brazilian Portuguese - the code carries no region, the text is written for Brazil. Every rule
+above holds as written; where Portuguese typography disagrees, the house rule wins. Terms come from
+`DocsPublic/game/pt-glossary.md`, and a new recurring term is added there before it is used -
+`LocalizationGlossaryTests` enforces its `strict` rows
+
+| Rule | Portuguese |
+|---|---|
+| Register | `você` with third-person verbs, never `tu` and never `vocês` for the player; an instruction is an imperative (`Clique`, `Arraste`, `Selecione`); a button, a menu item or a command is an infinitive (`Salvar`, `Aplicar`, `Excluir`); a field label or a tab is a noun |
+| Vocabulary | Brazilian, never European: `arquivo` not `ficheiro`, `tela` not `ecrã`, `salvar` not `guardar`, `excluir` not `eliminar`, `mouse` not `rato`, `celular` not `telemóvel`, `baixar` not `transferir`; `estar` + gerund (`está carregando`), never `estar a` + infinitive |
+| Spelling | the 1990 orthographic agreement (`ideia`, `voo`, no trema) |
+| Gender | no adjective that agrees with the player (`pronto`/`pronta`): rephrase around it |
+| Capitals | sentence case everywhere, even where `en` is Title Case (`Fixar proporção da tela`, not `Fixar Proporção Da Tela`); a capital keeps its accent (`É`, `Ã`) |
+| Loanwords | as the glossary decides - Portuguese where the Brazilian Unity editor and the rhythm-game communities use it (`camada`, `quadro-chave`, `linha do tempo`), the English word where they keep it (`prefab`, `hitbox`) |
+| Quotes | straight `"…"`, never `«…»` or `“…”` - `LocalizationStyleTests` refuses guillemets |
+| No dash | the travessão is refused like any em dash: a spaced hyphen ` - `, a comma or brackets |
+| No full stop closing a line | no line closes with `.`, as in `en`. A `.` BETWEEN sentences on one line stays |
+| No semicolon | as in `en`: split into two sentences or use `,` |
+| Ellipsis | `...` at a line end, as in `en` |
+| The five labels | `Recomendação:` `Dica:` `Vale saber:` `Aviso:` `Cuidado:` - same colours, same bold, the colon inside `<b>`, the sentence after it lowercased |
+| Kept in Latin | product and format names (`Bullet Hero`, `JSON`, `BPM`), file extensions, keyboard keys |
+| Technical names (`#D4B483`) | a UI label quoted in a hint is quoted from `pt.yaml`'s own value for that label; a field, file or format name that is not a UI label stays as in `en` |
+| Links | `More:` is `Mais:`; the address names the site's `pt` pages once `DocsPublic/pt/` exists, `/en/` before that - `HintSiteLinksTests` checks it |
+| Length | Portuguese runs about a quarter longer than English: a button, a tab or a column head is no wider than the `en` one - a shorter word, not a truncated one |
+| Plurals | the `en` shape: `{0:plural:sem faixas\|1 faixa\|{} faixas}`. Smart Format's plural rule for `pt` is the `en` one (`DualOneOther`), and the explicit zero form keeps CLDR's "0 counts as one" out of the text |
+
+A labelled paragraph:
+
+```
+<color=#E8B04B><b>Aviso:</b></color> se o intervalo de um filho sair do intervalo do pai, a parte que sobra não é reproduzida
+```
+
+A window hint's last line:
+
+```
+Mais: <link="https://bullethero.space/pt/docs/editor/basics/first-level"><color=#59A6FF>Seu primeiro nível: o roteiro</color></link>
+```
+
+## 13. German
+
+`de` is standard German as written in Germany - no Austrian or Swiss variant. Every rule above holds
+as written; where German typography disagrees, the house rule wins. Terms come from
+`DocsPublic/game/de-glossary.md`, and a new recurring term is added there before it is used -
+`LocalizationGlossaryTests` enforces its `strict` rows
+
+| Rule | German |
+|---|---|
+| Register | `du`, lowercase (`du`, `dein`, `dich`), never `Sie` and never `ihr` for the player; an instruction is an imperative (`Klicke`, `Ziehe`, `Wähle`); a button, a menu item or a command is an infinitive (`Speichern`, `Übernehmen`, `Löschen`); a field label or a tab is a noun |
+| Vocabulary | the vocabulary of German software: `Datei`, `Einstellungen`, `Speichern`, `Maus`, `Bildschirm`, `herunterladen`; `ß` where the spelling has it (`Größe`, `groß`), never `ss` for it |
+| Capitals | German sentence case: the first word and every noun capitalised, nothing else - never English Title Case (`Seitenverhältnis fixieren`, not `Seitenverhältnis Fixieren`). The capital `ẞ` is not used: several of the game's fonts lack it |
+| Compounds | one word or hyphenated as Duden allows; the glossary fixes each recurring one once (`Leveleditor`, `Keyframe-Interpolation`). A hyphen joins an English word to a German one where one word would be unreadable |
+| Loanwords | as the glossary decides - German where the German Unity editor and the rhythm-game communities use it (`Ebene`, `Zeitleiste`), the English word where they keep it (`Keyframe`, `Prefab`, `Hitbox`, `Beat`); a kept English noun is capitalised and takes a German article |
+| Quotes | straight `"…"`, never `„…"`, `»…«` or `«…»` - `LocalizationStyleTests` refuses guillemets |
+| No dash | the Gedankenstrich is refused like any em dash: a spaced hyphen ` - `, a comma or brackets |
+| No full stop closing a line | no line closes with `.`, as in `en`. A `.` BETWEEN sentences on one line stays; an abbreviation (`z. B.`) is written out or moved away from the line end |
+| No semicolon | as in `en`: split into two sentences or use `,` |
+| Ellipsis | `...` at a line end, as in `en` |
+| The five labels | `Empfehlung:` `Tipp:` `Gut zu wissen:` `Warnung:` `Vorsicht:` - same colours, same bold, the colon inside `<b>`; the sentence after it starts lowercase unless its first word is a noun |
+| Kept in Latin | product and format names (`Bullet Hero`, `JSON`, `BPM`), file extensions, keyboard keys |
+| Technical names (`#D4B483`) | a UI label quoted in a hint is quoted from `de.yaml`'s own value for that label; a field, file or format name that is not a UI label stays as in `en` |
+| Links | `More:` is `Mehr:`; the address names the site's `de` pages once `DocsPublic/de/` exists, `/en/` before that - `HintSiteLinksTests` checks it |
+| Length | German runs about a third longer than English, with long compounds, and UI Toolkit does not hyphenate: a button, a tab, a column head or a field label is no wider than the `en` one - a shorter word or an accepted abbreviation, not a truncated one |
+| Plurals | the `en` shape: `{0:plural:keine Spuren\|1 Spur\|{} Spuren}`. Smart Format's plural rule for `de` is the `en` one (`DualOneOther`) |
+
+A labelled paragraph:
+
+```
+<color=#E8B04B><b>Warnung:</b></color> ragt die Spanne eines Kindes über die seines Elternobjekts hinaus, wird der überstehende Teil nicht abgespielt
+```
+
+A window hint's last line:
+
+```
+Mehr: <link="https://bullethero.space/de/docs/editor/basics/first-level"><color=#59A6FF>Dein erstes Level: der Weg</color></link>
+```
+
+## 14. French
+
+`fr` is standard French as written in France, read the same way in Belgium, Switzerland and Canada. Every rule above
+holds as written; where French typography disagrees, the house rule wins - except the space before `? ! :`, which
+French keeps, as a no-break space. Terms come from `DocsPublic/game/fr-glossary.md`, and a new recurring term is
+added there before it is used - `LocalizationGlossaryTests` enforces its `strict` rows
+
+| Rule | French |
+|---|---|
+| Register | `tu`, never `vous` for the player; an instruction is an imperative (`Clique`, `Fais glisser`, `Sélectionne`); a button, a menu item or a command is an infinitive (`Enregistrer`, `Appliquer`, `Supprimer`); a field label or a tab is a noun |
+| Vocabulary | the vocabulary of French software: `fichier`, `paramètres`, `enregistrer`, `souris`, `écran`, `télécharger`; `cliquer` on the screen and `appuyer sur` a key |
+| Gender | no adjective that agrees with the player (`prêt`/`prête`): rephrase around it |
+| Capitals | sentence case everywhere, even where `en` is Title Case (`Verrouiller le format d'image`, not `Verrouiller Le Format D'Image`); a capital keeps its accent (`É`, `À`, `Ê`) |
+| Loanwords | as the glossary decides - French where the French Unity editor and the rhythm-game communities use it (`calque`, `image clé`), the English word where they keep it (`prefab`, `hitbox`, `checkpoint`) |
+| Space before `? ! :` | a no-break space U+00A0, never a plain space (it lets the mark wrap onto its own line) and never none; the same before `%` after a number. `LocalizationStyleTests` refuses a plain space before `? ! :`. The narrow U+202F is not used: no font of the game has it |
+| Apostrophe | the straight `'` (`l'objet`, `d'un niveau`), never `’` - search and the keyboard type the straight one |
+| Quotes | straight `"…"`, never `«…»` - `LocalizationStyleTests` refuses guillemets |
+| No dash | the incise dash is refused like any em dash: a spaced hyphen ` - `, a comma or brackets |
+| No full stop closing a line | no line closes with `.`, as in `en`. A `.` BETWEEN sentences on one line stays |
+| No semicolon | as in `en`: split into two sentences or use `,` |
+| Ellipsis | `...` at a line end, as in `en` |
+| The five labels | `Recommandation :` `Conseil :` `Bon à savoir :` `Avertissement :` `Attention :` - same colours, same bold, the U+00A0 and the colon inside `<b>`, the sentence after it lowercased |
+| Kept in Latin | product and format names (`Bullet Hero`, `JSON`, `BPM`), file extensions, keyboard keys |
+| Technical names (`#D4B483`) | a UI label quoted in a hint is quoted from `fr.yaml`'s own value for that label; a field, file or format name that is not a UI label stays as in `en` |
+| Links | `More:` is `Plus :`; the address names the site's `fr` pages once `DocsPublic/fr/` exists, `/en/` before that - `HintSiteLinksTests` checks it |
+| Length | French runs about a quarter longer than English: a button, a tab or a column head is no wider than the `en` one - a shorter word, not a truncated one |
+| Plurals | TWO forms, never the `en` three: `{0:plural:{} piste\|{} pistes}`. Smart Format's rule for `fr` (`DualFromZeroToTwo`) picks the first form for 0 and 1 and the second for the rest, whatever the count of forms, so a third is never shown and `en`'s zero form has no slot - `0 piste` is correct French. `LocalizationStyleTests` checks the form count |
+
+A labelled paragraph (the space inside `<b>` is U+00A0):
+
+```
+<color=#E8B04B><b>Avertissement :</b></color> si l'intervalle d'un enfant dépasse celui de son parent, la partie qui dépasse n'est pas jouée
+```
+
+A window hint's last line:
+
+```
+Plus : <link="https://bullethero.space/fr/docs/editor/basics/first-level"><color=#59A6FF>Ton premier niveau : le parcours</color></link>
 ```

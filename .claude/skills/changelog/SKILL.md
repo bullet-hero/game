@@ -112,6 +112,18 @@ Bullet Hero gv 1.0.1
 
 (the same four fields)
 
+### Steam (fr)
+
+(the same four fields)
+
+### Steam (pt)
+
+(the same four fields)
+
+### Steam (de)
+
+(the same four fields)
+
 ### Google Play
 
 <en-US>
@@ -135,6 +147,18 @@ Bullet Hero gv 1.0.1
 <es-419>
 - ...
 </es-419>
+<fr-FR>
+- ...
+</fr-FR>
+<fr-CA>
+- ...
+</fr-CA>
+<pt-BR>
+- ...
+</pt-BR>
+<de-DE>
+- ...
+</de-DE>
 
 ### itch.io
 
@@ -160,7 +184,10 @@ Bullet Hero gv 1.0.1
 | Steam (ja) | the same post, Japanese | the same, in Japanese | the same | about a screen |
 | Steam (ko) | the same post, Korean | the same, in Korean | the same | about a screen |
 | Steam (es) | the same post, neutral Spanish, pasted into BOTH "Spanish - Spain" and "Spanish - Latin America" | the same, in Spanish | the same | about a screen |
-| Google Play | release notes, all languages in one box: `<en-US>`, `<ru-RU>`, `<zh-CN>`, `<ja-JP>`, `<ko-KR>`, `<es-ES>`, `<es-419>` | a player on a phone, in each language | plain text, lines starting with `- `, inside the language tags | **500 characters per language**, counted |
+| Steam (fr) | the same post, French | the same, in French | the same | about a screen |
+| Steam (pt) | the same post, Brazilian Portuguese, pasted into "Portuguese - Brazil" | the same, in Portuguese | the same | about a screen |
+| Steam (de) | the same post, German, pasted into "German" | the same, in German | the same | about a screen |
+| Google Play | release notes, all languages in one box: `<en-US>`, `<ru-RU>`, `<zh-CN>`, `<ja-JP>`, `<ko-KR>`, `<es-ES>`, `<es-419>`, `<fr-FR>`, `<fr-CA>`, `<pt-BR>`, `<de-DE>` | a player on a phone, in each language | plain text, lines starting with `- `, inside the language tags | **500 characters per language**, counted |
 | itch.io | the devlog post | a player who follows the game | markdown | about a screen |
 | RuStore | "What's new" of the version in the RuStore Console | a player on a phone, in Russian | plain text, lines starting with `- `, no tags | the console's own, counted |
 
@@ -176,7 +203,7 @@ each one pasted into its own box:
 
 **The three Google Play texts are ONE block**, in the form the Play Console's release notes box takes
 all languages at once: each language wrapped in its own tag - `<en-US>`, `<ru-RU>`, `<zh-CN>`, `<ja-JP>`, `<ko-KR>`,
-`<es-ES>`, `<es-419>`, in that order (the two Spanish tags carry the same neutral text) - each tag on its own line, the text between them, nothing outside them. The whole block
+`<es-ES>`, `<es-419>`, `<fr-FR>`, `<fr-CA>`, `<pt-BR>`, `<de-DE>`, in that order (the two Spanish tags carry the same neutral text, the two French tags the same French text) - each tag on its own line, the text between them, nothing outside them. The whole block
 is pasted into the console as it is. A language added to the game adds its tag here, spelled as the
 Play Console's locale code.
 
@@ -196,7 +223,7 @@ rewritten for RuStore or dropped.
 as for Google Play. Whoever first meets the number writes it into the table above.
 
 **Every store block that takes a language exists in EVERY language the game ships** - `en`, `ru`,
-`zh`, `ja`, `ko` and `es` today (`zh-Hant` has no store block), the set `DocsPublic/game/<lang>.yaml` has (`ls` it rather than trusting this line).
+`zh`, `ja`, `ko`, `es`, `pt` and `de` today (`zh-Hant` has no store block), the set `DocsPublic/game/<lang>.yaml` has (`ls` it rather than trusting this line).
 A language added to the game adds a Steam block and a Google Play tag to the next release, and
 this skill's template with it. Each one is written in its own language, not translated line by line.
 itch.io and the Technical block stay English only; RuStore stays Russian only.
@@ -239,6 +266,15 @@ What it means here:
 - An `es` block follows section 11: the `en` punctuation rules (spaced hyphen, no guillemets, no
   closing period) over Spanish typography, `¿…?` and `¡…!`, neutral Spanish with `tú`, every term from
   `DocsPublic/game/es-glossary.md`
+- An `fr` block follows section 14: the `en` punctuation rules (spaced hyphen, no guillemets, no
+  closing period) with a no-break space before `? ! :`, French with `tu`, every term from
+  `DocsPublic/game/fr-glossary.md`
+- A `pt` block follows section 12: the `en` punctuation rules (spaced hyphen, no guillemets or curly
+  quotes, no closing period) over Portuguese typography, Brazilian Portuguese with `você`, every term
+  from `DocsPublic/game/pt-glossary.md`
+- A `de` block follows section 13: the `en` punctuation rules (spaced hyphen, straight quotes, no
+  closing period) over German typography, German for Germany with `du` lowercase, every term from
+  `DocsPublic/game/de-glossary.md`
 
 **The DocsPublic page is NOT in that voice.** It follows DocsPublic's own
 `bullet-hero-text-style` (`DocsPublic/.claude/skills/bullet-hero-text-style/SKILL.md` - read it
@@ -269,7 +305,7 @@ there): "you" and "the developers", never "I".
 ## The DocsPublic page
 
 `DocsPublic/<lang>/docs/5_changelog/gv-X-Y-Z.md` for EVERY language DocsPublic has (`en`, `ru`, `zh`,
-`ja`, `ko`, `es` today, `zh-Hant` generated from `zh` by `Helpers/Localization/zh_hant.py`) - the same file name in every language, written at once (DocsPublic's Rule 4), then checked with its `compare-translations`
+`ja`, `ko`, `es`, `fr`, `pt`, `de` today, `zh-Hant` generated from `zh` by `Helpers/Localization/zh_hant.py`) - the same file name in every language, written at once (DocsPublic's Rule 4), then checked with its `compare-translations`
 skill.
 
 ```markdown

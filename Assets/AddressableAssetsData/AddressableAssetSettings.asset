@@ -76,8 +76,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9851b8c4480d9ed46a7368f594671f98, type: 2}
   - {fileID: 11400000, guid: 6aa47de24b03222418738361608b12f7, type: 2}
   - {fileID: 11400000, guid: 28821252491362e4aa8cb7b7d376ec40, type: 2}
+  - {fileID: 11400000, guid: 27686e8f2bf3782488ac1da9b72ac14f, type: 2}
   - {fileID: 11400000, guid: ce9516e3895085f4f84c57bf770211c8, type: 2}
+  - {fileID: 11400000, guid: a4aea52b9359291489c62c6650396e92, type: 2}
   - {fileID: 11400000, guid: 46b50e04d4db9164a83cc9fc146fe713, type: 2}
+  - {fileID: 11400000, guid: 0b15552bbb6b11940852cedba7a1c0a4, type: 2}
   - {fileID: 11400000, guid: dc5ddeee51b29e64a86a2a0bc5fd31f4, type: 2}
   - {fileID: 11400000, guid: a40bf18cb4e921c46a3cb5c98ce9f43c, type: 2}
   - {fileID: 11400000, guid: aa07cdeead51a084a942a6d7b927a4f9, type: 2}
@@ -131,6 +134,9 @@ MonoBehaviour:
     - Locale-ja
     - Locale-ko
     - Locale-es
+    - Locale-pt
+    - Locale-de
+    - Locale-fr
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: 73e0f3ba69078274a9ebdf3a2b3a9605, type: 2}

@@ -59,6 +59,9 @@ namespace BH.Services.Shared.Tests
                 if (cjk && value.IndexOf(":plural:", System.StringComparison.Ordinal) >= 0)
                     offenders.Add($"{key} [{locale}] - plural formatter, write a plain placeholder");
 
+                if (IsFrench(locale))
+                    CheckFrench(offenders, key, locale, value);
+
                 if (QuotedDocuments.Contains(key)) continue;
 
                 foreach (var line in value.Split('\n'))
@@ -167,6 +170,41 @@ namespace BH.Services.Shared.Tests
             locale == "zh" || locale.StartsWith("zh-", System.StringComparison.Ordinal) ||
             locale == "ja" || locale.StartsWith("ja-", System.StringComparison.Ordinal) ||
             locale == "ko" || locale.StartsWith("ko-", System.StringComparison.Ordinal);
+
+        private static bool IsFrench(string locale) =>
+            locale == "fr" || locale.StartsWith("fr-", System.StringComparison.Ordinal);
+
+        /// <summary> `fr` (TEXT-STYLE.md, section 14): a no-break space before `?`, `!` and `:`, and the
+        /// plural formatter with exactly two forms. </summary>
+        private static void CheckFrench(List<string> offenders, string key, string locale, string value)
+        {
+            for (var i = 1; i < value.Length; i++)
+            {
+                var c = value[i];
+                if ((c == '?' || c == '!' || c == ':') && value[i - 1] == ' ')
+                    offenders.Add($"{key} [{locale}] - plain space before '{c}', use U+00A0");
+            }
+
+            // Smart Format's French rule returns 0 for n = 0 and 1, otherwise 1: a third form is never shown.
+            var at = value.IndexOf(":plural:", System.StringComparison.Ordinal);
+            while (at >= 0)
+            {
+                var forms = 1;
+                var depth = 0;
+                for (var i = at + ":plural:".Length; i < value.Length; i++)
+                {
+                    var c = value[i];
+                    if (c == '{') depth++;
+                    else if (c == '}' && depth-- == 0) break;
+                    else if (c == '|' && depth == 0) forms++;
+                }
+
+                if (forms != 2)
+                    offenders.Add($"{key} [{locale}] - plural formatter with {forms} forms, French takes two");
+
+                at = value.IndexOf(":plural:", at + 1, System.StringComparison.Ordinal);
+            }
+        }
 
         /// <summary> Every non-empty (key, locale, value) in the table. </summary>
         private static IEnumerable<(string Key, string Locale, string Value)> Values()

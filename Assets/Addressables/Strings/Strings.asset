@@ -21,6 +21,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 72683b7bef3567940b6b2142960006fb, type: 2}
   - {fileID: 11400000, guid: c493719ce82886644a5602add504dc86, type: 2}
   - {fileID: 11400000, guid: fd6e363ba68083541a3948619be537e1, type: 2}
+  - {fileID: 11400000, guid: c59602e79c39cfd43a35c8a4c7cdd6d1, type: 2}
+  - {fileID: 11400000, guid: 0e61eb32fe44478479a802a6b6a4be44, type: 2}
+  - {fileID: 11400000, guid: b8d05ded28642dc47b836f5e35fc64f7, type: 2}
   m_Extensions: []
   m_Group: Strings
   references:

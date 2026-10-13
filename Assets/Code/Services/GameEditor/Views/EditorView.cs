@@ -588,7 +588,7 @@ namespace BH.Services.GameEditor.Views
             void SetTimelineProgress(ChangeEvent<float> progress)
             {
                 if (!_playData.levelInitialized) return;
-                _playData.timeLevel = progress.newValue * _playerService.SecondsDuration;
+                _playData.timeLevel = _playerService.GetTimeAtProgress(progress.newValue);
             }
 
             void SetFrame(int frame)

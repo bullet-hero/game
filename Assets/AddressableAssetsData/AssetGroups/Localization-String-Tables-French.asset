@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Localization-String-Tables-French
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Localization-String-Tables-French
+  m_GUID: 6d20b8977e20a7f41ab44a86064dff2f
+  m_SerializeEntries:
+  - m_GUID: b8d05ded28642dc47b836f5e35fc64f7
+    m_Address: Strings_fr
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-fr
+    - Preload
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 1
+  m_Settings: {fileID: 11400000, guid: 2d18509fa0e479146bb14e02876db738, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 61341ad859c0a784b9565aa77973eb87, type: 2}
+    - {fileID: 11400000, guid: 22505d087533e57499d41499010b3fda, type: 2}
+    - {fileID: 11400000, guid: 85158c881b5555a4db23f7f8a15ceb82, type: 2}
+    m_SchemaDisplayOrder:
+    - Localization-String-Tables-French_BundledAssetGroupSchema
+    - Localization-String-Tables-French_ContentUpdateGroupSchema
+    - Localization-String-Tables-French_LocalizationGroupSchema
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

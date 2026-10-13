@@ -10,7 +10,7 @@ system is built this way, and what it replaced, is `Docs/Issues/LOCALIZATION_HIS
 ## Source files
 
 ```
-Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru, zh, zh-Hant, ja, ko, es)
+Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru, zh, zh-Hant, ja, ko, es, fr, pt, de)
 Sync          - Tools/Localization/Import Strings / Export Strings   (Services.Editor's StringsSync)
 Runtime       - Assets/Addressables/Strings/Strings*.asset           (the table, and the ids)
 ```
@@ -49,18 +49,24 @@ Assets/Addressables/Strings/
     Strings_ja.asset              Japanese values, by id
     Strings_ko.asset              Korean values, by id
     Strings_es.asset              Spanish values, by id
+    Strings_fr.asset              French values, by id
+    Strings_pt.asset              Portuguese (Brazil) values, by id
+    Strings_de.asset              German values, by id
 Assets/Addressables/Localization/
     Localization Settings.asset   project locale, available locales
     English (en).asset / Russian (ru).asset / Chinese (zh).asset /
     Chinese Traditional (zh-Hant).asset / Japanese (ja).asset / Korean (ko).asset /
     Spanish (es).asset
+    French (fr).asset
+    Portuguese (pt).asset
+    German (de).asset
 ```
 
-Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. **en**, **ru**, **zh**, **zh-Hant**, **ja**, **ko** and **es** ship.
+Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. **en**, **ru**, **zh**, **zh-Hant**, **ja**, **ko**, **es**, **fr**, **pt** and **de** ship.
 
 **A partially translated locale reads English, not an error.** The string database has `UseFallback`
 on, and a locale that is still being translated carries `FallbackLocale` metadata pointing at
-`English (en)` - `zh`, `zh-Hant`, `ja`, `ko` and `es` do. Without it an untranslated key shows Unity's
+`English (en)` - `zh`, `zh-Hant`, `ja`, `ko`, `es`, `fr`, `pt` and `de` do. Without it an untranslated key shows Unity's
 `No translation found for '…'` (see §7). `ru` is complete and carries no fallback, so a key missing
 there still shows the message rather than hiding behind English.
 
@@ -503,6 +509,58 @@ the Han faces, so neither text engine reorders anything for a Korean reader (`CJ
 - **The batch tooling is `batches.py es`**; **site links use `/es/`**, `DocsPublic/es/` existing.
 
 No font work: every Latin face the game ships already holds the Spanish letters and `¿ ¡`.
+
+## 9f. Portuguese (`pt`)
+
+`pt.yaml` is Brazilian Portuguese under a code with no region - `SystemLanguage.Portuguese` maps to
+`pt`, and the site folder is `/pt/`. It is translated the same way as `es` (machine-drafted by batch
+against `en` with `ru` as the second source, then reviewed; a native review is still owed -
+`Docs/Plans/PORTUGUESE_LOCALIZATION_PLAN_COMPLETED.md`), with the same four mechanisms:
+
+- **Its term base is `DocsPublic/game/pt-glossary.md`**, one more `LocalizationGlossaryTests` case.
+  Strict cells are the shared part of every form: `nív` for `nível`/`níveis`, `chave` for
+  `quadro-chave`, `do tempo` for `linha do tempo`, `encaix` for Snap.
+- **`TEXT-STYLE.md` section 12.** Not `IsCjk`; the `en` rules overrule Portuguese typography (no
+  travessão, no `«»`/`“”`, no closing full stop). Brazilian vocabulary only - nothing checks it but the
+  review.
+- **Plurals keep the `en` shape**: Smart Format's rule for `pt` is `DualOneOther`, and the explicit
+  zero form keeps CLDR's "0 is singular" out of the text.
+- **The batch tooling is `batches.py pt`**; **site links use `/pt/`**, `DocsPublic/pt/` existing.
+
+No font work: every Latin face the game ships already holds `ã õ ç â ê ô à` and the rest.
+
+## 9g. German (`de`)
+
+`de.yaml` is standard German for Germany, `du` lowercase, translated the same way as `es` (machine-drafted
+by batch against `en` with `ru` as the second source, then reviewed; a native review is still owed -
+`Docs/Plans/GERMAN_LOCALIZATION_PLAN_COMPLETED.md`), with the same four mechanisms:
+
+- **Its term base is `DocsPublic/game/de-glossary.md`**, one more `LocalizationGlossaryTests` case.
+  The substring match suits German compounds (`Ebene` is inside `Objektebene`); Snap is `rast`, the
+  part `einrasten` and `rastet ein` share.
+- **`TEXT-STYLE.md` section 13.** Not `IsCjk`; the `en` rules overrule German typography (no `„“` or
+  `»«`, no Gedankenstrich, no closing full stop). Nouns stay capitalised after a label's colon.
+- **Plurals keep the `en` shape**: Smart Format's rule for `de` is `DualOneOther`.
+- **The batch tooling is `batches.py de`**; **site links use `/de/`**, `DocsPublic/de/` existing.
+
+No font work: every Latin face holds `ä ö ü ß`. The capital `ẞ` is missing from several and is not
+used. Length is the risk: German runs about a third longer than `en`, and UI Toolkit does not hyphenate.
+
+## 9h. French (`fr`)
+
+`fr.yaml` is French as written in France, translated the same way as `es` (machine-drafted by batch
+against `en` with `ru` as the second source, then reviewed; a native review is still owed -
+`Docs/Plans/FRENCH_LOCALIZATION_PLAN_COMPLETED.md`). Three things differ from `es`:
+
+- **A no-break space U+00A0 before `? ! :`** (and `%`), as French typography wants.
+  `LocalizationStyleTests` refuses a PLAIN space there, since
+  it lets the mark wrap onto a line of its own. The narrow U+202F is not used: no face the game ships
+  has it; every one has U+00A0 and the French letters.
+- **Plurals take two forms, never `en`'s three.** Smart Format's rule for `fr` is `DualFromZeroToTwo`:
+  form 0 for n = 0 and 1, form 1 for the rest, whatever the count of forms - a third form is never
+  shown, so `en`'s zero form has no slot. `LocalizationStyleTests` checks the count.
+- **Its term base is `DocsPublic/game/fr-glossary.md`**, `TEXT-STYLE.md` section 14, `batches.py fr`,
+  site links on `/fr/`.
 
 ## 10. Terms live in the public glossary
 
