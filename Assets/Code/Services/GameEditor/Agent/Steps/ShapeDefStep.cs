@@ -122,12 +122,42 @@ namespace BH.Services.GameEditor.Agent.Steps
 
             if (!ShapePolygonUtils.TryTriangulate(vertices, out indices))
             {
-                error = "the outline crosses itself or folds back; give the corners in order around the edge.";
+                error = "the outline crosses itself or folds back" + Crossing(Points)
+                                                                   + "; give the corners in order around the edge.";
                 return false;
             }
 
             return true;
         }
+
+        /// <summary> Where an outline goes wrong, as ": edge 2-3 crosses edge 5-6" (corners counted from 0),
+        /// or empty when no pair of edges cuts through each other. </summary>
+        public static string Crossing(IReadOnlyList<Vector2Value> points)
+        {
+            var count = points.Count;
+            for (var i = 0; i < count; i++)
+            {
+                var a = points[i];
+                var b = points[(i + 1) % count];
+                if (Math.Abs(a.X - b.X) < float.Epsilon && Math.Abs(a.Y - b.Y) < float.Epsilon)
+                    return $": corners {i} and {(i + 1) % count} are the same point";
+
+                for (var j = i + 2; j < count; j++)
+                {
+                    if (i == 0 && j == count - 1) continue;
+
+                    var c = points[j];
+                    var d = points[(j + 1) % count];
+                    if (Side(a, b, c) * Side(a, b, d) < 0 && Side(c, d, a) * Side(c, d, b) < 0)
+                        return $": edge {i}-{(i + 1) % count} crosses edge {j}-{(j + 1) % count}";
+                }
+            }
+
+            return "";
+        }
+
+        private static double Side(Vector2Value a, Vector2Value b, Vector2Value p)
+            => ((double)b.X - a.X) * ((double)p.Y - a.Y) - ((double)b.Y - a.Y) * ((double)p.X - a.X);
 
         // A shape named after the first object that drew it reads as that object's everywhere it is reused,
         // so a second object reusing it renames it by its form. A name the AI gave a shapedef stays.

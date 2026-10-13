@@ -36,5 +36,16 @@ namespace BH.Shared.Tests
         {
             Assert.AreEqual(expected, LanguageLabels.Of(code));
         }
+
+        [TestCase("es", "Español (es)")]
+        [TestCase("es-ES", "Español (es-ES)")]
+        [TestCase("es-419", "Español (es-419)")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Of_Spanish_IsCapitalised(string code, string expected)
+        {
+            Assert.AreEqual(expected, LanguageLabels.Of(code));
+        }
     }
 }

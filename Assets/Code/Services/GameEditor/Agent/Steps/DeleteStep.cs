@@ -46,26 +46,17 @@ namespace BH.Services.GameEditor.Agent.Steps
             return true;
         }
 
-        // Lockstep: ShapeDeleteStep.UsedShapes - a level shape outlives the last object drawing it.
+        // Only noted here: AgentBatchWarnings.WarnLeftShapes judges them after the last op.
         private static void WarnOrphanedShapes(AgentStepContext ctx, Level level, List<ObjectId> targets)
         {
-            var mine = new HashSet<ShapeId>();
             foreach (var id in targets)
                 if (ctx.Scope.Objects.TryGetValue(id, out var obj) && obj is ShapeObject shape)
                 {
-                    mine.Add(shape.ShapeId);
-                    mine.Add(shape.ColliderId);
+                    if (level.Resources.CompositeShapes.ContainsKey(shape.ShapeId))
+                        ctx.LeftShapes.TryAdd(shape.ShapeId, ctx.CurrentStep);
+                    if (level.Resources.CompositeShapes.ContainsKey(shape.ColliderId))
+                        ctx.LeftShapes.TryAdd(shape.ColliderId, ctx.CurrentStep);
                 }
-
-            var still = ShapeDeleteStep.UsedShapes(level, new HashSet<ObjectId>(targets), ctx.Scope);
-            var orphaned = 0;
-            foreach (var id in mine)
-                if (level.Resources.CompositeShapes.ContainsKey(id) && !still.Contains(id))
-                    orphaned++;
-
-            if (orphaned > 0)
-                ctx.Warn($"delete: {orphaned} level shape(s) are now used by no object and stay in the level; " +
-                         "shapedelete with unused: true removes them.");
         }
     }
 }

@@ -22,7 +22,8 @@ the GAME's own text rather than to prose in general
 - **Punctuation** follows the author's style file: a spaced hyphen ` - ` instead of an em dash,
   straight quotes instead of guillemets, no semicolons, and no full stop closing a line, a paragraph
   or a list item. A full stop BETWEEN sentences on one line stays. Chinese and Japanese map these
-  rules onto full-width punctuation - sections 8 and 9; Korean keeps the ASCII ones - section 10
+  rules onto full-width punctuation - sections 8 and 9; Korean keeps the ASCII ones - section 10;
+  Spanish keeps them too and drops its own guillemets and dashes - section 11
 - **Terms come from the public glossary**, `DocsPublic/en/docs/2_editor/7_reference/1_glossary.md`
   (and its `ru` twin), in every language. A new term is added there first
 
@@ -253,4 +254,43 @@ A window hint's last line:
 
 ```
 자세히: <link="https://bullethero.space/ko/docs/editor/basics/first-level"><color=#59A6FF>첫 레벨: 경로</color></link>
+```
+
+## 11. Spanish
+
+`es` is neutral Spanish - one file read in Spain and in Latin America alike. Every rule above holds
+as written; Spanish typography collides with three of them, and the house rule wins each time. Terms
+come from `DocsPublic/game/es-glossary.md`, and a new recurring term is added there before it is
+used - `LocalizationGlossaryTests` enforces its `strict` rows
+
+| Rule | Spanish |
+|---|---|
+| Register | `tú`, singular, never `vosotros` or `ustedes`; an instruction is an imperative (`Haz clic`, `Arrastra`, `Selecciona`); a button, a menu item or a command is an infinitive (`Guardar`, `Aplicar`, `Eliminar`); a field label or a tab is a noun |
+| Vocabulary | words both sides of the Atlantic read the same way: `archivo` not `fichero`, `equipo` or `PC` not `ordenador`/`computadora`, `teléfono` or `móvil` not `celular`, `hacer clic` on the screen and `pulsar` a key |
+| Gender | no adjective that agrees with the player (`listo`/`lista`): rephrase around it |
+| Capitals | sentence case everywhere, even where `en` is Title Case (`Fijar relación de aspecto`, not `Fijar Relación De Aspecto`); a capital keeps its accent (`Á`, `É`) |
+| Loanwords | as the glossary decides - Spanish where the Spanish Unity editor and the rhythm-game communities use it (`capa`, `fotograma clave`, `línea de tiempo`), the English word where they keep it (`prefab`, `hitbox`) |
+| Questions, exclamations | `¿…?` and `¡…!`, both marks, always |
+| Quotes | straight `"…"`, never `«…»` - `LocalizationStyleTests` refuses guillemets |
+| No dash | the dialogue dash and the inciso dash are refused like any em dash: a spaced hyphen ` - `, a comma or brackets |
+| No full stop closing a line | no line closes with `.`, as in `en`. A `.` BETWEEN sentences on one line stays |
+| No semicolon | as in `en`: split into two sentences or use `,` |
+| Ellipsis | `...` at a line end, as in `en` |
+| The five labels | `Recomendación:` `Consejo:` `Conviene saber:` `Advertencia:` `Precaución:` - same colours, same bold, the colon inside `<b>`, the sentence after it lowercased |
+| Kept in Latin | product and format names (`Bullet Hero`, `JSON`, `BPM`), file extensions, keyboard keys |
+| Technical names (`#D4B483`) | a UI label quoted in a hint is quoted from `es.yaml`'s own value for that label; a field, file or format name that is not a UI label stays as in `en` |
+| Links | `More:` is `Más:`; the address names the site's `es` pages once `DocsPublic/es/` exists, `/en/` before that - `HintSiteLinksTests` checks it |
+| Length | Spanish runs about a quarter longer than English: a button, a tab or a column head is no wider than the `en` one - a shorter word, not a truncated one |
+| Plurals | the `en` shape: `{0:plural:sin pistas\|1 pista\|{} pistas}`. Smart Format's plural rule for `es` is the `en` one (`DualOneOther`) |
+
+A labelled paragraph:
+
+```
+<color=#E8B04B><b>Advertencia:</b></color> si el tramo de un hijo sale del de su padre, la parte que sobra no se reproduce
+```
+
+A window hint's last line:
+
+```
+Más: <link="https://bullethero.space/es/docs/editor/basics/first-level"><color=#59A6FF>Tu primer nivel: la ruta</color></link>
 ```

@@ -201,5 +201,23 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.AreEqual(AgentExplainReason.ZeroSize, Reason(facts));
         }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ACoverInFront_IsCovered_NamingTheCover_AndComesAfterEveryOtherReason()
+        {
+            var facts = Drawn();
+            facts.CoveredBy = 7;
+            facts.CoverLayer = 3;
+
+            var verdict = AgentExplainRules.Decide(facts);
+            Assert.AreEqual(AgentExplainReason.Covered, verdict.Reason);
+            StringAssert.Contains("#7 (layer 3", verdict.Detail);
+
+            facts.OnCamera = false;
+            Assert.AreEqual(AgentExplainReason.OffCamera, Reason(facts));
+        }
     }
 }

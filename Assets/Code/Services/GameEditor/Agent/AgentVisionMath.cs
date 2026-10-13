@@ -99,6 +99,27 @@ namespace BH.Services.GameEditor.Agent
             }
         }
 
+        /// <summary> Whether the convex quad <paramref name="quad"/> (corners in order, either winding) holds
+        /// every one of <paramref name="points"/>, edges included up to a hair. </summary>
+        public static bool Holds(ReadOnlySpan<float2> quad, ReadOnlySpan<float2> points)
+        {
+            var sign = 0f;
+            for (var i = 0; i < quad.Length; i++)
+            {
+                var a = quad[i];
+                var edge = quad[(i + 1) % quad.Length] - a;
+                for (var k = 0; k < points.Length; k++)
+                {
+                    var side = edge.x * (points[k].y - a.y) - edge.y * (points[k].x - a.x);
+                    if (math.abs(side) <= 1e-5f * math.max(1f, math.lengthsq(edge))) continue;
+                    if (sign == 0f) sign = math.sign(side);
+                    else if (math.sign(side) != sign) return false;
+                }
+            }
+
+            return true;
+        }
+
         /// <summary> Whether two closed boxes share any point. </summary>
         public static bool Overlaps(float2 aMin, float2 aMax, float2 bMin, float2 bMax)
             => aMin.x <= bMax.x && bMin.x <= aMax.x && aMin.y <= bMax.y && bMin.y <= aMax.y;

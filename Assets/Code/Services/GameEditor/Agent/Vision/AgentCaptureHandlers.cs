@@ -7,7 +7,11 @@ using BH.SDK.Agent.Imaging;
 using BH.SDK.Agent.Messages;
 using BH.SDK.Models;
 using BH.SDK.Models.Resources;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
+using BH.Core.Services;
 using BH.Services.GameEditor.Agent.Music;
 using BH.Services.GameEditor.Agent.Read;
 using BH.Services.Shared;
@@ -31,10 +35,15 @@ namespace BH.Services.GameEditor.Agent.Vision
         private readonly AgentPresence _presence;
         private readonly UserActivityMonitor _activity;
         private readonly AgentBridgeService _bridge;
+        private readonly AgentFrameProbe _probe;
+        private readonly RegistryManager _registry;
 
         public AgentCaptureHandlers(GameData gameData, EditorAgentSession session, AgentCaptureService capture,
-            AgentPresence presence, UserActivityMonitor activity, AgentBridgeService bridge)
+            AgentPresence presence, UserActivityMonitor activity, AgentBridgeService bridge,
+            AgentFrameProbe probe = null, RegistryManager registry = null)
         {
+            _probe = probe;
+            _registry = registry;
             _gameData = gameData;
             _session = session;
             _capture = capture;
@@ -73,6 +82,9 @@ namespace BH.Services.GameEditor.Agent.Vision
 
             var image = run.Images[0];
             var playhead = _capture.PlayheadFrame;
+            var comparison = request.Compare is { } compareId
+                ? CompareWith(compareId, frame, region, image)
+                : (AgentCaptureMath.Comparison?)null;
             var result = new ViewCaptureResult
             {
                 Frame = frame,
@@ -84,10 +96,85 @@ namespace BH.Services.GameEditor.Agent.Vision
                              ? RegionLegend(frame, region.Value, image.Width, image.Height)
                              : $"frame {frame} rendered through the level camera at {image.Width}x{image.Height} px, " +
                                "as the player sees it (black bars where the camera's aspect differs); ") +
-                         $"editor overlays hidden. {PlayheadNote(run.Outcome, playhead)}{CapNote(request.Size, side)}",
+                         $"editor overlays hidden. {PlayheadNote(run.Outcome, playhead)}{CapNote(request.Size, side)}" +
+                         CompareNote(request.Compare, comparison),
             };
+            if (comparison is { } c)
+            {
+                result.CompareMean = c.Mean;
+                result.CompareOver = c.Over;
+                result.ComparePixels = c.Pixels;
+            }
 
             return JObject.FromObject(AgentScope.Stamp(_gameData, _session, result));
+        }
+
+        private static string CompareNote(int? id, AgentCaptureMath.Comparison? comparison)
+            => comparison is not { } c
+                ? ""
+                : c.Pixels == 0
+                    ? $" compare #{id}: its quad covers no pixel of this capture."
+                    : FormattableString.Invariant(
+                        $" compare #{id}: mean difference {c.Mean:P1}; {c.Over:P1} of the {c.Pixels} pixels its ") +
+                      $"quad covers differ by over {AgentCaptureMath.CompareThreshold:P0} and are tinted magenta.";
+
+        // The reference is read back from the GPU, so a texture that is not CPU-readable compares too.
+        private AgentCaptureMath.Comparison CompareWith(int id, int frame, float4? region, Raster image)
+        {
+            var scope = _gameData.Level.Game;
+            if (!scope.Objects.TryGetValue(new ObjectId(id), out var obj))
+                throw new AgentException(AgentErrorCode.NotFound, $"compare: there is no object #{id}.");
+            if (obj is not ShapeObject shape || shape.TextureResourceId.value == TextureResourceId.NullValue
+                || _registry == null
+                || !_registry.Textures.TryGetTexture(shape.TextureResourceId, out var texture) || texture == null)
+                throw new AgentException(AgentErrorCode.InvalidParams,
+                    $"compare: #{id} is no shape with a loaded texture; give the reference quad's id.");
+            if (_probe == null)
+                throw new AgentException(AgentErrorCode.Internal, "compare: no frame probe in this scope.");
+
+            _probe.Build(frame);
+            ref var built = ref _probe.Frame;
+            if (!built.FrameIds.Id2Index.TryGetValue(obj.ObjectId, out var index))
+                throw new AgentException(AgentErrorCode.InvalidParams,
+                    $"compare: #{id} does not play at frame {frame}.");
+
+            Span<float2> corners = stackalloc float2[4];
+            AgentVisionMath.Corners(built.FrameInstances.GlobalTransforms[index], corners);
+            var view = region ?? CameraView(ref built);
+            return AgentCaptureMath.Compare(image, view, corners, ReadBack(texture));
+        }
+
+        private static float4 CameraView(ref BH.GamePlayer.LevelFrameState built)
+        {
+            Span<float2> corners = stackalloc float2[4];
+            AgentVisionMath.Corners(built.FrameInstances.CameraTransform, corners);
+            AgentVisionMath.Bounds(corners, out var min, out var max);
+            return new float4(min, max - min);
+        }
+
+        private static Raster ReadBack(UnityEngine.Texture texture)
+        {
+            var scale = Math.Min(1f, 2048f / Math.Max(texture.width, texture.height));
+            var width = Math.Max(1, (int)(texture.width * scale));
+            var height = Math.Max(1, (int)(texture.height * scale));
+            var target = UnityEngine.RenderTexture.GetTemporary(width, height, 0, UnityEngine.RenderTextureFormat.ARGB32);
+            var previous = UnityEngine.RenderTexture.active;
+            var copy = new UnityEngine.Texture2D(width, height, UnityEngine.TextureFormat.RGBA32, false);
+            try
+            {
+                UnityEngine.Graphics.Blit(texture, target);
+                UnityEngine.RenderTexture.active = target;
+                copy.ReadPixels(new UnityEngine.Rect(0, 0, width, height), 0, 0);
+                copy.Apply();
+                return new Raster(width, height,
+                    AgentCaptureMath.FlipRows(copy.GetRawTextureData<byte>().ToArray(), width, height));
+            }
+            finally
+            {
+                UnityEngine.RenderTexture.active = previous;
+                UnityEngine.RenderTexture.ReleaseTemporary(target);
+                UnityEngine.Object.Destroy(copy);
+            }
         }
 
         private static string RegionLegend(int frame, float4 region, int width, int height)

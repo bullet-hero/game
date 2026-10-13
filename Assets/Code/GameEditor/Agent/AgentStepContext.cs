@@ -52,6 +52,7 @@ namespace BH.GameEditor.Agent
         private readonly List<string> _warnings = new();
         private readonly List<string> _hints = new();
         private readonly HashSet<ObjectId> _touched = new();
+        private readonly HashSet<ObjectId> _laneMoved = new();
 
         public AgentStepContext(OperationPool pool)
         {
@@ -179,6 +180,16 @@ namespace BH.GameEditor.Agent
         public IReadOnlyList<int> WarningSteps => _warningSteps;
 
         public void Touch(ObjectId id) => _touched.Add(id);
+
+        /// <summary> Objects whose layer, parent or span a step set: the lanes the batch must keep apart.
+        /// Creations count through <see cref="Created"/>. </summary>
+        public IReadOnlyCollection<ObjectId> LaneMoved => _laneMoved;
+
+        public void MarkLane(ObjectId id) => _laneMoved.Add(id);
+
+        /// <summary> Level shapes a <c>delete</c> may have left drawn by nothing, each with its step; judged
+        /// once the whole batch has run, so a later <c>shapedelete</c> is not warned about. </summary>
+        public Dictionary<ShapeId, int> LeftShapes { get; } = new();
 
         public void Hint(string key)
         {

@@ -55,6 +55,7 @@ namespace BH.Services.GameEditor.Agent.Steps
             operation.Init(id, new FrameSpan(start, duration, anchors));
             children.Add(operation);
             ctx.Touch(id);
+            ctx.MarkLane(id);
             return true;
         }
     }

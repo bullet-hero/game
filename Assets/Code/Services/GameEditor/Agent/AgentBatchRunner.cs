@@ -119,7 +119,7 @@ namespace BH.Services.GameEditor.Agent
             foreach (var pair in context.Created) _lastAffected.Add(pair.Value);
             _lastAffected.AddRange(context.Touched);
 
-            AgentBatchWarnings.Collect(context, level.Settings.FrameDuration);
+            AgentBatchWarnings.Collect(context, level.Settings.FrameDuration, level);
             if (_gameData.ActivePrefabId != null) context.Hint(AgentHintKey.PrefabMode);
             return Answer(context, parsed);
         }

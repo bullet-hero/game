@@ -51,6 +51,7 @@ namespace BH.Services.GameEditor.Agent.Steps
             operation.Init(id, parentId);
             children.Add(operation);
             ctx.Touch(id);
+            ctx.MarkLane(id);
             return true;
         }
     }

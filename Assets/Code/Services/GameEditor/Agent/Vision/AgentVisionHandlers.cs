@@ -224,7 +224,8 @@ namespace BH.Services.GameEditor.Agent.Vision
             if (!scope.TryGetObject(new ObjectId(request.Id), out var obj))
                 throw new AgentException(AgentErrorCode.NotFound, $"There is no object #{request.Id}.");
 
-            var verdict = AgentExplainRules.Decide(_explain.Gather(scope, obj, frame));
+            var verdict = AgentExplainRules.Decide(_explain.Gather(scope, obj, frame,
+                id => ExplainService.FillsRect(level, id)));
             var result = new ObjectExplainResult
             {
                 Id = request.Id,

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using BH.Core.Utils;
 using BH.SDK.Agent;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Enums.Text;
@@ -39,7 +40,8 @@ namespace BH.Services.GameEditor.Tests
         public void CreatePolygon_ParsesIntoAShape_ItsSizeAndCentre_AndTheShapeItDraws()
         {
             var parsed = AgentBatchParser.ParseJson("{\"ops\":[{\"op\":\"create\",\"type\":\"shape\",\"ref\":\"$a\"," +
-                                                    "\"start\":10,\"polygon\":" + Triangle + ",\"collider\":\"same\"}]}",
+                                                    "\"start\":10,\"polygon\":" + Triangle +
+                                                    ",\"collider\":\"same\"}]}",
                 60, null);
 
             var def = parsed.Steps.OfType<ShapeDefStep>().Single();
@@ -85,6 +87,7 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.IsFalse(f.Run("[{\"op\":\"shapedef\",\"ref\":\"$s\",\"points\":[[0,0],[2,2],[2,0],[0,2]]}]"));
             StringAssert.Contains("crosses itself", f.Context.FailureReason);
+            StringAssert.Contains("edge 0-1 crosses edge 2-3", f.Context.FailureReason);
 
             Assert.IsFalse(f.Run("[{\"op\":\"shapedef\",\"ref\":\"$s\",\"points\":[[0,0],[1,0],[2,0]]}]"));
             StringAssert.Contains("a line", f.Context.FailureReason);
@@ -191,6 +194,73 @@ namespace BH.Services.GameEditor.Tests
             var exception = Assert.Throws<AgentException>(() => AgentBatchParser.ParseJson(
                 "{\"ops\":[{\"op\":\"theme\",\"id\":\"dusk\"}]}", 60, null));
             StringAssert.Contains("slots", exception.Message);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Lanes_TwoObjectsOnOneLayerWhileBothPlay_AreSetApart_ButNotOnesThatNeverMeet()
+        {
+            using var f = new AgentTestBed(true);
+            Assert.IsTrue(f.Run("[" +
+                                "{\"op\":\"create\",\"type\":\"rect\",\"ref\":\"$g\",\"start\":1,\"duration\":100,\"layer\":10}," +
+                                "{\"op\":\"create\",\"type\":\"rect\",\"ref\":\"$k\",\"start\":1,\"parent\":\"$g\",\"layer\":10}," +
+                                "{\"op\":\"create\",\"type\":\"rect\",\"ref\":\"$a\",\"start\":1,\"duration\":100,\"layer\":20}," +
+                                "{\"op\":\"create\",\"type\":\"rect\",\"ref\":\"$b\",\"start\":50,\"duration\":100,\"layer\":20}," +
+                                "{\"op\":\"create\",\"type\":\"rect\",\"ref\":\"$c\",\"start\":300,\"duration\":50,\"layer\":20}]"));
+
+            int Lane(string reference) => LayerMath.GetGlobalLayer(f.Scope.Objects[f.Context.Created[reference]], f.Scope);
+            Assert.AreEqual(10, Lane("$g"));
+            Assert.AreEqual(11, Lane("$k"), "a child on its parent's layer is lifted above it");
+            Assert.AreEqual(20, Lane("$a"));
+            Assert.AreEqual(21, Lane("$b"), "the later of two overlapping objects moves up");
+            Assert.AreEqual(20, Lane("$c"), "an object that never plays beside $a keeps its layer");
+            Assert.IsTrue(f.Context.Warnings.Any(w => w.Contains("layer 20 -> 21")), string.Join("; ", f.Context.Warnings));
+
+            f.Undo();
+            Assert.AreEqual(0, f.Scope.Objects.Count, "the lift is part of the batch's one undo step");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Layer_BelowTheParentsOwn_IsWarnedAsALocalLayer()
+        {
+            using var f = new AgentTestBed(true);
+            Assert.IsTrue(f.Run("[" +
+                                "{\"op\":\"create\",\"type\":\"rect\",\"ref\":\"$g\",\"start\":1,\"duration\":100,\"layer\":10}," +
+                                "{\"op\":\"create\",\"type\":\"rect\",\"ref\":\"$k\",\"start\":1,\"parent\":\"$g\",\"layer\":3}]"));
+
+            Assert.IsTrue(f.Context.Warnings.Any(w => w.Contains("below its parent's 10") && w.Contains("13")),
+                string.Join("; ", f.Context.Warnings));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Delete_LeavingAShapeUnused_IsWarnedOnceTheBatchEnds_UnlessTheShapeIsGoneByThen()
+        {
+            using var f = new AgentTestBed(true);
+            var seeded = SeedTriangle(f);
+            Assert.IsTrue(f.Run("[{\"op\":\"create\",\"type\":\"shape\",\"ref\":\"$a\",\"start\":10,\"polygon\":" +
+                                Triangle + "}]"));
+            var id = f.Context.Created["$a"].value;
+
+            Assert.IsTrue(f.Run($"[{{\"op\":\"delete\",\"ids\":[{id}]}}]"));
+            Assert.IsFalse(f.Context.Warnings.Any(w => w.Contains("used by no object")), "not judged mid-batch");
+            AgentBatchWarnings.Collect(f.Context, null, f.Level);
+            Assert.IsTrue(f.Context.Warnings.Any(w => w.Contains("1 level shape(s) are now used by no object")),
+                string.Join("; ", f.Context.Warnings));
+
+            // What a later shapedelete of the same batch does: the shape is gone when the batch is judged.
+            f.Undo();
+            Assert.IsTrue(f.Run($"[{{\"op\":\"delete\",\"ids\":[{id}]}}]"));
+            f.Level.Resources.CompositeShapes.Remove(seeded);
+            AgentBatchWarnings.Collect(f.Context, null, f.Level);
+            Assert.IsFalse(f.Context.Warnings.Any(w => w.Contains("used by no object")), string.Join("; ", f.Context.Warnings));
         }
     }
 }

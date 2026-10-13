@@ -138,6 +138,15 @@ carried on `OperationNode.Caption` because a pooled operation is reset on evicti
 - **A template's root objects are the root's children.** `CreateObjectOperation` spans a new child over
   its parent, so in Prefab Mode a `create` with no duration would cover the whole template and drop its
   start; the parser adds a `SpanStep` (`TemplateOnly`, a no-op in the level) that keeps the start.
+- **Two objects never share an effective layer while both play.** The parser appends `LaneStep` after
+  the last op: every object the batch created, or whose layer, parent or span a step set
+  (`AgentStepContext.LaneMoved`), that lands on a lane another object holds over an overlapping
+  resolved span moves up to the first free one, its subtree with it, parents first, in the same undo
+  step and with a warning. The editor's own create already searches a free lane
+  (`LayerMath.FindFirstFreeLayer`), but an explicit `layer`, `parent` or `span` does not search, and
+  equal lanes draw in id order, which nobody chose. A placement's copies are not in the scope, so a prefab's content may
+  share lanes with the level - only the placement takes one. Existing content the batch did not touch
+  is never moved.
 
 A few writes are not batches: `resource.import` (the service executes its own operation),
 `validate.fix` (`OpLevelFixRules`), `command.run` (a whitelisted editor command) and `raw.set`
@@ -237,7 +246,15 @@ There are two ways the AI sees a frame, and they are deliberately different:
   (`EditorPreviewModeService.SetExporting`), renders `AgentRules.EffectSettleFrames` times and keeps
   the last (the first render after a seek shows the previous moment), then restores per
   `AgentLocalSettings.PlayheadAfterCapture` (`Return` or `FollowAi`) through `AgentPlayheadGrip`. The
-  framing is the level camera, as in Video Export.
+  framing is the level camera, as in Video Export. With `compare` (a shape carrying a reference
+  texture, kept inactive) the capture is scored against that texture stretched over the shape's
+  probed corners (`AgentCaptureMath.Compare`; the texture is read back through a `RenderTexture`, so
+  a non-readable one compares too) and the differing pixels are tinted.
+
+`object_explain` answers `covered` after every other reason: drawn, but an opaque shape nearer in
+draw depth (the frame's layer is the layer times `ValueRules.LayerCoefficient` plus the tie-break, so
+nearer is smaller, as `SchematicRenderer` sorts) that fills its whole rect - the catalog `Square` or a
+four-corner level shape on its box (`ExplainService.FillsRect`) - holds all four of its corners.
 
 No second camera for the cursor, no second ECS entity set. The probe reads answer `prefab_mode` inside
 a template, because the frame they build is the level's.
@@ -294,8 +311,10 @@ removes everything reached only through reflection, which decides how the server
   Started by hand (stdin not redirected), the server is a viewer of that file instead of a server that
   waits on the keyboard. The server's README, "Logs".
 
-The server holds no docs: `guide_get` asks the game, which serves the pages `GuideBuildStep` rendered
-from DocsPublic into `StreamingAssets` during the build (`AgentGuideManifest`).
+The server holds no docs but one: `guide_get` asks the game, which serves the pages `GuideBuildStep`
+rendered from DocsPublic into `StreamingAssets` during the build (`AgentGuideManifest`). Topic `edit`
+is the exception, answered by the server itself (`EditGuide`): the reference of `edit_batch`'s values,
+tracks and level-wide verbs, kept out of the tool's description so it is not paid on every connect.
 
 ## Adding a tool, end to end
 

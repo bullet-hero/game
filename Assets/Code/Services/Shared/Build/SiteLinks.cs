@@ -15,7 +15,7 @@ namespace BH.Services.Shared.Build
 
         // The UI languages that SHIP, which is what the site has pages for. Anything else a device can
         // report (uk, pt, ...) reads the English page rather than a 404.
-        private static readonly string[] SiteLanguages = { "en", "ru", "ja", "ko" };
+        private static readonly string[] SiteLanguages = { "en", "ru", "ja", "ko", "es" };
         private const string FallbackLanguage = "en";
 
         // Chinese is chosen by SCRIPT, not by primary subtag: zh-TW and zh-Hant read one folder.

@@ -74,6 +74,10 @@ namespace BH.Services.GameEditor.Agent
                 ParseOp(reader, parsed, layered);
             }
 
+            // Lanes are settled once every op has run, in the same undo step.
+            parsed.Steps.Add(new LaneStep());
+            parsed.OpIndexOfStep.Add(request.Ops.Count - 1);
+
             // The AI flag rides in the batch that first changes the level (one undo step with it).
             if (meta == null || meta.LevelAiGenerated != AiGeneration.Yes)
             {
@@ -474,7 +478,8 @@ namespace BH.Services.GameEditor.Agent
                 r.Declare(outlineRef);
                 Add(parsed, r, new ShapeDefStep
                 {
-                    Ref = outlineRef, Name = optionalName ?? reference.TrimStart('$'), Points = polygon, FromObject = true,
+                    Ref = outlineRef, Name = optionalName ?? reference.TrimStart('$'), Points = polygon,
+                    FromObject = true,
                 });
                 ShapePolygonUtils.FitToBox(polygon, out var cx, out var cy, out var width, out var height);
                 shape = outlineRef;

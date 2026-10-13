@@ -56,7 +56,7 @@ namespace BH.Services.Shared.Tests
             Assert.IsNotNull(docs, "CommunityLink_docs.asset is missing.");
 
             // zh-Hans is what a Simplified device reports while the setting follows the system.
-            foreach (var language in new[] { "en", "ru", "zh", "zh-Hans", "zh-Hant", "ja", "ko" })
+            foreach (var language in new[] { "en", "ru", "zh", "zh-Hans", "zh-Hant", "ja", "ko", "es" })
                 Assert.AreEqual(SiteLinks.Base + SiteLinks.SiteLanguage(language) + "/docs", docs.UrlFor(language),
                     language);
 

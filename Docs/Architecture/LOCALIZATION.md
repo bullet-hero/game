@@ -10,7 +10,7 @@ system is built this way, and what it replaced, is `Docs/Issues/LOCALIZATION_HIS
 ## Source files
 
 ```
-Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru, zh, zh-Hant, ja, ko)
+Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru, zh, zh-Hant, ja, ko, es)
 Sync          - Tools/Localization/Import Strings / Export Strings   (Services.Editor's StringsSync)
 Runtime       - Assets/Addressables/Strings/Strings*.asset           (the table, and the ids)
 ```
@@ -48,17 +48,19 @@ Assets/Addressables/Strings/
     Strings_zh-Hant.asset         Chinese (Traditional) values, by id
     Strings_ja.asset              Japanese values, by id
     Strings_ko.asset              Korean values, by id
+    Strings_es.asset              Spanish values, by id
 Assets/Addressables/Localization/
     Localization Settings.asset   project locale, available locales
     English (en).asset / Russian (ru).asset / Chinese (zh).asset /
-    Chinese Traditional (zh-Hant).asset / Japanese (ja).asset / Korean (ko).asset
+    Chinese Traditional (zh-Hant).asset / Japanese (ja).asset / Korean (ko).asset /
+    Spanish (es).asset
 ```
 
-Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. **en**, **ru**, **zh**, **zh-Hant**, **ja** and **ko** ship.
+Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. **en**, **ru**, **zh**, **zh-Hant**, **ja**, **ko** and **es** ship.
 
 **A partially translated locale reads English, not an error.** The string database has `UseFallback`
 on, and a locale that is still being translated carries `FallbackLocale` metadata pointing at
-`English (en)` - `zh`, `zh-Hant`, `ja` and `ko` do. Without it an untranslated key shows Unity's
+`English (en)` - `zh`, `zh-Hant`, `ja`, `ko` and `es` do. Without it an untranslated key shows Unity's
 `No translation found for '…'` (see §7). `ru` is complete and carries no fallback, so a key missing
 there still shows the message rather than hiding behind English.
 
@@ -484,6 +486,23 @@ the same four mechanisms:
 
 `HanScript.Tag` is null for `ko`: Hangul comes from `Noto Sans KR`, which shares no codepoint with
 the Han faces, so neither text engine reorders anything for a Korean reader (`CJK_FONTS.md`).
+
+## 9e. Spanish (`es`)
+
+`es.yaml` is neutral Spanish, one file for Spain and Latin America, translated the same way as `ko`
+(machine-drafted by batch against `en` with `ru` as the second source; a native review is still owed -
+`Docs/Plans/SPANISH_LOCALIZATION_PLAN_COMPLETED.md`), with the same four mechanisms:
+
+- **Its term base is `DocsPublic/game/es-glossary.md`**, one more `LocalizationGlossaryTests` case.
+  The test matches a translation by substring, so a strict cell is the part every inflected form
+  shares: `clave` for `fotograma clave`, `de tiempo` for `línea de tiempo`, `ajust` for Snap.
+- **`TEXT-STYLE.md` section 11.** Spanish is not `IsCjk`, so every `en` rule applies as written - and
+  three of them overrule Spanish typography: no guillemets, no dialogue dash, no closing full stop.
+  `¿…?` and `¡…!` are required; no test checks them.
+- **Plurals keep the `en` shape**: Smart Format's rule for `es` is `en`'s `DualOneOther`.
+- **The batch tooling is `batches.py es`**; **site links use `/es/`**, `DocsPublic/es/` existing.
+
+No font work: every Latin face the game ships already holds the Spanish letters and `¿ ¡`.
 
 ## 10. Terms live in the public glossary
 

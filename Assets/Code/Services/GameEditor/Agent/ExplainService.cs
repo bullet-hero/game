@@ -1,10 +1,14 @@
 using System;
 using BH.Core.Models.Primitives;
 using BH.Core.Utils;
+using BH.GamePlayer;
+using BH.GamePlayer.Jobs;
 using BH.SDK.Agent.Messages;
+using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Agent
@@ -74,6 +78,13 @@ namespace BH.Services.GameEditor.Agent
         public bool Transparent;
 
         public bool OnCamera;
+
+        /// <summary> An opaque shape drawn in front that fills a rect holding all of this one; 0 for none.
+        /// </summary>
+        public int CoveredBy;
+
+        /// <summary> That shape's effective layer. </summary>
+        public int CoverLayer;
     }
 
     /// <summary> The answer to <c>object.explain</c>: a reason and its sentence. </summary>
@@ -155,6 +166,10 @@ namespace BH.Services.GameEditor.Agent
                 return new ExplainVerdict(AgentExplainReason.CapacityOverflow,
                     $"frame {f.Frame} holds more {KindName(f.Kind)}s than this device allows; {self} was dropped.");
 
+            if (f.CoveredBy != 0)
+                return new ExplainVerdict(AgentExplainReason.Covered,
+                    $"{self} is drawn at frame {f.Frame}, but #{f.CoveredBy} (layer {f.CoverLayer}, opaque) draws " +
+                    "over the whole of it: put it on a higher layer to see it.");
             return new ExplainVerdict(AgentExplainReason.Drawn, $"{self} is drawn at frame {f.Frame}.");
         }
 
@@ -174,8 +189,10 @@ namespace BH.Services.GameEditor.Agent
 
         public ExplainService(AgentFrameProbe probe) => _probe = probe;
 
-        /// <summary> The facts about <paramref name="obj"/> at <paramref name="frame"/>. </summary>
-        public ExplainFacts Gather(IObjectScope scope, RectObject obj, int frame)
+        /// <summary> The facts about <paramref name="obj"/> at <paramref name="frame"/>;
+        /// <paramref name="fillsRect"/> says which shapes cover their whole rect (no cover is looked for
+        /// without it). </summary>
+        public ExplainFacts Gather(IObjectScope scope, RectObject obj, int frame, Func<ShapeId, bool> fillsRect = null)
         {
             var facts = new ExplainFacts
             {
@@ -220,6 +237,12 @@ namespace BH.Services.GameEditor.Agent
             AgentVisionMath.Corners(instances.CameraTransform, corners);
             AgentVisionMath.Bounds(corners, out var cameraMin, out var cameraMax);
             facts.OnCamera = AgentVisionMath.Overlaps(min, max, cameraMin, cameraMax);
+            if (fillsRect != null && facts.Kind is ExplainKind.Shape or ExplainKind.Text)
+            {
+                AgentVisionMath.Corners(transform, corners);
+                var depth = transform.layer + BuildInstancesParentingJob.GetLayerZOffset(obj.ObjectId);
+                FindCover(scope, ref built, index, depth, corners, fillsRect, ref facts);
+            }
 
             switch (facts.Kind)
             {
@@ -244,6 +267,57 @@ namespace BH.Services.GameEditor.Agent
             }
 
             return facts;
+        }
+
+        /// <summary> Whether a shape covers its whole rect: the catalog Square, or a level shape whose four
+        /// corners are its box's. </summary>
+        public static bool FillsRect(Level level, ShapeId id)
+        {
+            if (id == ShapeId.Square.Fill) return true;
+            if (level == null || !level.Resources.CompositeShapes.TryGetValue(id, out var shape)
+                || shape.Vertices.Count != 4) return false;
+
+            foreach (var vertex in shape.Vertices)
+                if (math.abs(math.abs(vertex.X) - 0.5f) > 1e-3f || math.abs(math.abs(vertex.Y) - 0.5f) > 1e-3f)
+                    return false;
+            return true;
+        }
+
+        // A frame's layer is a depth (the layer times ValueRules.LayerCoefficient, plus the tie-break): nearer
+        // is smaller. Same order as SchematicRenderer.
+        private static void FindCover(IObjectScope scope, ref LevelFrameState built, int self, float depth,
+            Span<float2> mine, Func<ShapeId, bool> fillsRect, ref ExplainFacts facts)
+        {
+            ref var ids = ref built.FrameIds;
+            ref var instances = ref built.FrameInstances;
+            ref var shapes = ref built.FrameShapeInstances;
+            Span<float2> theirs = stackalloc float2[4];
+            for (var pass = 0; pass < 2; pass++)
+            {
+                var first = pass == 0 ? 0 : ids.ShapeTransparentBase;
+                var count = pass == 0 ? ids.ShapeOpaqueCount : ids.ShapeTransparentCount;
+                for (var s = first; s < first + count; s++)
+                {
+                    var other = ids.ShapeIndex2Index[s];
+                    if (other == self || other == FrameIndex.Invalid || !shapes.ShapeVisibles[s]) continue;
+
+                    var id = ids.Ids[other];
+                    var transform = instances.GlobalTransforms[other];
+                    var inFront = transform.layer + BuildInstancesParentingJob.GetLayerZOffset(id) < depth;
+                    var colors = shapes.ShapeColorMatrices[s];
+                    if (!inFront || colors.c0.w < 0.999f || colors.c1.w < 0.999f || colors.c2.w < 0.999f
+                        || colors.c3.w < 0.999f) continue;
+                    if (!scope.Objects.TryGetValue(id, out var cover) || cover is not ShapeObject shape
+                        || !fillsRect(shape.ShapeId)) continue;
+
+                    AgentVisionMath.Corners(transform, theirs);
+                    if (!AgentVisionMath.Holds(theirs, mine)) continue;
+
+                    facts.CoveredBy = id.value;
+                    facts.CoverLayer = (int)math.round(transform.layer / ValueRules.LayerCoefficient);
+                    return;
+                }
+            }
         }
 
         private static ExplainKind KindOf(RectObject obj) => obj switch

@@ -41,6 +41,7 @@ namespace BH.Shared.Tests
         [TestCase("ko", null)]
         [TestCase("ko-KR", null)]
         [TestCase("en", null)]
+        [TestCase("es", null)]
         [TestCase("", null)]
         [TestCase(null, null)]
         [Author(Metadata.Author.Vertoker)]

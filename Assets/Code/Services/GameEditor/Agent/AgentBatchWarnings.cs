@@ -10,6 +10,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.SDK.Utils;
+using BH.Services.GameEditor.Agent.Steps;
 
 namespace BH.Services.GameEditor.Agent
 {
@@ -26,16 +27,41 @@ namespace BH.Services.GameEditor.Agent
 
         /// <summary> Every check over the batch's objects; without <paramref name="levelDuration"/> (frames) a
         /// level-scoped batch skips the end-of-level one. </summary>
-        public static void Collect(AgentStepContext ctx, int? levelDuration = null)
+        public static void Collect(AgentStepContext ctx, int? levelDuration = null, Level level = null)
         {
             var scope = ctx.Scope;
+            if (level != null) WarnLeftShapes(ctx, level);
             WarnZeroSize(ctx, scope);
             WarnSpanOutsideParent(ctx, scope);
             WarnSpanPastEnd(ctx, scope, levelDuration);
             WarnKeysOutsideSpan(ctx, scope);
             WarnSharedRandomRolls(ctx, scope);
-            HintSameLayerShapes(ctx, scope);
             WarnPlacementLayers(ctx, scope);
+        }
+
+        // Lockstep: ShapeDeleteStep.UsedShapes - a level shape outlives the last object drawing it.
+        private static void WarnLeftShapes(AgentStepContext ctx, Level level)
+        {
+            if (ctx.LeftShapes.Count == 0) return;
+
+            var used = ShapeDeleteStep.UsedShapes(level, new HashSet<ObjectId>(), ctx.Scope);
+            var count = 0;
+            var step = -1;
+            foreach (var pair in ctx.LeftShapes)
+            {
+                if (!level.Resources.CompositeShapes.ContainsKey(pair.Key) || used.Contains(pair.Key)) continue;
+
+                count++;
+                if (step < 0) step = pair.Value;
+            }
+
+            if (count == 0) return;
+
+            var current = ctx.CurrentStep;
+            ctx.CurrentStep = step;
+            ctx.Warn($"delete: {count} level shape(s) are now used by no object and stay in the level; " +
+                     "shapedelete with unused: true removes them.");
+            ctx.CurrentStep = current;
         }
 
         // A pack leaves the packed layer on its placement, so a later placement at another layer under the same
@@ -67,20 +93,6 @@ namespace BH.Services.GameEditor.Agent
                 ctx.Warn($"#{placed.ObjectId.value} places its template at layer {layer}, but #" +
                          $"{first.ObjectId.value} places the same one at {firstLayer} under the same parent; " +
                          "a copy draws at its placement's layer plus its own.");
-            }
-        }
-
-        // Equal layers order by id, the newer behind (BuildInstancesParentingJob.GetLayerZOffset).
-        private static void HintSameLayerShapes(AgentStepContext ctx, IObjectScope scope)
-        {
-            var layers = new HashSet<int>();
-            foreach (var pair in ctx.Created)
-            {
-                if (!scope.Objects.TryGetValue(pair.Value, out var obj) || obj is not ShapeObject) continue;
-                if (layers.Add(LayerMath.GetGlobalLayer(obj, scope))) continue;
-
-                ctx.Hint(AgentHintKey.SameLayerOrder);
-                return;
             }
         }
 

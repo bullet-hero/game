@@ -27,6 +27,12 @@ namespace BH.Services.GameEditor.Agent.Steps
             if (RefuseRoot(id, Target, "layer", out error)) return false;
 
             var parentLayer = LayerMath.GetGlobalLayer(obj.ParentObjectId, ctx.Scope);
+            // A value under the parent's own is almost always a local layer meant as an effective one.
+            if (Value < parentLayer && ctx.Scope.Objects.ContainsKey(obj.ParentObjectId))
+                ctx.Warn($"layer: {Value} is below its parent's {parentLayer}, so it draws under the parent. " +
+                         $"Layers are effective (the sum up the chain): {parentLayer + Value} " +
+                         $"would be {Value} above the parent.");
+
             var local = Value - parentLayer;
             var clamped = local < ValueRules.MinLayer ? ValueRules.MinLayer
                 : local > ValueRules.MaxLayer ? ValueRules.MaxLayer : local;
@@ -38,6 +44,7 @@ namespace BH.Services.GameEditor.Agent.Steps
             operation.Init(id, clamped);
             children.Add(operation);
             ctx.Touch(id);
+            ctx.MarkLane(id);
             ctx.Hint(AgentHintKey.EffectiveLayer);
             return true;
         }

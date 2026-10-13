@@ -4,6 +4,7 @@ using BH.SDK.Agent.Imaging;
 using BH.SDK.Models.Resources;
 using BH.Services.GameEditor.Agent;
 using NUnit.Framework;
+using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Tests
 {
@@ -71,6 +72,29 @@ namespace BH.Services.GameEditor.Tests
                 AgentCaptureMath.FlipRows(bottomUp, 1, 2));
             CollectionAssert.AreEqual(new byte[] { 0, 255, 0, 255, 255, 0, 0, 255 },
                 AgentCaptureMath.FlipRows(bottomUp, 1, 2, opaque: true));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Compare_ScoresOnlyThePixelsTheQuadCovers_AndTintsTheOnesThatDiffer()
+        {
+            var capture = new Raster(4, 2);
+            capture.Clear(new Pixel(10, 20, 30, 255));
+            var reference = new Raster(2, 2);
+            reference.Clear(new Pixel(10, 20, 30, 255));
+            reference.SetPixel(1, 0, new Pixel(255, 255, 255, 255));
+
+            // The capture frames x 0..4, y 0..2; the quad is its right half, x 2..4.
+            var corners = new[] { new float2(2, 0), new float2(4, 0), new float2(4, 2), new float2(2, 2) };
+            var c = AgentCaptureMath.Compare(capture, new float4(0, 0, 4, 2), corners, reference);
+
+            Assert.AreEqual(4, c.Pixels, "the left half lies outside the quad");
+            Assert.AreEqual(0.25f, c.Over, 1e-5f, "one of the four differs: the reference's top-right pixel");
+            Assert.AreEqual(new Pixel(10, 20, 30, 255), capture.GetPixel(0, 0), "outside the quad nothing is tinted");
+            Assert.AreNotEqual(new Pixel(10, 20, 30, 255), capture.GetPixel(3, 0), "the differing pixel is tinted");
+            Assert.AreEqual(new Pixel(10, 20, 30, 255), capture.GetPixel(2, 1), "an equal pixel is left alone");
         }
     }
 }

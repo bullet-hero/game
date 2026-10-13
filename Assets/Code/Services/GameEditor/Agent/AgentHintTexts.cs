@@ -29,7 +29,7 @@ namespace BH.Services.GameEditor.Agent
             [AgentHintKey.ThemeUnset] =
                 "A {\"theme\": n} colour reads the theme the level's timeline sets, and this level sets none, so the slots read the game's default palette. Set one with levelkey game theme; resources_list themes lists the game's ready-made ones.",
             [AgentHintKey.SameLayerOrder] =
-                "Shapes on one effective layer draw by id, and of two the NEWER one draws BEHIND. Where shapes overlap, give the one on top a higher layer.",
+                "Two objects never share an effective layer while both play: a batch lifts the later one to the next free layer and says so. Give each object its own layer, the one on top the higher.",
             [AgentHintKey.ContextNotUndoable] =
                 "context_write saves straight to the level folder: it is no history step, and Undo does not revert it.",
         };

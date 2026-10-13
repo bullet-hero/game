@@ -219,5 +219,23 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.IsFalse(AgentVisionMath.TryPlaceLabel(placed, new int2(5, 92), new int2(20, 7), 100, 3, out _));
         }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Holds_TellsAQuadThatContainsAnotherFromOneThatOnlyOverlapsIt()
+        {
+            var quad = new[] { new float2(0, 0), new float2(4, 0), new float2(4, 4), new float2(0, 4) };
+            var inside = new[] { new float2(1, 1), new float2(3, 1), new float2(3, 3), new float2(1, 3) };
+            var across = new[] { new float2(3, 1), new float2(5, 1), new float2(5, 3), new float2(3, 3) };
+            var edge = new[] { new float2(0, 0), new float2(4, 0), new float2(4, 4), new float2(0, 4) };
+
+            Assert.IsTrue(AgentVisionMath.Holds(quad, inside));
+            Assert.IsFalse(AgentVisionMath.Holds(quad, across));
+            Assert.IsTrue(AgentVisionMath.Holds(quad, edge), "a cover of exactly the same rect holds it");
+            System.Array.Reverse(quad);
+            Assert.IsTrue(AgentVisionMath.Holds(quad, inside), "either winding");
+        }
     }
 }
