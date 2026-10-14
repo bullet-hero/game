@@ -22,6 +22,7 @@ that folder.
 | `Audio/` | every sound that is not a level's own | `Audio/CLAUDE.md` |
 | `Avatars/` | the avatar's body, rings and eyes | `Avatars/CLAUDE.md` |
 | `Build/` | which build this is, and what it carries | `Build/CLAUDE.md` |
+| `Cloud/` | the cloud-save seam, path mapping, sync record and decision table | `Docs/Architecture/CLOUD_SAVES.md` |
 | `Controls/` | the control core: devices, drivers, resolver, cursor | `Controls/CLAUDE.md` |
 | `Elements/` | custom controls and the press gestures | `Elements/CLAUDE.md` |
 | `Keybindings/` | the pure half of `KeybindingsService` | `Docs/Architecture/KEYBINDINGS.md` |

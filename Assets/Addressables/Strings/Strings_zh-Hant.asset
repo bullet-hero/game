@@ -14812,6 +14812,31 @@ MonoBehaviour:
     m_Localized: "\u5169\u500B\u8CC7\u6E90\u8981\u6C42\u95DC\u5361\u4F7F\u7528\u4E0D\u540C\u7684\u8A31\u53EF\u8B49"
     m_Metadata:
       m_Items: []
+  - m_Id: 42999564352352256
+    m_Localized: "\u5DF2\u5728Steam\u4E2D\u95DC\u9589\uFF1A\u8ACB\u5728Steam\u4E2D\u70BA\u9019\u6B3E\u904A\u6232\u958B\u555FSteam Cloud"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564385906688
+    m_Localized: "\u4E0A\u6B21\u540C\u6B65\uFF1A{0}"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186358984
+  - m_Id: 42999564608204800
+    m_Localized: "\u5C1A\u672A\u540C\u6B65"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204801
+    m_Localized: "\u5DF2\u958B\u555F\uFF1A\u9032\u5EA6\u3001\u8A2D\u5B9A\u548C\u95DC\u5361\u6703\u8DDF\u96A8\u4F60\u7684Steam\u8CEC\u6236"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204802
+    m_Localized: "\u96F2\u5B58\u6A94"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204803
+    m_Localized: "\u4E0D\u53EF\u7528\uFF1ASteam\u672A\u57F7\u884C"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15049,3 +15074,4 @@ MonoBehaviour:
         - id: 42828928534962176
         - id: 42828928534962177
         - id: 42828928534962178
+        - id: 42999564385906688

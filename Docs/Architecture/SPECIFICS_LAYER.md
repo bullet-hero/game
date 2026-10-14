@@ -31,7 +31,7 @@ here, and `Services` goes back to being about the game.
 | asmdef | Gate | Holds |
 |---|---|---|
 | `Specifics.Shared` | none | `Steam/` (workshop path math, install locations, library folders, the disk/query merge, `WorkshopItemClassifier`, `WorkshopTags`, `WorkshopRequestValidator`, and `Steam/Discord/DiscordUpdateThrottle`) `Storage/` (`ISafNative`, `SafContentStore`, `SafMimeTypes`) and `Store/` (`ReviewPromptPolicy`, `StoreReviewThrottle` - shared by every store integration) |
-| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]`, `overrideReferences` on the three `Facepunch.Steamworks.*.dll` | `SteamRuntime`, `SteamWorkshopItems` (the query + disk scan both sources share), `SteamWorkshopLevelSource`, `SteamWorkshopCollectionSource`, `SteamWorkshopPublisherImpl`, `SteamContentDescriptors`, `SteamWorkshopInstaller`; `Discord/` (`DiscordRuntime`, `DiscordPresenceInstaller`), referencing the vendored `Discord.Sdk` |
+| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]`, `overrideReferences` on the three `Facepunch.Steamworks.*.dll` | `SteamRuntime`, `SteamWorkshopItems` (the query + disk scan both sources share), `SteamWorkshopLevelSource`, `SteamWorkshopCollectionSource`, `SteamWorkshopPublisherImpl`, `SteamContentDescriptors`, `SteamWorkshopInstaller`; `Cloud/` (`SteamCloudStore`, `SteamCloudInstaller`); `Discord/` (`DiscordRuntime`, `DiscordPresenceInstaller`), referencing the vendored `Discord.Sdk` |
 | `Specifics.Android` | `defineConstraints: ["UNITY_ANDROID"]` | `SafNative` (JNI), `SafPickCallback`, `SafCallbackHelper`, `AndroidNativeStorage`, `AndroidStorageInstaller`, `AndroidLaunchArgsInstaller` |
 | `Specifics.GooglePlay` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_GOOGLEPLAY"]` | `PlayTaskListener` (a Play `Task` as a `UniTask`), `PlayActivity`, `PlayReview`, `PlayAppUpdate`, `GooglePlayInstaller` - all JNI, no Java of its own |
 | `Specifics.RuStore` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_RUSTORE"]` | `RuStoreTaskListener` (a RuStore `Task` as a `UniTask`), `RuStoreAvailability`, `RuStoreReview`, `RuStoreAppUpdate`, `RuStoreInstaller` - all JNI, no Java of its own |
@@ -52,6 +52,8 @@ therefore installs itself into a static field the lower layer owns, on
 - `Services.Shared/Steam/SteamWorkshopSourceProvider` (`Provider`, `CollectionProvider`,
   `Initializer`) and `SteamWorkshopPublisher` (`Publisher`, `OpenItemPage`) ←
   `Specifics.Steam/SteamWorkshopInstaller`
+- `Services.Shared/Cloud/CloudStoreProvider.Store` ← `Specifics.Steam/Cloud/SteamCloudInstaller`
+  (`CLOUD_SAVES.md`)
 - `Services.Shared/Steam/Discord/DiscordPresence` (`Initializer`, `Sink`) ←
   `Specifics.Steam/Discord/DiscordPresenceInstaller`
 - `Services.Shared/Storage/NativeStorageProvider` ← `Specifics.Android/AndroidStorageInstaller`

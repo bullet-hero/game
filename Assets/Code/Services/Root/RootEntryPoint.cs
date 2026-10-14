@@ -6,6 +6,7 @@ using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Versions;
 using BH.Services.Root.Services;
+using BH.Services.Root.Services.Cloud;
 using BH.Services.Root.Services.ProfileTransfer;
 using BH.Services.Shared;
 using BH.Services.Shared.Steam;
@@ -36,6 +37,7 @@ namespace BH.Services.Root
         private readonly GameSavesService _saves;
         private readonly GameSavesFlow _savesFlow;
         private readonly ProfileTransferService _profileTransfer;
+        private readonly CloudSyncService _cloud;
 
         private readonly CompositeDisposable _disposables = new();
 
@@ -43,8 +45,9 @@ namespace BH.Services.Root
             PlayerService playerService, FileLoaderService fileLoader, ControlService controls,
             StatisticsService statistics, LaunchArgsService launchArgs, UserLogger logger,
             BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
-            ProfileTransferService profileTransfer)
+            ProfileTransferService profileTransfer, CloudSyncService cloud)
         {
+            _cloud = cloud;
             _profileTransfer = profileTransfer;
             _saves = saves;
             _savesFlow = savesFlow;
@@ -66,9 +69,9 @@ namespace BH.Services.Root
             BHLogger.Log<RootEntryPoint>(VersionText.Current(_buildSpec.BuildType));
 
             // Steam decides what a session is within a second of launch, so this runs first and is NOT
-            // awaited (nothing here needs the answer). Main thread only: the Steam pipe is thread-bound,
-            // hence a forgotten UniTask.
-            InitializeSteam().Forget();
+            // awaited here; only the cloud reconcile below waits for it. Main thread only: the Steam
+            // pipe is thread-bound.
+            var steam = InitializeSteam();
 
             // Multi-finger tracking (a second finger as dash, one finger per on-screen control) needs
             // EnhancedTouch, and nothing else in the project enables it. Enabled before the first screen
@@ -103,6 +106,10 @@ namespace BH.Services.Root
             // On every launch while the newer files are still there - the mode is never persisted,
             // so neither is the answer. It opens over whatever screen booted.
             _savesFlow.AskAtStartupAsync(cancellation).Forget();
+
+            // After both loads, over the screen that booted: a pull is applied live, like a profile import.
+            await steam;
+            _cloud.ReconcileAsync().Forget();
         }
 
         public void Dispose()
@@ -155,7 +162,7 @@ namespace BH.Services.Root
         // One frame, so the container finishes building before a native call can hold anything up,
         // and no more than one - the whole point is to be inside the window Steam is still deciding
         // in. PlayerLoopTiming.Initialization is the earliest resume point of the next frame.
-        private async UniTaskVoid InitializeSteam()
+        private async UniTask InitializeSteam()
         {
             await UniTask.Yield(PlayerLoopTiming.Initialization);
 

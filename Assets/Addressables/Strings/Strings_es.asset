@@ -14812,6 +14812,31 @@ MonoBehaviour:
     m_Localized: Dos recursos exigen licencias distintas para el nivel
     m_Metadata:
       m_Items: []
+  - m_Id: 42999564352352256
+    m_Localized: Desactivado en Steam - activa Steam Cloud en las propiedades del juego en Steam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564385906688
+    m_Localized: "\xDAltima sincronizaci\xF3n: {0}"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 42999564608204800
+    m_Localized: "A\xFAn sin sincronizar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204801
+    m_Localized: "Activado - tu progreso, configuraci\xF3n y niveles siguen a tu cuenta de Steam"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204802
+    m_Localized: Guardado en la nube
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204803
+    m_Localized: "No disponible - Steam no se est\xE1 ejecutando"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15049,3 +15074,4 @@ MonoBehaviour:
         - id: 42828928534962176
         - id: 42828928534962177
         - id: 42828928534962178
+        - id: 42999564385906688

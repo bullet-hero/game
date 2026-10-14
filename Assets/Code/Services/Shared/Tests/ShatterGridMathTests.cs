@@ -30,6 +30,22 @@ namespace BH.Services.Shared.Tests
             }
         }
 
+        // Two translucent cells must not overlap: the shared strip is blended twice and draws a grid.
+
+        [TestCase(0.5f)]
+        [TestCase(0.999f)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TranslucentCells_TileExactly(float alpha)
+        {
+            var size = ShatterGridMath.CellSizeFor(alpha);
+            var step = ShatterGridMath.CellPosition(1).x - ShatterGridMath.CellPosition(0).x;
+
+            Assert.AreEqual(step, size, Tolerance);
+            Assert.Greater(ShatterGridMath.CellSizeFor(1f), step, "an opaque cell still overlaps its seam");
+        }
+
         // The grid has to be centred, or a body that loses its rim drifts instead of thinning.
 
         [Test]
@@ -204,7 +220,7 @@ namespace BH.Services.Shared.Tests
                 var x = i % ShatterGridMath.Side;
                 var y = i / ShatterGridMath.Side;
                 var onRim = x == 0 || y == 0
-                            || x == ShatterGridMath.Side - 1 || y == ShatterGridMath.Side - 1;
+                                   || x == ShatterGridMath.Side - 1 || y == ShatterGridMath.Side - 1;
 
                 if (onRim)
                 {
@@ -267,7 +283,8 @@ namespace BH.Services.Shared.Tests
 
             var alive = 0;
             for (var i = 0; i < ShatterGridMath.CellCount; i++)
-                if (ShatterGridMath.CellAlpha(ranks[i], wholeness) > 0f) alive++;
+                if (ShatterGridMath.CellAlpha(ranks[i], wholeness) > 0f)
+                    alive++;
 
             Assert.GreaterOrEqual(alive, atLeast);
             Assert.LessOrEqual(alive, atMost);

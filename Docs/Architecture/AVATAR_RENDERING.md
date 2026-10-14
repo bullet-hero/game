@@ -56,6 +56,10 @@ shape is what this wanted to be and is not drawable, so the shell is built out o
   edge travelling inwards. The vanish points are squeezed by that same width, which is what keeps both
   ends exact: wholeness 1 is every cell solid, 0 is every cell gone. A cell at alpha 0 is turned off
   rather than drawn transparent - 50 invisible squares still cost draws.
+- **A cell's size follows its alpha** (`ShatterGridMath.CellSizeFor`). An opaque cell is `CellSize`, a
+  fiftieth over `1/Side`, so an exact shared edge cannot show a seam under MSAA; a translucent one is
+  `ExactCellSize`, because there the overlap strip is blended twice and draws a darker grid. The
+  shadow (`colorShadow` is translucent by default), a ghost and a cell mid-fade all tile exactly.
 - **The rank is built once per seed, not per frame.** Comparing a per-cell score against wholeness
   directly needs no state - and three weighted terms summed are a BELL, so wholeness 0.25 left 0 cells
   and 0.75 left 63 (measured, at the 8x8 the grid started as). Ranking spreads them by construction:

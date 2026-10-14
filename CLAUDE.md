@@ -353,6 +353,7 @@ Read the row that matches the question you arrived with.
 | Where does the beat grid come from, and what reads it? | `Docs/Editor/TIMELINES.md`, "The Beat window" |
 | Where does a lost run come back to? | `Docs/Architecture/CHECKPOINTS.md` |
 | What does the menu draw behind its buttons? | `Docs/Issues/MENU_BACKGROUND_HISTORY.md` (section 10 is what shipped) |
+| How does a profile follow a Steam account? What syncs, and who wins a conflict? | `Docs/Architecture/CLOUD_SAVES.md` |
 | What has a player done, and where is it kept? | `Assets/Code/Services/Shared/Statistics/CLAUDE.md` |
 | How does a prefab placement diverge from its template? | `Assets/Plugins/BH.SDK/Docs/PREFAB_PLACEMENT.md` |
 | What happens in one simulated frame, and why can't a buffer be resized freely? | `Docs/Architecture/FRAME_SIMULATION.md` |

@@ -1,7 +1,7 @@
 # Steam Cloud saves - implementation plan
 
-Date: 2026-10-13. Planned against gv 1.1.x. **Not executed. Every decision in the table below was
-confirmed by the author on 2026-10-13; the plan is ready for step 0.1.**
+Date: 2026-10-13. Planned against gv 1.1.x. Every decision in the table below was confirmed by the
+author on 2026-10-13. **Executed and verified on 2026-10-14 - see "Execution status" at the end.**
 
 **Goal:** in the three `*_STEAM` builds the player's progress, settings and own levels follow their
 Steam account between machines (desktop PC, laptop, Steam Deck) with no button to press: every write
@@ -297,3 +297,58 @@ B6. Docs updated for levels.
 - Any change to `UserSettings` (no bump in this plan).
 - Moving `Graphics`/`Controls` out of `settings.json` - would be a bump and a migration; keeping them
   local on pull is enough.
+
+## Execution status
+
+2026-10-14. Steps 0.1 (author, Steamworks) and A1-B6 are done; the subsystem is described in
+`Docs/Architecture/CLOUD_SAVES.md`, which replaced this plan's "Mechanism" section as the record.
+
+**Done after the first pass:**
+
+1. **0.2 - the spike** ran on the author's `WIN_STEAM_Debug gv1.3.0` build (launched with `-force-d3d11`;
+   the D3D12 start-up failure of a development build is `Docs/TROUBLESHOOTING.md`, "Builds"). `/` is
+   accepted, names are case-insensitive, `FileTime` is UTC. Two limits the plan did not know: a zero-byte
+   write is refused, and a name over `CloudPaths.MaxNameLength` is listed cut short. Both are handled and
+   recorded in `CLOUD_SAVES.md`, "Steam's own limits". The spike file is deleted.
+2. **A deleted statistics file no longer comes back** (the author chose the three-way delete on
+   2026-10-14, replacing A4's "never deletes"): `ClearAllAsync` and `DeleteLevelAsync` delete files and
+   flush nothing, so a statistics file this side recorded and lost is now deleted on the other side when
+   that side did not change since (`CloudSyncAction.DeleteCloud`/`DeleteLocal`); a delete loses to new
+   play. Settings and the library still never delete.
+
+**Hand checks:** the author ran the checks in Verification on 2026-10-14 and reported every one
+passing. Before them Steam Cloud had to be ticked in the game's own Steam properties: the account the
+spike ran under reported `IsCloudEnabledForApp` false. Left for release: "developers only" OFF in
+Steamworks (`CLOUD_SAVES.md`, "Steamworks").
+
+**Absorbed corrections** (facts that differed from the plan; nothing changes what is built):
+
+- `InitializeSteam` runs BEFORE `LoadSettings`, not after; it is awaited by `RootEntryPoint` right
+  before the reconcile, which runs after both loads and after `Boot`.
+- `DocumentWritten` is raised by `Save`, `SaveBlocking` and `SaveAtomic` (`WriteAtomic` is static).
+  Level and library writes raise nothing, so they leave the machine at the final push
+  (`CloudSyncEngine.PushAll`) and at the next reconcile.
+- `InMemoryCloudStore` lives in `Services.Root.Tests` (its user); `Services.Root.Tests` does not
+  reference `Services.Shared.Tests`. `CloudManifestTests` is at the SDK's flat `Tests/` root, the
+  models at `Models/`. No Roslyn rebuild was needed: nothing under `Roslyn/` changed.
+- The decisions are split out of the service so they test over a temp folder:
+  `CloudSyncEngine` (files) and `CloudLevelSync` (levels); `StatisticsStore` cannot be pointed at one.
+- `CloudSyncState` keeps TWO hashes per name (local, cloud): a pulled settings file is rewritten with
+  this machine's `Graphics`/`Controls`, so the sides legitimately differ after a sync. Settings are
+  hashed without those two sections, so a screen-only change never outranks another machine's newer
+  language.
+- `ICloudStore` gained `State` (the Settings row's three states) and `Closing` (the final push hook,
+  `SteamRuntime.BeforeShutdown` behind it).
+- `EditorService.Delete` records a tombstone too: it is the other way a level is deleted.
+- Suppressed saves sync nothing in either direction, not only "push nothing": a pull is a write.
+
+**Measured:** Pinpoint assemblies after A8 and after B5 (`Services.Shared.Tests`,
+`Services.Root.Tests`, `BH.SDK.Tests`, plus `Core.Tests` and `Services.GameEditor.Tests`, whose code
+changed): 5814/5814; `Shared.Tests` + `Services.Shared.Tests` + `Services.Root.Tests` after the
+last edits: 2325/2325; the SDK headless: 2169/2169. `Specifics.Steam` under the throwaway csproj: zero
+errors.
+
+After the three-way statistics delete and the Steam limits (unity-mcp was down for that pass):
+`Services.Shared`, and `Services.Root` with every cloud test, compile with zero errors under throwaway
+csprojs over `Library/ScriptAssemblies`; the author ran the suite in the Editor and reported every test
+passing (the run wrote no `TestResults.xml`, so no numbers are recorded here).

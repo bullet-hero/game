@@ -9,7 +9,7 @@ everything a build has because of WHERE it ships or WHAT it runs on, one assembl
 | Assembly | Gate | Owns |
 |---|---|---|
 | `Specifics.Shared` | none | the pure, tested half: `Steam/` (Workshop path math and merge, classifier, tags, request validator, `Steam/Discord/DiscordUpdateThrottle`), `Storage/` (`ISafNative`, `SafContentStore`, `SafMimeTypes`), `Store/` (`ReviewPromptPolicy`, `StoreReviewThrottle`) |
-| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]` | Facepunch client, Workshop sources and publisher, `Discord/` Rich Presence |
+| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]` | Facepunch client, Workshop sources and publisher, `Cloud/` Steam Cloud store, `Discord/` Rich Presence |
 | `Specifics.Android` | `defineConstraints: ["UNITY_ANDROID"]` | SAF over JNI, the storage and launch-argument installers |
 | `Specifics.GooglePlay` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_GOOGLEPLAY"]` | Play In-App Review and In-App Updates over JNI, `GooglePlayInstaller` |
 | `Specifics.RuStore` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_RUSTORE"]` | RuStore review and updates over JNI, `RuStoreInstaller` |
@@ -52,6 +52,7 @@ everything a build has because of WHERE it ships or WHAT it runs on, one assembl
 
 - `Docs/Architecture/SPECIFICS_LAYER.md` - why the layer exists, the assemblies, the three rules
   and every seam with its installer.
+- `Docs/Architecture/CLOUD_SAVES.md` - Steam Cloud: what syncs, the three-way rule, levels, tombstones.
 - `Docs/Architecture/STEAM_INTEGRATION.md` - the Workshop (two item kinds, identity, tags, limits,
   staging, descriptors), the compile check, Discord Rich Presence.
 - `Docs/Architecture/ANDROID_STORAGE.md` - SAF: the capability model, consent screens, threading,

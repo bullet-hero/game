@@ -20,12 +20,18 @@ namespace BH.Services.Shared.Avatars
         /// <summary> How many cells a whole body is made of. </summary>
         public const int CellCount = Side * Side;
 
-        // A HAIR OVER 1/Side, because two cells sharing an exact edge show a seam under MSAA: the
-        // edge lands mid-pixel and neither cell covers it fully. The overlap is a fiftieth of a cell
-        // and is invisible; the seam was not.
+        // A HAIR OVER 1/Side for an OPAQUE cell only: an exact shared edge shows a seam under MSAA.
+        // A translucent cell takes the exact size - its overlap is a strip blended twice, a visible grid.
 
-        /// <summary> Size of one cell, in the body's own 1x1 space. </summary>
+        /// <summary> Size of an opaque cell, in the body's own 1x1 space. </summary>
         public const float CellSize = 1.02f / Side;
+
+        /// <summary> Size of a translucent cell: exact, so no strip is blended twice. </summary>
+        public const float ExactCellSize = 1f / Side;
+
+        /// <summary> The size a cell drawn at <paramref name="alpha"/> takes. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float CellSizeFor(float alpha) => alpha >= 1f ? CellSize : ExactCellSize;
 
         // Three weights summing to one: the rim goes first (distance), a few tears (wound), noise. The rim
         // decides because the lit/ghost front IS the health reading. AVATAR_HUD_HISTORY.md
@@ -142,6 +148,7 @@ namespace BH.Services.Shared.Avatars
                     order[j + 1] = order[j];
                     j--;
                 }
+
                 order[j + 1] = cell;
             }
 

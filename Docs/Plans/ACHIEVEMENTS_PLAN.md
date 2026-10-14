@@ -27,9 +27,9 @@ the `ANDROID_GOOGLEPLAY` build to Play Games Services, and on those two the plat
 - **Depends on `GOOGLE_PLAY_INTEGRATION_PLAN_COMPLETED.md`** for Phase C only: that plan creates
   `Specifics.GooglePlay`, the gated `GooglePlay.androidlib` module and `PlayTaskListener`. Phases A,
   B and D do not wait for it.
-- **Interlocks with `STEAM_CLOUD_PLAN.md`** (not executed either): `stats/achievements.json` lies
-  under `stats/`, which that plan syncs. Its A4/A7/A8 already say the file merges by union; step A12
-  here covers the case where the cloud plan landed first.
+- **Interlocks with `STEAM_CLOUD_PLAN_COMPLETED.md`** (executed 2026-10-14): `stats/achievements.json`
+  lies under `stats/`, which that plan syncs. The cloud plan landed first, so step A12 here adds the
+  union rule.
 
 ### Decisions (confirmed by the author, 2026-10-13)
 
@@ -323,7 +323,7 @@ screen's labels, `achievement_hidden(_desc)`, `achievement_unlocked_toast` - eve
 through `localization-sync` (read `Assets/Addressables/CLAUDE.md` first). Russian and English written
 here; the other languages follow the procedure their localization plans used.
 
-A12. Steam Cloud interlock: if `STEAM_CLOUD_PLAN.md` is still active, nothing to do (its A4/A7/A8
+A12. Steam Cloud interlock: if `STEAM_CLOUD_PLAN*.md` is still active, nothing to do (its A4/A7/A8
 carry the union rule). If it is `_COMPLETED`, add the union rule to `CloudSyncPlanner` /
 `CloudSyncService` with case (f) in `CloudSyncServiceTests`.
 

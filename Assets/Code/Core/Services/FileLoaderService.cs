@@ -97,9 +97,15 @@ namespace BH.Core.Services
         /// <summary> Raised on the main thread each time <c>settings.json</c> was written. </summary>
         public event Action SettingsWritten;
 
-        private void NotifyWritten(string path)
+        /// <summary> Raised after every document <see cref="Save{TValue}"/>,
+        /// <see cref="SaveBlocking{TValue}"/> or <see cref="SaveAtomic{TValue}"/> committed, with the path
+        /// as the caller passed it. Never for a write that was skipped or failed. </summary>
+        public event Action<BasePathType, string> DocumentWritten;
+
+        private void NotifyWritten(BasePathType pathType, string path)
         {
             if (path == FileNames.SettingsFileName) SettingsWritten?.Invoke();
+            DocumentWritten?.Invoke(pathType, path);
         }
 
         /// <summary> Writes a document atomically, off the main thread. Writes nothing for
@@ -119,7 +125,7 @@ namespace BH.Core.Services
             await UniTask.RunOnThreadPool(() => WriteAtomic(uri, text, WriteDurability.Buffered),
                 cancellationToken: token);
             BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
-            NotifyWritten(path);
+            NotifyWritten(pathType, path);
         }
 
         // Synchronous ONLY for Application.quitting, where an awaited write never resumes; still atomic.
@@ -135,7 +141,7 @@ namespace BH.Core.Services
                 var text = _serializationService.SerializeData(value);
                 WriteAtomic(uri, text, WriteDurability.Flushed);
                 BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
-                NotifyWritten(path);
+                NotifyWritten(pathType, path);
             }
             catch (Exception e)
             {
@@ -157,6 +163,7 @@ namespace BH.Core.Services
             await UniTask.RunOnThreadPool(() => WriteAtomic(uri, text, WriteDurability.Buffered),
                 cancellationToken: token);
             BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
+            NotifyWritten(pathType, path);
         }
 
         // The ONE write primitive: atomic against a dying process, durable per WriteDurability. The random
@@ -170,6 +177,12 @@ namespace BH.Core.Services
         public static void WriteTextAtomic(string path, string text,
             WriteDurability durability = WriteDurability.Buffered)
             => WriteAtomic(path, text, durability);
+
+        /// <summary> The same atomic write for bytes that are already final (a file copied verbatim).
+        /// Throws when the write did not land. </summary>
+        public static void WriteBytesAtomic(string path, byte[] bytes,
+            WriteDurability durability = WriteDurability.Buffered)
+            => WriteAtomic(path, bytes, durability);
 
         private static void WriteAtomic(string uri, byte[] bytes, WriteDurability durability)
         {

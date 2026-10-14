@@ -14812,6 +14812,31 @@ MonoBehaviour:
     m_Localized: "Dois recursos exigem licen\xE7as diferentes para o n\xEDvel"
     m_Metadata:
       m_Items: []
+  - m_Id: 42999564352352256
+    m_Localized: Desativado na Steam - ative o Steam Cloud nas propriedades do jogo na Steam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564385906688
+    m_Localized: "\xDAltima sincroniza\xE7\xE3o: {0}"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359334
+  - m_Id: 42999564608204800
+    m_Localized: "Ainda n\xE3o sincronizado"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204801
+    m_Localized: "Ativado - seu progresso, configura\xE7\xF5es e n\xEDveis acompanham sua conta Steam"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204802
+    m_Localized: Salvamento na nuvem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204803
+    m_Localized: "Indispon\xEDvel - a Steam n\xE3o est\xE1 em execu\xE7\xE3o"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15049,3 +15074,4 @@ MonoBehaviour:
         - id: 42828928534962176
         - id: 42828928534962177
         - id: 42828928534962178
+        - id: 42999564385906688

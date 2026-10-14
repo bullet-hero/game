@@ -24,6 +24,7 @@ using BH.Services.Shared.Utils;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 using BH.Services.Root.Services.Bots;
+using BH.Services.Root.Services.Cloud;
 using BH.Services.Root.Services.ProfileTransfer;
 using BH.Services.Shared;
 using BH.Services.Shared.Agent;
@@ -262,6 +263,8 @@ namespace BH.Services.Root
             // imports a whole profile; EditorScope resolves this same instance from its parent.
             builder.Register<FileSystemService>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalSettingsService>(Lifetime.Singleton).AsSelf();
+            // Cloud saves; idle in a build without a store (CloudStoreProvider).
+            builder.Register<CloudSyncService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             // The MCP bridge: one registry of method handlers, the listener that feeds it, and the handlers
             // every screen answers. The editor scope adds its own on top (Docs/Plans/LEVEL_MCP_PLAN_COMPLETED.md).
@@ -496,6 +499,7 @@ namespace BH.Services.Root
             // The Other tab's storage rows, adopted by SettingsView exactly as the two above are.
             builder.RegisterViewUnmanaged<CacheCleanupView>(root, "cache-cleanup-panel");
             builder.RegisterViewUnmanaged<ProfileTransferView>(root, "profile-transfer-panel");
+            builder.RegisterViewUnmanaged<CloudStatusView>(root, "cloud-status-panel");
 
             // The Game Editor tab's MCP foldout, adopted by SettingsView the same way.
             builder.RegisterViewUnmanaged<McpSettingsView>(root, "mcp-settings-panel");

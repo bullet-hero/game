@@ -2,6 +2,7 @@
 using System.Threading;
 using BH.Core.Models;
 using BH.Core.Services;
+using BH.Services.Root.Services.Cloud;
 using BH.Services.Shared.Progress;
 using BH.Shared.Logging;
 using BH.Shared.Progress;
@@ -22,11 +23,13 @@ namespace BH.Services.Root.Services
         private readonly StatisticsService _statistics;
         private readonly BusyGateService _busy;
         private readonly LoadingScreenService _loading;
+        private readonly CloudSyncService _cloud;
 
         public LevelDeleteService(LevelLoaderService levelLoader, LevelsCache levelsCache,
             LevelsExplorer levelsExplorer, StatisticsService statistics,
-            BusyGateService busy, LoadingScreenService loading)
+            BusyGateService busy, LoadingScreenService loading, CloudSyncService cloud)
         {
+            _cloud = cloud;
             _levelLoader = levelLoader;
             _levelsCache = levelsCache;
             _levelsExplorer = levelsExplorer;
@@ -59,11 +62,12 @@ namespace BH.Services.Root.Services
             using var session = _loading.Begin(LoadingStage.Deleting);
 
             var levelId = info.Meta.LevelId;
+            var own = _levelsExplorer.IsWritable(info);
 
             // A READ-ONLY SOURCE LETS GO FIRST (the workshop unsubscribes), or the folder deleted
             // below comes straight back with the next download. A source that cannot release keeps
             // its folder, and a level from a source with no release step is not deletable at all.
-            if (!_levelsExplorer.IsWritable(info))
+            if (!own)
             {
                 var releasable = _levelsExplorer.ReleasableSourceOf(info);
                 if (releasable == null) return false;
@@ -84,6 +88,8 @@ namespace BH.Services.Root.Services
             // A metadata-less stub of a non-Guid folder carries LevelId.Null and owns nothing here.
             if (levelId.IsEnabled())
             {
+                // Only the player's own levels sync, so only their deletion travels.
+                if (own) _cloud.RecordDeletion(levelId);
                 if (deleteStatistics) await _statistics.DeleteLevelAsync(levelId);
                 if (deleteBackups) await LevelBackupService.DeleteBackups(levelId);
             }

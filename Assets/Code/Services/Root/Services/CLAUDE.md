@@ -42,6 +42,8 @@ the layer-wide invariants. This file is folder-local.
   `LevelsExplorer.Fetch`; `LevelCacheCleanupService` resolves its plan BEFORE the confirmation and an
   orphan sweep refuses an empty scan. `LevelsCache` keys on the RESOLVED BASE (the dedup).
   `Docs/Architecture/LEVEL_BROWSER.md`.
+- **`Cloud/CloudSyncService` never pushes before its one reconcile** and syncs nothing while saves are
+  suppressed; a level deleted here must reach `RecordDeletion` or it comes back. `CLOUD_SAVES.md`.
 - **A profile import never writes into the profile until the end** - staging under
   `profile-backups/`, one backup, a journalled rename swap, statistics suspended.
   `Docs/Architecture/PROFILE_TRANSFER.md`.
@@ -77,4 +79,5 @@ the layer-wide invariants. This file is folder-local.
 | Level cache, explorer, delete and cleanup | `Docs/Architecture/LEVEL_BROWSER.md` ("The root half") |
 | Statistics store and service | `Docs/Issues/STATISTICS_HISTORY.md` |
 | Profile export/import | `Docs/Architecture/PROFILE_TRANSFER.md` |
+| Cloud saves: reconcile, mirror, final push, levels as units | `Docs/Architecture/CLOUD_SAVES.md` |
 | Bots | `Docs/Bots/README.md` |

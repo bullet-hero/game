@@ -380,7 +380,6 @@ namespace BH.Services.Shared.Avatars
             levelState.ShapeInstances.ColorStates.SetElement(RightHandId, 0, colorHandsState);
 
 
-
             var moveState = levelState.EffectInstances.States[MoveEffectId];
             var dashState = levelState.EffectInstances.States[DashEffectId];
             var damageState = levelState.EffectInstances.States[DamageEffectId];
@@ -555,8 +554,6 @@ namespace BH.Services.Shared.Avatars
                 return;
             }
 
-            var cellScale = new float2(ShatterGridMath.CellSize);
-
             // A CELL AT ALPHA 0 IS TURNED OFF RATHER THAN DRAWN TRANSPARENT: a fully faded square
             // still costs a draw, and there are 50 of them across the two grids. A ghosted grid never
             // reaches alpha 0, so its 25 cells are always drawn.
@@ -573,7 +570,8 @@ namespace BH.Services.Shared.Avatars
 
                 levelState.Instances.Positions[cellIds[i], 0] =
                     new Float2KeyState(ShatterGridMath.CellPosition(i));
-                levelState.Instances.Scales[cellIds[i], 0] = new Float2KeyState(cellScale);
+                levelState.Instances.Scales[cellIds[i], 0] =
+                    new Float2KeyState(new float2(ShatterGridMath.CellSizeFor(cellColor.w)));
                 levelState.ShapeInstances.ColorStates.SetElement(cellIds[i], 0,
                     Color4X4KeyState.GetDefault(cellColor));
             }

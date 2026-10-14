@@ -14830,6 +14830,31 @@ MonoBehaviour:
     m_Localized: "Zwei Ressourcen verlangen verschiedene Lizenzen f\xFCr das Level"
     m_Metadata:
       m_Items: []
+  - m_Id: 42999564352352256
+    m_Localized: In Steam aus - schalte Steam Cloud in den Eigenschaften des Spiels in Steam ein
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564385906688
+    m_Localized: 'Letzte Synchronisierung: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359348
+  - m_Id: 42999564608204800
+    m_Localized: Noch nicht synchronisiert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204801
+    m_Localized: An - Fortschritt, Einstellungen und Levels folgen deinem Steam-Konto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204802
+    m_Localized: "Cloud-Spielst\xE4nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204803
+    m_Localized: "Nicht verf\xFCgbar - Steam l\xE4uft nicht"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15067,3 +15092,4 @@ MonoBehaviour:
         - id: 42828928534962176
         - id: 42828928534962177
         - id: 42828928534962178
+        - id: 42999564385906688

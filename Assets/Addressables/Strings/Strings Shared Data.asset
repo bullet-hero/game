@@ -14579,6 +14579,30 @@ MonoBehaviour:
     m_Key: editor_publish-rule_resource-share-alike-conflict
     m_Metadata:
       m_Items: []
+  - m_Id: 42999564352352256
+    m_Key: settings_cloud_disabled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564385906688
+    m_Key: settings_cloud_last-sync
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204800
+    m_Key: settings_cloud_never
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204801
+    m_Key: settings_cloud_on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204802
+    m_Key: settings_cloud_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204803
+    m_Key: settings_cloud_unavailable
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

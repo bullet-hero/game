@@ -45,3 +45,9 @@ and keeps the short form of the traps below. This file is where the longer cause
 | A rewritten `project://` reference in a `.uxml` comes out mangled | **A regex over the URL ate the closing `&quot;`**, and names with spaces fare worst. |
 | A long heredoc writes nothing and reports nothing | **Bash heredocs break here on quoting.** Use `Write`, or a python script in the scratchpad. |
 | `Import Strings` refuses with `<file>:<line>: ...` | **The string YAML is a strict subset.** Only `# comment`, `key: "…"` and `key: \|-` with two-space-indented lines are read; fix that line, or edit the table and Export. See the `localization-sync` skill. |
+
+## Builds
+
+| Symptom | Cause |
+|---|---|
+| A `*_Debug` (development) Windows build exits with code 1 right after `Direct3D: ... Driver:` in `Player.log`, no crash dump, while the Release build of the same code starts | **The D3D12 debug layer a development build ships, `D3D12/d3d12SDKLayers.dll`.** With it in place the process dies before any managed code runs (the log never reaches `Initializing input`); renamed away, or with `-force-d3d11`, the same build starts. Measured on 2026-10-14 (`WIN_STEAM_Debug gv1.3.0`, RTX 4060 Ti, driver 32.0.15.9579). Not the game's code, so nothing in the repository changes: launch a development build with `-force-d3d11`, or delete that one file from its output. |

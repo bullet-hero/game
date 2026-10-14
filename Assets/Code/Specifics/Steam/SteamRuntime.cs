@@ -28,6 +28,9 @@ namespace BH.Specifics.Steam
             _initialized = SteamClient.IsValid;
             _attempted = _initialized;
 
+            // A static event outlives the Play session, and the last session's handlers are disposed.
+            BeforeShutdown = null;
+
             // Subscribed HERE and unconditionally, not after Init: `Application.quitting` is a multicast
             // delegate and an earlier handler's exception abandons the rest, so a lazy subscription would run
             // LAST. `-=` first, or each run would stack one.
@@ -145,10 +148,24 @@ namespace BH.Specifics.Steam
         }
 #endif
 
+        /// <summary> Raised on the main thread right before the client goes down, while it still
+        /// answers: the last moment anything can be written to it. </summary>
+        public static event Action BeforeShutdown;
+
         private static void Shutdown()
         {
             Application.quitting -= Shutdown;
             if (!_initialized) return;
+
+            try
+            {
+                BeforeShutdown?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                // The client must still go down; a handler failing is logged, never a reason to leave it up.
+                BHLogger.LogError($"A BeforeShutdown handler threw ({exception})", null, nameof(SteamRuntime));
+            }
 
             _initialized = false;
 

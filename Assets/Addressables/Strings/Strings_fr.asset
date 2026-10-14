@@ -14812,6 +14812,31 @@ MonoBehaviour:
     m_Localized: "Deux ressources exigent des licences diff\xE9rentes pour le niveau"
     m_Metadata:
       m_Items: []
+  - m_Id: 42999564352352256
+    m_Localized: "D\xE9sactiv\xE9es dans Steam - active Steam Cloud dans les propri\xE9t\xE9s du jeu sur Steam"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564385906688
+    m_Localized: "Derni\xE8re synchronisation\_: {0}"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 42999564608204800
+    m_Localized: "Pas encore synchronis\xE9es"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204801
+    m_Localized: "Activ\xE9es - ta progression, tes param\xE8tres et tes niveaux suivent ton compte Steam"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204802
+    m_Localized: Sauvegardes cloud
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204803
+    m_Localized: "Indisponibles - Steam n'est pas lanc\xE9"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15049,3 +15074,4 @@ MonoBehaviour:
         - id: 42828928534962176
         - id: 42828928534962177
         - id: 42828928534962178
+        - id: 42999564385906688

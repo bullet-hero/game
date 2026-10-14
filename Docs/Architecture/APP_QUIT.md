@@ -19,6 +19,11 @@ must reach the disk lives: `StatisticsStore.FlushBlocking`, the settings debounc
 (an awaited write started there never resumes - the editor tears the domain down and a build exits
 the process), which is what `FileLoaderService.SaveBlocking` exists for.
 
+`SteamRuntime.Shutdown` is subscribed on `SubsystemRegistration`, so it runs FIRST among the
+`Application.quitting` handlers, and raises `SteamRuntime.BeforeShutdown` before it takes the client
+down. The cloud sync's final push hangs there and flushes statistics and settings itself; the handlers
+after it find nothing left to write (`CLOUD_SAVES.md`, "When it runs").
+
 ## The screen unload on quit (`ScopeManager`)
 
 **The active screen is unloaded on `Application.quitting` as well as from `Dispose`, and both are

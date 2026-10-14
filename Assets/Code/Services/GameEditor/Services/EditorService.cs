@@ -22,6 +22,7 @@ using BH.SDK.Serialization.Serializers;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
+using BH.Services.Root.Services.Cloud;
 using BH.Services.Shared;
 using BH.Services.Shared.Progress;
 using BH.Shared.Logging;
@@ -82,8 +83,9 @@ namespace BH.Services.GameEditor.Services
             OperationBuffer operationBuffer, PlayerService playerService, UserLogger logger,
             EditorAvatarService editorAvatar, LevelPlayer levelPlayer,
             BusyGateService busy, LoadingScreenService loading, LevelBackupService backups,
-            LevelProtectionService protection, LowMemoryService lowMemory)
+            LevelProtectionService protection, LowMemoryService lowMemory, CloudSyncService cloud)
         {
+            _cloud = cloud;
             _lowMemory = lowMemory;
             _protection = protection;
             _gameData = gameData;
@@ -108,6 +110,7 @@ namespace BH.Services.GameEditor.Services
         // OperationGraph.DropAbandonedBranches. The level model, the open LevelState and the live undo line
         // stay.
         private readonly LowMemoryService _lowMemory;
+        private readonly CloudSyncService _cloud;
 
         /// <summary> Why the last level load ended the way it did. A view asks this to tell a
         /// declined passphrase apart from a damaged file. </summary>
@@ -848,8 +851,10 @@ namespace BH.Services.GameEditor.Services
             _gameData.AssertMeta();
 
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
+            var levelId = _gameData.MetaInfo.Meta.LevelId;
             DisposeLevel();
             await _levelLoader.DeleteLevel(levelDirectory);
+            _cloud.RecordDeletion(levelId);
 
             HasOpenLevel = false;
             _levelDeleted.OnNext(Unit.Default);

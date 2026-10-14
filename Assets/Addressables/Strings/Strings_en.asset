@@ -15626,6 +15626,31 @@ MonoBehaviour:
     m_Localized: Two resources demand different licenses for the level
     m_Metadata:
       m_Items: []
+  - m_Id: 42999564352352256
+    m_Localized: Off in Steam - turn Steam Cloud on in the game's properties in Steam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564385906688
+    m_Localized: 'Last sync: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 42999564608204800
+    m_Localized: Not synced yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204801
+    m_Localized: On - your progress, settings and levels follow your Steam account
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204802
+    m_Localized: Cloud saves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42999564608204803
+    m_Localized: Unavailable - Steam is not running
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15863,3 +15888,4 @@ MonoBehaviour:
         - id: 42828928534962176
         - id: 42828928534962177
         - id: 42828928534962178
+        - id: 42999564385906688

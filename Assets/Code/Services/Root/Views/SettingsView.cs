@@ -171,6 +171,7 @@ namespace BH.Services.Root.Views
             ControlsDeviceView controlsDevice, KeybindingsView keybindingsView,
             ProfileView profileView, CacheCleanupView cacheCleanupView,
             ProfileTransferView profileTransferView, ProfileTransferService profileTransfer,
+            CloudStatusView cloudStatusView,
             McpSettingsView mcpSettingsView, ILocalizedText loc,
             DangerousActionView dangerousAction, FullscreenToggleService fullscreen,
             BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
@@ -258,6 +259,7 @@ namespace BH.Services.Root.Views
             // nothing else runs its InitializeImpl, and without it its four buttons are inert.
             AddChild(cacheCleanupView);
             AddChild(profileTransferView);
+            AddChild(cloudStatusView);
             AddChild(mcpSettingsView);
             _profileTransfer = profileTransfer;
 

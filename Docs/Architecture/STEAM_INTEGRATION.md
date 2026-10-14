@@ -44,6 +44,15 @@ tests and editor assemblies), `Editor/Data/Managed/UnityEngine/*.dll`, the Win64
 SDK's NuGet dlls - but NOT the SDK's own `bin~` output, which is a second copy of every SDK type.
 Built with the Editor's bundled `dotnet`, it reports real `CS` errors in about a second.
 
+## `Cloud/` - Steam Cloud saves
+
+`SteamCloudStore` is the `ICloudStore` over `SteamRemoteStorage` - the API, never Auto-Cloud - and
+`SteamCloudInstaller` puts it into `CloudStoreProvider.Store` on `BeforeSceneLoad` (reset on
+`SubsystemRegistration`). Its `Closing` is `SteamRuntime.BeforeShutdown`, raised at the top of
+`Shutdown` while the client still answers, which is where the final push of a session runs. Everything
+else - what syncs, the three-way rule, levels as units, tombstones - is the game's, in
+`CLOUD_SAVES.md`.
+
 ## `Steam/Discord/` - Rich Presence
 
 Discord is **Steam specifics, not a channel**: unauthenticated Rich Presence talks over RPC to a

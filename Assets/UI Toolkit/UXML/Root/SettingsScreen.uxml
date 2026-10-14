@@ -1505,6 +1505,17 @@
                         <ui:Button text="Clear profile cache" name="profile-transfer-clear-cache" class="btn-dangerous1 runtime-text" style="margin-top: 4px;"/>
                         <ui:Label text="" name="profile-transfer-result" class="text1 runtime-text" style="margin-top: 8px; white-space: normal; opacity: 0.75;"/>
                     </ui:VisualElement>
+                    <!-- CLOUD SAVES (CloudStatusView): a status, never a switch, since Steam's own per-game
+                         checkbox is the switch. Hidden in a build without a cloud store; every label
+                         is filled from C# and therefore carries `runtime-text`. -->
+                    <ui:VisualElement name="cloud-status-panel" style="margin-top: 12px; margin-right: 6px; margin-bottom: 6px; margin-left: 6px; display: none;">
+                        <ui:VisualElement class="border-horizontal1">
+                            <ui:VisualElement class="border-line-horizontal2"/>
+                        </ui:VisualElement>
+                        <ui:Label text="Cloud saves" name="cloud-status-title" class="text1 runtime-text" style="margin-top: 8px; margin-bottom: 4px;"/>
+                        <ui:Label text="" name="cloud-status-state" class="text1 runtime-text" style="white-space: normal;"/>
+                        <ui:Label text="" name="cloud-status-last-sync" class="text1 runtime-text" style="white-space: normal; opacity: 0.75;"/>
+                    </ui:VisualElement>
                     <!-- ANDROID HAS NO STORAGE PERMISSION TO REVOKE, so this is where a folder grant
                          is given back instead. The whole panel hides itself where there is no native
                          storage - every desktop build - rather than standing empty, and every label

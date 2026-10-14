@@ -25,3 +25,9 @@ MonoBehaviour:
       m_SerializedGuid: 5b0e7c2a-9d41-4f3e-8a6b-2c7d9e1f4a30
     _builtinLevelId:
       m_SerializedGuid: cf371660-1266-4ef6-978b-b45465e036c1
+  - _slug: tutorial
+    _include: 1
+    _sourceLevelId:
+      m_SerializedGuid: 5b0e7c2a-9d41-4f3e-8a6b-2c7d9e1f4a30
+    _builtinLevelId:
+      m_SerializedGuid: cf371660-1266-4ef6-978b-b45465e036c1
