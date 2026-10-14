@@ -39,6 +39,7 @@ rejected for four reasons, each enough on its own, and its root list stays EMPTY
 | `stats/` | each file | merged (`StatisticsMerge`, max per counter; `achievements.json` as a union of ids, the earlier date winning), the result written to both sides; a delete travels three-way |
 | `levels/<folder>/` | the whole folder, by `LevelId` | the newer level document wins whole; the loser becomes an editor backup |
 | `resources/` (incl. `collections/`) | each file | the newer side wins whole |
+| `skins/` (incl. `selection.json`) | each file | the newer side wins whole; a pull reloads the worn skin |
 
 Never: `backups/`, `reports/`, `recordings/`, `local.json`, `mcp/`, `tools/`, `profile-backups/`,
 `PlayerPrefs`. Workshop subscriptions are not under `persistentDataPath`; Steam re-downloads them.

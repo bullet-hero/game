@@ -2,12 +2,11 @@ using Unity.Mathematics;
 
 namespace BH.Services.Shared.Avatars
 {
-    // Code, not the skin (the skin format is post-1.0): white because the ring has no meaning a hue could
-    // express; a spent segment is near-black, not transparent. Becomes AvatarSkinState fields when skins land
-    // (the ping colour per-player). Docs/Issues/AVATAR_HUD_HISTORY.md
+    // Code, not the skin: the hitbox ring IS the hitbox and no skin may hide it. White because the ring has
+    // no meaning a hue could express; a spent segment is near-black, not transparent. AVATAR_HUD_HISTORY.md
 
     /// <summary>
-    /// Colours of the avatar's three rings, until the skin format exists to carry them.
+    /// Colours of the avatar's three rings - the same for every skin.
     /// </summary>
     public static class AvatarRingStyle
     {

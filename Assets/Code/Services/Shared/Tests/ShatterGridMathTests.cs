@@ -1,5 +1,6 @@
 using BH.Services.Shared.Avatars;
 using NUnit.Framework;
+using Unity.Collections;
 using Unity.Mathematics;
 
 namespace BH.Services.Shared.Tests
@@ -7,12 +8,22 @@ namespace BH.Services.Shared.Tests
     // Exact at wholeness 1 and 0; alpha never rises as wholeness falls; several cells are part-way at once.
 
     /// <summary>
-    /// <see cref="ShatterGridMath"/>: the body's 5x5 grid and how wholeness takes it apart.
+    /// <see cref="ShatterGridMath"/>: the body's grid - the classic 5x5 and a skin's - and how wholeness
+    /// takes it apart.
     /// </summary>
     public class ShatterGridMathTests
     {
         private const float Tolerance = 0.0001f;
         private const uint Seed = 12345u;
+        private const int Side = 5;
+        private const int CellCount = Side * Side;
+
+        private static FixedList128Bytes<byte> Full(int count = CellCount)
+        {
+            var mask = new FixedList128Bytes<byte>();
+            for (var i = 0; i < count; i++) mask.Add(1);
+            return mask;
+        }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -20,11 +31,11 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void CellPositions_FillTheBody_WithoutLeavingIt()
         {
-            var half = ShatterGridMath.CellSize * 0.5f;
+            var half = ShatterGridMath.CellSize(Side, Side).x * 0.5f;
 
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
+            for (var i = 0; i < CellCount; i++)
             {
-                var position = ShatterGridMath.CellPosition(i);
+                var position = ShatterGridMath.CellPosition(i, Side, Side);
                 Assert.LessOrEqual(math.abs(position.x) + half, 0.51f, $"cell {i} x");
                 Assert.LessOrEqual(math.abs(position.y) + half, 0.51f, $"cell {i} y");
             }
@@ -39,11 +50,12 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void TranslucentCells_TileExactly(float alpha)
         {
-            var size = ShatterGridMath.CellSizeFor(alpha);
-            var step = ShatterGridMath.CellPosition(1).x - ShatterGridMath.CellPosition(0).x;
+            var size = ShatterGridMath.CellSizeFor(alpha, Side, Side).x;
+            var step = ShatterGridMath.CellPosition(1, Side, Side).x - ShatterGridMath.CellPosition(0, Side, Side).x;
 
             Assert.AreEqual(step, size, Tolerance);
-            Assert.Greater(ShatterGridMath.CellSizeFor(1f), step, "an opaque cell still overlaps its seam");
+            Assert.Greater(ShatterGridMath.CellSizeFor(1f, Side, Side).x, step,
+                "an opaque cell still overlaps its seam");
         }
 
         // The grid has to be centred, or a body that loses its rim drifts instead of thinning.
@@ -55,8 +67,8 @@ namespace BH.Services.Shared.Tests
         public void CellPositions_AreCentredOnTheBody()
         {
             var sum = float2.zero;
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
-                sum += ShatterGridMath.CellPosition(i);
+            for (var i = 0; i < CellCount; i++)
+                sum += ShatterGridMath.CellPosition(i, Side, Side);
 
             Assert.AreEqual(0f, sum.x, Tolerance);
             Assert.AreEqual(0f, sum.y, Tolerance);
@@ -68,9 +80,11 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void CellsAreDistinct()
         {
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
-            for (var j = i + 1; j < ShatterGridMath.CellCount; j++)
-                Assert.Greater(math.length(ShatterGridMath.CellPosition(i) - ShatterGridMath.CellPosition(j)),
+            for (var i = 0; i < CellCount; i++)
+            for (var j = i + 1; j < CellCount; j++)
+                Assert.Greater(
+                    math.length(ShatterGridMath.CellPosition(i, Side, Side) -
+                                ShatterGridMath.CellPosition(j, Side, Side)),
                     Tolerance, $"cells {i} and {j} share a place");
         }
 
@@ -80,10 +94,10 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Easy)]
         public void FullWholeness_KeepsEveryCell()
         {
-            var ranks = ShatterGridMath.BuildRanks(Seed);
+            var ranks = ShatterGridMath.BuildRanks(Seed, Side, Side, Full());
 
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
-                Assert.AreEqual(1f, ShatterGridMath.CellAlpha(ranks[i], 1f), Tolerance, $"cell {i}");
+            for (var i = 0; i < CellCount; i++)
+                Assert.AreEqual(1f, ShatterGridMath.CellAlpha(ranks[i], 1f, CellCount), Tolerance, $"cell {i}");
         }
 
         [TestCase(0f)]
@@ -93,10 +107,10 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Easy)]
         public void NoWholeness_KeepsNothing(float wholeness)
         {
-            var ranks = ShatterGridMath.BuildRanks(Seed);
+            var ranks = ShatterGridMath.BuildRanks(Seed, Side, Side, Full());
 
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
-                Assert.AreEqual(0f, ShatterGridMath.CellAlpha(ranks[i], wholeness), Tolerance, $"cell {i}");
+            for (var i = 0; i < CellCount; i++)
+                Assert.AreEqual(0f, ShatterGridMath.CellAlpha(ranks[i], wholeness, CellCount), Tolerance, $"cell {i}");
         }
 
         // The rank is a permutation or it is nothing: a repeated rank means two cells claim one
@@ -108,11 +122,11 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Easy)]
         public void RanksAreAPermutation()
         {
-            var ranks = ShatterGridMath.BuildRanks(Seed);
-            var seen = new bool[ShatterGridMath.CellCount];
+            var ranks = ShatterGridMath.BuildRanks(Seed, Side, Side, Full());
+            var seen = new bool[CellCount];
 
-            Assert.AreEqual(ShatterGridMath.CellCount, ranks.Length);
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
+            Assert.AreEqual(CellCount, ranks.Length);
+            for (var i = 0; i < CellCount; i++)
             {
                 Assert.IsFalse(seen[ranks[i]], $"rank {ranks[i]} used twice");
                 seen[ranks[i]] = true;
@@ -127,14 +141,14 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Easy)]
         public void ALowerRankScoredHigher()
         {
-            var ranks = ShatterGridMath.BuildRanks(Seed);
+            var ranks = ShatterGridMath.BuildRanks(Seed, Side, Side, Full());
 
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
-            for (var j = 0; j < ShatterGridMath.CellCount; j++)
+            for (var i = 0; i < CellCount; i++)
+            for (var j = 0; j < CellCount; j++)
             {
                 if (ranks[i] >= ranks[j]) continue;
-                Assert.GreaterOrEqual(ShatterGridMath.CellScore(i, Seed),
-                    ShatterGridMath.CellScore(j, Seed), $"cells {i} and {j}");
+                Assert.GreaterOrEqual(ShatterGridMath.CellScore(i, Seed, Side, Side),
+                    ShatterGridMath.CellScore(j, Seed, Side, Side), $"cells {i} and {j}");
             }
         }
 
@@ -147,14 +161,14 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Easy)]
         public void FallingWholeness_NeverBrightensACell()
         {
-            var ranks = ShatterGridMath.BuildRanks(Seed);
+            var ranks = ShatterGridMath.BuildRanks(Seed, Side, Side, Full());
 
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
+            for (var i = 0; i < CellCount; i++)
             {
                 var previous = float.MaxValue;
                 for (var step = 40; step >= 0; step--)
                 {
-                    var alpha = ShatterGridMath.CellAlpha(ranks[i], step / 40f);
+                    var alpha = ShatterGridMath.CellAlpha(ranks[i], step / 40f, CellCount);
                     Assert.LessOrEqual(alpha, previous + Tolerance,
                         $"cell {i} brightened at wholeness {step / 40f}");
                     previous = alpha;
@@ -174,9 +188,9 @@ namespace BH.Services.Shared.Tests
             for (var step = 0; step <= 40; step++)
             {
                 var wholeness = step / 40f;
-                for (var rank = 1; rank < ShatterGridMath.CellCount; rank++)
-                    Assert.LessOrEqual(ShatterGridMath.CellAlpha(rank - 1, wholeness),
-                        ShatterGridMath.CellAlpha(rank, wholeness) + Tolerance,
+                for (var rank = 1; rank < CellCount; rank++)
+                    Assert.LessOrEqual(ShatterGridMath.CellAlpha(rank - 1, wholeness, CellCount),
+                        ShatterGridMath.CellAlpha(rank, wholeness, CellCount) + Tolerance,
                         $"rank {rank - 1} outlived rank {rank} at wholeness {wholeness}");
             }
         }
@@ -193,9 +207,9 @@ namespace BH.Services.Shared.Tests
         public void SeveralCellsAreMidFadeAtOnce(float wholeness)
         {
             var fading = 0;
-            for (var rank = 0; rank < ShatterGridMath.CellCount; rank++)
+            for (var rank = 0; rank < CellCount; rank++)
             {
-                var alpha = ShatterGridMath.CellAlpha(rank, wholeness);
+                var alpha = ShatterGridMath.CellAlpha(rank, wholeness, CellCount);
                 if (alpha > 0.01f && alpha < 0.99f) fading++;
             }
 
@@ -215,21 +229,21 @@ namespace BH.Services.Shared.Tests
             var middle = 0f;
             var middleCount = 0;
 
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
+            for (var i = 0; i < CellCount; i++)
             {
-                var x = i % ShatterGridMath.Side;
-                var y = i / ShatterGridMath.Side;
+                var x = i % Side;
+                var y = i / Side;
                 var onRim = x == 0 || y == 0
-                                   || x == ShatterGridMath.Side - 1 || y == ShatterGridMath.Side - 1;
+                                   || x == Side - 1 || y == Side - 1;
 
                 if (onRim)
                 {
-                    rim += ShatterGridMath.CellScore(i, Seed);
+                    rim += ShatterGridMath.CellScore(i, Seed, Side, Side);
                     rimCount++;
                 }
                 else if (x >= 3 && x <= 4 && y >= 3 && y <= 4)
                 {
-                    middle += ShatterGridMath.CellScore(i, Seed);
+                    middle += ShatterGridMath.CellScore(i, Seed, Side, Side);
                     middleCount++;
                 }
             }
@@ -246,9 +260,9 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void OneSeed_AlwaysTearsTheSameWay()
         {
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
-                Assert.AreEqual(ShatterGridMath.CellScore(i, Seed),
-                    ShatterGridMath.CellScore(i, Seed), Tolerance, $"cell {i}");
+            for (var i = 0; i < CellCount; i++)
+                Assert.AreEqual(ShatterGridMath.CellScore(i, Seed, Side, Side),
+                    ShatterGridMath.CellScore(i, Seed, Side, Side), Tolerance, $"cell {i}");
         }
 
         [Test]
@@ -258,11 +272,12 @@ namespace BH.Services.Shared.Tests
         public void AnotherSeed_TearsDifferently()
         {
             var same = 0;
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
-                if (math.abs(ShatterGridMath.CellScore(i, Seed) - ShatterGridMath.CellScore(i, Seed + 1)) < 0.01f)
+            for (var i = 0; i < CellCount; i++)
+                if (math.abs(ShatterGridMath.CellScore(i, Seed, Side, Side) -
+                             ShatterGridMath.CellScore(i, Seed + 1, Side, Side)) < 0.01f)
                     same++;
 
-            Assert.Less(same, ShatterGridMath.CellCount / 2);
+            Assert.Less(same, CellCount / 2);
         }
 
         // TRACKS wholeness rather than equalling it, now that cells fade: the count of cells still
@@ -279,11 +294,11 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Easy)]
         public void CellsLeft_TrackWholeness(float wholeness, int atLeast, int atMost)
         {
-            var ranks = ShatterGridMath.BuildRanks(Seed);
+            var ranks = ShatterGridMath.BuildRanks(Seed, Side, Side, Full());
 
             var alive = 0;
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
-                if (ShatterGridMath.CellAlpha(ranks[i], wholeness) > 0f)
+            for (var i = 0; i < CellCount; i++)
+                if (ShatterGridMath.CellAlpha(ranks[i], wholeness, CellCount) > 0f)
                     alive++;
 
             Assert.GreaterOrEqual(alive, atLeast);
@@ -325,12 +340,13 @@ namespace BH.Services.Shared.Tests
         public void SomeCellsSitInAWound()
         {
             var touched = 0;
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
-                if (ShatterGridMath.WoundInfluence(ShatterGridMath.CellPosition(i), Seed) > 0.5f)
+            for (var i = 0; i < CellCount; i++)
+                if (ShatterGridMath.WoundInfluence(ShatterGridMath.CellPosition(i, Side, Side), Seed, Side, Side) >
+                    0.5f)
                     touched++;
 
             Assert.Greater(touched, 0);
-            Assert.Less(touched, ShatterGridMath.CellCount);
+            Assert.Less(touched, CellCount);
         }
 
         // ZERO HEALTH IS ONE CLEAR CELL. The soft front never lights a cell fully at one cell's worth
@@ -341,15 +357,15 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Easy)]
         public void OneCellsWorth_LeavesExactlyTheLastCellLit()
         {
-            var wholeness = AvatarController.MinWholeness;
-            var ranks = ShatterGridMath.BuildRanks(Seed);
+            var wholeness = ShatterGridMath.MinWholeness(CellCount);
+            var ranks = ShatterGridMath.BuildRanks(Seed, Side, Side, Full());
             var full = 0;
             var rest = 0f;
 
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
+            for (var i = 0; i < CellCount; i++)
             {
-                var alpha = ShatterGridMath.CellAlpha(ranks[i], wholeness);
-                if (ranks[i] == ShatterGridMath.CellCount - 1) Assert.AreEqual(1f, alpha, Tolerance);
+                var alpha = ShatterGridMath.CellAlpha(ranks[i], wholeness, CellCount);
+                if (ranks[i] == CellCount - 1) Assert.AreEqual(1f, alpha, Tolerance);
                 if (alpha >= 1f - Tolerance) full++;
                 else rest += alpha;
             }
@@ -393,20 +409,110 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Easy)]
         public void FallingWholeness_NeverBrightensAGhostedCell()
         {
-            var ranks = ShatterGridMath.BuildRanks(Seed);
+            var ranks = ShatterGridMath.BuildRanks(Seed, Side, Side, Full());
 
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
+            for (var i = 0; i < CellCount; i++)
             {
                 var previous = float.MaxValue;
                 for (var step = 40; step >= 0; step--)
                 {
                     var color = ShatterGridMath.GhostedCellColor(Body,
-                        ShatterGridMath.CellAlpha(ranks[i], step / 40f));
+                        ShatterGridMath.CellAlpha(ranks[i], step / 40f, CellCount));
                     var brightness = math.csum(color.xyz) * color.w;
                     Assert.LessOrEqual(brightness, previous + Tolerance, $"cell {i} at step {step}");
                     previous = brightness;
                 }
             }
+        }
+
+        // Captured from the fixed 5x5 before the grid took a size: the classic body tears exactly as before.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TheClassicGrid_TearsAsItDidBeforeSkins()
+        {
+            Assert.AreEqual(0.952608f, ShatterGridMath.CellScore(0, Seed, Side, Side), Tolerance);
+            Assert.AreEqual(0.0809200853f, ShatterGridMath.CellScore(12, Seed, Side, Side), Tolerance);
+            Assert.AreEqual(0.8124755f, ShatterGridMath.CellScore(24, Seed, Side, Side), Tolerance);
+
+            var expected = new byte[]
+            {
+                0, 8, 15, 13, 1, 9, 16, 21, 17, 4, 6, 20, 24, 23, 12, 7, 19, 22, 18, 10, 2, 14, 11, 5, 3,
+            };
+            var ranks = ShatterGridMath.BuildRanks(Seed, Side, Side, Full());
+            for (var i = 0; i < CellCount; i++) Assert.AreEqual(expected[i], ranks[i], $"cell {i}");
+        }
+
+        [TestCase(3, 3)]
+        [TestCase(8, 8)]
+        [TestCase(6, 3)]
+        [TestCase(3, 8)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void AnyGrid_RanksItsFilledCellsAndStaysInsideTheBody(int columns, int rows)
+        {
+            var count = columns * rows;
+            var mask = Full(count);
+            mask[0] = 0;
+            mask[count - 1] = 0;
+
+            var ranks = ShatterGridMath.BuildRanks(Seed, columns, rows, mask);
+            var seen = new bool[count - 2];
+            var half = ShatterGridMath.CellSize(columns, rows) * 0.5f;
+
+            Assert.AreEqual(count, ranks.Length);
+            for (var i = 0; i < count; i++)
+            {
+                var position = ShatterGridMath.CellPosition(i, columns, rows);
+                Assert.LessOrEqual(math.abs(position.x) + half.x, 0.51f, $"cell {i} x");
+                Assert.LessOrEqual(math.abs(position.y) + half.y, 0.51f, $"cell {i} y");
+
+                if (mask[i] == 0)
+                {
+                    Assert.AreEqual(ShatterGridMath.EmptyRank, ranks[i], $"empty cell {i}");
+                    continue;
+                }
+
+                Assert.Less(ranks[i], count - 2, $"cell {i}");
+                Assert.IsFalse(seen[ranks[i]], $"rank {ranks[i]} used twice");
+                seen[ranks[i]] = true;
+                Assert.AreEqual(1f, ShatterGridMath.CellAlpha(ranks[i], 1f, count - 2), Tolerance);
+                Assert.AreEqual(0f, ShatterGridMath.CellAlpha(ranks[i], 0f, count - 2), Tolerance);
+            }
+        }
+
+        // ZERO HEALTH IS ONE CLEAR CELL with holes too: the floor is one FILLED cell's worth.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void AHoledBody_StillHoldsItsLastFilledCell()
+        {
+            const int columns = 6;
+            const int rows = 5;
+            var mask = Full(columns * rows);
+            var filled = columns * rows;
+            for (var i = 0; i < columns * rows; i += 4)
+            {
+                mask[i] = 0;
+                filled--;
+            }
+
+            var ranks = ShatterGridMath.BuildRanks(Seed, columns, rows, mask);
+            var wholeness = ShatterGridMath.MinWholeness(filled);
+            var full = 0;
+
+            for (var i = 0; i < columns * rows; i++)
+            {
+                if (mask[i] == 0) continue;
+                if (ShatterGridMath.CellAlpha(ranks[i], wholeness, filled) >= 1f - Tolerance) full++;
+            }
+
+            Assert.AreEqual(1, full, "exactly one filled cell is fully lit");
         }
     }
 }

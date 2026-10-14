@@ -17,6 +17,7 @@
                 <ui:Toggle label="Statistics" name="profile-transfer-statistics" class="toggle1 runtime-text"/>
                 <ui:Toggle label="Settings" name="profile-transfer-settings" class="toggle1 runtime-text"/>
                 <ui:Toggle label="Library" name="profile-transfer-library" class="toggle1 runtime-text"/>
+                <ui:Toggle label="Avatar skins" name="profile-transfer-skins" class="toggle1 runtime-text"/>
                 <ui:Toggle label="Editor autosaves" name="profile-transfer-backups" class="toggle1 runtime-text"/>
                 <ui:Toggle label="Error reports" name="profile-transfer-reports" class="toggle1 runtime-text"/>
                 <ui:Toggle label="Recordings" name="profile-transfer-recordings" class="toggle1 runtime-text"/>

@@ -34,6 +34,9 @@ namespace BH.Services.Root.Services.Cloud
         /// <summary> Whether a library file under <c>resources/</c> changed here. </summary>
         public bool LibraryChanged;
 
+        /// <summary> Whether a skin file under <c>skins/</c> changed here. </summary>
+        public bool SkinsChanged;
+
         public int Pushed;
         public int Pulled;
         public int Merged;
@@ -166,7 +169,7 @@ namespace BH.Services.Root.Services.Cloud
 
         private CloudSyncAction Plan(string name, in Side local, in Side cloud, CloudSyncState state)
         {
-            // Library files resolve like settings: the newer side wins whole.
+            // Library and skin files resolve like settings: the newer side wins whole.
             var kind = CloudPaths.CategoryOf(name) == ProfileCategory.Statistics
                 ? CloudFileKind.Statistics
                 : CloudFileKind.Settings;
@@ -220,6 +223,7 @@ namespace BH.Services.Root.Services.Cloud
                     state.Set(name, null, null);
                     report.Deleted++;
                     report.StatisticsChanged = true;
+                    if (CloudPaths.CategoryOf(name) == ProfileCategory.Skins) report.SkinsChanged = true;
                     break;
             }
         }
@@ -263,6 +267,7 @@ namespace BH.Services.Root.Services.Cloud
             report.Pulled++;
             if (pulled != null) report.PulledSettings = pulled;
             else if (CloudPaths.CategoryOf(name) == ProfileCategory.Library) report.LibraryChanged = true;
+            else if (CloudPaths.CategoryOf(name) == ProfileCategory.Skins) report.SkinsChanged = true;
             else report.StatisticsChanged = true;
         }
 

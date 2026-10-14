@@ -53,8 +53,9 @@ Not queue items. Listed so nobody rediscovers them as "missing".
 - **Emotes** - `AvatarEmote.cs:57`: unfinished, wants animations and a generic shape.
 - **Reviving dead allies at a checkpoint** - `Checkpoint.cs:63`, echoed in `CheckpointService` and
   `InspectorEventKeyCheckpointView`: the second grant a checkpoint reserves; there are no allies yet.
-- **Avatar skins** - `AvatarSkin.cs`, already marked post-alpha in its own summary; nothing
-  references the type.
+- **A full in-game skin editor** - painting cells and drawing a skin's own shapes. Skins exist
+  (`Docs/Architecture/AVATAR_RENDERING.md`, "Skins"); today they are built from presets and the palette,
+  or by hand in JSON.
 
 ### From `Assets/Code/TODO.md`
 
@@ -82,7 +83,6 @@ the second item here; the author verified it on a device, 2026-09-23.)
 - Timed custom sounds (the JSaB tutorial-level effect).
 - JPG/PNG/SVG import wherever textures are used.
 - Per-object tags as editor-only metadata.
-- Free in-game skins, maybe custom ones.
 - Kenney input-prompt assets.
 - After full release: doxygen over the whole codebase, a TUI console window, and a second game mode
   (camera lerps to the avatar, direction always up).

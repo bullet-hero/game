@@ -1,17 +1,15 @@
 using System;
 using System.Collections.Generic;
-using BH.Services.GameEditor.Models;
-using BH.Services.GameEditor.Settings;
 using UniRx;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
+namespace BH.Services.Shared.ShapeMesh
 {
     /// <summary>
     /// Square canvas over shape space [-0.5, 0.5]^2 (+Y up) drawing a <see cref="ShapeMeshGraph"/>. Edits
-    /// mutate only that graph; ShapeEditorView turns it into one operation on Save.
+    /// mutate only that graph; the owner decides what a save does with it.
     /// </summary>
     public class ShapeMeshCanvas : VisualElement, IDisposable
     {
@@ -24,7 +22,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Delete,
         }
 
-        private readonly EditorSettings _settings;
+        private readonly ShapeMeshStyle _style;
         private readonly ShapeMeshGraph _graph;
 
         private readonly List<int> _loosePoints = new();
@@ -65,9 +63,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             }
         }
 
-        public ShapeMeshCanvas(EditorSettings settings, ShapeMeshGraph graph)
+        public ShapeMeshCanvas(ShapeMeshStyle style, ShapeMeshGraph graph)
         {
-            _settings = settings;
+            _style = style;
             _graph = graph;
 
             pickingMode = PickingMode.Position;
@@ -123,7 +121,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             var local = (Vector2)evt.localPosition;
             var world = LocalToShape(local);
-            var pickRadius = ScreenToShapeDistance(_settings.ShapeEditor.PointHandleRadius + 4f);
+            var pickRadius = ScreenToShapeDistance(_style.PointHandleRadius + 4f);
 
             switch (_mode)
             {
@@ -263,7 +261,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private float2 Snap(float2 point)
         {
-            var step = _settings.ShapeEditor.GridSnapStep;
+            var step = _style.GridSnapStep;
             if (step <= 0f) return point;
             return new float2(math.round(point.x / step) * step, math.round(point.y / step) * step);
         }
@@ -314,7 +312,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private void DrawBorder(Painter2D painter)
         {
-            painter.strokeColor = _settings.ShapeEditor.DimColor;
+            painter.strokeColor = _style.DimColor;
             painter.lineWidth = 1f;
             painter.BeginPath();
             painter.MoveTo(new Vector2(0f, 0f));
@@ -331,7 +329,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var b = ShapeToLocal(_graph.Points[triangle.y]);
             var c = ShapeToLocal(_graph.Points[triangle.z]);
 
-            painter.fillColor = _settings.ShapeEditor.TriangleFillColor;
+            painter.fillColor = _style.TriangleFillColor;
             painter.BeginPath();
             painter.MoveTo(a);
             painter.LineTo(b);
@@ -345,7 +343,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var loose = _looseEdges.Contains(edge);
             var pending = _edgeStart >= 0 && edge.Contains(_edgeStart);
 
-            painter.strokeColor = loose ? _settings.ShapeEditor.InvalidColor : _settings.ShapeEditor.EdgeColor;
+            painter.strokeColor = loose ? _style.InvalidColor : _style.EdgeColor;
             painter.lineWidth = pending ? 3f : 2f;
             painter.BeginPath();
             painter.MoveTo(ShapeToLocal(_graph.Points[edge.A]));
@@ -356,11 +354,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private void DrawPoint(Painter2D painter, int index)
         {
             var position = ShapeToLocal(_graph.Points[index]);
-            var radius = _settings.ShapeEditor.PointHandleRadius;
+            var radius = _style.PointHandleRadius;
 
-            var color = _settings.ShapeEditor.EdgeColor;
-            if (_loosePoints.Contains(index)) color = _settings.ShapeEditor.InvalidColor;
-            if (index == _selectedPoint || index == _edgeStart) color = _settings.ShapeEditor.SelectedColor;
+            var color = _style.EdgeColor;
+            if (_loosePoints.Contains(index)) color = _style.InvalidColor;
+            if (index == _selectedPoint || index == _edgeStart) color = _style.SelectedColor;
 
             painter.fillColor = color;
             painter.BeginPath();

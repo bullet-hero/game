@@ -15221,6 +15221,261 @@ MonoBehaviour:
     m_Localized: Logro desbloqueado
     m_Metadata:
       m_Items: []
+  - m_Id: 43113532403736576
+    m_Localized: "Atr\xE1s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532437291008
+    m_Localized: "Cl\xE1sica"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532437291009
+    m_Localized: "La skin \"{0}\" se eliminar\xE1. No se puede deshacer. \xBFContinuar?"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 43113532789612544
+    m_Localized: "Da\xF1o"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612545
+    m_Localized: Eliminar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612546
+    m_Localized: Duplicar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612547
+    m_Localized: Exportar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612548
+    m_Localized: Importar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612549
+    m_Localized: Este archivo no es una skin que el juego pueda dibujar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612550
+    m_Localized: "Necesita una versi\xF3n m\xE1s reciente del juego"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612551
+    m_Localized: Abrir carpeta
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612552
+    m_Localized: Colores
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612553
+    m_Localized: Formas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612554
+    m_Localized: Mis skins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612555
+    m_Localized: Ojos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612556
+    m_Localized: Color 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612557
+    m_Localized: Color 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612558
+    m_Localized: Color 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612559
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612560
+    m_Localized: Poner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612561
+    m_Localized: Puesta
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612562
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532802195456
+    m_Localized: Skins del avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618301292544
+    m_Localized: Tono del dash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818496
+    m_Localized: Estela del dash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818497
+    m_Localized: Ojos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818498
+    m_Localized: Manos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818499
+    m_Localized: Destello de golpe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818500
+    m_Localized: Estela
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818501
+    m_Localized: Sombra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818502
+    m_Localized: Partes del cuerpo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146576150528
+    m_Localized: Bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899264
+    m_Localized: Cancelar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899265
+    m_Localized: Cerrar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899266
+    m_Localized: Color
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899267
+    m_Localized: Colores
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899268
+    m_Localized: Columnas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899269
+    m_Localized: Editar malla
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899270
+    m_Localized: Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899271
+    m_Localized: Borrar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899272
+    m_Localized: Rellena al menos {0} celdas
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 43190146618093568
+    m_Localized: 'Esta skin no se puede dibujar: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 43190146618093569
+    m_Localized: Las celdas deben formar una sola pieza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093570
+    m_Localized: Limpiar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093571
+    m_Localized: Aristas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093572
+    m_Localized: "Dibuja al menos un tri\xE1ngulo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093573
+    m_Localized: Puntos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093574
+    m_Localized: Malla
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093575
+    m_Localized: Reflejar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093576
+    m_Localized: Nombre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093577
+    m_Localized: Nueva malla
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093578
+    m_Localized: Aceptar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093579
+    m_Localized: Pintar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093580
+    m_Localized: Piezas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093581
+    m_Localized: "Rotaci\xF3n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093582
+    m_Localized: Filas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093583
+    m_Localized: Escala
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093584
+    m_Localized: Forma
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093585
+    m_Localized: "Tama\xF1o"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577086562304
+    m_Localized: Crear skin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505344
+    m_Localized: Aleatorio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505345
+    m_Localized: Girar a la izquierda
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505346
+    m_Localized: Girar a la derecha
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15463,3 +15718,6 @@ MonoBehaviour:
         - id: 43053315989696549
         - id: 43053315989696558
         - id: 43053315989696564
+        - id: 43113532437291009
+        - id: 43190146613899272
+        - id: 43190146618093568

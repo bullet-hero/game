@@ -1,17 +1,18 @@
 using System;
-using BH.Services.Shared.Search;
 using BH.GameEditor;
 using BH.SDK;
 using BH.Services.GameEditor.Services;
-using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
+using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Utils;
+using BH.Services.Shared.Search;
+using BH.Services.Shared.ShapeMesh;
 using BH.Services.Shared.Utils;
 using BH.Shared;
 using Unity.Mathematics;
-using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine;
 
 namespace BH.Services.GameEditor.Settings
 {
@@ -472,42 +473,6 @@ namespace BH.Services.GameEditor.Settings
             public float InframeSelectionLineStepLength => _inframeSelectionLineStepLength;
         }
 
-        /// <summary> The composite-shape editor's canvas. </summary>
-        [Serializable]
-        public class ShapeEditorGroup
-        {
-            [SerializeField] private float _pointHandleRadius = 6f;
-            public float PointHandleRadius => _pointHandleRadius;
-
-            [SerializeField] private Color _dimColor = new(0.6f, 0.6f, 0.6f, 1f);
-            public Color DimColor => _dimColor;
-
-            [SerializeField] private Color _selectedColor = new(1f, 0.85f, 0.2f, 1f);
-            public Color SelectedColor => _selectedColor;
-
-            [SerializeField] private Color _edgeColor = new(0.8f, 0.8f, 0.85f, 1f);
-            public Color EdgeColor => _edgeColor;
-
-            [SerializeField] private Color _triangleFillColor = new(0.35f, 0.55f, 1f, 0.28f);
-            public Color TriangleFillColor => _triangleFillColor;
-
-            // Anything the Save pipeline is about to drop or repair - a point connected to nothing,
-            // an edge closing no triangle - is drawn in this colour while editing. It never blocks:
-            // the author sees what will happen, the code does the work.
-            [SerializeField] private Color _invalidColor = new(0.95f, 0.35f, 0.3f, 1f);
-            public Color InvalidColor => _invalidColor;
-
-            // Grid a dragged point snaps to, in the shape's own [-0.5, 0.5] space. 0 disables snapping.
-            [SerializeField] private float _gridSnapStep = 0.05f;
-            public float GridSnapStep => _gridSnapStep;
-
-            // Used by read-only shape previews (InspectorShapeView's shape/collision previews,
-            // ShapeSelectorView's grid cells) - a light fill so tiny triangles stay legible, with
-            // DimColor reused for the outline to match the full editor's look.
-            [SerializeField] private Color _previewFillColor = new(0.6f, 0.6f, 0.6f, 0.35f);
-            public Color PreviewFillColor => _previewFillColor;
-        }
-
         /// <summary> The texture/shape/theme picker grids. </summary>
         [Serializable]
         public class SelectorsGroup
@@ -625,8 +590,8 @@ namespace BH.Services.GameEditor.Settings
         [SerializeField] private WorldGroup _world = new();
         public WorldGroup World => _world;
 
-        [SerializeField] private ShapeEditorGroup _shapeEditor = new();
-        public ShapeEditorGroup ShapeEditor => _shapeEditor;
+        [SerializeField] private ShapeMeshStyle _shapeEditor = new();
+        public ShapeMeshStyle ShapeEditor => _shapeEditor;
 
         [SerializeField] private SelectorsGroup _selectors = new();
         public SelectorsGroup Selectors => _selectors;

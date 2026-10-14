@@ -16,6 +16,10 @@ namespace BH.GamePlayer.Models
         /// <summary> The sandbox screen - an arena the player plays, with hazards fired from its side
         /// panel. Never written to a file, so adding it is not a format change. </summary>
         Sandbox = 4,
+
+        /// <summary> The Avatar Hub - an empty arena where the worn skin is shown on the live avatar.
+        /// Never written to a file either. </summary>
+        AvatarHub = 5,
     }
 
     public readonly struct LevelPlayerInfo

@@ -303,7 +303,8 @@ namespace BH.Services.Root.Tests.Cloud
             var saves = new GameSavesService(loader);
             var statistics = new StatisticsService(new StatisticsStore(loader), null, null, null);
             var service = new CloudSyncService(loader, new GameData(), statistics, saves, new BusyGateService(),
-                new LocalSettingsService(Path.Combine(_temp, "local.json")), null, null, null, null, null, null, null);
+                new LocalSettingsService(Path.Combine(_temp, "local.json")), null, null, null, null, null, null, null,
+                null);
 
             try
             {

@@ -1,0 +1,8 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <ui:Template name="AvatarHubScreen" src="project://database/Assets/UI%20Toolkit/UXML/AvatarHub/AvatarHubScreen.uxml"/>
+    <ui:Template name="AvatarSkinsModal" src="project://database/Assets/UI%20Toolkit/UXML/AvatarHub/AvatarSkinsModal.uxml"/>
+    <ui:Template name="AvatarMeshEditor" src="project://database/Assets/UI%20Toolkit/UXML/AvatarHub/AvatarMeshEditor.uxml"/>
+    <ui:Instance template="AvatarHubScreen" name="avatar-hub-screen" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+    <ui:Instance template="AvatarSkinsModal" name="avatar-skins-modal" class="safe-area-bleed nav-layer" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+    <ui:Instance template="AvatarMeshEditor" name="avatar-mesh-editor" class="safe-area-bleed nav-layer" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+</ui:UXML>

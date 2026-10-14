@@ -1,19 +1,20 @@
 using System.Collections.Generic;
 using System.Threading;
-using BH.Core;
 using BH.Core.Models.Scriptables;
+using BH.Core;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Services.Shapes;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
-using BH.Services.Shared;
-using Cysharp.Threading.Tasks;
-using BH.Services.Shared.Search;
+using BH.Services.Root.Services;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Views;
-using BH.Services.Root.Services;
+using BH.Services.Shared.Search;
+using BH.Services.Shared.ShapeMesh;
+using BH.Services.Shared;
+using Cysharp.Threading.Tasks;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
@@ -156,7 +157,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             var triangles = ShapePreviewUtils.GetTriangles(_gameResources, _gameData,
                 entry.Payload.AsShapeId());
 
-            cell.Preview.SetCanvas(() => new ShapePreviewCanvas(_editorSettings),
+            cell.Preview.SetCanvas(() => new ShapePreviewCanvas(_editorSettings.ShapeEditor),
                 canvas => canvas.SetTriangles(triangles));
         }
 

@@ -14,7 +14,7 @@ the "Level Settings" resource-management tabs. Beyond the
   `PrefabLibraryBrowserView` (no editor view - a Prefab's content is edited through Prefab Mode
   itself, not a resource-tab editor; each row's "Edit" opens it there and closes this screen, since
   the tabs Prefab Mode uses live in `EditorView` underneath it), `ShapeEditorView`/`ShapeLibraryBrowserView`.
-  Plus the shared canvases: `ShapePreviewCanvas`, `ShapeMeshCanvas`, `EasePreviewCanvas`,
+  Plus the canvases: `EasePreviewCanvas`, and (in `Services.Shared/ShapeMesh/`) `ShapePreviewCanvas`/`ShapeMeshCanvas`,
   and two newer ones, `CurveEditCanvas`/`GradientEditCanvas` (backing `Inspector/Contextual/
   CurveEditorView`/`GradientEditorView`) - all draw directly via `Painter2D`/`generateVisualContent`.
 

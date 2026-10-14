@@ -1,4 +1,5 @@
 using System.IO;
+using BH.SDK.Models.Profile;
 using BH.Services.Shared.Cloud;
 using NUnit.Framework;
 
@@ -12,12 +13,24 @@ namespace BH.Services.Shared.Tests.Cloud
             "stats/0f8fad5b-d9cb-469f-a165-70867728950e.json")]
         [TestCase("levels\\my-level\\metadata.json", "levels/my-level/metadata.json")]
         [TestCase("resources/collections/c1/collection.json", "resources/collections/c1/collection.json")]
+        [TestCase("skins\\a.json", "skins/a.json")]
+        [TestCase("skins/selection.json", "skins/selection.json")]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
         public void ToCloudName_MapsEveryCategoryThatSyncsIn(string relative, string expected)
         {
             Assert.AreEqual(expected, CloudPaths.ToCloudName(relative));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ASkinFile_IsInTheSkinsCategory()
+        {
+            Assert.AreEqual(ProfileCategory.Skins, CloudPaths.CategoryOf("skins/a.json"));
+            Assert.IsTrue(CloudPaths.IsSynced("skins/a.json"));
         }
 
         [TestCase("backups/0f8fad5b/level.json")]

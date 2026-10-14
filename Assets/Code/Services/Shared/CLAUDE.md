@@ -32,6 +32,7 @@ that folder.
 | `Profiling/` | profiling hooks | `Docs/PROFILING.md` |
 | `Progress/` | the single busy slot and the loading screen | `Progress/CLAUDE.md` |
 | `Search/` | the query engine every search surface shares | `Search/CLAUDE.md` |
+| `ShapeMesh/` | the mesh vertex editor: graph, canvas, preview, style - the level editor's and the Avatar Hub's | `ShapeMesh/CLAUDE.md` |
 | `Statistics/` | the pure half of statistics | `Statistics/CLAUDE.md` |
 | `Steam/` | the seams `Specifics.Steam` installs into | `Steam/CLAUDE.md` |
 | `Storage/` | the native-storage seam | `Storage/CLAUDE.md` |

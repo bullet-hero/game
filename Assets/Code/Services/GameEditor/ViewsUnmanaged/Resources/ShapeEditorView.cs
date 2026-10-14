@@ -1,15 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using System;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Models;
-using BH.Shared.Localization;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.ShapeMesh;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
@@ -72,7 +73,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _shapesService = shapesService;
 
             var canvasContainer = Root.Q<VisualElement>("shape-editor-canvas-container");
-            _canvas = new ShapeMeshCanvas(settings, _graph)
+            _canvas = new ShapeMeshCanvas(settings.ShapeEditor, _graph)
             {
                 style = { width = Length.Percent(100), height = Length.Percent(100) },
             };

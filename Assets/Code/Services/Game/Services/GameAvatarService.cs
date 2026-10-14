@@ -127,6 +127,7 @@ namespace BH.Services.Game.Services
             _controller.HitboxOpacity = GameData.Settings?.Interface?.HitboxRingOpacity
                                         ?? InterfaceSettings.DefaultHitboxRingOpacity;
             _controller.ShatterEffect = GameData.Settings?.Graphics?.Avatar?.Render ?? true;
+            _controller.FilledCellCount = InframeAvatar.FilledCellCount;
 
             var radius = _controller.CollisionRadius;
             _controller.RunData.avatarPosition = ClampToCameraView(_controller.RunData.avatarPosition, radius);
@@ -142,7 +143,7 @@ namespace BH.Services.Game.Services
             var avatarData = InframeAvatar.GetAvatar(_avatarId);
 #if DEBUG // useful for debug purposes
             avatarData.SetInitData(_settings.InitData, ref GameData.LevelState);
-            avatarData.SetSkin(_settings.FallbackSkin, ref GameData.LevelState);
+            InframeAvatar.ApplySkin(ref avatarData);
 #endif
             avatarData.SetRun(_controller.RunData, ref GameData.LevelState);
             InframeAvatar.SetAvatar(_avatarId, avatarData);

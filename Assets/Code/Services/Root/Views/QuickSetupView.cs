@@ -48,6 +48,7 @@ namespace BH.Services.Root.Views
         private const string DoneKey = "settings_quick-setup_done";
 
         private const string SandboxScopeKey = "Sandbox";
+        private const string AvatarHubScopeKey = "AvatarHub";
 
         private readonly GameData _gameData;
         private readonly ILocalizedText _text;
@@ -360,7 +361,7 @@ namespace BH.Services.Root.Views
         //  Controls - a pointer to the tutorial
         // ============================================================
 
-        // The tutorial is a screen swap, offered only where that loses nothing: the menu and the sandbox.
+        // The tutorial is a screen swap, offered only where that loses nothing: the menu, the sandbox, the hub.
         // Over a run or the editor it would drop the run or an unsaved level; there the button says where to
         // find it.
         private bool CanOpenTutorial
@@ -368,7 +369,7 @@ namespace BH.Services.Root.Views
             get
             {
                 var key = _scopeManager.ActiveKey;
-                return key == _scopeManager.BootKey || key == SandboxScopeKey;
+                return key == _scopeManager.BootKey || key == SandboxScopeKey || key == AvatarHubScopeKey;
             }
         }
 

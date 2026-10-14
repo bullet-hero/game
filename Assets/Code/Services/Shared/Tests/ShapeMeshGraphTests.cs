@@ -2,11 +2,11 @@ using System.Collections.Generic;
 using System.Linq;
 using BH.SDK.Rules;
 using BH.SDK.Utils;
-using BH.Services.GameEditor.Models;
+using BH.Services.Shared.ShapeMesh;
 using NUnit.Framework;
 using Unity.Mathematics;
 
-namespace BH.Services.GameEditor.Tests
+namespace BH.Services.Shared.Tests
 {
     // The graph is UI-free so its silent failures (a triangle not appearing, a shifting index, a lossy save)
     // are assertable.

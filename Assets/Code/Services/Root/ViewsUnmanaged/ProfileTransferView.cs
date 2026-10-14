@@ -41,6 +41,7 @@ namespace BH.Services.Root.ViewsUnmanaged
         private const string CategoryStatisticsKey = "settings_profile-transfer_category-statistics";
         private const string CategorySettingsKey = "settings_profile-transfer_category-settings";
         private const string CategoryLibraryKey = "settings_profile-transfer_category-library";
+        private const string CategorySkinsKey = "settings_profile-transfer_category-skins";
         private const string CategoryBackupsKey = "settings_profile-transfer_category-backups";
         private const string CategoryReportsKey = "settings_profile-transfer_category-reports";
         private const string CategoryRecordingsKey = "settings_profile-transfer_category-recordings";
@@ -304,6 +305,7 @@ namespace BH.Services.Root.ViewsUnmanaged
             (ProfileCategory.Statistics, CategoryStatisticsKey),
             (ProfileCategory.Settings, CategorySettingsKey),
             (ProfileCategory.Library, CategoryLibraryKey),
+            (ProfileCategory.Skins, CategorySkinsKey),
             (ProfileCategory.Backups, CategoryBackupsKey),
             (ProfileCategory.Reports, CategoryReportsKey),
             (ProfileCategory.Recordings, CategoryRecordingsKey),

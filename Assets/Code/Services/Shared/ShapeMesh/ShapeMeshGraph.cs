@@ -5,7 +5,7 @@ using BH.SDK.Rules;
 using BH.SDK.Utils;
 using Unity.Mathematics;
 
-namespace BH.Services.GameEditor.Models
+namespace BH.Services.Shared.ShapeMesh
 {
     // The shape editor's working model, outside the canvas: UI Toolkit raises ChangeEvent only on a live
     // panel. The author edits POINTS and EDGES, triangles are derived. Edges are editor-only: one that

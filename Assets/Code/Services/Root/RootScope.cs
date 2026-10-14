@@ -227,6 +227,7 @@ namespace BH.Services.Root
             // AsSelf only: no lifecycle to tick, and an interface sweep must not construct it. Built on first
             // request, so a session that never autoplays never allocates the lookahead.
             builder.Register<BotService>(Lifetime.Singleton).AsSelf();
+            builder.Register<AvatarSkinService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             // The control core is root-lifetime on purpose: last-used device and gyro calibration have

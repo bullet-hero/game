@@ -16035,6 +16035,261 @@ MonoBehaviour:
     m_Localized: Achievement unlocked
     m_Metadata:
       m_Items: []
+  - m_Id: 43113532403736576
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532437291008
+    m_Localized: Classic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532437291009
+    m_Localized: Skin "{0}" will be deleted. This cannot be undone. Continue?
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 43113532789612544
+    m_Localized: Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612545
+    m_Localized: Delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612546
+    m_Localized: Duplicate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612547
+    m_Localized: Export
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612548
+    m_Localized: Import
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612549
+    m_Localized: This file is not a skin the game can draw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612550
+    m_Localized: Needs a newer version of the game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612551
+    m_Localized: Open folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612552
+    m_Localized: Colors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612553
+    m_Localized: Shapes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612554
+    m_Localized: My skins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612555
+    m_Localized: Eyes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612556
+    m_Localized: Color 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612557
+    m_Localized: Color 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612558
+    m_Localized: Color 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612559
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612560
+    m_Localized: Wear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612561
+    m_Localized: Worn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612562
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532802195456
+    m_Localized: Avatar skins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618301292544
+    m_Localized: Dash tint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818496
+    m_Localized: Dash trail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818497
+    m_Localized: Eyes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818498
+    m_Localized: Hands
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818499
+    m_Localized: Hit burst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818500
+    m_Localized: Trail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818501
+    m_Localized: Shadow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818502
+    m_Localized: Body parts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146576150528
+    m_Localized: Bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899264
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899265
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899266
+    m_Localized: Color
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899267
+    m_Localized: Colors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899268
+    m_Localized: Columns
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899269
+    m_Localized: Edit mesh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899270
+    m_Localized: Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899271
+    m_Localized: Erase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899272
+    m_Localized: Fill at least {0} cells
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 43190146618093568
+    m_Localized: 'This skin cannot be drawn: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 43190146618093569
+    m_Localized: The cells must form one piece
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093570
+    m_Localized: Clear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093571
+    m_Localized: Edges
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093572
+    m_Localized: Draw at least one triangle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093573
+    m_Localized: Points
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093574
+    m_Localized: Mesh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093575
+    m_Localized: Mirror
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093576
+    m_Localized: Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093577
+    m_Localized: New mesh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093578
+    m_Localized: OK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093579
+    m_Localized: Paint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093580
+    m_Localized: Pieces
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093581
+    m_Localized: Rotation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093582
+    m_Localized: Rows
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093583
+    m_Localized: Scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093584
+    m_Localized: Shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093585
+    m_Localized: Size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577086562304
+    m_Localized: Create skin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505344
+    m_Localized: Random
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505345
+    m_Localized: Turn left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505346
+    m_Localized: Turn right
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -16277,3 +16532,6 @@ MonoBehaviour:
         - id: 43053315989696549
         - id: 43053315989696558
         - id: 43053315989696564
+        - id: 43113532437291009
+        - id: 43190146613899272
+        - id: 43190146618093568

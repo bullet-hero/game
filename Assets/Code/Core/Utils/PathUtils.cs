@@ -82,6 +82,10 @@ namespace BH.Core.Utils
             return new DirectoryInfo(path);
         }
 
+        /// <summary> Where the player's avatar skins and the selection live, beside levels/. </summary>
+        public static DirectoryInfo GetSkinsDirectoryInfo()
+            => new(GetPath(BasePathType.PersistentData, FileNames.SkinsDirectory));
+
         /// <summary> The device-wide statistics file, relative to PersistentData - the form
         /// FileLoaderService.Load/Save take. </summary>
         public static string GetStatisticsFilePath()

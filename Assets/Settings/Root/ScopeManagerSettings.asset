@@ -22,3 +22,5 @@ MonoBehaviour:
     _scope: {fileID: 8870744324987731067, guid: 1b1cdb93c0ef5f441b8da9f35f1fbc0f, type: 3}
   - _key: Sandbox
     _scope: {fileID: 9197507342043414538, guid: a7633ba9ba8609a40b28bd5105437f5d, type: 3}
+  - _key: AvatarHub
+    _scope: {fileID: 4295396285551695530, guid: 3f417125af692994e80edafd1b36ca72, type: 3}

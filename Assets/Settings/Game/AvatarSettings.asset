@@ -1264,51 +1264,8 @@ MonoBehaviour:
       pivot:
         x: 0.5
         y: 0.5
-  _fallbackSkin:
-    backgroundTextureId:
-      value: 0
-    colorBackground:
-      x: 0.5137255
-      y: 0.7607844
-      z: 0.9568628
-      w: 1
-    colorEyes:
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-    colorHands:
-      x: 0.8039216
-      y: 0.9254903
-      z: 0.9529412
-      w: 1
-    colorMoveEffect:
-      x: 0
-      y: 0.6
-      z: 0.9568628
-      w: 0.6
-    colorDashEffect:
-      x: 0.162
-      y: 0.422
-      z: 1
-      w: 0.6
-    colorDamageEffect:
-      x: 1
-      y: 0.269
-      z: 0.209
-      w: 0.8
-    colorShadow:
-      x: 0
-      y: 0
-      z: 0
-      w: 0.5
-    colorDashBody:
-      x: 0.4708
-      y: 0.6752
-      z: 0.9773
-      w: 1
   _controllerSettings:
-    showMask: 503
+    showMask: 511
     deadUpperEyelid: 0.4
     deadLowerEyelid: 0.3
     moveSquish: 0.15
@@ -1350,6 +1307,7 @@ MonoBehaviour:
       y: -2
     dashEffectTime: 0.1
     dashTintFadeTime: 0.15
+    dashEffectMinStrength: 0.3
     dashEffectStartVelocityMin:
       x: -14.4
       y: 7.2
@@ -1370,11 +1328,11 @@ MonoBehaviour:
     textLeftBottom: 
     textRightBottom: 
   _defaultRunData:
-    showMask: 503
+    showMask: 511
     avatarPosition:
       x: 0
       y: 0
-    avatarAngle: 0
+    avatarAngle: 1.5707964
     avatarScale: 0.5
     backgroundSquish: 0
     eyesPosition:

@@ -1,24 +1,52 @@
-using System;
+using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
-using BH.Shared.Primitives;
+using Unity.Collections;
 using Unity.Mathematics;
-using UnityEngine;
 
 namespace BH.Services.Shared.Avatars
 {
-    // The body wants a mesh, a VFX Graph particle wants an image: two fields, not one.
+    // The resolved skin, never a file: AvatarSkinResolver builds it from an SDK AvatarSkin. The body wants a
+    // mesh, a VFX Graph particle wants an image: two fields, not one.
 
-    [Serializable]
+    /// <summary> One part of a resolved skin: the shape a cell draws and how. </summary>
+    public struct AvatarSkinPartState
+    {
+        public ShapeId shape;
+
+        /// <summary> An index into <see cref="AvatarSkinState.colors"/>. </summary>
+        public byte color;
+
+        public float rotation;
+        public bool mirror;
+        public float scale;
+    }
+
+    // Halves: AvatarSkinRules.MaxParts looks must fit AvatarData's 512-byte list, and AvatarData is
+    // copied every frame.
+
+    /// <summary> What a cell is drawn with every frame, per part. The shape itself is set once, in
+    /// LevelState. </summary>
+    public struct AvatarCellLook
+    {
+        /// <summary> Radians. </summary>
+        public half rotation;
+        public half scale;
+        public byte color;
+        public bool mirror;
+    }
+
+    /// <summary> A skin as the avatar draws it: the grid, its parts and every colour. </summary>
     public struct AvatarSkinState
     {
-        // The body has no shape field: it is a grid of cells, which only a square can be cut into.
-
         /// <summary> Image the move/dash/damage particle effects draw with. Null by default - the
         /// game ships no texture of its own, so a skin only carries one if a level supplies it.
         /// </summary>
         public TextureResourceId backgroundTextureId;
+
+        /// <summary> Colour 0 - the body's colour where one colour is drawn for all of it. </summary>
         public float4 colorBackground;
+
         public float4 colorEyes;
         public float4 colorHands;
         public float4 colorMoveEffect;
@@ -26,31 +54,54 @@ namespace BH.Services.Shared.Avatars
         public float4 colorDamageEffect;
         public float4 colorShadow;
 
-        // The body tint during a dash (OKLab, derivation in AVATAR_HUD_HISTORY.md). A skin written before
-        // this field reads zero, and GetDashBody answers the default then.
-
         /// <summary> What the body is tinted towards while dashing. Zero means "not set". </summary>
         public float4 colorDashBody;
+
+        /// <summary> Cells across and up the body grid. </summary>
+        public byte columns;
+
+        public byte rows;
+
+        /// <summary> The body's drawn size against the classic one; the collider ignores it. </summary>
+        public float size;
+
+        /// <summary> Per cell in grid order (index 0 bottom-left): 0 is empty, else the part index + 1.
+        /// </summary>
+        public FixedList128Bytes<byte> cellParts;
+
+        // A ShapeId is a 16-byte Guid, so AvatarSkinRules.MaxParts parts need the 4096 list.
+
+        public FixedList4096Bytes<AvatarSkinPartState> parts;
+
+        /// <summary> The body colours a part picks by index. </summary>
+        public FixedList512Bytes<float4> colors;
+
+        /// <summary> Which parts of the avatar besides the grid are drawn. </summary>
+        public AvatarSkinElements elements;
+
+        /// <summary> How many cells are filled - what health is counted out of. </summary>
+        public int FilledCount
+        {
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < cellParts.Length; i++)
+                    if (cellParts[i] != 0)
+                        count++;
+                return count;
+            }
+        }
+
+        /// <summary> Whether the skin draws <paramref name="element"/>. </summary>
+        public bool Has(AvatarSkinElements element) => (elements & element) == element;
 
         /// <summary> <see cref="colorDashBody"/>, or the default's when this skin never set one. </summary>
         public float4 GetDashBody() => math.any(colorDashBody != float4.zero) ? colorDashBody : Default.colorDashBody;
 
-        // The asset's values (it overrides this whole struct; three initializers had drifted). The damage and
-        // dash-trail colours are derived in OKLab: Docs/Issues/AVATAR_HUD_HISTORY.md
+        private static AvatarSkinState? _default;
 
-        // Damage colour against pure red and against the body: see Docs/Issues/AVATAR_HUD_HISTORY.md
-
-        public static AvatarSkinState Default = new()
-        {
-            backgroundTextureId = TextureResourceId.Null,
-            colorBackground = new float4(0.5137255f, 0.7607844f, 0.9568628f, 1f),
-            colorEyes = new float4(1f, 1f, 1f, 1f),
-            colorHands = new float4(0.8039216f, 0.9254903f, 0.9529412f, 1f),
-            colorMoveEffect = new float4(0f, 0.6f, 0.9568628f, 0.6f),
-            colorDashEffect = new float4(0.162f, 0.422f, 1f, 0.6f),
-            colorDamageEffect = new float4(1f, 0.269f, 0.209f, 0.8f),
-            colorShadow = new float4(0f, 0f, 0f, 0.5f),
-            colorDashBody = new float4(0.4708f, 0.6752f, 0.9773f, 1f),
-        };
+        /// <summary> The classic avatar, resolved once. </summary>
+        public static AvatarSkinState Default =>
+            _default ??= AvatarSkinResolver.Resolve(AvatarSkinBuiltins.Classic, null);
     }
 }

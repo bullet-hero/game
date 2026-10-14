@@ -1,4 +1,4 @@
-/* The main menu is five buttons and a corner. Everything here is this screen's own; the button's
+/* The main menu is a column of the modes, a row of icons, Settings and a corner. Everything here is this screen's own; the button's
    look comes from `.btn1` in the shared sheet, and only its SIZE is decided here - a menu button is
    the largest tap target in the game and has no business being the same size as a settings row's.
 
@@ -34,6 +34,42 @@
     font-size: 40px;
     -unity-text-generator: advanced;
     -unity-text-auto-size: best-fit 24px 40px;
+}
+
+/* The secondary entries: as wide as the column, one plate each, the icon padded in. The label is the
+   tooltip. The side margin is `.btn1`'s own, so the row's edges meet the column's. */
+.menu-icon-row {
+    flex-direction: row;
+    width: 520px;
+    margin: 10px 2px;
+}
+
+/* USS has no :last-child, so the gap is a class on every button but the first: the row ends flush
+   with the column's edges on both sides. */
+.menu-icon-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 96px;
+    margin: 0;
+    padding: 20px;
+}
+
+.menu-icon-btn--after {
+    margin-left: 10px;
+}
+
+/* The shared image rule leaves room for a label beside it; there is none here. */
+.menu-icon-btn > .unity-button__image {
+    margin: 0;
+}
+
+.portrait .menu-icon-row {
+    width: 86%;
+}
+
+.portrait .menu-icon-btn {
+    height: 112px;
+    padding: 26px;
 }
 
 /* THE HIT AREA AND THE GLYPH ARE TWO DIFFERENT RECTANGLES, and that is the whole design of this

@@ -55,6 +55,7 @@ namespace BH.Services.Root.Services.ProfileTransfer
         private readonly ShapeLibraryService _shapes;
         private readonly PrefabLibraryService _prefabs;
         private readonly ScopeManager _scopes;
+        private readonly AvatarSkinService _skins;
 
         private readonly Subject<ProfileTransferOutcome> _imported = new();
         private readonly Subject<Unit> _backupChanged = new();
@@ -67,8 +68,9 @@ namespace BH.Services.Root.Services.ProfileTransfer
             FileLoaderService fileLoader, GameSavesService saves, LevelsCache levelsCache,
             LevelsExplorer levelsExplorer, LevelProtectionService protection, CollectionsService collections,
             ThemeLibraryService themes, EffectLibraryService effects, ShapeLibraryService shapes,
-            PrefabLibraryService prefabs, ScopeManager scopes)
+            PrefabLibraryService prefabs, ScopeManager scopes, AvatarSkinService skins)
         {
+            _skins = skins;
             _fileSystem = fileSystem;
             _busy = busy;
             _loading = loading;
@@ -439,6 +441,8 @@ namespace BH.Services.Root.Services.ProfileTransfer
                     await UniTask.WhenAll(_themes.Fetch(token), _effects.Fetch(token), _shapes.Fetch(token),
                         _prefabs.Fetch(token));
                 }
+
+                if ((categories & ProfileCategory.Skins) != 0) await _skins.Reload(token);
 
                 var outcome = ProfileTransferOutcome.Imported(plan.Moves.Count,
                     mode == ProfileImportMode.Merge ? plan.Summary : null);

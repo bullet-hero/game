@@ -5,6 +5,7 @@ using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK;
 using BH.SDK.Avatars;
+using BH.SDK.Models;
 using BH.SDK.Rules;
 using BH.SDK.Transforms;
 using BH.Shared;
@@ -127,10 +128,10 @@ namespace BH.Services.Shared.Avatars
         public bool CanDash => !_presenceRamp.IsRunning
                                && _movement.CanDash(_gameData.PlayerTime.Time);
 
-        // One cell's worth: an invisible avatar is a lost run. A skin's own minimum will take over.
+        // Zero health is one cell's worth: an invisible avatar is a lost run. Set from the worn skin.
 
-        /// <summary> How whole a body at zero health still is - one cell's worth. </summary>
-        public const float MinWholeness = 1f / ShatterGridMath.CellCount;
+        /// <summary> How many cells the worn skin's body fills; health floors at one of them. </summary>
+        public int FilledCellCount { get; set; } = AvatarSkin.ClassicSide * AvatarSkin.ClassicSide;
 
         // Fixed durations, not speeds: at a speed small changes were over before anyone saw them.
 
@@ -640,7 +641,7 @@ namespace BH.Services.Shared.Avatars
         }
 
         // HOW MUCH SHELL THE RUN HAS EARNED, before the easing: all of it while nothing can be
-        // spent, otherwise the fraction of lives still in hand, floored at MinWholeness so the
+        // spent, otherwise the fraction of lives still in hand, floored at one filled cell so the
         // avatar never vanishes entirely - the skeleton ring is what shows through, not the level.
 
         private void UpdateWholeness(TimeData time)
@@ -648,7 +649,7 @@ namespace BH.Services.Shared.Avatars
             var alive = _livesKnown && _lifeCount > 0
                 ? math.saturate(_lifeLeft / (float)_lifeCount)
                 : 1f;
-            var target = math.lerp(MinWholeness, 1f, alive);
+            var target = math.lerp(ShatterGridMath.MinWholeness(FilledCellCount), 1f, alive);
 
             // A constant rate, not a lerp (a lerp crawls at the end); the rate is fixed when the target
             // moves.

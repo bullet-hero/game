@@ -1,32 +1,33 @@
 using System.Threading;
-using BH.GameEditor.Composites.Fields;
-using BH.Core;
 using BH.Core.Services;
 using BH.Core.Utils;
-using BH.GameEditor;
+using BH.Core;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
-using BH.SDK.Models;
+using BH.GameEditor;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Objects;
-using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models;
 using BH.Services.GameEditor.Inspector.Contextual;
-using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Models.Search;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
+using BH.Services.Shared.Search.Models;
+using BH.Services.Shared.ShapeMesh;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using UniRx;
-using UnityEngine;
 using UnityEngine.UIElements;
-using BH.Services.Shared.Search.Models;
-using BH.Shared.Localization;
+using UnityEngine;
 
 namespace BH.Services.GameEditor.Inspector
 {
@@ -104,7 +105,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _shapeLink = root.Q<Button>("inspector-shape-link");
             _shapeId = root.Q<Button>("inspector-shape-id");
-            _shapePreview = new ShapePreviewCanvas(editorSettings);
+            _shapePreview = new ShapePreviewCanvas(editorSettings.ShapeEditor);
             _shapePreview.style.width = Length.Percent(100);
             _shapePreview.style.height = Length.Percent(100);
             root.Q<VisualElement>("inspector-shape-preview").Add(_shapePreview);
@@ -112,7 +113,7 @@ namespace BH.Services.GameEditor.Inspector
             _collisionActive = root.Q<Button>("inspector-collision");
             _collisionId = root.Q<Button>("inspector-collision-id");
 
-            _collisionPreview = new ShapePreviewCanvas(editorSettings);
+            _collisionPreview = new ShapePreviewCanvas(editorSettings.ShapeEditor);
             _collisionPreview.style.width = Length.Percent(100);
             _collisionPreview.style.height = Length.Percent(100);
             root.Q<VisualElement>("inspector-collision-preview").Add(_collisionPreview);

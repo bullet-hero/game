@@ -1,9 +1,8 @@
 using System.Collections.Generic;
-using BH.Services.GameEditor.Settings;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
+namespace BH.Services.Shared.ShapeMesh
 {
     /// <summary>
     /// Read-only square canvas drawing every triangle filled and outlined (Painter2D, as ShapeMeshCanvas).
@@ -11,15 +10,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     /// </summary>
     public class ShapePreviewCanvas : VisualElement
     {
-        private readonly EditorSettings _settings;
+        private readonly ShapeMeshStyle _style;
         private readonly List<(Vector2 P1, Vector2 P2, Vector2 P3)> _triangles = new();
 
         // Points are measured against contentRect, and a canvas filled while its panel is hidden gets a 0x0
         // rect (frozen layout): SearchPickerView.Open binds every cell BEFORE Show(). So it repaints on the
         // geometry event.
-        public ShapePreviewCanvas(EditorSettings settings)
+        public ShapePreviewCanvas(ShapeMeshStyle style)
         {
-            _settings = settings;
+            _style = style;
             pickingMode = PickingMode.Ignore;
             generateVisualContent += OnGenerateVisualContent;
             RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
@@ -51,8 +50,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (size.x <= 0f || size.y <= 0f) return;
 
             var painter = ctx.painter2D;
-            painter.strokeColor = _settings.ShapeEditor.DimColor;
-            painter.fillColor = _settings.ShapeEditor.PreviewFillColor;
+            painter.strokeColor = _style.DimColor;
+            painter.fillColor = _style.PreviewFillColor;
             painter.lineWidth = 1f;
 
             // One path PER triangle: a single batched path leaves holes along shared edges (interior edges

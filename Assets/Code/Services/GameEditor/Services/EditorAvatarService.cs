@@ -259,6 +259,7 @@ namespace BH.Services.GameEditor.Services
             Controller.HitboxOpacity = GameData.Settings?.Interface?.HitboxRingOpacity
                                        ?? InterfaceSettings.DefaultHitboxRingOpacity;
             Controller.ShatterEffect = GameData.Settings?.Graphics?.Avatar?.Render ?? true;
+            Controller.FilledCellCount = InframeAvatar.FilledCellCount;
 
             var radius = Controller.CollisionRadius;
             Controller.RunData.avatarPosition = ClampToCameraView(Controller.RunData.avatarPosition, radius);

@@ -82,7 +82,7 @@ namespace BH.Services.Shared.Avatars
             showMask = (AvatarShowMask)int.MaxValue,
 
             avatarPosition = defaults.position,
-            avatarAngle = defaults.rotation,
+            avatarAngle = AvatarData.BodyFacing,
             avatarScale = defaults.scaleUniform,
             backgroundSquish = 0f,
 

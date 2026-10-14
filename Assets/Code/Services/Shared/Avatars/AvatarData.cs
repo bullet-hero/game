@@ -8,8 +8,10 @@ using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.Core.Services.Pools;
+using BH.Core.Services.Registries;
 using BH.Core.Utils;
 using BH.SDK;
+using BH.SDK.Models;
 using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
@@ -27,6 +29,9 @@ namespace BH.Services.Shared.Avatars
 {
     public struct AvatarData
     {
+        /// <summary> The heading, in radians, at which a skin stands upright: facing up. </summary>
+        public const float BodyFacing = math.PI * 0.5f;
+
         [Header("Core")] public ObjectId ObjectId;
         public ObjectId BackgroundShadowId;
         public ObjectId BackgroundId;
@@ -39,8 +44,8 @@ namespace BH.Services.Shared.Avatars
         public EffectId DamageEffectId;
 
         // A fixed list, not an array: this struct is COPIED in and out of InframeAvatarService every frame.
-        // Body and shadow are each a container plus 25 cells; the shadow tears off the SAME ranks
-        // (AVATAR_HUD_HISTORY.md).
+        // Body and shadow are each a container plus MaxCellCount cells, whatever the skin uses; the
+        // shadow tears off the SAME ranks (AVATAR_HUD_HISTORY.md).
         [Header("Body")] public FixedList512Bytes<ObjectId> BodyCellIds;
         public FixedList512Bytes<ObjectId> ShadowCellIds;
 
@@ -83,7 +88,7 @@ namespace BH.Services.Shared.Avatars
 
             BodyCellIds.Clear();
             ShadowCellIds.Clear();
-            for (var i = 0; i < ShatterGridMath.CellCount; i++)
+            for (var i = 0; i < AvatarSkinRules.MaxCellCount; i++)
             {
                 ShadowCellIds.Add(inframeObjectIdPool.Get());
                 BodyCellIds.Add(inframeObjectIdPool.Get());
@@ -169,14 +174,25 @@ namespace BH.Services.Shared.Avatars
         private float2 _moveCurveScales;
         private float2 _dashCurveScales;
 
-        // The body's colour, kept because the cells are painted every frame; SetSkin is the only writer.
-        private float4 _skinBackgroundColor;
+        // What the cells are painted with every frame; SetSkin is the only writer. The shapes themselves
+        // live in LevelState (SetInframeShape), so only what SetCells reads per cell is kept here.
+        private FixedList512Bytes<float4> _skinColors;
+        private AvatarSkinElements _skinHidden;
         private float4 _skinDashBodyColor;
+        private float4 _identityRing;
+        private float _identityAlpha;
         private float4 _skinShadowColor;
+        private FixedList128Bytes<byte> _cellParts;
+        private FixedList512Bytes<AvatarCellLook> _cellLooks;
+        private ShapeId _cellZeroShape;
+        private int _columns;
+        private int _rows;
+        private int _filledCount;
+        private float _bodySize;
+        private bool _shapesCollapsed;
 
-        // THE TEAR ORDER, BUILT ONCE PER SEED. ShatterGridMath.BuildRanks sorts 25 cells, which is
-        // nothing once a level and pointless sixty times a second, so the seed it was built for is
-        // kept beside it and the rebuild is a comparison away.
+        // THE TEAR ORDER, BUILT ONCE PER SEED AND MASK. BuildRanks sorts up to MaxCellCount cells, nothing
+        // once and pointless sixty times a second, so the seed it was built for is kept beside it.
         private FixedList128Bytes<byte> _cellRanks;
         private uint _cellRanksSeed;
         private bool _cellRanksBuilt;
@@ -362,15 +378,51 @@ namespace BH.Services.Shared.Avatars
             levelState.Instances.SetInframe(RightHandId, data.rightHandTransform);
         }
 
-        public void SetSkin(AvatarSkinState skin, ref LevelState levelState)
+        public void SetSkin(in AvatarSkinState skin, ShapeMeshRegistry meshes, ref LevelState levelState)
         {
-            var colorBackgroundState = Color4X4KeyState.GetDefault(skin.colorBackground);
             var colorEyesState = Color4X4KeyState.GetDefault(skin.colorEyes);
             var colorHandsState = Color4X4KeyState.GetDefault(skin.colorHands);
 
-            _skinBackgroundColor = skin.colorBackground;
             _skinDashBodyColor = skin.GetDashBody();
             _skinShadowColor = skin.colorShadow;
+            _skinColors = skin.colors;
+            if (_skinColors.Length == 0) _skinColors.Add(skin.colorBackground);
+            _skinHidden = AvatarSkinElements.All & ~skin.elements;
+
+            _columns = math.max(1, (int)skin.columns);
+            _rows = math.max(1, (int)skin.rows);
+            _bodySize = skin.size > 0f ? skin.size : 1f;
+            _cellParts = skin.cellParts;
+            _filledCount = skin.FilledCount;
+
+            // A custom shape is mapped into this LevelState here; a built-in one already is, and AddShape
+            // only rewrites its entry. Its mesh was registered by AvatarSkinService first.
+            _cellLooks.Clear();
+            for (var i = 0; i < skin.parts.Length && _cellLooks.Length < _cellLooks.Capacity; i++)
+            {
+                var part = skin.parts[i];
+                levelState.ShapeInstances.AddShape(part.shape, meshes);
+                _cellLooks.Add(new AvatarCellLook
+                {
+                    rotation = (half)math.radians(part.rotation),
+                    scale = (half)part.scale,
+                    color = part.color,
+                    mirror = part.mirror,
+                });
+            }
+
+            // The shapes live in LevelState from here on; only cell 0's is kept, for leaving the collapse.
+            for (var i = 0; i < BodyCellIds.Length; i++)
+            {
+                var cell = i < _cellParts.Length ? _cellParts[i] : (byte)0;
+                var shape = cell != 0 && cell - 1 < skin.parts.Length ? skin.parts[cell - 1].shape : ShapeId.Square.Fill;
+                if (i == 0) _cellZeroShape = shape;
+                levelState.ShapeInstances.SetInframeShape(BodyCellIds[i], shape);
+                levelState.ShapeInstances.SetInframeShape(ShadowCellIds[i], shape);
+            }
+
+            _shapesCollapsed = false;
+            _cellRanksBuilt = false;
 
 
             levelState.ShapeInstances.ColorStates.SetElement(LeftEyeId, 0, colorEyesState);
@@ -404,11 +456,15 @@ namespace BH.Services.Shared.Avatars
         {
             // Show mask (a & b) == b
             var showBackground = (runData.showMask & AvatarShowMask.Background) == AvatarShowMask.Background;
-            var showEyes = (runData.showMask & AvatarShowMask.Eyes) == AvatarShowMask.Eyes;
+            // A skin can leave a part out; the screen's mask can only take more away.
+            var showEyes = (runData.showMask & AvatarShowMask.Eyes) == AvatarShowMask.Eyes &&
+                           HasElement(AvatarSkinElements.Eyes);
             var showEyeTexts = (runData.showMask & AvatarShowMask.EyeTexts) == AvatarShowMask.EyeTexts;
-            var showHands = (runData.showMask & AvatarShowMask.Hands) == AvatarShowMask.Hands;
+            var showHands = (runData.showMask & AvatarShowMask.Hands) == AvatarShowMask.Hands &&
+                            HasElement(AvatarSkinElements.Hands);
             var showCornerTexts = (runData.showMask & AvatarShowMask.CornerTexts) == AvatarShowMask.CornerTexts;
-            var showShadows = (runData.showMask & AvatarShowMask.Shadows) == AvatarShowMask.Shadows;
+            var showShadows = (runData.showMask & AvatarShowMask.Shadows) == AvatarShowMask.Shadows &&
+                              HasElement(AvatarSkinElements.Shadow);
             var showHitboxRing = (runData.showMask & AvatarShowMask.HitboxRing) == AvatarShowMask.HitboxRing;
             var showShieldRing = (runData.showMask & AvatarShowMask.ShieldRing) == AvatarShowMask.ShieldRing;
             var showPingRing = (runData.showMask & AvatarShowMask.PingRing) == AvatarShowMask.PingRing;
@@ -436,17 +492,25 @@ namespace BH.Services.Shared.Avatars
             levelState.Instances.Positions[ObjectId, 0] = new Float2KeyState(runData.avatarPosition);
             levelState.Instances.Scales[ObjectId, 0] = new Float2KeyState(runData.avatarScale);
 
-            levelState.Instances.Rotations[BackgroundId, 0] = new FloatKeyState(runData.avatarAngle);
-            var scale = new float2(1f + runData.backgroundSquish, 1f - runData.backgroundSquish);
+            // The heading is 0 facing right; a skin's up is its front, so the body turns a quarter less.
+            levelState.Instances.Rotations[BackgroundId, 0] = new FloatKeyState(runData.avatarAngle - BodyFacing);
+
+            // The skin's size scales the drawn body and shadow only; the collider is derived from avatarScale.
+            var size = _bodySize > 0f ? _bodySize : 1f;
+            // The body is turned by BodyFacing, so its own up is the heading: the squish stretches along y.
+            var scale = size * new float2(1f - runData.backgroundSquish, 1f + runData.backgroundSquish);
             levelState.Instances.Scales[BackgroundId, 0] = new Float2KeyState(scale);
 
+            if (_shapesCollapsed == runData.shatterEffect) CollapseShapes(!runData.shatterEffect, ref levelState);
+            RefreshRanks(runData.shatterSeed);
+
             // The dash tint colours the BODY only: a shadow is a shadow whatever casts it.
-            var bodyColor = math.lerp(_skinBackgroundColor, _skinDashBodyColor, math.saturate(runData.dashTint));
-            SetCells(BodyCellIds, runData, bodyColor, showBackground, true, ref levelState);
-            SetCells(ShadowCellIds, runData, _skinShadowColor, showShadows, false, ref levelState);
+            var dashTint = HasElement(AvatarSkinElements.DashBody) ? math.saturate(runData.dashTint) : 0f;
+            SetCells(BodyCellIds, runData, dashTint, showBackground, true, ref levelState);
+            SetCells(ShadowCellIds, runData, -1f, showShadows, false, ref levelState);
 
             levelState.Instances.Positions[BackgroundShadowId, 0] = new Float2KeyState(runData.backgroundShadowOffset);
-            levelState.Instances.Rotations[BackgroundShadowId, 0] = new FloatKeyState(runData.avatarAngle);
+            levelState.Instances.Rotations[BackgroundShadowId, 0] = new FloatKeyState(runData.avatarAngle - BodyFacing);
             levelState.Instances.Scales[BackgroundShadowId, 0] = new Float2KeyState(scale);
 
             // Effects
@@ -456,9 +520,9 @@ namespace BH.Services.Shared.Avatars
             var dashState = levelState.EffectInstances.States[DashEffectId];
             var damageState = levelState.EffectInstances.States[DamageEffectId];
 
-            moveState.core.render = runData.renderMoveEffect;
-            dashState.core.render = runData.renderDashEffect;
-            damageState.core.render = runData.renderDamageEffect;
+            moveState.core.render = runData.renderMoveEffect && HasElement(AvatarSkinElements.MoveEffect);
+            dashState.core.render = runData.renderDashEffect && HasElement(AvatarSkinElements.DashEffect);
+            damageState.core.render = runData.renderDamageEffect && HasElement(AvatarSkinElements.DamageEffect);
             moveState.forces.startVelocityMin = new Vector2State(runData.moveEffectStartVelocityMin);
             moveState.forces.startVelocityMax = new Vector2State(runData.moveEffectStartVelocityMax);
             dashState.forces.startVelocityMin = new Vector2State(runData.dashEffectStartVelocityMin);
@@ -519,23 +583,40 @@ namespace BH.Services.Shared.Avatars
         }
 
         // Two ways to draw a body (GraphicsSettings.Avatar.Render): a grid with wholeness taking cells out,
-        // or ONE cell with wholeness as transparency. The ranks are built here, not by the controller. The
-        // shadow tears, the body ghosts its lost cells. AVATAR_HUD_HISTORY.md
+        // or ONE square with wholeness as transparency. The ranks are built here, not by the controller. The
+        // shadow tears, the body ghosts its lost cells; an empty cell is never drawn. AVATAR_HUD_HISTORY.md
 
-        private void SetCells(FixedList512Bytes<ObjectId> cellIds, AvatarRunData runData, float4 color,
+        private void RefreshRanks(uint seed)
+        {
+            if (_cellRanksBuilt && _cellRanksSeed == seed) return;
+            _cellRanks = ShatterGridMath.BuildRanks(seed, _columns, _rows, _cellParts);
+            _cellRanksSeed = seed;
+            _cellRanksBuilt = true;
+        }
+
+        // Collapsed, cell 0 draws the one square; it is the only cell the collapse touches.
+
+        private void CollapseShapes(bool collapsed, ref LevelState levelState)
+        {
+            _shapesCollapsed = collapsed;
+            if (BodyCellIds.Length == 0) return;
+
+            var shape = collapsed ? ShapeId.Square.Fill : _cellZeroShape;
+            levelState.ShapeInstances.SetInframeShape(BodyCellIds[0], shape);
+            levelState.ShapeInstances.SetInframeShape(ShadowCellIds[0], shape);
+        }
+
+        // A negative dashTint paints the shadow colour; otherwise each cell's own colour, tinted to the dash body.
+
+        private void SetCells(FixedList512Bytes<ObjectId> cellIds, AvatarRunData runData, float dashTint,
             bool show, bool ghosts, ref LevelState levelState)
         {
-            if (!_cellRanksBuilt || _cellRanksSeed != runData.shatterSeed)
-            {
-                _cellRanks = ShatterGridMath.BuildRanks(runData.shatterSeed);
-                _cellRanksSeed = runData.shatterSeed;
-                _cellRanksBuilt = true;
-            }
-
             var wholeness = math.saturate(runData.wholeness);
+            var cellCount = _columns * _rows;
 
             if (!runData.shatterEffect)
             {
+                var color = CellColor(0, dashTint, true);
                 var alpha = color.w * math.lerp(ShatterGridMath.FadedAlpha, 1f, wholeness);
                 var faded = new float4(color.x, color.y, color.z, alpha);
 
@@ -546,6 +627,7 @@ namespace BH.Services.Shared.Avatars
                     if (!solo) continue;
 
                     levelState.Instances.Positions[cellIds[i], 0] = new Float2KeyState(float2.zero);
+                    levelState.Instances.Rotations[cellIds[i], 0] = new FloatKeyState(0f);
                     levelState.Instances.Scales[cellIds[i], 0] = new Float2KeyState(new float2(1f));
                     levelState.ShapeInstances.ColorStates.SetElement(cellIds[i], 0,
                         Color4X4KeyState.GetDefault(faded));
@@ -554,27 +636,64 @@ namespace BH.Services.Shared.Avatars
                 return;
             }
 
-            // A CELL AT ALPHA 0 IS TURNED OFF RATHER THAN DRAWN TRANSPARENT: a fully faded square
-            // still costs a draw, and there are 50 of them across the two grids. A ghosted grid never
-            // reaches alpha 0, so its 25 cells are always drawn.
+            // A CELL AT ALPHA 0 IS TURNED OFF RATHER THAN DRAWN TRANSPARENT: a fully faded cell still costs a
+            // draw. A ghosted grid never reaches alpha 0, so its filled cells are always drawn.
             for (var i = 0; i < cellIds.Length; i++)
             {
-                var lit = ShatterGridMath.CellAlpha(_cellRanks[i], wholeness);
-                var alive = show && (ghosts || lit > 0f);
+                var filled = i < cellCount && i < _cellParts.Length && _cellParts[i] != 0;
+                var lit = filled ? ShatterGridMath.CellAlpha(_cellRanks[i], wholeness, _filledCount) : 0f;
+                var alive = show && filled && (ghosts || lit > 0f);
                 levelState.Instances.Actives[cellIds[i]] = alive;
                 if (!alive) continue;
 
+                var color = CellColor(i, dashTint, false);
                 var cellColor = ghosts
                     ? ShatterGridMath.GhostedCellColor(color, lit)
                     : new float4(color.x, color.y, color.z, color.w * lit);
 
+                var look = CellLook(i);
+                var cellSize = ShatterGridMath.CellSizeFor(cellColor.w, _columns, _rows) * (float)look.scale;
+                if (look.mirror) cellSize.x = -cellSize.x;
+
                 levelState.Instances.Positions[cellIds[i], 0] =
-                    new Float2KeyState(ShatterGridMath.CellPosition(i));
-                levelState.Instances.Scales[cellIds[i], 0] =
-                    new Float2KeyState(new float2(ShatterGridMath.CellSizeFor(cellColor.w)));
+                    new Float2KeyState(ShatterGridMath.CellPosition(i, _columns, _rows));
+                levelState.Instances.Rotations[cellIds[i], 0] = new FloatKeyState((float)look.rotation);
+                levelState.Instances.Scales[cellIds[i], 0] = new Float2KeyState(cellSize);
                 levelState.ShapeInstances.ColorStates.SetElement(cellIds[i], 0,
                     Color4X4KeyState.GetDefault(cellColor));
             }
+        }
+
+        // Hidden, not shown: zero before the first SetSkin draws every part.
+        private bool HasElement(AvatarSkinElements element) => (_skinHidden & element) == 0;
+
+        private AvatarCellLook CellLook(int cell)
+        {
+            if (cell < _cellParts.Length && _cellParts[cell] != 0 && _cellParts[cell] - 1 < _cellLooks.Length)
+                return _cellLooks[_cellParts[cell] - 1];
+            return new AvatarCellLook { scale = (half)1f };
+        }
+
+        /// <summary> Marks this avatar as someone else's in a room (AvatarIdentity): its lit ring takes
+        /// <paramref name="ring"/> and its body draws at <paramref name="alpha"/>. A zero ring and an alpha of 1
+        /// are the player's own avatar. </summary>
+        public void SetIdentity(float4 ring, float alpha)
+        {
+            _identityRing = ring;
+            _identityAlpha = math.saturate(alpha);
+        }
+
+        // Zero means "never set": a fresh struct is the player's own avatar, solid with a white ring.
+        private float IdentityAlpha => _identityAlpha > 0f ? _identityAlpha : 1f;
+
+        private float4 CellColor(int cell, float dashTint, bool firstColor)
+        {
+            if (dashTint < 0f) return _skinShadowColor * new float4(1f, 1f, 1f, IdentityAlpha);
+
+            var color = firstColor ? 0 : CellLook(cell).color;
+            var index = math.clamp(color, 0, math.max(0, _skinColors.Length - 1));
+            var body = _skinColors.Length > 0 ? _skinColors[index] : AvatarSkinState.Default.colorBackground;
+            return math.lerp(body, _skinDashBodyColor, dashTint) * new float4(1f, 1f, 1f, IdentityAlpha);
         }
 
         // Active is the only way a segment hides; a spent one is drawn dim (a holed ring loses the hitbox
@@ -597,9 +716,12 @@ namespace BH.Services.Shared.Avatars
                     new Float2KeyState(HitboxRingMath.SegmentPosition(i, count));
                 levelState.Instances.Scales[segmentId, 0] = new Float2KeyState(scale);
                 levelState.ShapeInstances.ColorStates.SetElement(segmentId, 0,
-                    Color4X4KeyState.GetDefault(i < lit ? runData.hitboxLitColor : runData.hitboxDimColor));
+                    Color4X4KeyState.GetDefault(i < lit ? LitRing(runData.hitboxLitColor) : runData.hitboxDimColor));
             }
         }
+
+        private float4 LitRing(float4 lit) =>
+            _identityRing.w > 0f ? new float4(_identityRing.xyz, lit.w) : lit;
 
         // A RING IS SIZED BY SCALE RATHER THAN BY SIZE, because the shape's own geometry is baked to
         // a 1x1 box: scaling it is what moves the rim, and it keeps the stroke proportional to the

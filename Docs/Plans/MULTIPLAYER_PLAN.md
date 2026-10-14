@@ -1,9 +1,9 @@
 # MULTIPLAYER_PLAN
 
 A plan for work not yet done, not a record of work finished - the `Docs/Issues/*_HISTORY.md` files are
-where a landed subsystem is written up. There is one section here so far, the avatar's lifecycle,
-because it surfaced as a side question while the spawn and death animations were being built and its
-shape is already clear. Everything else (transport, authority, level synchronisation, lobbies) gets
+where a landed subsystem is written up. There are two sections here so far, the avatar's lifecycle and
+telling avatars apart, because each surfaced as a side question while single-player work was being
+built and its shape is already clear. Everything else (transport, authority, level synchronisation, lobbies) gets
 its own section when it is thought through.
 
 Read alongside `Docs/Issues/MOVEMENT_HISTORY.md` §14, which records what already shipped and where
@@ -93,3 +93,54 @@ avatar (the game, the editor preview, the menu arena) inherit the behaviour with
 - Do not make removal an observable that reports after the fact. What a caller needs is a predictable
   moment, not a subscription: whoever asked for the removal already knows when it happens, because it
   happens in `SpawnTime`.
+
+---
+
+## 2. Telling avatars apart
+
+**The local half has landed; the room does not exist yet.** `AvatarIdentity` (pure, tested in
+`Services.Shared.Tests`) resolves a room list to looks - seat, colours, ring, alpha - and
+`InframeAvatarService.SetIdentity` dresses one avatar in its look (`AvatarData.SetIdentity` holds the ring
+and alpha). What is still open is everything a NETWORK supplies: the room list, remote skins arriving and
+validated like an import, their own meshes registered beside the worn skin's, and the seat marker. Layering
+remote avatars under the local one is not done either. It surfaced while the skins were built (`Docs/Plans/AVATAR_HUB_PLAN_COMPLETED.md`):
+skins were meant for multiplayer first, and most players will never change theirs, or will pick the same
+few. In a room of six classic avatars nobody can tell which one is them. *Just Shapes & Beats* answers
+it automatically, and so must this - without asking anyone to pick a skin.
+
+### The rule
+
+**Your avatar is never altered on your screen. Everyone else's may be, on yours.** The skin a player
+chose is what they see on themselves; what the others see is that skin made distinct.
+
+1. **Seat colours.** A room hands every player a seat, and every seat a colour from a fixed list of
+   contrasting hues (a subset of `AvatarColorPalette`, as far apart in OKLab as the list allows). The
+   assignment is a pure function of the room's player list (join order, ties broken by player id), so
+   every client computes the same colours with no message carrying them.
+2. **Tint only what collides.** For each remote avatar, compare its colour 0 with yours and with every
+   remote avatar already resolved (OKLab distance, a threshold to be tuned by eye). Only one too close
+   is changed: its body colours take the seat hue, keeping each colour's lightness so the skin's own
+   bands and pattern survive. A skin that already stands out is left as its owner made it.
+3. **The ring says whose.** The hitbox ring is code, not skin (`AvatarRingStyle`), so it can carry the
+   seat colour for remote avatars with no skin able to hide it. Yours keeps the white ring.
+4. **Depth and weight.** Remote avatars draw under yours and slightly translucent, so in a crowd your
+   own body is the one on top. A short seat marker (number or name) above a remote avatar is the
+   fallback when colours are not enough - colour-blind players included.
+
+### The shape of it
+
+- A pure `AvatarIdentity` resolver in `Services.Shared/Avatars`: input the room's `(playerId, AvatarSkin)`
+  list and the local id, output per avatar an override - body colours, ring tint, alpha, layer offset.
+  Tested on its own: two classic skins come out distinct, a skin far from all others is untouched, the
+  same list gives the same result on every machine.
+- `InframeAvatarService` stops being "one worn skin for every avatar": it keeps a resolved state per
+  avatar id and applies the override in `ApplySkin`. The worn skin stays one file on disk; remote skins
+  arrive over the network and are validated like an imported file.
+- No file and no model changes: a seat colour is a view of the room, recomputed on every join and leave,
+  never saved.
+
+### What NOT to do
+
+- Do not recolour the local player's avatar to "make room" - the skin they built is the one thing in
+  the room that is theirs.
+- Do not replace a remote skin's shape. Recognising a friend by their shape is the point of skins.

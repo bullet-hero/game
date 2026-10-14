@@ -89,6 +89,7 @@ namespace BH.Services.Shared.Steam.Discord
         public const string GameScope = "Game";
         public const string EditorScope = "Editor";
         public const string SandboxScope = "Sandbox";
+        public const string AvatarHubScope = "AvatarHub";
 
         public const string MenuKey = "root_discord_menu";
         public const string EditorKey = "root_discord_editor";
@@ -116,6 +117,7 @@ namespace BH.Services.Shared.Steam.Discord
             switch (input.ScopeKey)
             {
                 case MenuScope:
+                case AvatarHubScope:
                     details = localize(MenuKey, NoArgs);
                     break;
                 case EditorScope:

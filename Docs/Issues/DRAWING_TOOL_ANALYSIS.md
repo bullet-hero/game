@@ -31,7 +31,7 @@ Everything a drawing needs as *data* exists and shipped:
 | Per-level shape table | `LevelResources.CompositeShapes` | ≤ **256** entries (`ResourceRules.MaxCompositeShapes`) |
 | A mesh built from one at load | `Core`'s `ShapeMeshRegistry.RegisterUserDefined` | one `Mesh` + one `EntitiesGraphicsSystem.RegisterMesh` per id |
 | An object drawing one | `ShapeObject.ShapeId` / `.ColliderId`, independent | ≤ **262 144** objects per level (`LevelRules.MaxObjects`) |
-| A point-and-edge authoring model with derived triangles | `Services.GameEditor`'s `ShapeMeshGraph` + `ShapeEditorView` | local undo, 64 steps |
+| A point-and-edge authoring model with derived triangles | `Services.Shared`'s `ShapeMeshGraph` + `Services.GameEditor`'s `ShapeEditorView` | local undo, 64 steps |
 | Procedural geometry that is *not* a preset | SDK's `ShapeSynthUtils` | sanitized to the caps by construction |
 | A real 2D boolean/decomposition engine, **at runtime** | `Unity.U2D.Physics.PhysicsComposer` via `Core`'s `CompositeShapeUtils` | `com.unity.modules.physicscore2d`, no platform restriction |
 

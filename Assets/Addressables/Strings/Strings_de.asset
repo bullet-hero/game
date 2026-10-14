@@ -15239,6 +15239,261 @@ MonoBehaviour:
     m_Localized: Erfolg freigeschaltet
     m_Metadata:
       m_Items: []
+  - m_Id: 43113532403736576
+    m_Localized: "Zur\xFCck"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532437291008
+    m_Localized: Klassisch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532437291009
+    m_Localized: "Der Skin \"{0}\" wird gel\xF6scht. Das l\xE4sst sich nicht r\xFCckg\xE4ngig machen. Fortfahren?"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359348
+  - m_Id: 43113532789612544
+    m_Localized: Schaden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612545
+    m_Localized: "L\xF6schen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612546
+    m_Localized: Duplizieren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612547
+    m_Localized: Exportieren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612548
+    m_Localized: Importieren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612549
+    m_Localized: Diese Datei ist kein Skin, den das Spiel zeichnen kann
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612550
+    m_Localized: "Ben\xF6tigt eine neuere Version des Spiels"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612551
+    m_Localized: "Ordner \xF6ffnen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612552
+    m_Localized: Farben
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612553
+    m_Localized: Formen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612554
+    m_Localized: Meine Skins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612555
+    m_Localized: Augen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612556
+    m_Localized: Farbe 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612557
+    m_Localized: Farbe 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612558
+    m_Localized: Farbe 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612559
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612560
+    m_Localized: Tragen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612561
+    m_Localized: Getragen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612562
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532802195456
+    m_Localized: Avatar-Skins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618301292544
+    m_Localized: Dash-Farbe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818496
+    m_Localized: Dash-Spur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818497
+    m_Localized: Augen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818498
+    m_Localized: "H\xE4nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818499
+    m_Localized: Treffereffekt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818500
+    m_Localized: Spur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818501
+    m_Localized: Schatten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818502
+    m_Localized: "K\xF6rperteile"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146576150528
+    m_Localized: Bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899264
+    m_Localized: Abbrechen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899265
+    m_Localized: "Schlie\xDFen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899266
+    m_Localized: Farbe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899267
+    m_Localized: Farben
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899268
+    m_Localized: Spalten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899269
+    m_Localized: Mesh bearbeiten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899270
+    m_Localized: Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899271
+    m_Localized: Radieren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899272
+    m_Localized: "F\xFClle mindestens {0} Zellen"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359348
+  - m_Id: 43190146618093568
+    m_Localized: "Dieser Skin l\xE4sst sich nicht zeichnen: {0}"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359348
+  - m_Id: 43190146618093569
+    m_Localized: "Die Zellen m\xFCssen ein St\xFCck bilden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093570
+    m_Localized: Leeren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093571
+    m_Localized: Kanten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093572
+    m_Localized: Zeichne mindestens ein Dreieck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093573
+    m_Localized: Punkte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093574
+    m_Localized: Mesh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093575
+    m_Localized: Spiegeln
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093576
+    m_Localized: Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093577
+    m_Localized: Neues Mesh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093578
+    m_Localized: OK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093579
+    m_Localized: Malen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093580
+    m_Localized: Teile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093581
+    m_Localized: Drehung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093582
+    m_Localized: Zeilen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093583
+    m_Localized: Skalierung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093584
+    m_Localized: Form
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093585
+    m_Localized: "Gr\xF6\xDFe"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577086562304
+    m_Localized: Skin erstellen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505344
+    m_Localized: "Zuf\xE4llig"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505345
+    m_Localized: Nach links drehen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505346
+    m_Localized: Nach rechts drehen
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15481,3 +15736,6 @@ MonoBehaviour:
         - id: 43053315989696549
         - id: 43053315989696558
         - id: 43053315989696564
+        - id: 43113532437291009
+        - id: 43190146613899272
+        - id: 43190146618093568

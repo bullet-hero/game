@@ -19,26 +19,31 @@ full description is `Docs/Architecture/AVATAR_RENDERING.md`; why it looks like t
 
 ## Invariants
 
-- **The body is 25 cells (5x5, `ShatterGridMath`) under a `BackgroundId` CONTAINER**; wholeness is
-  how many are lit. A lost cell is a GHOST (`GhostDarken`/`GhostAlpha`), never removed; the shadow
-  tears off the SAME ranks with no ghosts.
+- **The body is the worn skin's grid (`ShatterGridMath`, classic 5x5) under a `BackgroundId`
+  CONTAINER**; wholeness is how many FILLED cells are lit, an empty cell is never drawn. A lost cell
+  is a GHOST (`GhostDarken`/`GhostAlpha`), never removed; the shadow tears off the SAME ranks with no
+  ghosts.
 - **Ranks are built once per seed in `AvatarData`**, never a per-frame score against wholeness (a
   sum of weights is a bell). The seed is REROLLED per death in `Reset` - the one deliberate exception
   to "addressed, not drawn".
 - **Wholeness moves at a constant rate fixed per change** (`MoveTowards`, `BreakTime`/`RepairTime`),
-  floored at `MinWholeness`; the last cell holds lit while anything is left (`CellAlpha`).
-- **`GraphicsSettings.Avatar.Render` off collapses each grid to one square**; on, an avatar is 50
-  cells - mind `ResourceSettings.InframeCapacity` before putting several on one screen.
+  floored at one filled cell (`AvatarController.FilledCellCount`); the last cell holds lit while
+  anything is left (`CellAlpha`).
+- **`GraphicsSettings.Avatar.Render` off collapses each grid to one square**; on, an avatar takes
+  `AvatarSkinRules.MaxCellCount` cells per grid - mind `ResourceSettings.InframeCapacity` before
+  putting several on one screen.
 - **The hitbox ring is drawn at `AvatarRules.CollisionScale` UNDER the body**; its segment count is
   fixed per run and divisible by the life count - spending a life darkens dots, never removes them.
 - **There is no clipping in the content path** - hence `RingSweepMath` sweeps, not a circular
   progress bar; and an eye closes by squashing (`EyeOpennessMath`), never by a body-coloured lid.
 - **Ring colours are code (`AvatarRingStyle`)**, not skin; a spent segment is near-black, not
-  transparent. They move to `AvatarSkinState` when skins land.
+  transparent. They stay code: the hitbox ring must not be skinnable.
 - **Every screen calls `AvatarController.SetLives` every frame** - no call means no ring; the menu
   arena and editor preview pass `(0, 0)` (immortal).
 - **Layer offsets are `AvatarInitData`'s and stay inside `+0.5/-0.4`**; the hitbox ring sits between
   shadow and body, the two sweeps above the whole avatar.
+- **A skin is one file, resolved by `AvatarSkinResolver`; only the worn one is read at launch** -
+  `Docs/Architecture/AVATAR_RENDERING.md`, "Skins".
 
 ## Docs
 

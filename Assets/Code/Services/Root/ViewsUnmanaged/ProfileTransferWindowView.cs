@@ -38,6 +38,7 @@ namespace BH.Services.Root.ViewsUnmanaged
         private const string StatisticsKey = "settings_profile-transfer_category-statistics";
         private const string SettingsKey = "settings_profile-transfer_category-settings";
         private const string LibraryKey = "settings_profile-transfer_category-library";
+        private const string SkinsKey = "settings_profile-transfer_category-skins";
         private const string BackupsKey = "settings_profile-transfer_category-backups";
         private const string ReportsKey = "settings_profile-transfer_category-reports";
         private const string RecordingsKey = "settings_profile-transfer_category-recordings";
@@ -48,7 +49,8 @@ namespace BH.Services.Root.ViewsUnmanaged
         private static readonly ProfileCategory[] Categories =
         {
             ProfileCategory.Levels, ProfileCategory.Statistics, ProfileCategory.Settings,
-            ProfileCategory.Library, ProfileCategory.Backups, ProfileCategory.Reports, ProfileCategory.Recordings,
+            ProfileCategory.Library, ProfileCategory.Skins, ProfileCategory.Backups, ProfileCategory.Reports,
+            ProfileCategory.Recordings,
         };
 
         private readonly ILocalizedText _text;
@@ -231,6 +233,7 @@ namespace BH.Services.Root.ViewsUnmanaged
             ProfileCategory.Statistics => StatisticsKey,
             ProfileCategory.Settings => SettingsKey,
             ProfileCategory.Library => LibraryKey,
+            ProfileCategory.Skins => SkinsKey,
             ProfileCategory.Backups => BackupsKey,
             ProfileCategory.Reports => ReportsKey,
             _ => RecordingsKey,

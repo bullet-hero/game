@@ -33,7 +33,6 @@ documentation is per-subfolder**: each folder below has its own file, loaded whe
 | `Timelines/` | `BaseTimelineView` (pan/zoom/scroll/click/pinch framework + a `TimelineSegmentTree` spatial | `Timelines/CLAUDE.md` |
 | `Timelines/Drawers/` | `ITimelineDrawer` implementations (grid lines, frame labels, lane labels, clip/point items, the | `Timelines/Drawers/CLAUDE.md` |
 | `Timelines/Utils/` | `ITimelineItemsSource`/`ITimelineLaneSource`/`ITimelineMarkerSource` (data contracts the | `Timelines/CLAUDE.md` |
-| `Models/ShapeMeshGraph.cs` | the shape editor's whole working model, deliberately outside the canvas that draws it: points, | `Models/CLAUDE.md` |
 | `Models/` | plain data types local to this assembly: `KeyId`/`KeyTrack` (keyframe identity - see | `Models/CLAUDE.md` |
 | `Settings/` | `EditorSettings` (the big one - UI/timeline/keyframe-inspector/world/collider/ selector/gizmo | `Settings/CLAUDE.md` |
 | `UI/` | `IValueField<T>` wrappers for the toolbar's drag-to-scrub frame/speed labels | `UI/CLAUDE.md` |

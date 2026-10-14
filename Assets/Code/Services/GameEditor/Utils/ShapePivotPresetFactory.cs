@@ -8,6 +8,7 @@ using BH.SDK.Services.Shapes;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
+using BH.Services.Shared.ShapeMesh;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -43,7 +44,7 @@ namespace BH.Services.GameEditor.Utils
                 presets.Add(new ShapePivotPreset(new float2(pivot.X, pivot.Y), form.Name,
                     () =>
                     {
-                        var canvas = new ShapePreviewCanvas(settings);
+                        var canvas = new ShapePreviewCanvas(settings.ShapeEditor);
                         canvas.SetTriangles(triangles);
                         return canvas;
                     }));
@@ -110,7 +111,7 @@ namespace BH.Services.GameEditor.Utils
                 presets.Add(new ShapePivotPreset(new float2(pivot.X, pivot.Y), shape.ShapeName,
                     () =>
                     {
-                        var canvas = new ShapePreviewCanvas(settings);
+                        var canvas = new ShapePreviewCanvas(settings.ShapeEditor);
                         canvas.SetTriangles(triangles);
                         return canvas;
                     }));

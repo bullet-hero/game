@@ -1,18 +1,18 @@
-using System;
 using System.Collections.Generic;
 using System.Threading;
-using BH.Core;
+using System;
 using BH.Core.Services;
-using BH.GameEditor;
+using BH.Core;
 using BH.GameEditor.Base;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.GameEditor;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Interfaces.Values;
-using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
@@ -21,16 +21,17 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
+using BH.Services.Shared.Search.Models;
+using BH.Services.Shared.ShapeMesh;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using UniRx;
 using Unity.Mathematics;
-using UnityEngine;
 using UnityEngine.UIElements;
-using BH.Shared.Localization;
-using BH.Services.Shared.Search.Models;
+using UnityEngine;
 
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
@@ -94,7 +95,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _texturePreview = root.Q<Image>("effect-core-texture-preview");
 
             _shapeId = root.Q<Button>("effect-core-shape-id");
-            _shapePreview = new ShapePreviewCanvas(settings);
+            _shapePreview = new ShapePreviewCanvas(settings.ShapeEditor);
             _shapePreview.style.width = Length.Percent(100);
             _shapePreview.style.height = Length.Percent(100);
             root.Q<VisualElement>("effect-core-shape-preview").Add(_shapePreview);

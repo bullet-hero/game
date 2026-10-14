@@ -334,6 +334,7 @@ Read the row that matches the question you arrived with.
 | What sound does a control make, and who decides? | `Docs/Architecture/INTERFACE_SOUND.md` |
 | **What is every avatar parameter, and what does the dash do?** | the `avatar.*` keys of `DocsPublic/values.yaml` - **the source of truth**, everything else is built to match it; `DocsPublic/en/docs/1_game/6_avatar.md` (+ `7_damage.md`) renders them and says what they mean |
 | How does the avatar move? Why can't those constants be retuned? | `Docs/Architecture/AVATAR_MOVEMENT.md` |
+| How does a skin work, and where does a player's skin file go? | `Docs/Architecture/AVATAR_RENDERING.md`, "Skins" |
 | What is the ring around the player? Where is the hitbox really? | `Docs/Issues/AVATAR_HUD_HISTORY.md` |
 | What does a build differ by? What are the three scripting symbols? | `Docs/Architecture/BUILD_SPECIFICATIONS.md` |
 | What can the client be told before it opens anything? | `DocsPublic/en/docs/1_game/12_launch-arguments.md` (every argument); `Docs/LAUNCH-ARGUMENTS.md` (why, and the code) |
@@ -378,6 +379,7 @@ Read the row that matches the question you arrived with.
 | checkpoints, the HUD, the bot corpus | `Assets/Code/Services/Game/CLAUDE.md` |
 | the menu and its background arena | `Assets/Code/Services/Menu/CLAUDE.md` |
 | the sandbox screen and the tutorial | `Assets/Code/Services/Sandbox/CLAUDE.md` |
+| the Avatar Hub: choosing and editing the skin | `Assets/Code/Services/AvatarHub/CLAUDE.md` |
 | Steam, Android SAF, per-channel integrations | `Assets/Code/Specifics/CLAUDE.md` |
 | the level format, models, serialization, validation, generators | `Assets/Plugins/BH.SDK/CLAUDE.md` - **per-subfolder**, that file is the index |
 | **any UI string, key, the string table or `DocsPublic/game/*.yaml`** | `Assets/Addressables/CLAUDE.md` - **read it first, every time** |

@@ -1,0 +1,110 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/AvatarHub/AvatarHubStyle.uss"/>
+    <!-- THE AVATAR HUB: the live avatar walks in the space the panel leaves free. Only the arena carries
+         control-surface, placed over that space by AvatarHubView, so a press anywhere else steers
+         nothing. AvatarHubView fills every label marked runtime-text and builds every list. -->
+    <ui:VisualElement name="container" picking-mode="Ignore" class="avatar-hub-screen">
+        <ui:VisualElement name="arena" class="control-surface avatar-hub-arena"/>
+        <ui:VisualElement name="onscreen-controls" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0.4;">
+            <ui:VisualElement name="onscreen-joystick" picking-mode="Ignore" style="position: absolute; display: none;">
+                <ui:VisualElement name="onscreen-joystick-base" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 50%; background-color: rgb(46, 46, 46); border-width: 6px; border-color: rgb(140, 140, 140);"/>
+                <ui:VisualElement name="onscreen-joystick-knob" picking-mode="Ignore" style="position: absolute; top: 30%; left: 30%; width: 40%; height: 40%; border-radius: 50%; background-color: rgb(180, 180, 180);"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="onscreen-dash" picking-mode="Ignore" style="position: absolute; display: none; border-radius: 50%; background-color: rgb(46, 46, 46); border-width: 6px; border-color: rgb(140, 140, 140); align-items: center; justify-content: center;">
+                <ui:Label text="DASH" name="onscreen-dash-label" picking-mode="Ignore" class="text1" style="font-size: 40px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264616591360)"/>
+                    </Bindings>
+                </ui:Label>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="top" picking-mode="Ignore" class="avatar-hub-top">
+            <ui:Button text="Back" name="back" icon-image="project://database/Assets/Art/Sprites/Vector/Back.svg?fileID=7388822144124034973&amp;guid=4de0993a39ad2e84cbd6616cb0430168&amp;type=3#Back" class="btn1 runtime-text avatar-hub-back"/>
+            <ui:Label text="Avatar" name="title" class="text1 runtime-text avatar-hub-title"/>
+            <ui:Button text="Random" name="randomize" class="btn1 runtime-text avatar-hub-skins"/>
+            <ui:Button text="My skins" name="skins" class="btn1 runtime-text avatar-hub-skins"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="bottom" class="avatar-hub-bottom">
+            <ui:Button text="Bot" name="bot" class="btn1 runtime-text avatar-hub-bot"/>
+            <ui:VisualElement name="damage-bar" class="bg1 avatar-hub-damage-bar">
+                <ui:Label text="Damage" name="damage-label" class="text1 runtime-text avatar-hub-caption"/>
+                <ui:Slider name="damage" low-value="0" high-value="1" value="0" class="slider1 avatar-hub-damage"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="panel" class="bg1 avatar-hub-panel">
+            <ui:VisualElement name="jumps" class="avatar-hub-row avatar-hub-jumps">
+                <ui:Button text="Shapes" name="jump-shapes" class="btn1 runtime-text avatar-hub-jump"/>
+                <ui:Button text="Colors" name="jump-colors" class="btn1 runtime-text avatar-hub-jump"/>
+                <ui:Button text="Body parts" name="jump-elements" class="btn1 runtime-text avatar-hub-jump"/>
+                <ui:Button text="Editor" name="jump-editor" class="btn1 runtime-text avatar-hub-jump"/>
+            </ui:VisualElement>
+            <ui:ScrollView name="panel-scroll" horizontal-scroller-visibility="Hidden" class="scrollview1 avatar-hub-scroll">
+                <ui:Label text="Shapes" name="shapes-label" class="text1 runtime-text avatar-hub-section"/>
+                <ui:VisualElement name="cards" class="avatar-hub-cards"/>
+                <ui:Label text="Colors" name="colors-label" class="text1 runtime-text avatar-hub-section"/>
+                <ui:VisualElement name="targets" class="avatar-hub-row avatar-hub-wrap"/>
+                <ui:VisualElement name="swatches" class="avatar-hub-swatches"/>
+                <ui:Label text="Body parts" name="elements-label" class="text1 runtime-text avatar-hub-section"/>
+                <ui:VisualElement name="elements" class="avatar-hub-row avatar-hub-wrap">
+                    <ui:Button text="Eyes" name="element-eyes" class="btn1 runtime-text avatar-hub-toggle"/>
+                    <ui:Button text="Hands" name="element-hands" class="btn1 runtime-text avatar-hub-toggle"/>
+                    <ui:Button text="Shadow" name="element-shadow" class="btn1 runtime-text avatar-hub-toggle"/>
+                    <ui:Button text="Trail" name="element-move-effect" class="btn1 runtime-text avatar-hub-toggle"/>
+                    <ui:Button text="Dash trail" name="element-dash-effect" class="btn1 runtime-text avatar-hub-toggle"/>
+                    <ui:Button text="Dash tint" name="element-dash-body" class="btn1 runtime-text avatar-hub-toggle"/>
+                    <ui:Button text="Hit burst" name="element-damage-effect" class="btn1 runtime-text avatar-hub-toggle"/>
+                </ui:VisualElement>
+                <ui:Label text="Editor" name="editor-label" class="text1 runtime-text avatar-hub-section"/>
+                <ui:TextField label="Name" name="name" max-length="64" class="field1 runtime-text avatar-hub-name"/>
+                <ui:VisualElement class="avatar-hub-row">
+                    <ui:Label text="Columns" name="columns-label" class="text1 runtime-text avatar-hub-caption"/>
+                    <ui:Button text="-" name="columns-less" class="btn1 avatar-hub-step"/>
+                    <ui:Label text="5" name="columns-value" class="text1 runtime-text avatar-hub-value"/>
+                    <ui:Button text="+" name="columns-more" class="btn1 avatar-hub-step"/>
+                    <ui:Label text="Rows" name="rows-label" class="text1 runtime-text avatar-hub-caption"/>
+                    <ui:Button text="-" name="rows-less" class="btn1 avatar-hub-step"/>
+                    <ui:Label text="5" name="rows-value" class="text1 runtime-text avatar-hub-value"/>
+                    <ui:Button text="+" name="rows-more" class="btn1 avatar-hub-step"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="avatar-hub-row">
+                    <ui:Label text="Colors" name="color-count-label" class="text1 runtime-text avatar-hub-caption"/>
+                    <ui:Button text="-" name="color-count-less" class="btn1 avatar-hub-step"/>
+                    <ui:Label text="2" name="color-count-value" class="text1 runtime-text avatar-hub-value"/>
+                    <ui:Button text="+" name="color-count-more" class="btn1 avatar-hub-step"/>
+                </ui:VisualElement>
+                <ui:Slider label="Size" name="size" low-value="0.6" high-value="1.25" value="1" class="slider1 runtime-text avatar-hub-slider"/>
+                <ui:VisualElement class="avatar-hub-row">
+                    <ui:Button text="Turn left" name="rotate-left" class="btn1 runtime-text avatar-hub-toggle"/>
+                    <ui:Button text="Turn right" name="rotate-right" class="btn1 runtime-text avatar-hub-toggle"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="avatar-hub-row">
+                    <ui:Button text="Paint" name="paint" class="btn1 runtime-text avatar-hub-toggle"/>
+                    <ui:Button text="Erase" name="erase" class="btn1 runtime-text avatar-hub-toggle"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="grid-host" class="bg2 avatar-hub-grid-host"/>
+                <ui:Label text="" name="error" class="text1 runtime-text avatar-hub-error"/>
+                <ui:VisualElement class="avatar-hub-row">
+                    <ui:Label text="Pieces" name="pieces-label" class="text1 runtime-text avatar-hub-caption"/>
+                    <ui:Button text="+" name="piece-add" class="btn1 avatar-hub-step"/>
+                    <ui:Button text="-" name="piece-remove" class="btn1 avatar-hub-step"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="pieces" class="avatar-hub-row avatar-hub-wrap"/>
+                <ui:Label text="Shape" name="shape-label" class="text1 runtime-text avatar-hub-caption"/>
+                <ui:VisualElement name="shapes" class="avatar-hub-row avatar-hub-wrap"/>
+                <ui:Button text="New mesh" name="edit-mesh" class="btn1 runtime-text avatar-hub-wide"/>
+                <ui:Label text="Color" name="color-label" class="text1 runtime-text avatar-hub-caption"/>
+                <ui:VisualElement name="piece-colors" class="avatar-hub-row avatar-hub-wrap"/>
+                <ui:Label text="Rotation" name="rotation-label" class="text1 runtime-text avatar-hub-caption"/>
+                <ui:VisualElement class="avatar-hub-row">
+                    <ui:Button text="0" name="rotation-0" class="btn1 avatar-hub-toggle"/>
+                    <ui:Button text="90" name="rotation-90" class="btn1 avatar-hub-toggle"/>
+                    <ui:Button text="180" name="rotation-180" class="btn1 avatar-hub-toggle"/>
+                    <ui:Button text="270" name="rotation-270" class="btn1 avatar-hub-toggle"/>
+                    <ui:Button text="Mirror" name="mirror" class="btn1 runtime-text avatar-hub-toggle"/>
+                </ui:VisualElement>
+                <ui:Slider label="Scale" name="scale" low-value="0.2" high-value="1" value="1" class="slider1 runtime-text avatar-hub-slider"/>
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

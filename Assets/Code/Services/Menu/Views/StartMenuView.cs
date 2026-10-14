@@ -18,6 +18,7 @@ namespace BH.Services.Menu.Views
         private readonly Button _multiplayer;
         private readonly Button _editor;
         private readonly Button _sandbox;
+        private readonly Button _avatar;
         private readonly Button _achievements;
         private readonly Button _settings;
 
@@ -35,6 +36,7 @@ namespace BH.Services.Menu.Views
             _multiplayer = Root.Q<Button>("multiplayer");
             _editor = Root.Q<Button>("editor");
             _sandbox = Root.Q<Button>("sandbox");
+            _avatar = Root.Q<Button>("avatar");
             _achievements = Root.Q<Button>("achievements");
             _settings = Root.Q<Button>("settings");
             _quit = Root.Q<Button>("quit");
@@ -48,6 +50,7 @@ namespace BH.Services.Menu.Views
             _multiplayer.RegisterCallback<ClickEvent>(OpenMultiplayer);
             _editor.RegisterCallback<ClickEvent>(OpenEditor);
             _sandbox.RegisterCallback<ClickEvent>(OpenSandbox);
+            _avatar.RegisterCallback<ClickEvent>(OpenAvatar);
             _achievements.RegisterCallback<ClickEvent>(OpenAchievements);
             _settings.RegisterCallback<ClickEvent>(OpenSettings);
             _quit.RegisterCallback<ClickEvent>(OpenQuit);
@@ -60,6 +63,7 @@ namespace BH.Services.Menu.Views
             _multiplayer.UnregisterCallback<ClickEvent>(OpenMultiplayer);
             _editor.UnregisterCallback<ClickEvent>(OpenEditor);
             _sandbox.UnregisterCallback<ClickEvent>(OpenSandbox);
+            _avatar.UnregisterCallback<ClickEvent>(OpenAvatar);
             _achievements.UnregisterCallback<ClickEvent>(OpenAchievements);
             _settings.UnregisterCallback<ClickEvent>(OpenSettings);
             _quit.UnregisterCallback<ClickEvent>(OpenQuit);
@@ -104,6 +108,10 @@ namespace BH.Services.Menu.Views
         private void OpenSandbox(ClickEvent e)
         {
             _scopeManager.Load("Sandbox");
+        }
+        private void OpenAvatar(ClickEvent e)
+        {
+            _scopeManager.Load("AvatarHub");
         }
         private void OpenAchievements(ClickEvent e)
         {

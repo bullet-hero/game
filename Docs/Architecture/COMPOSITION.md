@@ -231,16 +231,17 @@ it as well. They were previously registered three times over against three copie
 (`SetContext`, pushed by each screen's `RootChildService` and reset to `Global` on unload), not a
 constructor argument.
 
-## The four screens
+## The five screens
 
 Each derives from `RootChildLifetimeScope` and is its own asmdef: `Services/Menu/MenuScope.cs`,
-`Services/Game/GameScope.cs`, `Services/GameEditor/EditorScope.cs`, `Services/Sandbox/SandboxScope.cs`. Each registers its own services
+`Services/Game/GameScope.cs`, `Services/GameEditor/EditorScope.cs`, `Services/Sandbox/SandboxScope.cs`,
+`Services/AvatarHub/AvatarHubScope.cs`. Each registers its own services
 and UI Toolkit views via `builder.RegisterView<T>(root, "element-name")` /
 `RegisterViewUnmanaged<T>(...)`, from the vendored `SimpleUITK` plugin.
 
 `Services/Root/Services/ScopeManager.cs` swaps the active child scope at runtime by key, using prefab
 bindings defined on a `ScopeManagerSettings` asset (`BootKey` plus a `Key -> LifetimeScope prefab`
-map). This is how the game transitions between Menu / Game / in-game Editor / Sandbox.
+map). This is how the game transitions between Menu / Game / in-game Editor / Sandbox / Avatar Hub.
 
 ## Where shared code lives
 
@@ -249,8 +250,8 @@ map). This is how the game transitions between Menu / Game / in-game Editor / Sa
   **Most of its types are registered per scope, not as root singletons** - unlike `Services.Root`'s
   types (true app-wide singletons registered once in `RootScope`), each consuming screen's own scope
   registers them and gets its own instance: `GameCycleService` is registered via
-  `builder.Register<T>(Lifetime.Singleton)` independently in `GameScope`, `MenuScope`, `EditorScope`
-  and `SandboxScope`, so injecting it in one screen never gives the instance another screen sees.
+  `builder.Register<T>(Lifetime.Singleton)` independently in `GameScope`, `MenuScope`, `EditorScope`,
+  `SandboxScope` and `AvatarHubScope`, so injecting it in one screen never gives the instance another screen sees.
   Treat `Services.Shared` as "shared *code*, per-screen *instance*", with named exceptions that are
   registered once in `RootScope`: `GameData` (`new GameData()`, the actual cross-screen state),
   `KeybindingsService`, `ControlService`, `AvatarSettings` and the unmanaged views of

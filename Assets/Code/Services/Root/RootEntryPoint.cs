@@ -39,6 +39,7 @@ namespace BH.Services.Root
         private readonly ProfileTransferService _profileTransfer;
         private readonly CloudSyncService _cloud;
         private readonly AchievementsService _achievements;
+        private readonly AvatarSkinService _skins;
 
         private readonly CompositeDisposable _disposables = new();
 
@@ -46,8 +47,10 @@ namespace BH.Services.Root
             PlayerService playerService, FileLoaderService fileLoader, ControlService controls,
             StatisticsService statistics, LaunchArgsService launchArgs, UserLogger logger,
             BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
-            ProfileTransferService profileTransfer, CloudSyncService cloud, AchievementsService achievements)
+            ProfileTransferService profileTransfer, CloudSyncService cloud, AchievementsService achievements,
+            AvatarSkinService skins)
         {
+            _skins = skins;
             _cloud = cloud;
             _achievements = achievements;
             _profileTransfer = profileTransfer;
@@ -100,6 +103,11 @@ namespace BH.Services.Root
             if (_statistics.GlobalNewerOnDisk) _saves.Add(GameSavesSuppression.NewerFiles);
 
             _playerService.InitGame();
+
+            // After InitGame, so a skin's own shapes have a registry to become meshes in; before Boot, so the
+            // first avatar already wears it. Only the selection and the one worn file are read.
+            await _skins.LoadActive(cancellation);
+
             _gameData.RootEnabled = true;
             // The command line only picks the first screen; that screen resolves the level and autoplay
             // itself. An argument naming nothing bootable resolves to null and the ordinary boot key applies.

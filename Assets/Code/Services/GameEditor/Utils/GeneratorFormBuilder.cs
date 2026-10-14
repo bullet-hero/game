@@ -1,4 +1,6 @@
-﻿using System;
+﻿using System.Collections.Generic;
+using System.Reflection;
+using System;
 using BH.Core.Services;
 using BH.Core;
 using BH.GameEditor.Composites.Fields;
@@ -15,18 +17,17 @@ using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
+using BH.Services.Shared.Elements;
+using BH.Services.Shared.Search.Models;
+using BH.Services.Shared.ShapeMesh;
 using BH.Services.Shared;
-using BH.Shared.Localization;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
-using System.Collections.Generic;
-using System.Reflection;
 using UniRx;
 using UnityEngine.UIElements;
 using UnityEngine;
-using BH.Services.Shared.Elements;
-using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Utils
 {
@@ -571,7 +572,7 @@ namespace BH.Services.GameEditor.Utils
         {
             var container = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
 
-            var preview = new ShapePreviewCanvas(_settings);
+            var preview = new ShapePreviewCanvas(_settings.ShapeEditor);
             preview.style.width = PreviewSize;
             preview.style.height = PreviewSize;
             preview.style.marginRight = 4;

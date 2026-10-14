@@ -94,6 +94,14 @@ namespace BH.Services.Root.Utils
                 controller.InDamage, !controller.TakesControl);
         }
 
+        /// <summary> Input the screen makes up itself, ahead of any bot or device - a showcase walk, say.
+        /// False hands the frame on. </summary>
+        protected virtual bool TryGetScriptedInput(AvatarController controller, out AvatarInput input)
+        {
+            input = AvatarInput.None;
+            return false;
+        }
+
         // THE SINGLE SUBSTITUTION POINT. TryGetInput false is ordinary (bot unimplemented, or silent on this
         // level): the player keeps their own device for this frame.
 
@@ -101,6 +109,9 @@ namespace BH.Services.Root.Utils
         /// a bot, or the device the player is holding. </summary>
         protected AvatarInput GetInput(AvatarController controller)
         {
+            if (AllowSimulation && TryGetScriptedInput(controller, out var scripted))
+                return scripted;
+
             if (AllowSimulation && Bot.TryGetInput(ActiveBot, controller, out var botInput))
                 return botInput;
 

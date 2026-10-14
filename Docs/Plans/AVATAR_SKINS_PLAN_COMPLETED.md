@@ -597,3 +597,70 @@ did not grow by the added tests means a stale assembly.
 - Unlocks, purchases, achievements.
 - Release texts and version numbers (`changelog`, `version-bump` skills). The model generation moves
   here (A2) because the format moves here; `gv`/`sv` are the release's.
+
+## Execution record (2026-10-14)
+
+Executed top to bottom. Factual corrections absorbed on the way, none of them changing what was built:
+
+- **The public page is `1_game/16_skins.md`**, not `15_skins.md`: `15_achievements.md` already holds 15.
+- **Validation also checks each custom shape's geometry** (`ShapeGeometryUtils.Analyze`): nothing runs the
+  rule engine over a skin, so `RuleShapeGeometry` alone would never reject a broken triangle list.
+- **`AvatarData` keeps no per-part `ShapeId` list**: 35 Guids do not fit a `FixedList512Bytes`. Shapes are set
+  once in `SetSkin` (`SetInframeShape`); only cell 0's is kept, to leave the collapsed mode.
+- **`AvatarController.FilledCellCount` is fed every frame** from `InframeAvatarService.FilledCellCount` by the
+  four avatar services, beside `ShatterEffect`, instead of a `Changed` subscription in each.
+- **Every Avatar-screen button listens to `ClickEvent`, never `Button.clicked`**: a pad's submit reaches a
+  button only as a synthesised `ClickEvent` (`UINavigationService`).
+- **Preset cards are drawn in the player's colours**: presets carry the default colours in every slot, so a
+  style's rim/inner/core bands were invisible on a card.
+- **A colour in a skin file is `[0,{"r":…}]`**: `Color4Value` is the polymorphic `IColor4`, written with its
+  discriminator. The public page shows that form.
+- **`ResourceMetaAiGeneratedTests` used `ModelGenerations.Current` as `LevelMeta`'s generation**; it now asks
+  `VersionedTypeRegistry` for the domain's own, since `Current` moved to 3.
+- **Skin files are written by `AvatarSkinService` itself** (atomic, busy slot, suppression honoured), so they
+  raise no `DocumentWritten`; Steam Cloud carries them at the final push, as it does the library.
+- **No re-bake or corpus re-save**: `ProfileManifest` lives in no level (A10 step 6).
+
+Verified:
+
+- SDK headless (`dotnet test`): 2189 passed, 0 failed.
+- Unity, after a refresh: Pinpoint assemblies (`BH.SDK.Tests`, `Services.Shared.Tests`, `Services.Root.Tests`,
+  `Services.Menu.Tests`, minus `5_extreme`) 3604/3604; `5_extreme` of `BH.SDK.Tests` + `Core.Tests` 16/16;
+  Broad (all eleven EditMode project assemblies, minus `5_extreme`) 8199/8199.
+- `Tools/Avatar Kit/Generate Candidates` wrote 300 candidates, `Pack Presets` packed 301 presets (classic first).
+- Play mode, through MCP: the menu shows the Avatar button; the screen opens; preset cards and the big preview
+  draw; picking a `hex` preset wrote `skins/my-skin.json` and `skins/selection.json` and re-dressed the arena
+  avatar; slot colours recolour it; the damage slider tears the preview rim first; My skins lists classic and
+  the file, worn one marked; a fresh Play mode wears `my-skin` (28 filled cells); the sandbox avatar wears it;
+  `Graphics > avatar render` off draws one square. The test `skins/` folder was deleted afterwards.
+
+Left to the author (nothing here could reach it): a level played with lives (cells ghosting in tear order, a
+`size` 0.6 skin keeping the same collision), the editor's preview avatar, Android import/export through the
+system picker, Steam Cloud between two machines, a profile export/import carrying `skins/`, and curating the
+candidates (delete, then `Tools/Avatar Kit/Pack Presets`).
+
+## Format revision (2026-10-14)
+
+Asked by the author after execution, before any release carried generation 3, so the skin domains changed in
+place (nothing on a player's disk has their shape). What moved, and why:
+
+- **A skin is identified by an `AvatarSkinId` (Guid) inside it**, and its file is `<id>.json`. The game looks
+  at that name first and scans `skins/` only on a miss, so a file under any name still loads and is saved back
+  where it is. Built-in ids are version-0 guids; presets carry them too, so none can be a file.
+- **No strings in the format.** The grid is `columns` x `rows` plus a 64-bit `mask` (bit `row * 8 + column`,
+  row 0 at the bottom); `cells` holds one part index per filled cell, or nothing for "part 0 everywhere".
+- **Colours and meshes are stored once.** A part names a `ShapeId` (catalogue or one of the skin's `meshes`,
+  each with its own id) and an index into `colors` (1-`AvatarSkinRules.MaxColors`). Slots and the char codes
+  are gone; `MaxParts` is 32.
+- **Everything but the grid is optional**: `elements` (`AvatarSkinElements`) switches eyes, hands, shadow,
+  the three effects and the dash tint; the Avatar screen has one toggle per flag.
+- **A generator bug surfaced**: a generated reader read `ulong` through `Convert.ToUInt64`, which throws on the
+  `BigInteger` a text reader hands over above `long.MaxValue`. `JsonPrimitives.ReadUInt64` now reads it, and
+  the Roslyn assembly was rebuilt. No model had a `ulong` before, so nothing on disk is affected.
+- Candidates regenerated with identical geometry and names (the `.meta` GUIDs kept); the pack re-packed.
+- **Presets are never faces** (the author's call: a skin is an abstract body, eyes are a separate part). The
+  generator refuses enclosed holes that read as eyes or a mouth (`AvatarSkinGenerator.LooksLikeAFace`); the
+  145 candidates that did were deleted and Generate refilled their seeds.
+- **The preset pack is a `.blob`** (`StreamingAssets/AvatarKit/presets.blob`, loaded through
+  `FileLoaderService.LoadEnvelopeUri`): a build file packed from the JSON candidates, never a player's.
+  Measured on the 304-preset pack: JSON 291 KB (16.8 KB gzip), blob 126 KB (10.9 KB gzip).

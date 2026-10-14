@@ -15221,6 +15221,261 @@ MonoBehaviour:
     m_Localized: "Succ\xE8s d\xE9bloqu\xE9"
     m_Metadata:
       m_Items: []
+  - m_Id: 43113532403736576
+    m_Localized: Retour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532437291008
+    m_Localized: Classique
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532437291009
+    m_Localized: "La skin \"{0}\" sera supprim\xE9e. Cette action est irr\xE9versible. Continuer\_?"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 43113532789612544
+    m_Localized: "D\xE9g\xE2ts"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612545
+    m_Localized: Supprimer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612546
+    m_Localized: Dupliquer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612547
+    m_Localized: Exporter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612548
+    m_Localized: Importer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612549
+    m_Localized: Ce fichier n'est pas une skin que le jeu peut dessiner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612550
+    m_Localized: "N\xE9cessite une version plus r\xE9cente du jeu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612551
+    m_Localized: Ouvrir le dossier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612552
+    m_Localized: Couleurs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612553
+    m_Localized: Formes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612554
+    m_Localized: Mes skins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612555
+    m_Localized: Yeux
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612556
+    m_Localized: Couleur 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612557
+    m_Localized: Couleur 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612558
+    m_Localized: Couleur 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612559
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612560
+    m_Localized: Porter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612561
+    m_Localized: "Port\xE9e"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532789612562
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43113532802195456
+    m_Localized: Skins de l'avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618301292544
+    m_Localized: Teinte du dash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818496
+    m_Localized: "Tra\xEEn\xE9e du dash"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818497
+    m_Localized: Yeux
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818498
+    m_Localized: Mains
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818499
+    m_Localized: "\xC9clat d'impact"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818500
+    m_Localized: "Tra\xEEn\xE9e"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818501
+    m_Localized: Ombre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43150618355818502
+    m_Localized: Parties du corps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146576150528
+    m_Localized: Bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899264
+    m_Localized: Annuler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899265
+    m_Localized: Fermer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899266
+    m_Localized: Couleur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899267
+    m_Localized: Couleurs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899268
+    m_Localized: Colonnes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899269
+    m_Localized: Modifier le maillage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899270
+    m_Localized: "\xC9diteur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899271
+    m_Localized: Effacer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146613899272
+    m_Localized: Remplis au moins {0} cellules
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 43190146618093568
+    m_Localized: "Cette skin ne peut pas \xEAtre dessin\xE9e\_: {0}"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 43190146618093569
+    m_Localized: Les cellules doivent former un seul bloc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093570
+    m_Localized: Tout effacer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093571
+    m_Localized: "Ar\xEAtes"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093572
+    m_Localized: Dessine au moins un triangle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093573
+    m_Localized: Points
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093574
+    m_Localized: Maillage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093575
+    m_Localized: Miroir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093576
+    m_Localized: Nom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093577
+    m_Localized: Nouveau maillage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093578
+    m_Localized: OK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093579
+    m_Localized: Peindre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093580
+    m_Localized: "Pi\xE8ces"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093581
+    m_Localized: Rotation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093582
+    m_Localized: Lignes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093583
+    m_Localized: "\xC9chelle"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093584
+    m_Localized: Forme
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43190146618093585
+    m_Localized: Taille
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577086562304
+    m_Localized: "Cr\xE9er une skin"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505344
+    m_Localized: "Al\xE9atoire"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505345
+    m_Localized: "Tourner \xE0 gauche"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43213577128505346
+    m_Localized: "Tourner \xE0 droite"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15463,3 +15718,6 @@ MonoBehaviour:
         - id: 43053315989696549
         - id: 43053315989696558
         - id: 43053315989696564
+        - id: 43113532437291009
+        - id: 43190146613899272
+        - id: 43190146618093568

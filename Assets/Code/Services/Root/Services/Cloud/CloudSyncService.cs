@@ -38,6 +38,7 @@ namespace BH.Services.Root.Services.Cloud
         private readonly EffectLibraryService _effects;
         private readonly ShapeLibraryService _shapes;
         private readonly PrefabLibraryService _prefabs;
+        private readonly AvatarSkinService _skins;
 
         private readonly object _gate = new();
         private readonly HashSet<string> _dirty = new(CloudPaths.Comparer);
@@ -56,8 +57,10 @@ namespace BH.Services.Root.Services.Cloud
         public CloudSyncService(FileLoaderService fileLoader, GameData gameData, StatisticsService statistics,
             GameSavesService saves, BusyGateService busy, LocalSettingsService local, LevelsCache levelsCache,
             LevelsExplorer levelsExplorer, CollectionsService collections, ThemeLibraryService themes,
-            EffectLibraryService effects, ShapeLibraryService shapes, PrefabLibraryService prefabs)
+            EffectLibraryService effects, ShapeLibraryService shapes, PrefabLibraryService prefabs,
+            AvatarSkinService skins)
         {
+            _skins = skins;
             _levelsCache = levelsCache;
             _levelsExplorer = levelsExplorer;
             _collections = collections;
@@ -155,6 +158,8 @@ namespace BH.Services.Root.Services.Cloud
                     await _collections.Fetch();
                     await UniTask.WhenAll(_themes.Fetch(), _effects.Fetch(), _shapes.Fetch(), _prefabs.Fetch());
                 }
+
+                if (report.SkinsChanged && _skins != null) await _skins.Reload();
             }
         }
 

@@ -21,7 +21,8 @@ namespace BH.Services.Shared.Cloud
         /// <summary> The profile categories mirrored to the cloud. A level is synced as a unit, every
         /// file of its folder at once; everything else file by file. </summary>
         public const ProfileCategory SyncedCategories = ProfileCategory.Settings | ProfileCategory.Statistics |
-                                                        ProfileCategory.Levels | ProfileCategory.Library;
+                                                        ProfileCategory.Levels | ProfileCategory.Library |
+                                                        ProfileCategory.Skins;
 
         // Measured on Steam: a longer name is written and read back whole, but listed cut to this length,
         // so it could never be matched again. Docs/Architecture/CLOUD_SAVES.md, "Steam's own limits"
