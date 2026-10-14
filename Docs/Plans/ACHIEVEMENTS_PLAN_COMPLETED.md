@@ -1,6 +1,7 @@
 # Achievements - implementation plan
 
-Date: 2026-10-13. Planned against gv 1.1.x. **Not executed. Every decision in the table below was
+Date: 2026-10-13. Planned against gv 1.1.x. **Executed on 2026-10-14 - every executor step; what is left
+is console work only the store accounts can do (see "Execution record" at the end). Every decision in the table below was
 confirmed by the author on 2026-10-13. The catalog in "The first catalog" is the author's confirmed
 list; thresholds and points may still be retuned in code at any time (not a bump).**
 
@@ -430,3 +431,63 @@ not, the CSV is a reference for manual entry and `ACHIEVEMENTS.md` says so.
 - Achievements authored by levels (a level granting its own achievement).
 - Cryptographic protection of any file.
 - An in-game setting to hide achievements or toasts (a bool in `UserSettings` is a bump).
+
+## Execution record (2026-10-14)
+
+**Landed.** A1-A13, B1-B4, C2-C3, D1. Assets created through `unity-mcp` with the author's permission:
+placeholder sprites (`Assets/Art/Sprites/Achievements/*.png`), `Achievements.spriteatlasv2`,
+`Assets/Settings/Achievements/AchievementIcons.asset` (filled by `Tools/Achievements/Fill Icon Set`,
+39 of 39) and the `_achievementIcons` reference on `RootScope` in `Assets/Scenes/Game.unity`. The
+sprite packer is `SpriteAtlasV2Build`, so A2's stop did not apply. The Steam stats need no request:
+Facepunch's `RequestCurrentStats` is obsolete, `SteamAchievementPlatform` waits for `StatsRecieved`.
+
+**Phase C.** C1's module half was done by the executor at the author's request: `play-services-games-v2`
+21.0.0, the `APP_ID` meta-data, `res/values/games-ids.xml` and the R8 keeps in `GooglePlay.androidlib`.
+The Play Games SDK starts itself on launch (`PlayGamesInitProvider`, read from the AAR's manifest) and
+needs a real `APP_ID`, so `build.gradle` links it only once `games-ids.xml` carries a numeric project
+id - empty today, which keeps every Play build as it was. `PlayAchievementPlatform` is also unavailable
+while no entry has a `GooglePlayId`. Compile-checked with a throwaway csproj (`UNITY_ANDROID`,
+`BH_BUILD_GOOGLEPLAY`): zero errors.
+
+**Measured on 2026-10-14** (`ACHIEVEMENTS.md`, "Measurements"): the launch scan, 48 files in 511 ms in
+the Editor, after the first screen boots; the `distance` threshold set to 100 000 from the author's
+profile. A Play-mode run unlocked 16 of 39 retroactively, and Steam (client running) listed none - so
+nothing was pushed.
+
+**Left for the store accounts** - not code, and not doable from the repository:
+
+- **B5**: Steamworks > Stats & Achievements, one entry per catalog id (the API name is the id), icons
+  from `Tools/Achievements/Export Store Kit`, then the per-language `loc_<language>.vdf` it writes from
+  Steamworks' own English export (Steam numbers the tokens itself, measured from stat 2 with gaps), then
+  Publish.
+- **C1's console half**: Play Console > Play Games Services - create the project, link the app, import
+  the `play/` folder of the store kit as a zip, then paste the project id into `games-ids.xml` and each
+  generated id into `AchievementCatalog` (`googlePlayId:`).
+The step-by-step for both consoles is `Docs/ACHIEVEMENTS-STORE-SETUP.md`.
+
+**Icons** (2026-10-14, at the author's request): the placeholders were replaced by real ones drawn by
+`Helpers/Achievements/icons.py` (an opaque square per group, one glyph, tier pips - no alpha, which
+Steam does not take), imported at 256 px and packed into one 2048 page with rotation and tight
+packing off.
+
+**Corrections absorbed while executing** (none changes what is built):
+
+- String keys follow the enforced grammar: `menu_achievements_<id, kebab>_name` / `_desc`,
+  `menu_achievements_group_<group>`, `menu_achievements_hidden_name` / `_desc`,
+  `root_achievements_unlocked-toast` (`AchievementKeys`), not `achievement_<id>`.
+- `AchievementCatalog.cs` is skipped by `LocalizationKeyAudit` and `LocalizationCoverageTests`: ids such
+  as `editor_hours_10` read as keys to them.
+- `StatisticsStore.Flushed` carries the level ids it wrote (`IReadOnlyList<LevelId>`), and
+  `StatisticsService` gained `Reloaded` (after a cloud pull, an import, a clear or a delete), so the
+  service re-reads instead of writing a stale record over a merged file.
+- `IAchievementPlatform.LoadAsync` takes the catalog, so a platform can map ids back.
+- A12's union rule lives in `CloudSyncEngine` (the planner already says Merge for every `stats/` file).
+- The union merge is `StatisticsMerge.Merge(AchievementsRecord, AchievementsRecord)` in the SDK, used by
+  the profile import and the cloud; its tests sit in `StatisticsMergeTests`.
+- Rows are built by `AchievementRowFactory` in C# - no `AchievementRow.uxml` (the menu has no asset
+  slot for a row template; `CreditRowFactory` is the precedent).
+- The menu button sits right before Settings and uses `BadgeRecord.svg`.
+- D1: Play Console does import a zip, so `play/` holds its import files rather than a reference CSV; Play
+  forbids commas in names and descriptions, so the 11 values that had one were rewritten.
+- The public page is `docs/1_game/15_achievements.md`, with one `values.yaml` row
+  (`achievements.fair-min-speed`).

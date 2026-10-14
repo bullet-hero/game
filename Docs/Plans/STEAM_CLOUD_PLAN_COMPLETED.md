@@ -54,7 +54,7 @@ reasons, each enough on its own:
 | What syncs | Statistics (`stats/`), settings (`settings.json` minus `Graphics` and `Controls`), the tutorial flag (inside settings), own levels (`levels/`), the device library (`resources/`, incl. `collections/`) |
 | What never syncs | `backups/` (editor autosaves, large, machine history), `reports/`, `recordings`, `local.json`, `mcp/`, the ffmpeg `tools/`, `profile-backups/`, `PlayerPrefs`. Workshop subscriptions are not in `persistentDataPath` at all - Steam re-downloads them |
 | Settings on pull | `Graphics` and `Controls` always stay local (`Controls` confirmed: it describes the devices attached to THIS machine); `Keybindings`, `Audio`, `Interface` (language), `General`, `GameEditor`, `TutorialCompleted` come from the newer side |
-| Statistics conflict | always merge (`StatisticsMerge`), result written to both sides. `stats/achievements.json` (`ACHIEVEMENTS_PLAN.md`) is NOT a statistics file: it merges as a union of ids, earliest `UnlockedUtc` wins |
+| Statistics conflict | always merge (`StatisticsMerge`), result written to both sides. `stats/achievements.json` (`ACHIEVEMENTS_PLAN_COMPLETED.md`) is NOT a statistics file: it merges as a union of ids, earliest `UnlockedUtc` wins |
 | Level conflict (both sides changed since the last sync) | newer `ModifiedUtc` wins as a whole; the loser is kept as an ordinary editor backup in `backups/<LevelId>/` (`LevelBackupService`), and the player gets one log line |
 | Level deleted on one machine | deleted everywhere, through a tombstone in the cloud manifest; the deleted copy is kept as a backup the first time another machine applies the deletion |
 | On/off switch in the game | **none** - Steam's own per-game "Steam Cloud" checkbox is the switch (`IsCloudEnabledForApp`), the same reasoning as Discord (`STEAM_INTEGRATION.md`): a bool in `UserSettings` is a generation bump |
@@ -222,7 +222,7 @@ A6. `FileLoaderService.DocumentWritten`; raise it after a successful commit only
 A7. `CloudSyncService`: reconcile, mirror, final push, the gates, the Rule 11 refusal. Settings pull
 keeps local `Graphics` and `Controls`. Statistics merge through `StatisticsMerge.Merge` for both the
 per-level files and the global one (pass the merged per-level files, so the derived counts are
-recomputed). If `ACHIEVEMENTS_PLAN.md` has landed, `stats/achievements.json` merges by union of ids
+recomputed). If `ACHIEVEMENTS_PLAN_COMPLETED.md` has landed, `stats/achievements.json` merges by union of ids
 (earliest `UnlockedUtc`), never through `StatisticsMerge`, and the achievements reconcile runs after
 this one.
 

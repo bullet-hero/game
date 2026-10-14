@@ -14855,6 +14855,390 @@ MonoBehaviour:
     m_Localized: "Nicht verf\xFCgbar - Steam l\xE4uft nicht"
     m_Metadata:
       m_Items: []
+  - m_Id: 43053315666735104
+    m_Localized: "Schlie\xDFe eines deiner eigenen Level \xFCber das Men\xFC ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289536
+    m_Localized: Probe des Autors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289537
+    m_Localized: "Zur\xFCck"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289538
+    m_Localized: "Schlie\xDFe 100 Level ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289539
+    m_Localized: Veteran
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289540
+    m_Localized: "Schlie\xDFe 250 Level ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289541
+    m_Localized: Legende
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289542
+    m_Localized: "Schlie\xDFe 25 Level ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289543
+    m_Localized: Stammgast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289544
+    m_Localized: "Schlie\xDFe 5 Level ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289545
+    m_Localized: "Aufgew\xE4rmt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289546
+    m_Localized: "F\xFChre 10000 Dashes aus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289547
+    m_Localized: Blitz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289548
+    m_Localized: "F\xFChre 1000 Dashes aus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289549
+    m_Localized: "Flinke F\xFC\xDFe"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289550
+    m_Localized: Stirb 10000 Mal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289551
+    m_Localized: Unbeugsam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289552
+    m_Localized: Stirb 1000 Mal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289553
+    m_Localized: Dickes Fell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289554
+    m_Localized: Stirb 100 Mal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289555
+    m_Localized: "Man gew\xF6hnt sich dran"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678144
+    m_Localized: "Leg mit dem Avatar eine lange Strecke zur\xFCck"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678145
+    m_Localized: Langer Weg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678146
+    m_Localized: Verbringe 10 Stunden im Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678147
+    m_Localized: Lehrling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678148
+    m_Localized: Verbringe 50 Stunden im Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678149
+    m_Localized: Handwerker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678150
+    m_Localized: "Schlie\xDFe ein Level mit Geschwindigkeit 1.5 oder schneller ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678151
+    m_Localized: Vollgas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678152
+    m_Localized: "Schlie\xDFe ein fremdes Level ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678153
+    m_Localized: Erster Abschluss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678154
+    m_Localized: Erstelle dein erstes Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678155
+    m_Localized: Leere Leinwand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678156
+    m_Localized: "Schlie\xDFe 10 Level ohne einen einzigen Treffer ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678157
+    m_Localized: Unantastbar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678158
+    m_Localized: "Schlie\xDFe ein Level ohne einen einzigen Treffer ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678159
+    m_Localized: "Unber\xFChrt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678160
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359348
+  - m_Id: 43053315989696512
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696513
+    m_Localized: "Abschl\xFCsse"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696514
+    m_Localized: Ersteller
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696515
+    m_Localized: Erste Schritte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696516
+    m_Localized: Meisterschaft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696517
+    m_Localized: Ausdauer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696518
+    m_Localized: Geheim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696519
+    m_Localized: Spiel weiter, um es herauszufinden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696520
+    m_Localized: Geheimer Erfolg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696521
+    m_Localized: Verbringe 100 Stunden mit dem Spielen von Levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696522
+    m_Localized: Hingebungsvoll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696523
+    m_Localized: Verbringe 10 Stunden mit dem Spielen von Levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696524
+    m_Localized: Engagiert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696525
+    m_Localized: Verbringe 10 Stunden mit dem Bearbeiten eines Levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696526
+    m_Localized: Herzensprojekt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696527
+    m_Localized: Erstelle 10 Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696528
+    m_Localized: Levelbauer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696529
+    m_Localized: Erstelle 50 Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696530
+    m_Localized: Architekt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696531
+    m_Localized: Erstelle 10000 Objekte im Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696532
+    m_Localized: "Gro\xDFbaumeister"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696533
+    m_Localized: Erstelle 1000 Objekte im Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696534
+    m_Localized: Baumeister
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696535
+    m_Localized: Unternimm 500 Versuche an einem Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696536
+    m_Localized: Besessen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696537
+    m_Localized: "Schlie\xDFe 10 Level mit einem Leben und ohne Checkpoints ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696538
+    m_Localized: Keine zweite Chance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696539
+    m_Localized: "Schlie\xDFe ein Level mit einem Leben und ohne Checkpoints ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696540
+    m_Localized: Ein Versuch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696541
+    m_Localized: "F\xFChre 10000 Aktionen im Editor aus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696542
+    m_Localized: "Unerm\xFCdlich"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696543
+    m_Localized: "F\xFChre 1000 Aktionen im Editor aus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696544
+    m_Localized: "Flei\xDFige H\xE4nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696545
+    m_Localized: "L\xF6sche 10 deiner eigenen Level"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696546
+    m_Localized: Perfektionist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696547
+    m_Localized: Speichere ein Level 50 Mal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696548
+    m_Localized: Feinschliff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696549
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359348
+  - m_Id: 43053315989696550
+    m_Localized: Erreiche 99% eines nie abgeschlossenen Levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696551
+    m_Localized: So knapp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696552
+    m_Localized: "Schlie\xDFe 20 Level in Folge ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696553
+    m_Localized: Unaufhaltsam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696554
+    m_Localized: "Schlie\xDFe 5 Level in Folge ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696555
+    m_Localized: Lauf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696556
+    m_Localized: "Schlie\xDFe ein Level nach 50 oder mehr Versuchen ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696557
+    m_Localized: Dickkopf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696558
+    m_Localized: '{0} von {1} freigeschaltet'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359348
+  - m_Id: 43053315989696559
+    m_Localized: Erfolge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696560
+    m_Localized: "Schlie\xDFe das Tutorial in der Sandbox ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696561
+    m_Localized: Erste Lektion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696562
+    m_Localized: "Steuere mit zwei verschiedenen Eingabeger\xE4ten je mindestens eine Minute"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696563
+    m_Localized: "Beidh\xE4ndig"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696564
+    m_Localized: Freigeschaltet am {0}
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359348
+  - m_Id: 43053315989696565
+    m_Localized: "Schlie\xDFe ein Level im Zen-Modus ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696566
+    m_Localized: Innerer Frieden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696567
+    m_Localized: Erfolge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315998085120
+    m_Localized: Erfolg freigeschaltet
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15093,3 +15477,7 @@ MonoBehaviour:
         - id: 42828928534962177
         - id: 42828928534962178
         - id: 42999564385906688
+        - id: 43053315708678160
+        - id: 43053315989696549
+        - id: 43053315989696558
+        - id: 43053315989696564

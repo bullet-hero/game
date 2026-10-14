@@ -14837,6 +14837,390 @@ MonoBehaviour:
     m_Localized: "Indispon\xEDvel - a Steam n\xE3o est\xE1 em execu\xE7\xE3o"
     m_Metadata:
       m_Items: []
+  - m_Id: 43053315666735104
+    m_Localized: "Conclua um dos seus pr\xF3prios n\xEDveis pelo menu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289536
+    m_Localized: Teste do autor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289537
+    m_Localized: Voltar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289538
+    m_Localized: "Conclua 100 n\xEDveis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289539
+    m_Localized: Veterano
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289540
+    m_Localized: "Conclua 250 n\xEDveis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289541
+    m_Localized: Lenda
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289542
+    m_Localized: "Conclua 25 n\xEDveis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289543
+    m_Localized: Frequentador
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289544
+    m_Localized: "Conclua 5 n\xEDveis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289545
+    m_Localized: Aquecimento
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289546
+    m_Localized: "Fa\xE7a 10000 dashes"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289547
+    m_Localized: "Rel\xE2mpago"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289548
+    m_Localized: "Fa\xE7a 1000 dashes"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289549
+    m_Localized: "P\xE9s ligeiros"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289550
+    m_Localized: Morra 10000 vezes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289551
+    m_Localized: "Vontade inabal\xE1vel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289552
+    m_Localized: Morra 1000 vezes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289553
+    m_Localized: Casca grossa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289554
+    m_Localized: Morra 100 vezes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289555
+    m_Localized: Pegando o jeito
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678144
+    m_Localized: "Percorra uma longa dist\xE2ncia com o avatar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678145
+    m_Localized: Longo caminho
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678146
+    m_Localized: Passe 10 horas no editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678147
+    m_Localized: Aprendiz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678148
+    m_Localized: Passe 50 horas no editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678149
+    m_Localized: "Artes\xE3o"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678150
+    m_Localized: "Conclua um n\xEDvel na velocidade 1.5 ou mais"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678151
+    m_Localized: Acelerado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678152
+    m_Localized: "Conclua um n\xEDvel que n\xE3o seja seu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678153
+    m_Localized: "Primeira conclus\xE3o"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678154
+    m_Localized: "Crie seu primeiro n\xEDvel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678155
+    m_Localized: Tela em branco
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678156
+    m_Localized: "Conclua 10 n\xEDveis sem levar nenhum golpe"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678157
+    m_Localized: "Intoc\xE1vel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678158
+    m_Localized: "Conclua um n\xEDvel sem levar nenhum golpe"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678159
+    m_Localized: Intocado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678160
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359334
+  - m_Id: 43053315989696512
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696513
+    m_Localized: "Conclus\xF5es"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696514
+    m_Localized: Criador
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696515
+    m_Localized: Primeiros passos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696516
+    m_Localized: Maestria
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696517
+    m_Localized: "Persist\xEAncia"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696518
+    m_Localized: Segredos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696519
+    m_Localized: Continue jogando para descobrir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696520
+    m_Localized: Conquista secreta
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696521
+    m_Localized: "Passe 100 horas jogando n\xEDveis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696522
+    m_Localized: Devotado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696523
+    m_Localized: "Passe 10 horas jogando n\xEDveis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696524
+    m_Localized: Dedicado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696525
+    m_Localized: "Passe 10 horas editando um n\xEDvel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696526
+    m_Localized: Obra de amor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696527
+    m_Localized: "Crie 10 n\xEDveis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696528
+    m_Localized: "Criador de n\xEDveis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696529
+    m_Localized: "Crie 50 n\xEDveis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696530
+    m_Localized: Arquiteto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696531
+    m_Localized: Crie 10000 objetos no editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696532
+    m_Localized: Mestre construtor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696533
+    m_Localized: Crie 1000 objetos no editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696534
+    m_Localized: Construtor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696535
+    m_Localized: "Fa\xE7a 500 tentativas em um n\xEDvel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696536
+    m_Localized: Obcecado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696537
+    m_Localized: "Conclua 10 n\xEDveis com uma vida e sem checkpoints"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696538
+    m_Localized: Sem segundas chances
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696539
+    m_Localized: "Conclua um n\xEDvel com uma vida e sem checkpoints"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696540
+    m_Localized: Uma tentativa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696541
+    m_Localized: "Realize 10000 opera\xE7\xF5es no editor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696542
+    m_Localized: "Incans\xE1vel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696543
+    m_Localized: "Realize 1000 opera\xE7\xF5es no editor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696544
+    m_Localized: "M\xE3os ocupadas"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696545
+    m_Localized: "Exclua 10 dos seus pr\xF3prios n\xEDveis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696546
+    m_Localized: Perfeccionista
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696547
+    m_Localized: "Salve um n\xEDvel 50 vezes"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696548
+    m_Localized: Lapidador
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696549
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359334
+  - m_Id: 43053315989696550
+    m_Localized: "Chegue a 99% de um n\xEDvel sem nunca conclu\xED-lo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696551
+    m_Localized: "Quase l\xE1"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696552
+    m_Localized: "Conclua 20 n\xEDveis seguidos"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696553
+    m_Localized: "Impar\xE1vel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696554
+    m_Localized: "Conclua 5 n\xEDveis seguidos"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696555
+    m_Localized: Embalado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696556
+    m_Localized: "Conclua um n\xEDvel que levou 50 tentativas ou mais"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696557
+    m_Localized: Teimoso
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696558
+    m_Localized: '{0} de {1} desbloqueadas'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359334
+  - m_Id: 43053315989696559
+    m_Localized: Conquistas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696560
+    m_Localized: Conclua o tutorial no sandbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696561
+    m_Localized: "Primeira li\xE7\xE3o"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696562
+    m_Localized: Controle com dois dispositivos diferentes por pelo menos um minuto cada
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696563
+    m_Localized: Ambidestro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696564
+    m_Localized: Desbloqueada em {0}
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359334
+  - m_Id: 43053315989696565
+    m_Localized: "Conclua um n\xEDvel no modo Zen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696566
+    m_Localized: Paz interior
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696567
+    m_Localized: Conquistas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315998085120
+    m_Localized: Conquista desbloqueada
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15075,3 +15459,7 @@ MonoBehaviour:
         - id: 42828928534962177
         - id: 42828928534962178
         - id: 42999564385906688
+        - id: 43053315708678160
+        - id: 43053315989696549
+        - id: 43053315989696558
+        - id: 43053315989696564

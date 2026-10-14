@@ -36,7 +36,7 @@ rejected for four reasons, each enough on its own, and its root list stays EMPTY
 | Part | Unit | Both sides changed |
 |---|---|---|
 | `settings.json` | the file | the newer side wins whole; this machine's `Graphics` and `Controls` always stay |
-| `stats/` | each file | merged (`StatisticsMerge`, max per counter), the result written to both sides; a delete travels three-way |
+| `stats/` | each file | merged (`StatisticsMerge`, max per counter; `achievements.json` as a union of ids, the earlier date winning), the result written to both sides; a delete travels three-way |
 | `levels/<folder>/` | the whole folder, by `LevelId` | the newer level document wins whole; the loser becomes an editor backup |
 | `resources/` (incl. `collections/`) | each file | the newer side wins whole |
 

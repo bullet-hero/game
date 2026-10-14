@@ -1,0 +1,13 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/AchievementToastStyle.uss"/>
+    <!-- The unlock banner (AchievementToastView), shown only where no platform draws its own. Never
+         picks: it appears unasked for, over every screen. -->
+    <ui:VisualElement name="achievement-toast" picking-mode="Ignore" class="bg1 achievement-toast">
+        <ui:VisualElement name="achievement-toast-icon" picking-mode="Ignore" class="achievement-toast-icon"/>
+        <ui:VisualElement picking-mode="Ignore" class="achievement-toast-texts">
+            <ui:Label text="Achievement unlocked" name="achievement-toast-title" picking-mode="Ignore" class="text1 runtime-text achievement-toast-title"/>
+            <ui:Label text="Name" name="achievement-toast-name" picking-mode="Ignore" class="text1 runtime-text achievement-toast-name"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

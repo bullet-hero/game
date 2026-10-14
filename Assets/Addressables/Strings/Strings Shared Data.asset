@@ -14603,6 +14603,386 @@ MonoBehaviour:
     m_Key: settings_cloud_unavailable
     m_Metadata:
       m_Items: []
+  - m_Id: 43053315666735104
+    m_Key: menu_achievements_author-test_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289536
+    m_Key: menu_achievements_author-test_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289537
+    m_Key: menu_achievements_back-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289538
+    m_Key: menu_achievements_clears-100_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289539
+    m_Key: menu_achievements_clears-100_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289540
+    m_Key: menu_achievements_clears-250_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289541
+    m_Key: menu_achievements_clears-250_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289542
+    m_Key: menu_achievements_clears-25_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289543
+    m_Key: menu_achievements_clears-25_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289544
+    m_Key: menu_achievements_clears-5_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289545
+    m_Key: menu_achievements_clears-5_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289546
+    m_Key: menu_achievements_dashes-10000_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289547
+    m_Key: menu_achievements_dashes-10000_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289548
+    m_Key: menu_achievements_dashes-1000_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289549
+    m_Key: menu_achievements_dashes-1000_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289550
+    m_Key: menu_achievements_deaths-10000_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289551
+    m_Key: menu_achievements_deaths-10000_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289552
+    m_Key: menu_achievements_deaths-1000_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289553
+    m_Key: menu_achievements_deaths-1000_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289554
+    m_Key: menu_achievements_deaths-100_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289555
+    m_Key: menu_achievements_deaths-100_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678144
+    m_Key: menu_achievements_distance_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678145
+    m_Key: menu_achievements_distance_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678146
+    m_Key: menu_achievements_editor-hours-10_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678147
+    m_Key: menu_achievements_editor-hours-10_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678148
+    m_Key: menu_achievements_editor-hours-50_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678149
+    m_Key: menu_achievements_editor-hours-50_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678150
+    m_Key: menu_achievements_fast-clear_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678151
+    m_Key: menu_achievements_fast-clear_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678152
+    m_Key: menu_achievements_first-clear_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678153
+    m_Key: menu_achievements_first-clear_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678154
+    m_Key: menu_achievements_first-level_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678155
+    m_Key: menu_achievements_first-level_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678156
+    m_Key: menu_achievements_flawless-10_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678157
+    m_Key: menu_achievements_flawless-10_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678158
+    m_Key: menu_achievements_flawless-1_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678159
+    m_Key: menu_achievements_flawless-1_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678160
+    m_Key: menu_achievements_group-summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696512
+    m_Key: menu_achievements_group_avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696513
+    m_Key: menu_achievements_group_clears
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696514
+    m_Key: menu_achievements_group_creator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696515
+    m_Key: menu_achievements_group_first-steps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696516
+    m_Key: menu_achievements_group_mastery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696517
+    m_Key: menu_achievements_group_persistence
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696518
+    m_Key: menu_achievements_group_secret
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696519
+    m_Key: menu_achievements_hidden_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696520
+    m_Key: menu_achievements_hidden_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696521
+    m_Key: menu_achievements_hours-100_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696522
+    m_Key: menu_achievements_hours-100_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696523
+    m_Key: menu_achievements_hours-10_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696524
+    m_Key: menu_achievements_hours-10_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696525
+    m_Key: menu_achievements_level-marathon_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696526
+    m_Key: menu_achievements_level-marathon_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696527
+    m_Key: menu_achievements_levels-10_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696528
+    m_Key: menu_achievements_levels-10_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696529
+    m_Key: menu_achievements_levels-50_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696530
+    m_Key: menu_achievements_levels-50_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696531
+    m_Key: menu_achievements_objects-10000_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696532
+    m_Key: menu_achievements_objects-10000_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696533
+    m_Key: menu_achievements_objects-1000_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696534
+    m_Key: menu_achievements_objects-1000_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696535
+    m_Key: menu_achievements_obsessed_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696536
+    m_Key: menu_achievements_obsessed_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696537
+    m_Key: menu_achievements_one-life-10_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696538
+    m_Key: menu_achievements_one-life-10_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696539
+    m_Key: menu_achievements_one-life-1_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696540
+    m_Key: menu_achievements_one-life-1_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696541
+    m_Key: menu_achievements_operations-10000_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696542
+    m_Key: menu_achievements_operations-10000_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696543
+    m_Key: menu_achievements_operations-1000_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696544
+    m_Key: menu_achievements_operations-1000_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696545
+    m_Key: menu_achievements_perfectionist_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696546
+    m_Key: menu_achievements_perfectionist_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696547
+    m_Key: menu_achievements_polisher_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696548
+    m_Key: menu_achievements_polisher_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696549
+    m_Key: menu_achievements_progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696550
+    m_Key: menu_achievements_so-close_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696551
+    m_Key: menu_achievements_so-close_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696552
+    m_Key: menu_achievements_streak-20_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696553
+    m_Key: menu_achievements_streak-20_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696554
+    m_Key: menu_achievements_streak-5_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696555
+    m_Key: menu_achievements_streak-5_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696556
+    m_Key: menu_achievements_stubborn_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696557
+    m_Key: menu_achievements_stubborn_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696558
+    m_Key: menu_achievements_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696559
+    m_Key: menu_achievements_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696560
+    m_Key: menu_achievements_tutorial-done_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696561
+    m_Key: menu_achievements_tutorial-done_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696562
+    m_Key: menu_achievements_two-devices_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696563
+    m_Key: menu_achievements_two-devices_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696564
+    m_Key: menu_achievements_unlocked-on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696565
+    m_Key: menu_achievements_zen-clear_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696566
+    m_Key: menu_achievements_zen-clear_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696567
+    m_Key: menu_main_achievements-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315998085120
+    m_Key: root_achievements_unlocked-toast
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

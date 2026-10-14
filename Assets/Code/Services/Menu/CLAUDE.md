@@ -9,9 +9,9 @@ details, credits, exit confirmation, the background). Never depends on `GameEdit
 
 - `MenuScope.cs` / `MenuEntryPoint.cs` / `MenuSettings.cs` - composition root; the entry point resets
   the camera, shows the start menu and asks the one-time tutorial offer.
-- `Views/` - start menu, `LevelsView` (browser host), `LevelView` (play setup), the two credits
-  modals over `CreditRowFactory`, `ExitGameView`, the unmanaged `DeviceToastView` and
-  `UpdateReadyView`.
+- `Views/` - start menu, `LevelsView` (browser host), `LevelView` (play setup), `AchievementsView`
+  over `AchievementRowFactory`, the two credits modals over `CreditRowFactory`, `ExitGameView`, the
+  unmanaged `DeviceToastView` and `UpdateReadyView`.
 - `Services/` - the background router and its two backgrounds (arena, shapes), the menu avatar,
   `MenuCameraService`.
 

@@ -8,9 +8,25 @@ android {
         minSdk 26
         consumerProguardFiles 'proguard-rules.pro'
     }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            res.srcDirs = ['res']
+        }
+    }
 }
+
+// Play Games links only once res/values/games-ids.xml carries the Play Console project id: the SDK starts
+// itself on launch (PlayGamesInitProvider) and must find a real APP_ID. Docs/Architecture/ACHIEVEMENTS.md
+def gamesIds = file('res/values/games-ids.xml')
+def hasGamesProject = gamesIds.exists() &&
+        (gamesIds.text =~ /name="game_services_project_id"[^>]*>\s*\d+\s*</).find()
 
 dependencies {
     implementation 'com.google.android.play:review:2.0.2'
     implementation 'com.google.android.play:app-update:2.1.0'
+    if (hasGamesProject) {
+        implementation 'com.google.android.gms:play-services-games-v2:21.0.0'
+    }
 }

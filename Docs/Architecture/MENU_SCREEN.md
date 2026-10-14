@@ -19,8 +19,9 @@ What draws behind the buttons - the router, the arena, the shapes - is
   (`BackgroundShapesService.Settings`, `ArenaSettings` (`Services.Shared.Arena`), `MenuSettings`) via
   `RegisterInstance`. **The two backgrounds are registered `AsSelf()` only** - registering their
   interfaces would let VContainer initialize and tick one the player did not pick.
-  `ConfigureUI` wires **six** managed views via `RegisterView` (visibility owned by `ViewManager`):
-  `StartMenuView`, `ExitGameView`, `LevelsView`, `LevelView` and the two credits modals, plus the
+  `ConfigureUI` wires **seven** managed views via `RegisterView` (visibility owned by `ViewManager`):
+  `StartMenuView`, `ExitGameView`, `LevelsView`, `AchievementsView`, `LevelView` and the two credits
+  modals, plus the
   two unmanaged ones, `DeviceToastView` and `UpdateReadyView`. `SettingsView` and `ErrorView` are not registered here - they
   live in `BH.Services.Root.Views` and are registered once, in `RootScope`.
 - `MenuEntryPoint.cs` - `IStartable`. Applies `BH.Core.Utils.CameraMath.DefaultCameraTransform` to
@@ -40,7 +41,7 @@ What draws behind the buttons - the router, the arena, the shapes - is
 
 ### `Views/StartMenuView.cs`
 
-The landing screen: Story/Levels/Multiplayer/Editor/Settings buttons. `Story`/`Multiplayer` click
+The landing screen: Story/Levels/Multiplayer/Editor/Sandbox/Achievements/Settings buttons. `Story`/`Multiplayer` click
 handlers are empty stubs (features not built yet). `Editor` calls `_scopeManager.Load("Editor")`
 directly (a scope swap, not a `Manager.Show`) since the in-game editor is a different
 `LifetimeScope`, not another view in this scope. `Sandbox` does the same with `Load("Sandbox")`
@@ -120,6 +121,14 @@ then calls `_scopeManager.Load("Game")` - this is the only path into gameplay fr
   They show different data, people vs. licensed works, but the same shape: a title, a details line,
   an openable url. One place for the shape is what stops the two from drifting into looking like
   different products.
+
+### `Views/AchievementsView.cs` - the achievements of this build
+
+Opened by the start menu's Achievements button, closed by Back like `LevelsView`. Reads
+`Services.Root`'s `AchievementsService` and the root-registered `AchievementIconSet` only - it opens no
+level and no statistics file. Rebuilt on every Show, and while shown on `AchievementsService.Changed`
+and a language change; rows come from `AchievementRowFactory` (classes in `AchievementsStyle.uss`).
+A secret entry stays secret until it unlocks. The subsystem: `Docs/Architecture/ACHIEVEMENTS.md`.
 
 ### `Views/ExitGameView.cs`
 

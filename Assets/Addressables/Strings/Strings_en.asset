@@ -15651,6 +15651,390 @@ MonoBehaviour:
     m_Localized: Unavailable - Steam is not running
     m_Metadata:
       m_Items: []
+  - m_Id: 43053315666735104
+    m_Localized: Clear one of your own levels from the menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289536
+    m_Localized: Author's test
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289537
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289538
+    m_Localized: Clear 100 levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289539
+    m_Localized: Veteran
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289540
+    m_Localized: Clear 250 levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289541
+    m_Localized: Legend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289542
+    m_Localized: Clear 25 levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289543
+    m_Localized: Regular
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289544
+    m_Localized: Clear 5 levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289545
+    m_Localized: Getting started
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289546
+    m_Localized: Dash 10000 times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289547
+    m_Localized: Blink
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289548
+    m_Localized: Dash 1000 times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289549
+    m_Localized: Quick feet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289550
+    m_Localized: Die 10000 times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289551
+    m_Localized: Undying will
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289552
+    m_Localized: Die 1000 times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289553
+    m_Localized: Thick skin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289554
+    m_Localized: Die 100 times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289555
+    m_Localized: Getting used to it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678144
+    m_Localized: Cover a long distance with the avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678145
+    m_Localized: Long way
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678146
+    m_Localized: Spend 10 hours in the editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678147
+    m_Localized: Apprentice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678148
+    m_Localized: Spend 50 hours in the editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678149
+    m_Localized: Craftsman
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678150
+    m_Localized: Clear a level at speed 1.5 or faster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678151
+    m_Localized: Overdrive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678152
+    m_Localized: Clear a level that is not your own
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678153
+    m_Localized: First clear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678154
+    m_Localized: Create your first level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678155
+    m_Localized: Blank canvas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678156
+    m_Localized: Clear 10 levels without taking a single hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678157
+    m_Localized: Untouchable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678158
+    m_Localized: Clear a level without taking a single hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678159
+    m_Localized: Untouched
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678160
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 43053315989696512
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696513
+    m_Localized: Clears
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696514
+    m_Localized: Creator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696515
+    m_Localized: First steps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696516
+    m_Localized: Mastery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696517
+    m_Localized: Persistence
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696518
+    m_Localized: Secret
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696519
+    m_Localized: Keep playing to find out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696520
+    m_Localized: Secret achievement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696521
+    m_Localized: Spend 100 hours playing levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696522
+    m_Localized: Devoted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696523
+    m_Localized: Spend 10 hours playing levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696524
+    m_Localized: Dedicated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696525
+    m_Localized: Spend 10 hours editing one level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696526
+    m_Localized: Labor of love
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696527
+    m_Localized: Create 10 levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696528
+    m_Localized: Level maker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696529
+    m_Localized: Create 50 levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696530
+    m_Localized: Architect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696531
+    m_Localized: Create 10000 objects in the editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696532
+    m_Localized: Master builder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696533
+    m_Localized: Create 1000 objects in the editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696534
+    m_Localized: Builder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696535
+    m_Localized: Make 500 attempts at one level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696536
+    m_Localized: Obsessed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696537
+    m_Localized: Clear 10 levels on one life with no checkpoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696538
+    m_Localized: No second chances
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696539
+    m_Localized: Clear a level on one life with no checkpoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696540
+    m_Localized: One shot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696541
+    m_Localized: Perform 10000 operations in the editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696542
+    m_Localized: Tireless
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696543
+    m_Localized: Perform 1000 operations in the editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696544
+    m_Localized: Busy hands
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696545
+    m_Localized: Delete 10 levels of your own
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696546
+    m_Localized: Perfectionist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696547
+    m_Localized: Save one level 50 times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696548
+    m_Localized: Polisher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696549
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 43053315989696550
+    m_Localized: Reach 99% of a level without ever clearing it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696551
+    m_Localized: So close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696552
+    m_Localized: Clear 20 levels in a row
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696553
+    m_Localized: Unstoppable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696554
+    m_Localized: Clear 5 levels in a row
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696555
+    m_Localized: On a roll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696556
+    m_Localized: Clear a level that took you 50 attempts or more
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696557
+    m_Localized: Stubborn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696558
+    m_Localized: '{0} of {1} unlocked'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 43053315989696559
+    m_Localized: Achievements
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696560
+    m_Localized: Complete the tutorial in the sandbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696561
+    m_Localized: Learning the ropes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696562
+    m_Localized: Steer with two different control devices for at least a minute each
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696563
+    m_Localized: Two-handed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696564
+    m_Localized: Unlocked {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 43053315989696565
+    m_Localized: Clear a level in Zen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696566
+    m_Localized: Inner peace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696567
+    m_Localized: Achievements
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315998085120
+    m_Localized: Achievement unlocked
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15889,3 +16273,7 @@ MonoBehaviour:
         - id: 42828928534962177
         - id: 42828928534962178
         - id: 42999564385906688
+        - id: 43053315708678160
+        - id: 43053315989696549
+        - id: 43053315989696558
+        - id: 43053315989696564

@@ -46,8 +46,6 @@ Not queue items. Listed so nobody rediscovers them as "missing".
 
 ### Recorded in code
 
-- **Achievements** - `GameStatistics.cs:70`. A ninth statistics group, keyed by a stable id. The
-  comment already says where it goes.
 - **Velocity points** - `VelocityPoint.cs:14`. The format reserves a force keyframe that pushes/pulls
   the avatar; the player does not read it. Waits on the event/trigger system below.
 - **Avatar damage effect** - `AvatarController.cs:516`: a "shattered" look for low health, via a

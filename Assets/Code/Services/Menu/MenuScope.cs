@@ -63,6 +63,7 @@ namespace BH.Services.Menu
 
             // Its rows are built from ShortcutCatalog, so the .uxml carries the containers only.
             builder.RegisterView<LevelsView>(root, "levels-screen");
+            builder.RegisterView<AchievementsView>(root, "achievements-screen");
             // Declared inside LevelView.uxml, so they live and die with that screen - only ever
             // opened from there, and LevelView injects them to close them on the way out.
             builder.RegisterView<LevelAuthorsView>(root, "level-authors-view");

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using BH.Core.Services;
 using BH.SDK.Models;
+using BH.SDK.Models.Achievements;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Statistics;
 using BH.SDK.Serialization;
@@ -151,6 +152,43 @@ namespace BH.Services.Root.Tests.Cloud
             var second = new[] { a.Sync(), b.Sync() };
             Assert.IsTrue(second.All(r => r.Pushed + r.Pulled + r.Merged == 0));
             Assert.AreEqual(writes, _cloud.Writes.Count);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
+        public void DifferentUnlocksOnTwoMachines_EndAsBothOnBoth()
+        {
+            const string achievements = "stats/achievements.json";
+            var early = new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
+            var late = new DateTime(2026, 10, 9, 0, 0, 0, DateTimeKind.Utc);
+            var a = NewMachine("a");
+            var b = NewMachine("b");
+
+            var onA = new AchievementsRecord();
+            onA.Add("first_clear", late);
+            onA.Add("streak_5", late);
+            a.Write(achievements, onA);
+
+            var onB = new AchievementsRecord();
+            onB.Add("first_clear", early);
+            onB.Add("tutorial_done", early);
+            b.Write(achievements, onB);
+
+            a.Sync();
+            var merge = b.Sync();
+            a.Sync();
+
+            Assert.Greater(merge.Merged, 0);
+            foreach (var machine in new[] { a, b })
+            {
+                var record = machine.Read<AchievementsRecord>(achievements);
+                Assert.AreEqual(3, record.Unlocked.Count);
+                Assert.AreEqual(early, record.Find("first_clear").UnlockedUtc);
+                Assert.IsTrue(record.IsUnlocked("streak_5"));
+                Assert.IsTrue(record.IsUnlocked("tutorial_done"));
+            }
         }
 
         [Test]

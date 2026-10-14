@@ -87,6 +87,10 @@ namespace BH.Core.Utils
         public static string GetStatisticsFilePath()
             => Path.Combine(FileNames.StatisticsDirectory, FileNames.StatisticsFileName);
 
+        /// <summary> When each achievement unlocked, in the same relative form. </summary>
+        public static string GetAchievementsFilePath()
+            => Path.Combine(FileNames.StatisticsDirectory, FileNames.AchievementsFileName);
+
         /// <summary> One level's statistics file, in the same relative form. </summary>
         public static string GetLevelStatisticsFilePath(LevelId levelId)
             => Path.Combine(FileNames.StatisticsDirectory,

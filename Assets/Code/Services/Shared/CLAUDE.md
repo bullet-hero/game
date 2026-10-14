@@ -17,6 +17,7 @@ that folder.
 
 | Folder | Owns | Read |
 |---|---|---|
+| `Achievements/` | the catalog, the pure derivation and the platform seam | `Achievements/CLAUDE.md` |
 | `Agent/` | the game's half of the MCP bridge | `Agent/CLAUDE.md` |
 | `Arena/` | inframe levels played for real - the menu background, the sandbox | `Arena/CLAUDE.md` |
 | `Audio/` | every sound that is not a level's own | `Audio/CLAUDE.md` |

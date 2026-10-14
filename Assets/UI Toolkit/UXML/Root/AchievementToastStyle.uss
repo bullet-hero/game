@@ -1,0 +1,48 @@
+/* The unlock banner (AchievementToastView). Top centre, over every screen; picking is off in the markup.
+   Shown is instant, dropping the class fades it out - the same shape as the save indicator. 0.6s IS A
+   LITERAL for the save indicator's reason: no token names a fade this long. */
+
+.achievement-toast {
+    position: absolute;
+    top: 16px;
+    left: 30%;
+    right: 30%;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 16px;
+    border-color: var(--color-foreground1);
+    border-width: 2px;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.6s;
+}
+
+.achievement-toast--shown {
+    opacity: 1;
+    transition-duration: 0s;
+}
+
+.achievement-toast-icon {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    margin-right: 16px;
+    -unity-background-scale-mode: scale-to-fit;
+    border-radius: var(--radius-small);
+}
+
+.achievement-toast-texts {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.achievement-toast-title {
+    color: var(--color-foreground2);
+}
+
+.achievement-toast-name {
+    color: var(--color-foreground3);
+    -unity-font-style: bold;
+    white-space: normal;
+}

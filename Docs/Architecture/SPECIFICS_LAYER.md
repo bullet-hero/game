@@ -31,9 +31,9 @@ here, and `Services` goes back to being about the game.
 | asmdef | Gate | Holds |
 |---|---|---|
 | `Specifics.Shared` | none | `Steam/` (workshop path math, install locations, library folders, the disk/query merge, `WorkshopItemClassifier`, `WorkshopTags`, `WorkshopRequestValidator`, and `Steam/Discord/DiscordUpdateThrottle`) `Storage/` (`ISafNative`, `SafContentStore`, `SafMimeTypes`) and `Store/` (`ReviewPromptPolicy`, `StoreReviewThrottle` - shared by every store integration) |
-| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]`, `overrideReferences` on the three `Facepunch.Steamworks.*.dll` | `SteamRuntime`, `SteamWorkshopItems` (the query + disk scan both sources share), `SteamWorkshopLevelSource`, `SteamWorkshopCollectionSource`, `SteamWorkshopPublisherImpl`, `SteamContentDescriptors`, `SteamWorkshopInstaller`; `Cloud/` (`SteamCloudStore`, `SteamCloudInstaller`); `Discord/` (`DiscordRuntime`, `DiscordPresenceInstaller`), referencing the vendored `Discord.Sdk` |
+| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]`, `overrideReferences` on the three `Facepunch.Steamworks.*.dll` | `SteamRuntime`, `SteamWorkshopItems` (the query + disk scan both sources share), `SteamWorkshopLevelSource`, `SteamWorkshopCollectionSource`, `SteamWorkshopPublisherImpl`, `SteamContentDescriptors`, `SteamWorkshopInstaller`; `Cloud/` (`SteamCloudStore`, `SteamCloudInstaller`); `Achievements/` (`SteamAchievementPlatform`, `SteamAchievementsInstaller`); `Discord/` (`DiscordRuntime`, `DiscordPresenceInstaller`), referencing the vendored `Discord.Sdk` |
 | `Specifics.Android` | `defineConstraints: ["UNITY_ANDROID"]` | `SafNative` (JNI), `SafPickCallback`, `SafCallbackHelper`, `AndroidNativeStorage`, `AndroidStorageInstaller`, `AndroidLaunchArgsInstaller` |
-| `Specifics.GooglePlay` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_GOOGLEPLAY"]` | `PlayTaskListener` (a Play `Task` as a `UniTask`), `PlayActivity`, `PlayReview`, `PlayAppUpdate`, `GooglePlayInstaller` - all JNI, no Java of its own |
+| `Specifics.GooglePlay` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_GOOGLEPLAY"]` | `PlayTaskListener` (a Play `Task` as a `UniTask`), `PlayActivity`, `PlayReview`, `PlayAppUpdate`, `GooglePlayInstaller`; `Achievements/` (`PlayAchievementPlatform`, `PlayAchievementsInstaller`) - all JNI, no Java of its own |
 | `Specifics.RuStore` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_RUSTORE"]` | `RuStoreTaskListener` (a RuStore `Task` as a `UniTask`), `RuStoreAvailability`, `RuStoreReview`, `RuStoreAppUpdate`, `RuStoreInstaller` - all JNI, no Java of its own |
 | `Specifics.Shared.Tests` | `UNITY_INCLUDE_TESTS`, EditMode | everything above that is testable, which is all of `Specifics.Shared` |
 
@@ -53,6 +53,10 @@ therefore installs itself into a static field the lower layer owns, on
   `Initializer`) and `SteamWorkshopPublisher` (`Publisher`, `OpenItemPage`) ←
   `Specifics.Steam/SteamWorkshopInstaller`
 - `Services.Shared/Cloud/CloudStoreProvider.Store` ← `Specifics.Steam/Cloud/SteamCloudInstaller`
+- `Services.Shared/Achievements/AchievementPlatformProvider.Platform` ←
+  `Specifics.Steam/Achievements/SteamAchievementsInstaller` and
+  `Specifics.GooglePlay/Achievements/PlayAchievementsInstaller`, at most one per build
+  (`ACHIEVEMENTS.md`, "Platforms")
   (`CLOUD_SAVES.md`)
 - `Services.Shared/Steam/Discord/DiscordPresence` (`Initializer`, `Sink`) ←
   `Specifics.Steam/Discord/DiscordPresenceInstaller`
@@ -93,7 +97,8 @@ run. That is worse than empty, because it looks like coverage. Push the decidabl
 `Specifics.GooglePlay` asks for a Play rating after a cleared level (`GameStatisticsService.CloseRun`,
 never from an editor run) and offers a flexible update on the main menu (`UpdateReadyView`). Its
 libraries come from the Android library module `Assets/Plugins/Android/GooglePlay.androidlib`, which
-`Services.Editor`'s `StorePluginGate` keeps out of every build of another channel.
+`Services.Editor`'s `StorePluginGate` keeps out of every build of another channel. Play Games Services (achievements) joins
+the same module only once its `res/values/games-ids.xml` carries the project id (`ACHIEVEMENTS.md`, "Platforms").
 
 - **Why there is no Java bridge.** Every `.java` under `Assets/Plugins/Android/` compiles into EVERY
   Android build, so one importing `com.google.android.play.*` breaks FREE and RuStore. The C# side

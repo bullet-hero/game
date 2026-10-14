@@ -4,3 +4,5 @@
 -keep class com.google.android.play.core.appupdate.** { *; }
 -keep class com.google.android.play.core.install.** { *; }
 -keep class com.google.android.gms.tasks.** { *; }
+-keep class com.google.android.gms.games.** { *; }
+-keep class com.google.android.gms.common.data.** { *; }

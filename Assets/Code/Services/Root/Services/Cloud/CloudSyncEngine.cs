@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using BH.Core.Services;
 using BH.SDK.Models;
+using BH.SDK.Models.Achievements;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Profile;
 using BH.SDK.Models.SettingGroups;
@@ -99,7 +100,10 @@ namespace BH.Services.Root.Services.Cloud
             }
 
             // Levels first: the device-wide file recounts its derived totals from them.
-            foreach (var merge in merges.Where(m => !CloudPaths.IsGlobalStatistics(m.Name)))
+            foreach (var merge in merges.Where(m => CloudPaths.IsAchievements(m.Name)))
+                MergeAchievements(merge.Name, merge.Local, merge.Cloud, state, report);
+            foreach (var merge in merges.Where(m => !CloudPaths.IsGlobalStatistics(m.Name) &&
+                                                    !CloudPaths.IsAchievements(m.Name)))
                 MergeLevel(merge.Name, merge.Local, merge.Cloud, state, report);
             foreach (var merge in merges.Where(m => CloudPaths.IsGlobalStatistics(m.Name)))
                 MergeGlobal(merge.Name, merge.Local, merge.Cloud, state, report);
@@ -277,6 +281,21 @@ namespace BH.Services.Root.Services.Cloud
             WriteMerged(name, _serialization.SerializeData(merged), state, report);
         }
 
+        // Not a statistics file: a union of ids, the earlier date winning, never counter by counter.
+        private void MergeAchievements(string name, in Side local, in Side cloud, CloudSyncState state,
+            CloudSyncReport report)
+        {
+            var merged = TryDeserialize<AchievementsRecord>(local.Bytes);
+            if (merged == null)
+            {
+                Fail(report, name, "the local copy is unreadable");
+                return;
+            }
+
+            StatisticsMerge.Merge(merged, Deserialize<AchievementsRecord>(cloud.Bytes));
+            WriteMerged(name, _serialization.SerializeData(merged), state, report);
+        }
+
         private void MergeGlobal(string name, in Side local, in Side cloud, CloudSyncState state,
             CloudSyncReport report)
         {
@@ -320,7 +339,7 @@ namespace BH.Services.Root.Services.Cloud
             {
                 var name = CloudPaths.ToCloudName(FileNames.StatisticsDirectory + CloudPaths.Separator +
                                                   Path.GetFileName(file));
-                if (name == null || CloudPaths.IsGlobalStatistics(name)) continue;
+                if (name == null || CloudPaths.IsGlobalStatistics(name) || CloudPaths.IsAchievements(name)) continue;
 
                 var level = TryDeserialize<LevelStatistics>(File.ReadAllBytes(file));
                 if (level != null) levels.Add(level);
@@ -450,6 +469,7 @@ namespace BH.Services.Root.Services.Cloud
             if (CloudPaths.CategoryOf(name) == ProfileCategory.Settings)
                 return TryDeserialize<UserSettings>(bytes) != null;
             if (CloudPaths.IsGlobalStatistics(name)) return TryDeserialize<GameStatistics>(bytes) != null;
+            if (CloudPaths.IsAchievements(name)) return TryDeserialize<AchievementsRecord>(bytes) != null;
             if (CloudPaths.CategoryOf(name) == ProfileCategory.Statistics)
                 return TryDeserialize<LevelStatistics>(bytes) != null;
             return true;

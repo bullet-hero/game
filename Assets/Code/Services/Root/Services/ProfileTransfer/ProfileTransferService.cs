@@ -6,6 +6,7 @@ using System.Threading;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models;
+using BH.SDK.Models.Achievements;
 using BH.SDK.Models.Profile;
 using BH.SDK.Models.Statistics;
 using BH.SDK.Serialization;
@@ -755,6 +756,17 @@ namespace BH.Services.Root.Services.ProfileTransfer
                     continue;
                 }
 
+                // Not a statistics file: a union of ids, the earlier date winning.
+                if (IsAchievements(file))
+                {
+                    var unlocks = TryRead<AchievementsRecord>(target, serialization);
+                    if (unlocks == null) continue;
+
+                    StatisticsMerge.Merge(unlocks, TryRead<AchievementsRecord>(file, serialization));
+                    File.WriteAllText(target, serialization.SerializeData(unlocks));
+                    continue;
+                }
+
                 var local = TryRead<LevelStatistics>(target, serialization);
                 if (local == null)
                 {
@@ -772,7 +784,7 @@ namespace BH.Services.Root.Services.ProfileTransfer
                 var levels = new List<LevelStatistics>();
                 foreach (var file in Directory.GetFiles(merged))
                 {
-                    if (IsGlobalStatistics(file)) continue;
+                    if (IsGlobalStatistics(file) || IsAchievements(file)) continue;
                     var level = TryRead<LevelStatistics>(file, serialization);
                     if (level != null) levels.Add(level);
                 }
@@ -943,6 +955,9 @@ namespace BH.Services.Root.Services.ProfileTransfer
 
         private static bool IsGlobalStatistics(string path) =>
             string.Equals(Path.GetFileName(path), FileNames.StatisticsFileName, StringComparison.Ordinal);
+
+        private static bool IsAchievements(string path) =>
+            string.Equals(Path.GetFileName(path), FileNames.AchievementsFileName, StringComparison.Ordinal);
 
         private static T TryRead<T>(string path, SerializationService serialization) where T : class
         {

@@ -240,6 +240,8 @@ namespace BH.Services.Editor.Localization
                    // Our own wire names from a passed format generation: a snapshot quotes its json keys as
                    // literals (the Versions README), and some look like a real key (`level_serialize_mode`).
                    || path.Contains("/BH.SDK/Versions/")
+                   // Achievement ids are Steam API names (`editor_hours_10`), never keys; their keys derive.
+                   || path.EndsWith("/Achievements/AchievementCatalog.cs", StringComparison.Ordinal)
                    // A tilde folder is not source and System.IO does not know it: Unity never compiles `obj~`
                    // or `Tests~`, whose generated models hold JSON wire names shaped like our keys.
                    || path.Contains("~/");

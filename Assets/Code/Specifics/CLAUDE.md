@@ -9,9 +9,9 @@ everything a build has because of WHERE it ships or WHAT it runs on, one assembl
 | Assembly | Gate | Owns |
 |---|---|---|
 | `Specifics.Shared` | none | the pure, tested half: `Steam/` (Workshop path math and merge, classifier, tags, request validator, `Steam/Discord/DiscordUpdateThrottle`), `Storage/` (`ISafNative`, `SafContentStore`, `SafMimeTypes`), `Store/` (`ReviewPromptPolicy`, `StoreReviewThrottle`) |
-| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]` | Facepunch client, Workshop sources and publisher, `Cloud/` Steam Cloud store, `Discord/` Rich Presence |
+| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]` | Facepunch client, Workshop sources and publisher, `Cloud/` Steam Cloud store, `Achievements/` the achievement mirror, `Discord/` Rich Presence |
 | `Specifics.Android` | `defineConstraints: ["UNITY_ANDROID"]` | SAF over JNI, the storage and launch-argument installers |
-| `Specifics.GooglePlay` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_GOOGLEPLAY"]` | Play In-App Review and In-App Updates over JNI, `GooglePlayInstaller` |
+| `Specifics.GooglePlay` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_GOOGLEPLAY"]` | Play In-App Review and In-App Updates over JNI, `GooglePlayInstaller`, `Achievements/` Play Games achievements (linked only with a project id in `games-ids.xml`) |
 | `Specifics.RuStore` | `defineConstraints: ["UNITY_ANDROID", "BH_BUILD_RUSTORE"]` | RuStore review and updates over JNI, `RuStoreInstaller` |
 | `Specifics.Shared.Tests` | EditMode | all of `Specifics.Shared` |
 

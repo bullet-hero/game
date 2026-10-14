@@ -1,0 +1,22 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Menu/AchievementsStyle.uss"/>
+    <!-- The rows are built by AchievementsView from this build's catalog on every Show; the list
+         holds nothing at design time. -->
+    <ui:VisualElement name="container" class="achievements-screen">
+        <ui:VisualElement name="header" class="achievements-header">
+            <ui:Button text="Back" name="back" icon-image="project://database/Assets/Art/Sprites/Vector/Back.svg?fileID=7388822144124034973&amp;guid=4de0993a39ad2e84cbd6616cb0430168&amp;type=3#Back" class="btn1 achievements-back">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(43053315700289537)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Label text="Achievements" name="title" class="text1 achievements-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(43053315989696559)"/>
+                </Bindings>
+            </ui:Label>
+            <ui:Label text="0 of 0 unlocked" name="summary" class="text1 runtime-text achievements-summary"/>
+        </ui:VisualElement>
+        <ui:ScrollView name="list" class="scrollview1 bg1 achievements-list"/>
+    </ui:VisualElement>
+</ui:UXML>

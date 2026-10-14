@@ -13,6 +13,7 @@
     <ui:Template name="LevelFiltersWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/LevelFiltersWindow.uxml"/>
     <ui:Template name="ProfileTransferWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/ProfileTransferWindow.uxml"/>
     <ui:Template name="SaveIndicator" src="project://database/Assets/UI%20Toolkit/UXML/Root/SaveIndicator.uxml"/>
+    <ui:Template name="AchievementToast" src="project://database/Assets/UI%20Toolkit/UXML/Root/AchievementToast.uxml"/>
     <ui:Template name="StorageConsent" src="project://database/Assets/UI%20Toolkit/UXML/Root/StorageConsent.uxml"/>
     <ui:Template name="TutorialOffer" src="project://database/Assets/UI%20Toolkit/UXML/Root/TutorialOffer.uxml"/>
     <ui:Template name="QuickSetup" src="project://database/Assets/UI%20Toolkit/UXML/Root/QuickSetup.uxml"/>
@@ -57,6 +58,7 @@
         <!-- Over every screen and modal, under the loading screen: a settings write can follow a
              change made in any of them, and the flash must not draw over a load. -->
         <ui:Instance template="SaveIndicator" name="save-indicator-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+        <ui:Instance template="AchievementToast" name="achievement-toast-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance class="safe-area-bleed" template="LoadingScreen" name="loading-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
         <ui:Instance class="safe-area-bleed nav-layer covers-world" template="ErrorScreen" name="error-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
         <ui:Instance template="FieldInputWindow" name="field-input-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>

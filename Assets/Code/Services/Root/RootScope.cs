@@ -27,6 +27,7 @@ using BH.Services.Root.Services.Bots;
 using BH.Services.Root.Services.Cloud;
 using BH.Services.Root.Services.ProfileTransfer;
 using BH.Services.Shared;
+using BH.Services.Shared.Achievements;
 using BH.Services.Shared.Agent;
 using BH.Services.Shared.Audio;
 using BH.Services.Shared.Avatars;
@@ -73,6 +74,8 @@ namespace BH.Services.Root
         private ReflexBotSettings _reflexBotSettings;
 
         [SerializeField] private WarmBotSettings _warmBotSettings;
+
+        [SerializeField] private AchievementIconSet _achievementIcons;
 
         // Written by the build, never an author: EMPTY in the scene on disk. BuildSpecSceneProcessor rewrites
         // it on the temporary scene copy and the Editor asks BuildSpecResolver; a saved value would be a
@@ -179,6 +182,7 @@ namespace BH.Services.Root
             builder.RegisterInstance(_avatarSettings);
             builder.RegisterInstance(_reflexBotSettings);
             builder.RegisterInstance(_warmBotSettings);
+            builder.RegisterInstance(_achievementIcons);
 
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
 
@@ -235,6 +239,7 @@ namespace BH.Services.Root
             // ILevelProgressSource).
             builder.Register<StatisticsStore>(Lifetime.Singleton).AsSelf();
             builder.Register<StatisticsService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<AchievementsService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             // SuppressGameSaves: the state (Services.Shared, so every screen can read it) and the
             // flow that leaves it (here, beside the statistics it discards).
@@ -521,6 +526,7 @@ namespace BH.Services.Root
             builder.RegisterViewUnmanaged<StatsOverlayView>(root, "stats-overlay");
             builder.RegisterViewUnmanaged<LoadingScreenView>(root, "loading-screen");
             builder.RegisterViewUnmanaged<SaveIndicatorView>(root, "save-indicator");
+            builder.RegisterViewUnmanaged<AchievementToastView>(root, "achievement-toast");
 
             // Moved up from the editor: the level browser is one view hosted by two screens, and the editor's
             // copy drew UNDER the settings screens over it. Both are IInitializable; nothing may AddChild

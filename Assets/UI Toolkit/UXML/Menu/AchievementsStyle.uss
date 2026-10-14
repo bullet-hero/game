@@ -1,0 +1,124 @@
+/* The achievements screen (AchievementsView). Rows are built in C# by AchievementRowFactory, so every
+   class below is named there too. The icons carry their own colours; a locked row shows the same sprite
+   greyed and dimmed - no second icon set. */
+
+.achievements-screen {
+    flex-grow: 1;
+    padding: 16px;
+}
+
+.achievements-header {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+/* The same 80px header row LevelsScreen's Back draws, so going between the two keeps Back where it was. */
+.achievements-back {
+    flex-shrink: 0;
+    min-width: 200px;
+    min-height: 80px;
+    margin: 0;
+    margin-right: 16px;
+    font-size: 38px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 23px 38px;
+}
+
+.achievements-title {
+    font-size: 48px;
+    -unity-font-style: bold;
+    color: var(--color-foreground3);
+    flex-grow: 1;
+}
+
+.achievements-summary {
+    color: var(--color-foreground2);
+    flex-shrink: 0;
+}
+
+.achievements-list {
+    flex-grow: 1;
+    padding: 8px;
+}
+
+.achievements-section-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    margin-bottom: 4px;
+}
+
+.achievements-section-title {
+    font-size: 36px;
+    -unity-font-style: bold;
+    color: var(--color-foreground3);
+}
+
+.achievements-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px;
+    margin-bottom: 4px;
+}
+
+.achievements-icon {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+    margin-right: 16px;
+    -unity-background-scale-mode: scale-to-fit;
+    border-radius: var(--radius-small);
+}
+
+.achievements-row--locked .achievements-icon {
+    -unity-background-image-tint-color: var(--color-foreground1);
+    opacity: 0.5;
+}
+
+.achievements-texts {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.achievements-name {
+    color: var(--color-foreground3);
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.achievements-row--locked .achievements-name {
+    color: var(--color-foreground2);
+}
+
+.achievements-desc {
+    white-space: normal;
+}
+
+.achievements-state {
+    flex-shrink: 0;
+    width: 260px;
+    margin-left: 16px;
+    align-items: flex-end;
+}
+
+.achievements-progress-value {
+    color: var(--color-foreground2);
+    -unity-text-align: middle-right;
+}
+
+/* A thin bar with the value as its own label above it: a title drawn on the fill is unreadable once
+   the fill reaches it. */
+.achievements-progress {
+    width: 100%;
+    height: 12px;
+    margin: 0 4px;
+}
+
+.achievements-date {
+    color: var(--color-foreground2);
+    -unity-text-align: middle-right;
+}

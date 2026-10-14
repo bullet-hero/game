@@ -14837,6 +14837,390 @@ MonoBehaviour:
     m_Localized: "No disponible - Steam no se est\xE1 ejecutando"
     m_Metadata:
       m_Items: []
+  - m_Id: 43053315666735104
+    m_Localized: "Supera uno de tus propios niveles desde el men\xFA"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289536
+    m_Localized: Prueba del autor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289537
+    m_Localized: "Atr\xE1s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289538
+    m_Localized: Supera 100 niveles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289539
+    m_Localized: Veterano
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289540
+    m_Localized: Supera 250 niveles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289541
+    m_Localized: Leyenda
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289542
+    m_Localized: Supera 25 niveles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289543
+    m_Localized: Habitual
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289544
+    m_Localized: Supera 5 niveles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289545
+    m_Localized: Calentamiento
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289546
+    m_Localized: Haz 10000 dashes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289547
+    m_Localized: "Rel\xE1mpago"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289548
+    m_Localized: Haz 1000 dashes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289549
+    m_Localized: Pies ligeros
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289550
+    m_Localized: Muere 10000 veces
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289551
+    m_Localized: Voluntad inquebrantable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289552
+    m_Localized: Muere 1000 veces
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289553
+    m_Localized: Piel gruesa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289554
+    m_Localized: Muere 100 veces
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289555
+    m_Localized: "Acostumbr\xE1ndose"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678144
+    m_Localized: Recorre una gran distancia con el avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678145
+    m_Localized: Largo camino
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678146
+    m_Localized: Pasa 10 horas en el editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678147
+    m_Localized: Aprendiz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678148
+    m_Localized: Pasa 50 horas en el editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678149
+    m_Localized: Artesano
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678150
+    m_Localized: "Supera un nivel a velocidad 1.5 o m\xE1s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678151
+    m_Localized: A toda velocidad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678152
+    m_Localized: Supera un nivel que no sea tuyo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678153
+    m_Localized: Primer nivel superado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678154
+    m_Localized: Crea tu primer nivel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678155
+    m_Localized: Lienzo en blanco
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678156
+    m_Localized: Supera 10 niveles sin recibir ni un golpe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678157
+    m_Localized: Intocable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678158
+    m_Localized: Supera un nivel sin recibir ni un golpe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678159
+    m_Localized: Intacto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678160
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 43053315989696512
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696513
+    m_Localized: Superados
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696514
+    m_Localized: Creador
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696515
+    m_Localized: Primeros pasos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696516
+    m_Localized: "Maestr\xEDa"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696517
+    m_Localized: Constancia
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696518
+    m_Localized: Secretos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696519
+    m_Localized: Sigue jugando para descubrirlo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696520
+    m_Localized: Logro secreto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696521
+    m_Localized: Pasa 100 horas jugando niveles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696522
+    m_Localized: Entregado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696523
+    m_Localized: Pasa 10 horas jugando niveles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696524
+    m_Localized: Dedicado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696525
+    m_Localized: Pasa 10 horas editando un nivel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696526
+    m_Localized: Obra de amor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696527
+    m_Localized: Crea 10 niveles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696528
+    m_Localized: Creador de niveles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696529
+    m_Localized: Crea 50 niveles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696530
+    m_Localized: Arquitecto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696531
+    m_Localized: Crea 10000 objetos en el editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696532
+    m_Localized: Maestro constructor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696533
+    m_Localized: Crea 1000 objetos en el editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696534
+    m_Localized: Constructor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696535
+    m_Localized: Haz 500 intentos en un nivel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696536
+    m_Localized: Obsesionado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696537
+    m_Localized: Supera 10 niveles con una vida y sin checkpoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696538
+    m_Localized: Sin segundas oportunidades
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696539
+    m_Localized: Supera un nivel con una vida y sin checkpoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696540
+    m_Localized: Un solo intento
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696541
+    m_Localized: Realiza 10000 operaciones en el editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696542
+    m_Localized: Incansable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696543
+    m_Localized: Realiza 1000 operaciones en el editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696544
+    m_Localized: Manos ocupadas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696545
+    m_Localized: Elimina 10 de tus propios niveles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696546
+    m_Localized: Perfeccionista
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696547
+    m_Localized: Guarda un nivel 50 veces
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696548
+    m_Localized: Pulidor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696549
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 43053315989696550
+    m_Localized: Llega al 99% de un nivel sin superarlo nunca
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696551
+    m_Localized: Casi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696552
+    m_Localized: Supera 20 niveles seguidos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696553
+    m_Localized: Imparable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696554
+    m_Localized: Supera 5 niveles seguidos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696555
+    m_Localized: En racha
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696556
+    m_Localized: "Supera un nivel que te haya costado 50 intentos o m\xE1s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696557
+    m_Localized: Testarudo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696558
+    m_Localized: '{0} de {1} desbloqueados'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 43053315989696559
+    m_Localized: Logros
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696560
+    m_Localized: Completa el tutorial en el sandbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696561
+    m_Localized: "Primera lecci\xF3n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696562
+    m_Localized: Controla con dos dispositivos distintos al menos un minuto cada uno
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696563
+    m_Localized: Ambidiestro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696564
+    m_Localized: Desbloqueado el {0}
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 43053315989696565
+    m_Localized: Supera un nivel en modo Zen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696566
+    m_Localized: Paz interior
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696567
+    m_Localized: Logros
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315998085120
+    m_Localized: Logro desbloqueado
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15075,3 +15459,7 @@ MonoBehaviour:
         - id: 42828928534962177
         - id: 42828928534962178
         - id: 42999564385906688
+        - id: 43053315708678160
+        - id: 43053315989696549
+        - id: 43053315989696558
+        - id: 43053315989696564

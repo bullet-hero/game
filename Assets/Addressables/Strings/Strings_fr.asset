@@ -14837,6 +14837,390 @@ MonoBehaviour:
     m_Localized: "Indisponibles - Steam n'est pas lanc\xE9"
     m_Metadata:
       m_Items: []
+  - m_Id: 43053315666735104
+    m_Localized: Terminez un de vos propres niveaux depuis le menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289536
+    m_Localized: Test de l'auteur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289537
+    m_Localized: Retour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289538
+    m_Localized: Terminez 100 niveaux
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289539
+    m_Localized: "V\xE9t\xE9ran"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289540
+    m_Localized: Terminez 250 niveaux
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289541
+    m_Localized: "L\xE9gende"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289542
+    m_Localized: Terminez 25 niveaux
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289543
+    m_Localized: "Habitu\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289544
+    m_Localized: Terminez 5 niveaux
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289545
+    m_Localized: "\xC9chauffement"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289546
+    m_Localized: Effectuez 10000 dashes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289547
+    m_Localized: "\xC9clair"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289548
+    m_Localized: Effectuez 1000 dashes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289549
+    m_Localized: Pieds agiles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289550
+    m_Localized: Mourez 10000 fois
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289551
+    m_Localized: "Volont\xE9 in\xE9branlable"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289552
+    m_Localized: Mourez 1000 fois
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289553
+    m_Localized: "Cuir \xE9pais"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289554
+    m_Localized: Mourez 100 fois
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315700289555
+    m_Localized: On s'y fait
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678144
+    m_Localized: Parcourez une longue distance avec l'avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678145
+    m_Localized: Long chemin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678146
+    m_Localized: "Passez 10 heures dans l'\xE9diteur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678147
+    m_Localized: Apprenti
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678148
+    m_Localized: "Passez 50 heures dans l'\xE9diteur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678149
+    m_Localized: Artisan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678150
+    m_Localized: "Terminez un niveau \xE0 la vitesse 1.5 ou plus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678151
+    m_Localized: Pleine vitesse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678152
+    m_Localized: "Terminez un niveau qui n'est pas le v\xF4tre"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678153
+    m_Localized: "Premier niveau termin\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678154
+    m_Localized: "Cr\xE9ez votre premier niveau"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678155
+    m_Localized: Page blanche
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678156
+    m_Localized: Terminez 10 niveaux sans encaisser un seul coup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678157
+    m_Localized: Intouchable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678158
+    m_Localized: Terminez un niveau sans encaisser un seul coup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678159
+    m_Localized: Intact
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315708678160
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 43053315989696512
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696513
+    m_Localized: "Niveaux termin\xE9s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696514
+    m_Localized: "Cr\xE9ateur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696515
+    m_Localized: Premiers pas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696516
+    m_Localized: "Ma\xEEtrise"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696517
+    m_Localized: "Pers\xE9v\xE9rance"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696518
+    m_Localized: Secrets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696519
+    m_Localized: "Continuez \xE0 jouer pour le d\xE9couvrir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696520
+    m_Localized: "Succ\xE8s secret"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696521
+    m_Localized: "Passez 100 heures \xE0 jouer des niveaux"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696522
+    m_Localized: "D\xE9vou\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696523
+    m_Localized: "Passez 10 heures \xE0 jouer des niveaux"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696524
+    m_Localized: "Passionn\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696525
+    m_Localized: "Passez 10 heures \xE0 \xE9diter un niveau"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696526
+    m_Localized: "\u0152uvre de passion"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696527
+    m_Localized: "Cr\xE9ez 10 niveaux"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696528
+    m_Localized: "Cr\xE9ateur de niveaux"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696529
+    m_Localized: "Cr\xE9ez 50 niveaux"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696530
+    m_Localized: Architecte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696531
+    m_Localized: "Cr\xE9ez 10000 objets dans l'\xE9diteur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696532
+    m_Localized: "Ma\xEEtre b\xE2tisseur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696533
+    m_Localized: "Cr\xE9ez 1000 objets dans l'\xE9diteur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696534
+    m_Localized: "B\xE2tisseur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696535
+    m_Localized: Faites 500 essais sur un niveau
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696536
+    m_Localized: "Obs\xE9d\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696537
+    m_Localized: Terminez 10 niveaux avec une vie et sans checkpoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696538
+    m_Localized: Pas de seconde chance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696539
+    m_Localized: Terminez un niveau avec une vie et sans checkpoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696540
+    m_Localized: Un seul essai
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696541
+    m_Localized: "Effectuez 10000 op\xE9rations dans l'\xE9diteur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696542
+    m_Localized: Infatigable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696543
+    m_Localized: "Effectuez 1000 op\xE9rations dans l'\xE9diteur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696544
+    m_Localized: "Mains occup\xE9es"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696545
+    m_Localized: Supprimez 10 de vos propres niveaux
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696546
+    m_Localized: Perfectionniste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696547
+    m_Localized: Enregistrez un niveau 50 fois
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696548
+    m_Localized: Peaufineur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696549
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 43053315989696550
+    m_Localized: "Atteignez 99\_% d'un niveau sans jamais le terminer"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696551
+    m_Localized: "Si pr\xE8s du but"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696552
+    m_Localized: "Terminez 20 niveaux d'affil\xE9e"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696553
+    m_Localized: "Inarr\xEAtable"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696554
+    m_Localized: "Terminez 5 niveaux d'affil\xE9e"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696555
+    m_Localized: "Sur la lanc\xE9e"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696556
+    m_Localized: "Terminez un niveau qui vous a demand\xE9 50 essais ou plus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696557
+    m_Localized: "T\xEAtu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696558
+    m_Localized: "{0} sur {1} d\xE9bloqu\xE9s"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 43053315989696559
+    m_Localized: "Succ\xE8s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696560
+    m_Localized: "Terminez le tutoriel dans le bac \xE0 sable"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696561
+    m_Localized: "Premi\xE8re le\xE7on"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696562
+    m_Localized: "Jouez avec deux p\xE9riph\xE9riques diff\xE9rents au moins une minute chacun"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696563
+    m_Localized: Polyvalent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696564
+    m_Localized: "D\xE9bloqu\xE9 le {0}"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 43053315989696565
+    m_Localized: Terminez un niveau en mode Zen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696566
+    m_Localized: "Paix int\xE9rieure"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315989696567
+    m_Localized: "Succ\xE8s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43053315998085120
+    m_Localized: "Succ\xE8s d\xE9bloqu\xE9"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15075,3 +15459,7 @@ MonoBehaviour:
         - id: 42828928534962177
         - id: 42828928534962178
         - id: 42999564385906688
+        - id: 43053315708678160
+        - id: 43053315989696549
+        - id: 43053315989696558
+        - id: 43053315989696564

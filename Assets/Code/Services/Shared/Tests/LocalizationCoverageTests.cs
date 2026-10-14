@@ -120,6 +120,7 @@ namespace BH.Services.Shared.Tests
                 if (shown.Contains("/Tests/") || shown.Contains("/Services/Editor/Localization/")) continue;
                 if (shown.Contains("/BH.SDK/Interop/")) continue;
                 if (shown.Contains("/BH.SDK/Versions/")) continue;
+                if (shown.EndsWith("/Achievements/AchievementCatalog.cs", System.StringComparison.Ordinal)) continue;
                 if (shown.Contains("~/")) continue;
 
                 foreach (var line in File.ReadAllLines(file))

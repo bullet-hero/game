@@ -23,7 +23,7 @@ namespace BH.Services.Root.Services
     // Why, and the traps below: Docs/Issues/STATISTICS_HISTORY.md
 
     /// <summary> Reads and writes the statistics files. </summary>
-    public class StatisticsStore
+    public class StatisticsStore : IDisposable
     {
         private readonly FileLoaderService _fileLoader;
 
@@ -32,9 +32,15 @@ namespace BH.Services.Root.Services
         private readonly HashSet<LevelId> _newerLevels = new();
         private readonly List<LevelId> _flushBuffer = new();
 
+        private readonly Subject<IReadOnlyList<LevelId>> _flushed = new();
+
         private bool _dirtyGlobal;
         private bool _loaded;
         private int _writeSuspensions;
+
+        /// <summary> Fires after a flush wrote anything, with the levels it wrote (empty when only the
+        /// device-wide file went). The objects written are the ones <see cref="TryGet"/> returns. </summary>
+        public IObservable<IReadOnlyList<LevelId>> Flushed => _flushed;
 
         /// <summary> The device-wide statistics. Never null - a missing file is a fresh one. </summary>
         public GameStatistics Global { get; private set; } = new();
@@ -54,6 +60,8 @@ namespace BH.Services.Root.Services
         {
             _fileLoader = fileLoader;
         }
+
+        public void Dispose() => _flushed.Dispose();
 
         /// <summary> Reads the device-wide file, or starts a fresh one. </summary>
         public async UniTask LoadAsync(CancellationToken token = default)
@@ -242,6 +250,7 @@ namespace BH.Services.Root.Services
         {
             if (!_loaded || Suppressed) return;
 
+            var wroteGlobal = _dirtyGlobal;
             if (_dirtyGlobal)
             {
                 _dirtyGlobal = false;
@@ -249,7 +258,11 @@ namespace BH.Services.Root.Services
                     PathUtils.GetStatisticsFilePath(), Global, token);
             }
 
-            if (_dirtyLevels.Count == 0) return;
+            if (_dirtyLevels.Count == 0)
+            {
+                if (wroteGlobal) _flushed.OnNext(Array.Empty<LevelId>());
+                return;
+            }
 
             // Copied out first: the write awaits, and a run finishing in the middle of it would
             // otherwise mutate the set being enumerated.
@@ -263,6 +276,9 @@ namespace BH.Services.Root.Services
                 await _fileLoader.SaveAtomic(BasePathType.PersistentData,
                     PathUtils.GetLevelStatisticsFilePath(levelId), stats, token);
             }
+
+            // A copy: the buffer is refilled by the next flush, possibly while a subscriber still reads it.
+            _flushed.OnNext(_flushBuffer.ToArray());
         }
 
         // THE LAST WRITE OF THE SESSION, and it has to be synchronous. Application.quitting is the
@@ -366,12 +382,17 @@ namespace BH.Services.Root.Services
                 var deleted = 0;
                 foreach (var file in directory.GetFiles())
                 {
+                    // Unlocks are never relocked by clearing statistics. Docs/Architecture/ACHIEVEMENTS.md
+                    if (IsAchievementsFile(file)) continue;
                     if (TryDeleteFile(file)) deleted++;
                 }
 
                 return deleted;
             });
         }
+
+        private static bool IsAchievementsFile(FileInfo file) =>
+            string.Equals(file.Name, FileNames.AchievementsFileName, StringComparison.OrdinalIgnoreCase);
 
         // Best-effort with a log, exactly like LevelBackupService's own pruning: a file held open by
         // something else must not take a whole cleanup down with it, and the count reported to the

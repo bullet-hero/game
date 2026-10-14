@@ -38,6 +38,7 @@ namespace BH.Services.Root
         private readonly GameSavesFlow _savesFlow;
         private readonly ProfileTransferService _profileTransfer;
         private readonly CloudSyncService _cloud;
+        private readonly AchievementsService _achievements;
 
         private readonly CompositeDisposable _disposables = new();
 
@@ -45,9 +46,10 @@ namespace BH.Services.Root
             PlayerService playerService, FileLoaderService fileLoader, ControlService controls,
             StatisticsService statistics, LaunchArgsService launchArgs, UserLogger logger,
             BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
-            ProfileTransferService profileTransfer, CloudSyncService cloud)
+            ProfileTransferService profileTransfer, CloudSyncService cloud, AchievementsService achievements)
         {
             _cloud = cloud;
+            _achievements = achievements;
             _profileTransfer = profileTransfer;
             _saves = saves;
             _savesFlow = savesFlow;
@@ -108,8 +110,15 @@ namespace BH.Services.Root
             _savesFlow.AskAtStartupAsync(cancellation).Forget();
 
             // After both loads, over the screen that booted: a pull is applied live, like a profile import.
+            // Achievements derive from what the cloud left, with Steam's record already reachable.
             await steam;
-            _cloud.ReconcileAsync().Forget();
+            StartLateAsync().Forget();
+        }
+
+        private async UniTaskVoid StartLateAsync()
+        {
+            await _cloud.ReconcileAsync();
+            await _achievements.StartAsync();
         }
 
         public void Dispose()

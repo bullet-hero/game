@@ -88,6 +88,10 @@ namespace BH.Services.Shared.Cloud
         public static bool IsGlobalStatistics(string name) =>
             Comparer.Equals(name, FileNames.StatisticsDirectory + Separator + FileNames.StatisticsFileName);
 
+        /// <summary> Whether a name is the achievements record, which merges as a union of ids. </summary>
+        public static bool IsAchievements(string name) =>
+            Comparer.Equals(name, FileNames.StatisticsDirectory + Separator + FileNames.AchievementsFileName);
+
         private static string Normalize(string path)
         {
             if (string.IsNullOrEmpty(path)) return null;

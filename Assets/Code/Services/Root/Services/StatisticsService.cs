@@ -30,6 +30,8 @@ namespace BH.Services.Root.Services
         private readonly ControlService _controls;
 
         private readonly Subject<LevelId> _badgeUpdated = new();
+        private readonly Subject<LevelId> _runSubmitted = new();
+        private readonly Subject<Unit> _reloaded = new();
         private readonly CompositeDisposable _disposables = new();
         private readonly CancellationTokenSource _lifetime = new();
 
@@ -44,8 +46,18 @@ namespace BH.Services.Root.Services
         /// <summary> Fires when one level badge changed, so a list on screen can redraw that row. </summary>
         public IObservable<LevelId> BadgeUpdated => _badgeUpdated;
 
+        /// <summary> Fires once a finished run is folded into both files, with its level. </summary>
+        public IObservable<LevelId> RunSubmitted => _runSubmitted;
+
+        /// <summary> Fires after the statistics changed under the session - read back from disk, cleared or
+        /// deleted - so whoever derives anything from them reads them again. </summary>
+        public IObservable<Unit> Reloaded => _reloaded;
+
         /// <summary> The device-wide statistics. </summary>
         public GameStatistics Global => _store.Global;
+
+        /// <summary> Fires after a flush wrote anything, with the levels it wrote. </summary>
+        public IObservable<IReadOnlyList<LevelId>> Flushed => _store.Flushed;
 
         public StatisticsService(StatisticsStore store, ScopeManager scopes,
             LoadingScreenService loading, ControlService controls)
@@ -78,6 +90,8 @@ namespace BH.Services.Root.Services
             _lifetime.Dispose();
             _disposables.Dispose();
             _badgeUpdated.Dispose();
+            _runSubmitted.Dispose();
+            _reloaded.Dispose();
         }
 
         /// <summary> Reads the device-wide file and counts this launch. </summary>
@@ -217,6 +231,7 @@ namespace BH.Services.Root.Services
             // A finished run is written immediately rather than waiting for the thirty-second
             // timer: it is the one piece of state a player would actually notice losing.
             FlushAsync().Forget();
+            _runSubmitted.OnNext(levelId);
         }
 
         /// <summary> Folds an editing session into a level file. </summary>
@@ -309,6 +324,7 @@ namespace BH.Services.Root.Services
         {
             await _store.DiscardPendingAsync(_lifetime.Token);
             _badgeUpdated.OnNext(default);
+            _reloaded.OnNext(Unit.Default);
         }
 
         /// <summary> Writes a fresh device-wide file over the one on disk, a newer one included. </summary>
@@ -324,6 +340,7 @@ namespace BH.Services.Root.Services
         {
             await _store.DiscardPendingAsync(_lifetime.Token);
             _badgeUpdated.OnNext(default);
+            _reloaded.OnNext(Unit.Default);
         }
 
         /// <summary> Reads several levels so a list can draw them. </summary>
@@ -381,6 +398,7 @@ namespace BH.Services.Root.Services
         {
             var deleted = await _store.DeleteLevelAsync(levelId);
             _badgeUpdated.OnNext(levelId);
+            if (deleted) _reloaded.OnNext(Unit.Default);
             return deleted;
         }
 
@@ -391,6 +409,7 @@ namespace BH.Services.Root.Services
 
             var deleted = await _store.DeleteLevelsAsync(levelIds);
             foreach (var levelId in levelIds) _badgeUpdated.OnNext(levelId);
+            if (deleted > 0) _reloaded.OnNext(Unit.Default);
             return deleted;
         }
 
@@ -406,6 +425,7 @@ namespace BH.Services.Root.Services
             var deleted = await _store.ClearAllAsync();
 
             for (var i = 0; i < known.Count; i++) _badgeUpdated.OnNext(known[i]);
+            _reloaded.OnNext(Unit.Default);
             return deleted;
         }
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Play Games Services project id (Play Console, Play Games Services, Configuration). Empty
+         keeps Play Games out of the build; the achievement ids go to AchievementCatalog instead. -->
+    <string name="game_services_project_id" translatable="false">179978178445</string>
+</resources>
