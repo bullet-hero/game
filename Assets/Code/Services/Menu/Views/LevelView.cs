@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.IO;
 using System.Text;
+using BH.SDK.Utils.Performance;
 using BH.SDK.Models;
 using BH.SDK.Models.Statistics;
 using BH.Core.Services;
@@ -14,6 +15,7 @@ using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
 using BH.Services.Root;
 using BH.Services.Root.Services;
+using BH.Services.Shared.Performance;
 using BH.Services.Shared;
 using BH.Services.Shared.Levels;
 using BH.Services.Shared.UI;
@@ -96,12 +98,20 @@ namespace BH.Services.Menu.Views
 
         private IDisposable _cancelDisposable;
 
+        private readonly DeviceProfileService _deviceProfiles;
+        private readonly VisualElement _performanceContainer;
+        private readonly VisualElement _performanceDot;
+        private readonly Label _performanceLine;
+        private string _performanceClass;
+
         public LevelView(GameData gameData, ScopeManager scopeManager,
             LevelAuthorsView authorsView, LevelLicensesView licensesView,
             LocalizationService localization, ILocalizedText text, StatisticsService statistics,
             LevelsCache levelsCache, LaunchArgsService launchArgs, KeybindingsService keybindings,
-            UpdateRequiredView updateRequired, GameSavesService saves, VisualElement root) : base(root)
+            UpdateRequiredView updateRequired, GameSavesService saves, DeviceProfileService deviceProfiles,
+            VisualElement root) : base(root)
         {
+            _deviceProfiles = deviceProfiles;
             _updateRequired = updateRequired;
             _saves = saves;
             _recordNewer = root.Q<Label>("record-newer");
@@ -132,6 +142,9 @@ namespace BH.Services.Menu.Views
             _musicContainer = Root.Q<VisualElement>("music-container");
             _aiLine = Root.Q<Label>("ai-line");
             _aiContainer = Root.Q<VisualElement>("ai-container");
+            _performanceContainer = Root.Q<VisualElement>("performance-container");
+            _performanceDot = Root.Q<VisualElement>("performance-dot");
+            _performanceLine = Root.Q<Label>("performance-line");
             _missingLine = Root.Q<Label>("missing-line");
             _missingContainer = Root.Q<VisualElement>("missing-container");
             _identityLine = Root.Q<Label>("identity-line");
@@ -292,6 +305,8 @@ namespace BH.Services.Menu.Views
                 ? DisplayStyle.None
                 : DisplayStyle.Flex;
 
+            BindPerformance(meta);
+
             var containsAi = meta.ContainsAiContent();
             _aiLine.text = containsAi ? _text.Get("menu_levelview_ai-content") : string.Empty;
             _aiContainer.style.display = containsAi ? DisplayStyle.Flex : DisplayStyle.None;
@@ -406,6 +421,28 @@ namespace BH.Services.Menu.Views
                 builder.Append(" · ").Append(folder);
 
             return builder.ToString();
+        }
+
+        // HIDDEN WHILE UNKNOWN: until this device or its reference is measured every level reads unknown,
+        // and a row saying so on every page says nothing. The filter keeps Unknown as a value of its own.
+        private void BindPerformance(LevelMeta meta)
+        {
+            if (_performanceContainer == null) return;
+
+            var result = _deviceProfiles.Score(meta.LevelDemand, _gameData.Settings);
+            var band = result.Band;
+            _performanceContainer.style.display = band == PerformanceBand.Unknown ? DisplayStyle.None : DisplayStyle.Flex;
+            if (band == PerformanceBand.Unknown) return;
+
+            if (_performanceClass != null) _performanceDot.RemoveFromClassList(_performanceClass);
+            _performanceClass = band switch
+            {
+                PerformanceBand.Holds => "level-performance--holds",
+                PerformanceBand.Tight => "level-performance--tight",
+                _ => "level-performance--does-not-hold",
+            };
+            _performanceDot.AddToClassList(_performanceClass);
+            _performanceLine.text = PerformanceText.Describe(_text, result);
         }
 
         // The tier's name, never the stored number: a value above the scale reads as its top tier.

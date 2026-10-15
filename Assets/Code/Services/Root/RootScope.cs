@@ -35,6 +35,7 @@ using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Elements;
 using BH.Services.Shared.Levels;
+using BH.Services.Shared.Performance;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.Steam;
 using BH.Services.Shared.Storage;
@@ -223,6 +224,12 @@ namespace BH.Services.Root
             builder.Register<LevelPlayer>(Lifetime.Singleton).WithParameter(gameData.Settings).AsSelf()
                 .AsImplementedInterfaces();
             builder.Register<PlayerService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
+            // AsSelf only, like BotService: its frame buffers are allocated on the first measurement.
+            builder.Register<LevelDemandAnalyzer>(Lifetime.Singleton).AsSelf();
+            builder.Register<LevelDemandSessionService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<DeviceProfileService>(Lifetime.Singleton).AsSelf();
+            builder.Register<DeviceBenchmarkService>(Lifetime.Singleton).AsSelf();
 
             // AsSelf only: no lifecycle to tick, and an interface sweep must not construct it. Built on first
             // request, so a session that never autoplays never allocates the lookahead.

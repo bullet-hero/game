@@ -1,5 +1,6 @@
 using System;
 using BH.SDK.Models.Enums.Meta;
+using BH.SDK.Utils.Performance;
 using BH.SDK.Rules;
 
 namespace BH.Services.Shared.Levels
@@ -31,6 +32,7 @@ namespace BH.Services.Shared.Levels
 
             if (filter.HideProtected && facts.Protected) return false;
             if ((filter.Ai & facts.Ai) == 0) return false;
+            if ((filter.Performance & PerformanceOf(facts.Performance)) == 0) return false;
             if (!MatchesLength(filter, facts.Duration)) return false;
             if (!MatchesAge(filter, facts.Age)) return false;
             if (!MatchesTags(filter, facts)) return false;
@@ -40,6 +42,15 @@ namespace BH.Services.Shared.Levels
             if ((filter.Progress & ProgressOf(facts)) == 0) return false;
             return MatchesRecent(filter, facts, nowUtc);
         }
+
+        /// <summary> The filter bit a band falls under. </summary>
+        public static LevelPerformanceFilter PerformanceOf(PerformanceBand band) => band switch
+        {
+            PerformanceBand.Holds => LevelPerformanceFilter.Holds,
+            PerformanceBand.Tight => LevelPerformanceFilter.Tight,
+            PerformanceBand.DoesNotHold => LevelPerformanceFilter.DoesNotHold,
+            _ => LevelPerformanceFilter.Unknown,
+        };
 
         /// <summary> The one progress state a level is in. </summary>
         public static LevelProgressFilter ProgressOf(in LevelFacts facts)

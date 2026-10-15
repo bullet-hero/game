@@ -16342,6 +16342,127 @@ MonoBehaviour:
     m_Localized: Difficulty
     m_Metadata:
       m_Items: []
+  - m_Id: 43388738142203904
+    m_Localized: Limited by the processor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758336
+    m_Localized: Laptop, integrated graphics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758337
+    m_Localized: Mid-range Android phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758338
+    m_Localized: Desktop PC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758339
+    m_Localized: Weak Android phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758340
+    m_Localized: Too heavy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758341
+    m_Localized: Limited by the graphics chip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758342
+    m_Localized: Runs smoothly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758343
+    m_Localized: Heaviest moments
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758344
+    m_Localized: '{0}, score {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 43388738192535552
+    m_Localized: This device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535553
+    m_Localized: Tight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535554
+    m_Localized: Performance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535555
+    m_Localized: Not measured
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535556
+    m_Localized: Performance on this device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729856
+    m_Localized: Too heavy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729857
+    m_Localized: Runs smoothly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729858
+    m_Localized: Tight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729859
+    m_Localized: Not measured
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729860
+    m_Localized: Something else is being saved. Try again in a moment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729861
+    m_Localized: The measurement failed. The log has the details
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729862
+    m_Localized: Close the open level and measure from the main menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729863
+    m_Localized: Measure This Device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729864
+    m_Localized: Measuring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729865
+    m_Localized: Even the lightest preset is tight on this device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729866
+    m_Localized: 'No suggestion yet: the demo level has not been measured'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729867
+    m_Localized: Not measured yet. Scores use the reference device of this platform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729868
+    m_Localized: Suggested preset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729869
+    m_Localized: Device Performance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729870
+    m_Localized: The measurement was unstable, so the reference device stays in use. Close other apps and measure again
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -16587,3 +16708,4 @@ MonoBehaviour:
         - id: 43113532437291009
         - id: 43190146613899272
         - id: 43190146618093568
+        - id: 43388738175758344

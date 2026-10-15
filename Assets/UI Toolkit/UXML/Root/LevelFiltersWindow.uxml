@@ -19,6 +19,15 @@
                         <ui:Button text="Not specified" name="level-filters-ai-unspecified" class="search-filter level-filters-chip runtime-text"/>
                     </ui:VisualElement>
                 </ui:VisualElement>
+                <ui:VisualElement name="level-filters-performance" class="level-filters-group">
+                    <ui:Label text="Performance on this device" name="level-filters-performance-header" class="text1 runtime-text level-filters-header"/>
+                    <ui:VisualElement class="level-filters-chips">
+                        <ui:Button text="Runs smoothly" name="level-filters-performance-holds" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Tight" name="level-filters-performance-tight" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Too heavy" name="level-filters-performance-does-not-hold" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Not measured" name="level-filters-performance-unknown" class="search-filter level-filters-chip runtime-text"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:VisualElement name="level-filters-length" class="level-filters-group">
                     <ui:VisualElement class="level-filters-header-row">
                         <ui:Label text="Length" name="level-filters-length-header" class="text1 runtime-text level-filters-header"/>

@@ -69,6 +69,7 @@ namespace BH.Services.Shared.ViewsUnmanaged
 
         private readonly Dictionary<LevelAiFilter, Button> _aiChips = new();
         private readonly Dictionary<LevelProgressFilter, Button> _progressChips = new();
+        private readonly Dictionary<LevelPerformanceFilter, Button> _performanceChips = new();
         private readonly Dictionary<LevelRecentWindow, Button> _recentChips = new();
         private readonly Dictionary<LevelTagMode, Button> _tagModeChips = new();
         private readonly List<(AgeRating Cap, Button Chip)> _ageButtons = new();
@@ -110,6 +111,11 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _aiChips[LevelAiFilter.No] = Root.Q<Button>("level-filters-ai-no");
             _aiChips[LevelAiFilter.Unspecified] = Root.Q<Button>("level-filters-ai-unspecified");
 
+            _performanceChips[LevelPerformanceFilter.Holds] = Root.Q<Button>("level-filters-performance-holds");
+            _performanceChips[LevelPerformanceFilter.Tight] = Root.Q<Button>("level-filters-performance-tight");
+            _performanceChips[LevelPerformanceFilter.DoesNotHold] =
+                Root.Q<Button>("level-filters-performance-does-not-hold");
+            _performanceChips[LevelPerformanceFilter.Unknown] = Root.Q<Button>("level-filters-performance-unknown");
             _progressChips[LevelProgressFilter.Unplayed] = Root.Q<Button>("level-filters-progress-unplayed");
             _progressChips[LevelProgressFilter.Started] = Root.Q<Button>("level-filters-progress-started");
             _progressChips[LevelProgressFilter.Cleared] = Root.Q<Button>("level-filters-progress-cleared");
@@ -132,6 +138,13 @@ namespace BH.Services.Shared.ViewsUnmanaged
             {
                 var bit = pair.Key;
                 pair.Value.SubscribeCallback<ClickEvent>(_ => Edit(f => f.Ai = ToggleBit(f.Ai, bit)))
+                    .AddTo(_disposables);
+            }
+
+            foreach (var pair in _performanceChips)
+            {
+                var bit = pair.Key;
+                pair.Value.SubscribeCallback<ClickEvent>(_ => Edit(f => f.Performance = ToggleBit(f.Performance, bit)))
                     .AddTo(_disposables);
             }
 
@@ -337,6 +350,7 @@ namespace BH.Services.Shared.ViewsUnmanaged
             if (_filter == null) return;
 
             foreach (var pair in _aiChips) SetOn(pair.Value, (_filter.Ai & pair.Key) != 0);
+            foreach (var pair in _performanceChips) SetOn(pair.Value, (_filter.Performance & pair.Key) != 0);
             foreach (var pair in _progressChips) SetOn(pair.Value, (_filter.Progress & pair.Key) != 0);
             foreach (var pair in _recentChips) SetOn(pair.Value, _filter.Recent == pair.Key);
             foreach (var pair in _tagModeChips) SetOn(pair.Value, _filter.TagMode == pair.Key);
@@ -377,6 +391,7 @@ namespace BH.Services.Shared.ViewsUnmanaged
         {
             _title.text = Label("title", "Filters");
             SetHeader("level-filters-ai-header", "ai", "AI content");
+            SetHeader("level-filters-performance-header", "performance", "Performance on this device");
             SetHeader("level-filters-length-header", "length", "Length");
             SetHeader("level-filters-progress-header", "progress", "Progress");
             SetHeader("level-filters-recent-header", "recent", "Played recently");
@@ -387,6 +402,11 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _aiChips[LevelAiFilter.Yes].text = Label("ai-yes", "With AI");
             _aiChips[LevelAiFilter.No].text = Label("ai-no", "Without AI");
             _aiChips[LevelAiFilter.Unspecified].text = Label("ai-unspecified", "Not specified");
+
+            _performanceChips[LevelPerformanceFilter.Holds].text = Label("performance-holds", "Runs smoothly");
+            _performanceChips[LevelPerformanceFilter.Tight].text = Label("performance-tight", "Tight");
+            _performanceChips[LevelPerformanceFilter.DoesNotHold].text = Label("performance-does-not-hold", "Too heavy");
+            _performanceChips[LevelPerformanceFilter.Unknown].text = Label("performance-unknown", "Not measured");
 
             _progressChips[LevelProgressFilter.Unplayed].text = Label("progress-unplayed", "Not played");
             _progressChips[LevelProgressFilter.Started].text = Label("progress-started", "Started");

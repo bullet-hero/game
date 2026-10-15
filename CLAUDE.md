@@ -356,6 +356,7 @@ Read the row that matches the question you arrived with.
 | What does the menu draw behind its buttons? | `Docs/Issues/MENU_BACKGROUND_HISTORY.md` (section 10 is what shipped) |
 | How does a profile follow a Steam account? What syncs, and who wins a conflict? | `Docs/Architecture/CLOUD_SAVES.md` |
 | What has a player done, and where is it kept? | `Assets/Code/Services/Shared/Statistics/CLAUDE.md` |
+| How heavy is a level to run on this device? What does the stress test measure? | `Docs/Architecture/PERFORMANCE_RATING.md` (SDK half: `Assets/Plugins/BH.SDK/Docs/PERFORMANCE_RATING.md`) |
 | What unlocks an achievement, what counts as fair, and who wins against Steam? | `Docs/Architecture/ACHIEVEMENTS.md` |
 | How are the achievements created in Steamworks and Play Console, and how do Play's ids get back in? | `Docs/ACHIEVEMENTS-STORE-SETUP.md` |
 | How does a prefab placement diverge from its template? | `Assets/Plugins/BH.SDK/Docs/PREFAB_PLACEMENT.md` |

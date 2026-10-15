@@ -5,6 +5,7 @@ using System.Threading;
 using BH.Core.Extensions;
 using BH.Core.Models;
 using BH.Shared.Localization;
+using BH.Services.Shared.Performance;
 using BH.Services.Shared.Levels;
 using BH.Core.Models.Levels;
 using BH.Core.Services;
@@ -85,7 +86,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             IFieldInputOpener fieldInput, LaunchArgsService launchArgs,
             UpdateRequiredView updateRequired, KeybindingsService keybindings,
             LevelBrowserStates browserStates, LevelFiltersView filters, DangerousActionView dangerousAction,
-            UserLogger logger, VisualElement root)
+            UserLogger logger, DeviceProfileService deviceProfiles, VisualElement root)
             : base(root)
         {
             _dangerousAction = dangerousAction;
@@ -123,6 +124,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _browser = new LevelBrowserView(root.Q("level-browser"), text, localization,
                 contextMenu, browserStates.Get(LevelBrowserHost.Editor), filters,
                 selection.LongPressDelay, selection.LongPressMoveThreshold);
+            _browser.SetPerformanceSource(meta => deviceProfiles.BandOf(meta, gameData.Settings));
 
             _disposables = new CompositeDisposable(6);
         }

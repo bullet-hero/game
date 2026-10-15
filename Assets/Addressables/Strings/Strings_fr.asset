@@ -15528,6 +15528,127 @@ MonoBehaviour:
     m_Localized: "Difficult\xE9"
     m_Metadata:
       m_Items: []
+  - m_Id: 43388738142203904
+    m_Localized: "Limit\xE9 par le processeur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758336
+    m_Localized: "Portable \xE0 graphique int\xE9gr\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758337
+    m_Localized: "T\xE9l\xE9phone Android milieu de gamme"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758338
+    m_Localized: PC de bureau
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758339
+    m_Localized: "T\xE9l\xE9phone Android modeste"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758340
+    m_Localized: Trop lourd
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758341
+    m_Localized: "Limit\xE9 par la puce graphique"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758342
+    m_Localized: Tourne bien
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758343
+    m_Localized: Moments les plus lourds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758344
+    m_Localized: '{0}, score {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 43388738192535552
+    m_Localized: Cet appareil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535553
+    m_Localized: Juste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535554
+    m_Localized: Performances
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535555
+    m_Localized: "Non mesur\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535556
+    m_Localized: Performances sur cet appareil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729856
+    m_Localized: Trop lourds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729857
+    m_Localized: Tourne bien
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729858
+    m_Localized: Juste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729859
+    m_Localized: "Non mesur\xE9s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729860
+    m_Localized: "Autre chose est en cours d'enregistrement. R\xE9essaie dans un instant"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729861
+    m_Localized: "La mesure a \xE9chou\xE9. Les d\xE9tails sont dans le journal"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729862
+    m_Localized: Ferme le niveau ouvert et mesure depuis le menu principal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729863
+    m_Localized: Mesurer cet appareil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729864
+    m_Localized: Mesure en cours
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729865
+    m_Localized: "M\xEAme le pr\xE9r\xE9glage le plus l\xE9ger est juste sur cet appareil"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729866
+    m_Localized: "Pas encore de conseil\_: le niveau de d\xE9mo n'a pas \xE9t\xE9 mesur\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729867
+    m_Localized: "Pas encore mesur\xE9. Les scores utilisent l'appareil de r\xE9f\xE9rence de cette plateforme"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729868
+    m_Localized: "Pr\xE9r\xE9glage conseill\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729869
+    m_Localized: Performances de l'appareil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729870
+    m_Localized: "La mesure \xE9tait instable, l'appareil de r\xE9f\xE9rence reste donc utilis\xE9. Ferme les autres applications et mesure \xE0 nouveau"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15773,3 +15894,4 @@ MonoBehaviour:
         - id: 43113532437291009
         - id: 43190146613899272
         - id: 43190146618093568
+        - id: 43388738175758344

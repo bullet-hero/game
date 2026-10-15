@@ -11,6 +11,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Meta;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
+using BH.SDK.Utils.Performance;
 using BH.Services.GameEditor.Agent;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
@@ -18,6 +19,8 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Levels;
+using BH.Services.Shared.Performance;
+using BH.Services.Root.Services;
 using BH.Services.Shared.Progress;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -79,12 +82,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly ILocalizedText _text;
 
+        private readonly DeviceProfileService _deviceProfiles;
+        private readonly LevelDemandSessionService _demands;
+        private readonly Label _performanceLabel;
+        private readonly Label _performance;
+
         public LevelMetadataView(GameData gameData, LevelEditor levelEditor, OperationPool operationPool,
             StringLocalizedEditorView localizedEditor, EditorSettings editorSettings,
             LevelLogoService logoService, ILocalizedText text, BusyGateService busy,
             ResourceMetaEditorView metaEditor, AiContextFolder aiFolder, ContextMenuView contextMenu,
+            DeviceProfileService deviceProfiles, LevelDemandSessionService demands,
             VisualElement root) : base(root)
         {
+            _deviceProfiles = deviceProfiles;
+            _demands = demands;
+            _performanceLabel = root.Q<Label>("metadata-level-performance-label");
+            _performance = root.Q<Label>("metadata-level-performance-value");
             _contextMenu = contextMenu;
             _text = text;
             _aiFolder = aiFolder;
@@ -240,7 +253,70 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             RefreshLogo();
             RefreshAiShare();
+            RefreshPerformance();
         }
+
+        private const int HottestShown = 3;
+        private const string PerformancePrefix = "level_performance_";
+
+        // Read-only and measured at save: this device first, then every reference device that has been
+        // measured, then the heaviest windows on this device as timestamps.
+        private void RefreshPerformance()
+        {
+            if (_performance == null) return;
+
+            if (_performanceLabel != null)
+                _performanceLabel.text = _text.GetOr(PerformancePrefix + "title", "Performance");
+
+            var demand = _demands.Resolve(_gameData.MetaInfo.Meta);
+            var settings = _gameData.Settings;
+            var builder = new System.Text.StringBuilder();
+
+            var own = _deviceProfiles.Score(demand, settings);
+            builder.Append(_text.GetOr(PerformancePrefix + "this-device", "This device")).Append(": ")
+                .Append(PerformanceText.Describe(_text, own));
+            if (own.Known) builder.Append(" - ").Append(PerformanceText.Bound(_text, own.GpuBound));
+
+            foreach (var device in ReferenceDeviceProfiles.All)
+            {
+                var result = DeviceProfileService.ScoreOn(device, demand, settings);
+                if (!result.Known) continue;
+
+                builder.Append('\n').Append(DeviceName(device)).Append(": ")
+                    .Append(PerformanceText.Describe(_text, result));
+            }
+
+            var hottest = Hottest(demand);
+            if (hottest.Length > 0)
+                builder.Append('\n').Append(_text.GetOr(PerformancePrefix + "hottest", "Heaviest moments"))
+                    .Append(": ").Append(hottest);
+
+            _performance.text = builder.ToString();
+        }
+
+        private string Hottest(LevelDemand demand)
+        {
+            var profile = _deviceProfiles.Active;
+            if (profile == null || !LevelDemand.IsCurrent(demand)) return string.Empty;
+
+            var score = DeviceProfileService.ScoreSettingsOf(_gameData.Settings);
+            var windows = new List<DemandWindow>(demand.Windows);
+            windows.Sort((a, b) => PerformanceScore.WindowTime(b, profile, score)
+                .CompareTo(PerformanceScore.WindowTime(a, profile, score)));
+
+            var parts = new List<string>(HottestShown);
+            for (var i = 0; i < windows.Count && i < HottestShown; i++)
+                parts.Add(LevelBrowserView.FormatDuration(windows[i].Start) ?? "0:00");
+            return string.Join(", ", parts);
+        }
+
+        private string DeviceName(ReferenceDevice device) => device switch
+        {
+            ReferenceDevice.WeakAndroid => _text.GetOr(PerformancePrefix + "device-weak-android", "Weak Android phone"),
+            ReferenceDevice.MidAndroid => _text.GetOr(PerformancePrefix + "device-mid-android", "Mid-range Android phone"),
+            ReferenceDevice.Pc => _text.GetOr(PerformancePrefix + "device-pc", "Desktop PC"),
+            _ => _text.GetOr(PerformancePrefix + "device-laptop", "Laptop, integrated graphics"),
+        };
 
         // Only a level that already has an ai folder offers the choice; no manifest reads as "not shared",
         // the archive builder's own answer.

@@ -15,6 +15,19 @@ namespace BH.Services.Shared.Levels
         All = Yes | No | Unspecified,
     }
 
+    /// <summary> Which performance bands a level list shows. A level is in exactly one of them; not
+    /// measured is a band of its own. </summary>
+    [Flags]
+    public enum LevelPerformanceFilter : byte
+    {
+        None = 0,
+        Holds = 1,
+        Tight = 2,
+        DoesNotHold = 4,
+        Unknown = 8,
+        All = Holds | Tight | DoesNotHold | Unknown,
+    }
+
     /// <summary> Which progress states a level list shows. A level is in exactly one of them. </summary>
     [Flags]
     public enum LevelProgressFilter : byte
@@ -56,6 +69,7 @@ namespace BH.Services.Shared.Levels
         public readonly HashSet<string> MutedSources = new(StringComparer.Ordinal);
 
         public LevelAiFilter Ai = LevelAiFilter.All;
+        public LevelPerformanceFilter Performance = LevelPerformanceFilter.All;
 
         /// <summary> Lower bound in whole seconds, inclusive. Zero means no bound. </summary>
         public int MinSeconds;
@@ -85,6 +99,7 @@ namespace BH.Services.Shared.Levels
         public void Reset()
         {
             Ai = LevelAiFilter.All;
+            Performance = LevelPerformanceFilter.All;
             MinSeconds = 0;
             MaxSeconds = 0;
             IncludeUnknownDuration = true;
@@ -105,6 +120,7 @@ namespace BH.Services.Shared.Levels
         {
             var count = 0;
             if (Ai != LevelAiFilter.All) count++;
+            if (Performance != LevelPerformanceFilter.All) count++;
             if (MinSeconds != 0 || MaxSeconds != 0 || !IncludeUnknownDuration) count++;
             if (hasProgress && Progress != LevelProgressFilter.All) count++;
             if (MaxAge != AgeRating.Age18 || !IncludeUnrated) count++;

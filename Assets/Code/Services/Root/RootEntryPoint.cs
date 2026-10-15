@@ -13,6 +13,7 @@ using BH.Services.Shared.Steam;
 using BH.Services.Shared.Steam.Discord;
 using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.Performance;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
 using Cysharp.Threading.Tasks;
@@ -40,6 +41,7 @@ namespace BH.Services.Root
         private readonly CloudSyncService _cloud;
         private readonly AchievementsService _achievements;
         private readonly AvatarSkinService _skins;
+        private readonly DeviceProfileService _deviceProfiles;
 
         private readonly CompositeDisposable _disposables = new();
 
@@ -48,8 +50,9 @@ namespace BH.Services.Root
             StatisticsService statistics, LaunchArgsService launchArgs, UserLogger logger,
             BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
             ProfileTransferService profileTransfer, CloudSyncService cloud, AchievementsService achievements,
-            AvatarSkinService skins)
+            AvatarSkinService skins, DeviceProfileService deviceProfiles)
         {
+            _deviceProfiles = deviceProfiles;
             _skins = skins;
             _cloud = cloud;
             _achievements = achievements;
@@ -101,6 +104,9 @@ namespace BH.Services.Root
             // A missing file is a fresh player rather than an error, so nothing here can fail.
             await _statistics.LoadAsync(cancellation);
             if (_statistics.GlobalNewerOnDisk) _saves.Add(GameSavesSuppression.NewerFiles);
+
+            // Before the first screen too: the level browser scores its cards with it.
+            await _deviceProfiles.Load(cancellation);
 
             _playerService.InitGame();
 

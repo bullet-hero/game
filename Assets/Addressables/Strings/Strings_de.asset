@@ -15546,6 +15546,127 @@ MonoBehaviour:
     m_Localized: Schwierigkeit
     m_Metadata:
       m_Items: []
+  - m_Id: 43388738142203904
+    m_Localized: Durch den Prozessor begrenzt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758336
+    m_Localized: Laptop mit integrierter Grafik
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758337
+    m_Localized: Android-Handy der Mittelklasse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758338
+    m_Localized: Desktop-PC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758339
+    m_Localized: Schwaches Android-Handy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758340
+    m_Localized: Zu schwer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758341
+    m_Localized: Durch den Grafikchip begrenzt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758342
+    m_Localized: "L\xE4uft fl\xFCssig"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758343
+    m_Localized: Schwerste Stellen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758344
+    m_Localized: '{0}, Wert {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359348
+  - m_Id: 43388738192535552
+    m_Localized: "Dieses Ger\xE4t"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535553
+    m_Localized: Knapp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535554
+    m_Localized: Leistung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535555
+    m_Localized: Nicht gemessen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535556
+    m_Localized: "Leistung auf diesem Ger\xE4t"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729856
+    m_Localized: Zu schwer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729857
+    m_Localized: "L\xE4uft fl\xFCssig"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729858
+    m_Localized: Knapp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729859
+    m_Localized: Nicht gemessen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729860
+    m_Localized: Gerade wird etwas anderes gespeichert. Versuch es gleich noch einmal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729861
+    m_Localized: Die Messung ist fehlgeschlagen. Details stehen im Log
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729862
+    m_Localized: "Schlie\xDF das ge\xF6ffnete Level und miss aus dem Hauptmen\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729863
+    m_Localized: "Dieses Ger\xE4t messen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729864
+    m_Localized: "Messung l\xE4uft"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729865
+    m_Localized: "Selbst das leichteste Preset ist auf diesem Ger\xE4t knapp"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729866
+    m_Localized: 'Noch keine Empfehlung: das Demo-Level wurde noch nicht gemessen'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729867
+    m_Localized: "Noch nicht gemessen. Bewertungen nutzen das Referenzger\xE4t dieser Plattform"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729868
+    m_Localized: Empfohlenes Preset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729869
+    m_Localized: "Ger\xE4teleistung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729870
+    m_Localized: "Die Messung war instabil, deshalb bleibt das Referenzger\xE4t in Gebrauch. Schlie\xDF andere Apps und miss erneut"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15791,3 +15912,4 @@ MonoBehaviour:
         - id: 43113532437291009
         - id: 43190146613899272
         - id: 43190146618093568
+        - id: 43388738175758344

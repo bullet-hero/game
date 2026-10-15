@@ -52,6 +52,7 @@ namespace BH.Services.Shared.Launch
             bool? autosave = null;
             var suppressGameSaves = false;
             var frameStats = false;
+            var frameStatsWindows = false;
 
             for (var i = 0; i < (tokens?.Count ?? 0); i++)
             {
@@ -142,6 +143,11 @@ namespace BH.Services.Shared.Launch
                         frameStats = true;
                         break;
 
+                    // The per-window log the performance rating is validated against; implies the above.
+                    case "frame-stats-windows":
+                        frameStatsWindows = true;
+                        break;
+
                     default:
                         diagnostics.Add($"unknown argument '{token}' was ignored");
                         break;
@@ -185,7 +191,7 @@ namespace BH.Services.Shared.Launch
             if (screen != LaunchScreen.Settings) tab = null;
 
             return new LaunchArgs(screen, level, tab, checkpoints, bot, lives, speed, seed, autosave,
-                suppressGameSaves, frameStats, diagnostics, noCollision);
+                suppressGameSaves, frameStats, diagnostics, noCollision, frameStatsWindows);
 
             void SetScreen(LaunchScreen value)
             {

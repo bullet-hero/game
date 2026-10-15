@@ -10,6 +10,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Enums.Settings;
 using BH.Services.Root.Services;
+using BH.Services.Shared.Performance;
 using BH.Services.Root.Utils;
 using BH.Services.Root.Views.Controls;
 using BH.Services.Root.Views.Keybindings;
@@ -164,6 +165,7 @@ namespace BH.Services.Root.Views
         private readonly Button _quickSetupButton;
 
         private readonly CompositeDisposable _disposables;
+        private readonly DevicePerformanceSection _devicePerformance;
 
         public SettingsView(KeybindingsService keybindings, GameData gameData,
             FileLoaderService fileLoader, ControlService controls, OrientationService orientation,
@@ -175,8 +177,11 @@ namespace BH.Services.Root.Views
             McpSettingsView mcpSettingsView, ILocalizedText loc,
             DangerousActionView dangerousAction, FullscreenToggleService fullscreen,
             BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
-            LaunchArgsService launchArgs, QuickSetupView quickSetup, VisualElement root) : base(root)
+            LaunchArgsService launchArgs, QuickSetupView quickSetup, DeviceBenchmarkService benchmark,
+            DeviceProfileService deviceProfiles, LevelsCache levelsCache, VisualElement root) : base(root)
         {
+            _devicePerformance = new DevicePerformanceSection(root, benchmark, deviceProfiles, levelsCache,
+                gameData, controls, loc);
             _quickSetup = quickSetup;
             _saves = saves;
             _savesFlow = savesFlow;
@@ -408,6 +413,7 @@ namespace BH.Services.Root.Views
         {
             base.DisposeImpl();
             _disposables.Dispose();
+            _devicePerformance.Dispose();
         }
 
         private IDisposable _cancelDisposable;
@@ -427,6 +433,7 @@ namespace BH.Services.Root.Views
 
             PushAll();
             _controlsDevice.ExpandOnly(ExpandedDevice());
+            _devicePerformance.Refresh();
 
             // Tick only runs while this screen is visible, so a confirmation left standing when it
             // closed would still be there on the way back in.

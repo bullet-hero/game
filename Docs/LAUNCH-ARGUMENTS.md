@@ -29,6 +29,11 @@ a device that reports none). A line ends when the view on top of the ViewManager
 after 30 s; a view that stayed under 30 frames gets no line of its own. The first 3 s of a screen are
 not counted.
 
+`--frame-stats-windows` implies `--frame-stats` and adds, while a level plays, one line per
+`PerformanceRules.WindowHopSeconds` of real time: `[frame-stats-window] <screen> frame <level frame> cpu
+main p50 <ms>, gpu p50 <ms>, n <frames>` - the measured side of the performance rating's per-window
+checks (`Docs/Issues/LEVEL_PERFORMANCE_HISTORY.md`).
+
 Two more measuring switches existed for one investigation each and are gone: `--camera-path`
 (`Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`) and `--ui-clip` (`Docs/Issues/UI_FILL_HISTORY.md`).
 Those records carry what they measured; reproducing a run means reintroducing the switch.

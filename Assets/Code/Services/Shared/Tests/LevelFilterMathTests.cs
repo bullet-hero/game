@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Enums.Meta;
+using BH.SDK.Utils.Performance;
 using BH.Services.Shared.Levels;
 using BH.Services.Shared.Statistics;
 using NUnit.Framework;
@@ -17,9 +18,9 @@ namespace BH.Services.Shared.Tests
         private static LevelFacts Facts(string source = "local", bool unread = false, bool newer = false,
             LevelAiFilter ai = LevelAiFilter.Unspecified, float duration = 90f,
             AgeRating age = AgeRating.Everyone, bool @protected = false, IReadOnlyList<string> tags = null,
-            LevelProgressBadge? badge = null)
+            LevelProgressBadge? badge = null, PerformanceBand performance = PerformanceBand.Unknown)
             => new(source, unread, newer, ai, duration, age, 0, @protected, tags,
-                badge.HasValue, badge ?? default);
+                badge.HasValue, badge ?? default, performance);
 
         private static LevelProgressBadge Played(int clears = 0, bool unassisted = false,
             DateTime lastPlayed = default)
@@ -36,6 +37,24 @@ namespace BH.Services.Shared.Tests
         public void Default_PassesAPlainLevel(bool hasProgress)
         {
             Assert.IsTrue(Matches(new LevelFilter(), Facts(), hasProgress));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Performance_EachBandIsItsOwnBit_AndUnknownIsOneOfThem()
+        {
+            var filter = new LevelFilter { Performance = LevelPerformanceFilter.Holds | LevelPerformanceFilter.Unknown };
+
+            Assert.IsTrue(Matches(filter, Facts(performance: PerformanceBand.Holds)));
+            Assert.IsTrue(Matches(filter, Facts(performance: PerformanceBand.Unknown)));
+            Assert.IsFalse(Matches(filter, Facts(performance: PerformanceBand.Tight)));
+            Assert.IsFalse(Matches(filter, Facts(performance: PerformanceBand.DoesNotHold)));
+            Assert.AreEqual(1, filter.ActiveCount(false));
+
+            filter.Reset();
+            Assert.AreEqual(LevelPerformanceFilter.All, filter.Performance);
         }
 
         [Test]

@@ -15287,6 +15287,126 @@ MonoBehaviour:
     m_Key: settings_level-settings_difficulty
     m_Metadata:
       m_Items: []
+  - m_Id: 43388738142203904
+    m_Key: level_performance_cpu-bound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758336
+    m_Key: level_performance_device-laptop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758337
+    m_Key: level_performance_device-mid-android
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758338
+    m_Key: level_performance_device-pc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758339
+    m_Key: level_performance_device-weak-android
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758340
+    m_Key: level_performance_does-not-hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758341
+    m_Key: level_performance_gpu-bound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758342
+    m_Key: level_performance_holds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758343
+    m_Key: level_performance_hottest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758344
+    m_Key: level_performance_line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535552
+    m_Key: level_performance_this-device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535553
+    m_Key: level_performance_tight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535554
+    m_Key: level_performance_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535555
+    m_Key: level_performance_unknown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535556
+    m_Key: root_level-filters_performance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729856
+    m_Key: root_level-filters_performance-does-not-hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729857
+    m_Key: root_level-filters_performance-holds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729858
+    m_Key: root_level-filters_performance-tight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729859
+    m_Key: root_level-filters_performance-unknown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729860
+    m_Key: settings_graphics-performance_busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729861
+    m_Key: settings_graphics-performance_failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729862
+    m_Key: settings_graphics-performance_level-open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729863
+    m_Key: settings_graphics-performance_measure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729864
+    m_Key: settings_graphics-performance_measuring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729865
+    m_Key: settings_graphics-performance_no-preset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729866
+    m_Key: settings_graphics-performance_no-suggestion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729867
+    m_Key: settings_graphics-performance_not-measured
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729868
+    m_Key: settings_graphics-performance_suggested
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729869
+    m_Key: settings_graphics-performance_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729870
+    m_Key: settings_graphics-performance_untrusted
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

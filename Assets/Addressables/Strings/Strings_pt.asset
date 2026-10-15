@@ -15528,6 +15528,127 @@ MonoBehaviour:
     m_Localized: Dificuldade
     m_Metadata:
       m_Items: []
+  - m_Id: 43388738142203904
+    m_Localized: Limitado pelo processador
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758336
+    m_Localized: "Notebook com gr\xE1ficos integrados"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758337
+    m_Localized: "Celular Android intermedi\xE1rio"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758338
+    m_Localized: PC de mesa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758339
+    m_Localized: Celular Android fraco
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758340
+    m_Localized: Pesado demais
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758341
+    m_Localized: "Limitado pelo chip gr\xE1fico"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758342
+    m_Localized: Roda bem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758343
+    m_Localized: Momentos mais pesados
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758344
+    m_Localized: "{0}, pontua\xE7\xE3o {1}"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359334
+  - m_Id: 43388738192535552
+    m_Localized: Este dispositivo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535553
+    m_Localized: No limite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535554
+    m_Localized: Desempenho
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535555
+    m_Localized: "N\xE3o medido"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535556
+    m_Localized: Desempenho neste dispositivo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729856
+    m_Localized: Pesados demais
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729857
+    m_Localized: Roda bem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729858
+    m_Localized: No limite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729859
+    m_Localized: "N\xE3o medidos"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729860
+    m_Localized: "Outra coisa est\xE1 sendo salva. Tente de novo daqui a pouco"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729861
+    m_Localized: "A medi\xE7\xE3o falhou. Os detalhes est\xE3o no log"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729862
+    m_Localized: "Feche o n\xEDvel aberto e me\xE7a a partir do menu principal"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729863
+    m_Localized: Medir este dispositivo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729864
+    m_Localized: Medindo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729865
+    m_Localized: "At\xE9 a predefini\xE7\xE3o mais leve fica no limite neste dispositivo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729866
+    m_Localized: "Ainda sem sugest\xE3o: o n\xEDvel de demonstra\xE7\xE3o n\xE3o foi medido"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729867
+    m_Localized: "Ainda n\xE3o medido. As pontua\xE7\xF5es usam o dispositivo de refer\xEAncia desta plataforma"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729868
+    m_Localized: "Predefini\xE7\xE3o sugerida"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729869
+    m_Localized: Desempenho do dispositivo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729870
+    m_Localized: "A medi\xE7\xE3o ficou inst\xE1vel, ent\xE3o o dispositivo de refer\xEAncia continua em uso. Feche outros apps e me\xE7a de novo"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15773,3 +15894,4 @@ MonoBehaviour:
         - id: 43113532437291009
         - id: 43190146613899272
         - id: 43190146618093568
+        - id: 43388738175758344

@@ -7,6 +7,7 @@ using BH.Core.Services;
 using BH.SDK.Models.Primitives;
 using BH.Services.Root;
 using BH.Services.Root.Services;
+using BH.Services.Shared.Performance;
 using BH.Services.Shared;
 using BH.Services.Shared.Levels;
 using BH.Services.Shared.UI;
@@ -66,7 +67,8 @@ namespace BH.Services.Menu.Views
             StatisticsService statistics, ContextMenuView contextMenu, LevelDeleteView levelDelete,
             LevelDeleteService levelDeleteService, IFieldInputOpener fieldInput,
             LaunchArgsService launchArgs, UpdateRequiredView updateRequired,
-            LevelBrowserStates browserStates, LevelFiltersView filters, VisualElement root)
+            LevelBrowserStates browserStates, LevelFiltersView filters, DeviceProfileService deviceProfiles,
+            VisualElement root)
             : base(root)
         {
             _updateRequired = updateRequired;
@@ -100,6 +102,7 @@ namespace BH.Services.Menu.Views
             // markup; the editor lists levels to open them for editing, where a percentage is noise
             // and reading a file per row is cost for nothing.
             _browser.SetProgressSource(_statistics);
+            _browser.SetPerformanceSource(meta => deviceProfiles.BandOf(meta, gameData.Settings));
 
             // Back shares the search row: authored here because the editor's copy has none, and moved into
             // the browser's leading slot, the only place two .uxml files can meet on one line.

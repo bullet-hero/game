@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BH.SDK.Rules;
+using BH.Services.Root.Models;
+using BH.Services.Shared.Launch;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
 using SimpleUITK;
@@ -48,10 +51,23 @@ namespace BH.Services.Root.Services
         private int _segmentIndex;
         private bool _sessionFull;
 
-        public FrameStatsReporter(string screen, ViewManager views)
+        // --frame-stats-windows: one line per demand window hop while a level plays, the level frame it
+        // ended on and the medians over it - what a predicted window is compared against.
+        private readonly bool _windows;
+        private readonly PlayerService _playerService;
+        private readonly PlayData _playData;
+        private readonly List<float> _hopGpu = new(256);
+        private readonly List<float> _hopCpu = new(256);
+        private float _hopElapsed;
+
+        public FrameStatsReporter(string screen, ViewManager views, LaunchArgsService launchArgs,
+            PlayerService playerService, PlayData playData)
         {
             _screen = screen;
             _views = views;
+            _windows = launchArgs.Args.FrameStatsWindows;
+            _playerService = playerService;
+            _playData = playData;
 
             BHLogger.Log<FrameStatsReporter>($"[frame-stats] {_screen}: started, " +
                                              $"target {Application.targetFrameRate} fps, " +
@@ -102,7 +118,41 @@ namespace BH.Services.Root.Services
                 // Milliseconds from the manager; stored as seconds so one summary type reads all three.
                 _segmentGpu.Add((float)_timing[0].gpuFrameTime / 1000f);
                 _segmentCpu.Add((float)_timing[0].cpuMainThreadFrameTime / 1000f);
+                if (_windows) TickWindow(delta);
             }
+        }
+
+        private void TickWindow(float delta)
+        {
+            if (!_playerService.IsStarted || !_playData.playLevel)
+            {
+                _hopGpu.Clear();
+                _hopCpu.Clear();
+                _hopElapsed = 0f;
+                return;
+            }
+
+            _hopGpu.Add((float)_timing[0].gpuFrameTime);
+            _hopCpu.Add((float)_timing[0].cpuMainThreadFrameTime);
+            _hopElapsed += delta;
+            if (_hopElapsed < PerformanceRules.WindowHopSeconds) return;
+
+            BHLogger.Log<FrameStatsReporter>(
+                $"[frame-stats-window] {_screen} frame {_playData.frameLevel} " +
+                $"cpu main p50 {Median(_hopCpu):0.00} ms, gpu p50 {Median(_hopGpu):0.00} ms, n {_hopCpu.Count}");
+
+            _hopGpu.Clear();
+            _hopCpu.Clear();
+            _hopElapsed = 0f;
+        }
+
+        private float Median(List<float> values)
+        {
+            _scratch.Clear();
+            _scratch.AddRange(values);
+            _scratch.Sort();
+            var middle = _scratch.Count / 2;
+            return _scratch.Count % 2 == 1 ? _scratch[middle] : (_scratch[middle - 1] + _scratch[middle]) * 0.5f;
         }
 
         private void Flush(View nextView)

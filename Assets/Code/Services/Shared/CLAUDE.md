@@ -29,6 +29,7 @@ that folder.
 | `Keybindings/` | the pure half of `KeybindingsService` | `Docs/Architecture/KEYBINDINGS.md` |
 | `Launch/` | launch-argument parsing | `Docs/LAUNCH-ARGUMENTS.md` |
 | `Levels/` | the one level browser and its filter | `Levels/CLAUDE.md` |
+| `Performance/` | the level demand analyzer, the device profile, the score's words | `Docs/Architecture/PERFORMANCE_RATING.md` |
 | `Profiling/` | profiling hooks | `Docs/PROFILING.md` |
 | `Progress/` | the single busy slot and the loading screen | `Progress/CLAUDE.md` |
 | `Search/` | the query engine every search surface shares | `Search/CLAUDE.md` |

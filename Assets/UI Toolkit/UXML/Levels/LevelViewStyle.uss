@@ -242,6 +242,30 @@
     margin-right: 12px;
 }
 
+/* The performance band on this device: a dot in the band's colour, then its name. */
+.level-performance-dot {
+    width: 16px;
+    height: 16px;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    margin-right: 10px;
+    flex-shrink: 0;
+}
+
+.level-performance--holds {
+    background-color: var(--color-success);
+}
+
+.level-performance--tight {
+    background-color: var(--color-warning);
+}
+
+.level-performance--does-not-hold {
+    background-color: var(--color-error);
+}
+
 .level-hero-row > .hint-btn--field {
     margin-left: auto;
     flex-shrink: 0;

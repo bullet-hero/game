@@ -601,5 +601,27 @@ namespace BH.Services.Shared.Tests
         {
             Assert.IsFalse(LaunchArgsParser.Parse(new[] { "--menu" }).FrameStats);
         }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_FrameStatsWindows_TurnsOnFrameStatsToo()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--game", "--level", "maze", "--frame-stats-windows" });
+
+            Assert.IsTrue(args.FrameStatsWindows);
+            Assert.IsTrue(args.FrameStats);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_FrameStatsAlone_LeavesTheWindowsOff()
+        {
+            Assert.IsFalse(LaunchArgsParser.Parse(new[] { "--frame-stats" }).FrameStatsWindows);
+        }
     }
 }

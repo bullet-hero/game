@@ -15528,6 +15528,127 @@ MonoBehaviour:
     m_Localized: Dificultad
     m_Metadata:
       m_Items: []
+  - m_Id: 43388738142203904
+    m_Localized: Limitado por el procesador
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758336
+    m_Localized: "Port\xE1til con gr\xE1ficos integrados"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758337
+    m_Localized: "Tel\xE9fono Android de gama media"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758338
+    m_Localized: PC de escritorio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758339
+    m_Localized: "Tel\xE9fono Android modesto"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758340
+    m_Localized: Demasiado pesado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758341
+    m_Localized: "Limitado por el chip gr\xE1fico"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758342
+    m_Localized: Va fluido
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758343
+    m_Localized: "Momentos m\xE1s pesados"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738175758344
+    m_Localized: "{0}, puntuaci\xF3n {1}"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 43388738192535552
+    m_Localized: Este dispositivo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535553
+    m_Localized: Justo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535554
+    m_Localized: Rendimiento
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535555
+    m_Localized: Sin medir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738192535556
+    m_Localized: Rendimiento en este dispositivo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729856
+    m_Localized: Demasiado pesados
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729857
+    m_Localized: Va fluido
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729858
+    m_Localized: Justo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729859
+    m_Localized: Sin medir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729860
+    m_Localized: "Se est\xE1 guardando otra cosa. Int\xE9ntalo de nuevo en un momento"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729861
+    m_Localized: "La medici\xF3n fall\xF3. Los detalles est\xE1n en el registro"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729862
+    m_Localized: "Cierra el nivel abierto y mide desde el men\xFA principal"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729863
+    m_Localized: Medir este dispositivo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729864
+    m_Localized: Midiendo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729865
+    m_Localized: "Incluso el preajuste m\xE1s ligero va justo en este dispositivo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729866
+    m_Localized: "A\xFAn no hay sugerencia: el nivel de demostraci\xF3n no se ha medido"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729867
+    m_Localized: "A\xFAn sin medir. Las puntuaciones usan el dispositivo de referencia de esta plataforma"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729868
+    m_Localized: Preajuste sugerido
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729869
+    m_Localized: Rendimiento del dispositivo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43388738196729870
+    m_Localized: "La medici\xF3n fue inestable, as\xED que se sigue usando el dispositivo de referencia. Cierra otras aplicaciones y vuelve a medir"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -15773,3 +15894,4 @@ MonoBehaviour:
         - id: 43113532437291009
         - id: 43190146613899272
         - id: 43190146618093568
+        - id: 43388738175758344

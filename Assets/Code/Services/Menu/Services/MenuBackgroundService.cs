@@ -1,5 +1,6 @@
 using System;
 using BH.SDK.Models.Enums.Settings;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
 using VContainer.Unity;
 
@@ -17,14 +18,16 @@ namespace BH.Services.Menu.Services
         private readonly GameData _gameData;
         private readonly BackgroundShapesService _shapes;
         private readonly BackgroundBotService _bot;
+        private readonly DeviceBenchmarkService _benchmark;
 
         private IMenuBackground _current;
         private MenuBackgroundKind _live;
         private bool _disposed;
 
         public MenuBackgroundService(GameData gameData, BackgroundShapesService shapes,
-            BackgroundBotService bot)
+            BackgroundBotService bot, DeviceBenchmarkService benchmark)
         {
+            _benchmark = benchmark;
             _gameData = gameData;
             _shapes = shapes;
             _bot = bot;
@@ -57,7 +60,10 @@ namespace BH.Services.Menu.Services
             _bot.Dispose();
         }
 
-        private MenuBackgroundKind Selected => _gameData.Settings.Interface.MenuBackground;
+        // The device stress test plays its own levels in the one level slot, so the background yields it.
+        private MenuBackgroundKind Selected => _benchmark.IsRunning
+            ? MenuBackgroundKind.None
+            : _gameData.Settings.Interface.MenuBackground;
 
         // Deactivate BEFORE activating the next one, always: both write into the same LevelState and
         // both claim inframe ids out of the same pool, so an overlap is two backgrounds on screen at

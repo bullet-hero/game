@@ -1,5 +1,24 @@
 # Level performance rating - plan
 
+> **Progress, 2026-10-15:** phases 1, 2, 3 and 5 and phase 4 step 1 are built and tested. Still open:
+> phase 2 step 4's save-time measurement (needs Play mode, the log line is in place), phase 4 steps 2-5
+> (the author's device runs, recorded in `Docs/Issues/LEVEL_PERFORMANCE_HISTORY.md`), then
+> `ReferenceDeviceProfiles` filled from them. The plan stays active until phase 4 passes.
+>
+> Deviations, each the executor's call, to be reviewed:
+> - `LevelMeta` joined the unshipped `V3_ImproveAppearance` (the author's answer to phase 2 step 1).
+> - `LevelDemand.Windows` is `List<DemandWindow>` (`start` seconds + `values`), not a list of float
+>   arrays: the model generator cannot encode `List<float[]>`, and phase 5 step 3 needs a window's time.
+> - `DemandWindows` converts frames with the SDK's own `(f - FrameRules.MinFrame) / fps`; `FrameUtils`
+>   is in `BH.Shared`, out of the SDK's reach.
+> - Profile transfer needed no change: `ProfileLayout`'s whitelist never names `device_profile.json`
+>   (pinned by `BenchmarkMathTests.DeviceProfile_IsNoPartOfAProfileTransfer`).
+> - "The cheapest preset at which new-zero-demo scores below ScoreWarning" read as the RICHEST preset
+>   that still holds (walking Max down to Minimum); taken literally the answer is Minimum on any device.
+> - The stress test runs from the main menu only (the menu background yields the level slot; any other
+>   open level refuses), with the settings screen hidden so the world renders.
+> - The public page went into every docs language, not `en`/`ru` only (DocsPublic rule 4).
+
 **Goal**: a level's `metadata.json` carries what it demands (`LevelDemand`), the client carries what
 the device can do (`DeviceProfile`, from a stress test or a reference), and every place that shows a
 level shows the score the two produce, with the design proven by headless tests and by a measured

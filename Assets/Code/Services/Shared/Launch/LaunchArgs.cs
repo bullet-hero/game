@@ -58,6 +58,10 @@ namespace BH.Services.Shared.Launch
         /// <summary> `--frame-stats`: log a frame-time summary per screen and per top view. </summary>
         public readonly bool FrameStats;
 
+        /// <summary> `--frame-stats-windows`: also log, per demand window hop, the level frame and the median
+        /// CPU-main and GPU time. Implies <see cref="FrameStats"/>. </summary>
+        public readonly bool FrameStatsWindows;
+
         private readonly IReadOnlyList<string> _diagnostics;
 
         // What was ignored is part of the answer: the host decides where the line goes, not the static
@@ -78,7 +82,7 @@ namespace BH.Services.Shared.Launch
         public LaunchArgs(LaunchScreen screen, string levelTarget, SettingsTab? tab, bool? useCheckpoints,
             BotKind? bot, int? lifeCount, float? speed, int? seed, bool? autosave,
             bool suppressGameSaves, bool frameStats, IReadOnlyList<string> diagnostics,
-            bool? noCollision = null)
+            bool? noCollision = null, bool frameStatsWindows = false)
         {
             Screen = screen;
             LevelTarget = levelTarget;
@@ -90,7 +94,8 @@ namespace BH.Services.Shared.Launch
             Seed = seed;
             Autosave = autosave;
             SuppressGameSaves = suppressGameSaves;
-            FrameStats = frameStats;
+            FrameStats = frameStats || frameStatsWindows;
+            FrameStatsWindows = frameStatsWindows;
             _diagnostics = diagnostics;
             NoCollision = noCollision;
         }

@@ -313,6 +313,14 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-vsync" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
+                    <!-- The device stress test: the screen hides itself for the run, the world has to be seen. -->
+                    <ui:Foldout text="Device Performance" value="false" class="foldout1 settings-section">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(43388738196729869)"/>
+                        </Bindings>
+                        <ui:Button text="Measure This Device" name="graphics-performance-measure" class="btn1 runtime-text"/>
+                        <ui:Label text="Not measured yet" name="graphics-performance-result" class="text1 runtime-text settings-readout" style="white-space: normal;"/>
+                    </ui:Foldout>
                     <ui:Foldout text="Anti Aliasing" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264738226176)"/>

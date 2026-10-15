@@ -572,6 +572,12 @@
                             </Bindings>
                         </ui:Toggle>
                     </ui:VisualElement>
+                    <!-- Measured at save, never typed: the score on this device and the reference ones, then the
+                         heaviest moments of the level. Filled by LevelMetadataView. -->
+                    <ui:Label text="Performance" name="metadata-level-performance-label" class="text1 runtime-text"/>
+                    <ui:VisualElement name="metadata-level-performance" class="inspector-fields" style="flex-grow: 0;">
+                        <ui:Label text="Not measured" name="metadata-level-performance-value" class="text2 runtime-text" style="white-space: normal;"/>
+                    </ui:VisualElement>
                     <ui:Label text="Level Authors" class="text1">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264360738817)"/>

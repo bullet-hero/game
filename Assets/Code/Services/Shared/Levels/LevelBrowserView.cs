@@ -9,6 +9,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Enums.Meta;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
+using BH.SDK.Utils.Performance;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
 using BH.Services.Shared.Search.Views;
@@ -152,6 +153,7 @@ namespace BH.Services.Shared.Levels
         // OPTIONAL, and its absence is the feature: only the menu hands over a progress source; with none, no
         // badge is drawn and no statistics file is opened.
         private ILevelProgressSource _progress;
+        private Func<LevelMeta, PerformanceBand> _performance;
 
         /// <summary> One listed level, with everything the comparator and the cell read resolved once
         /// per rebuild rather than once per comparison. </summary>
@@ -351,7 +353,7 @@ namespace BH.Services.Shared.Levels
                 total++;
                 CollectContext(info);
 
-                var facts = LevelFacts.Of(info, _sourceOf?.Invoke(info), _progress);
+                var facts = LevelFacts.Of(info, _sourceOf?.Invoke(info), _progress, _performance);
                 if (!LevelFilterMath.Matches(_filter, facts, hasProgress, now)) continue;
 
                 var title = _localization.Resolve(info.Meta.LevelName);
@@ -524,6 +526,7 @@ namespace BH.Services.Shared.Levels
 
             cell.SetBadge(DescribeConfidence(info));
             cell.SetBadgeIcon(info.LevelProtected ? LockedIconClass : null);
+            cell.SetMarker(_performance == null ? null : PerformanceClass(_performance(info.Meta)));
 
             // The action slot (the lock owns the badge): a level nobody played draws nothing, since zeroes
             // read as played badly.
@@ -617,6 +620,18 @@ namespace BH.Services.Shared.Levels
 
         /// <summary> Where the badges come from, or null for a host that shows none. </summary>
         public void SetProgressSource(ILevelProgressSource source) => _progress = source;
+
+        /// <summary> How a level scores on this device, or null for a host that shows no band. </summary>
+        public void SetPerformanceSource(Func<LevelMeta, PerformanceBand> source) => _performance = source;
+
+        /// <summary> The USS class of a band's dot; null for a level never measured. </summary>
+        public static string PerformanceClass(PerformanceBand band) => band switch
+        {
+            PerformanceBand.Holds => "browser-performance--holds",
+            PerformanceBand.Tight => "browser-performance--tight",
+            PerformanceBand.DoesNotHold => "browser-performance--does-not-hold",
+            _ => null,
+        };
 
         // A MARK OR A NUMBER, NEVER BOTH, and which of the two marks is the whole point of
         // reading the badge rather than the counter: a level the player beat and a level a bot beat
