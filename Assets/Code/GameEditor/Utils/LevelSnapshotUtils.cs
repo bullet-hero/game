@@ -35,6 +35,7 @@ namespace BH.GameEditor.Utils
             target.LevelAuthors = source.LevelAuthors.CopyList();
             target.ResourcesMeta = source.ResourcesMeta.CopyList();
             target.LevelAgeRating = source.LevelAgeRating;
+            target.LevelDifficulty = source.LevelDifficulty;
         }
     }
 }

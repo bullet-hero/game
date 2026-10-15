@@ -2787,3 +2787,78 @@
 .controls-device-icon--device-gyro {
     background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceGyro.svg?fileID=7388822144124034973&guid=c08f258dbf51d804e9989de217aa775e&type=3#DeviceGyro");
 }
+
+/* ============================================================
+   difficulty-icon
+   ============================================================ */
+
+/* A LEVEL'S DIFFICULTY AS A PICTURE, here because four surfaces draw it: the browser's cover corner,
+   the menu's level view, the level preview and the editor's metadata row. The modifier is derived
+   from `DifficultyTier` (`DifficultyIcon.ClassOf`), so a tier draws by adding one rule here. Each
+   user states its own size on top. */
+
+.difficulty-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--color-foreground3);
+}
+
+.difficulty-icon--auto {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Difficulty/difficulty-auto.svg?fileID=7388822144124034973&guid=dda9351caac20b648852253d88fc7770&type=3#difficulty-auto");
+}
+
+.difficulty-icon--drizzle {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Difficulty/difficulty-drizzle.svg?fileID=7388822144124034973&guid=81ae728d1217e124ab0fe8df099cc87b&type=3#difficulty-drizzle");
+}
+
+.difficulty-icon--rain {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Difficulty/difficulty-rain.svg?fileID=7388822144124034973&guid=1fc27d3e1b076fa459bd7441bb5213c7&type=3#difficulty-rain");
+}
+
+.difficulty-icon--downpour {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Difficulty/difficulty-downpour.svg?fileID=7388822144124034973&guid=37ddc29b52edca34db84877f188811e5&type=3#difficulty-downpour");
+}
+
+.difficulty-icon--hail {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Difficulty/difficulty-hail.svg?fileID=7388822144124034973&guid=05ecc9a7c84cd2a4a8b3f357f2f0f27b&type=3#difficulty-hail");
+}
+
+.difficulty-icon--barrage {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Difficulty/difficulty-barrage.svg?fileID=7388822144124034973&guid=9afeae6e828dbfa42ad87f85ef8e1e50&type=3#difficulty-barrage");
+}
+
+.difficulty-icon--onslaught {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Difficulty/difficulty-onslaught.svg?fileID=7388822144124034973&guid=954e848801738ee46a3048d516a87736&type=3#difficulty-onslaught");
+}
+
+.difficulty-icon--deluge {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Difficulty/difficulty-deluge.svg?fileID=7388822144124034973&guid=2f13d22115bd1d84cb88ac1f3ec484cf&type=3#difficulty-deluge");
+}
+
+.difficulty-icon--inferno {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Difficulty/difficulty-inferno.svg?fileID=7388822144124034973&guid=a7bb70094f23a79408cf856277c69401&type=3#difficulty-inferno");
+}
+
+.difficulty-icon--singularity {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Difficulty/difficulty-singularity.svg?fileID=7388822144124034973&guid=caa16d04f40a79e40974c420dcd2cbae&type=3#difficulty-singularity");
+}
+
+/* A difficulty row in the context menu draws its picture larger than an action's: the picture is the
+   choice being made, not a hint beside a verb. */
+.context-menu-item--icon.difficulty-icon--auto,
+.context-menu-item--icon.difficulty-icon--drizzle,
+.context-menu-item--icon.difficulty-icon--rain,
+.context-menu-item--icon.difficulty-icon--downpour,
+.context-menu-item--icon.difficulty-icon--hail,
+.context-menu-item--icon.difficulty-icon--barrage,
+.context-menu-item--icon.difficulty-icon--onslaught,
+.context-menu-item--icon.difficulty-icon--deluge,
+.context-menu-item--icon.difficulty-icon--inferno,
+.context-menu-item--icon.difficulty-icon--singularity {
+    background-size: 44px 44px;
+    padding-left: 64px;
+    min-height: 56px;
+    -unity-background-image-tint-color: var(--color-foreground3);
+}

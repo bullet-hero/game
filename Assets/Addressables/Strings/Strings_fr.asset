@@ -15476,6 +15476,58 @@ MonoBehaviour:
     m_Localized: "Tourner \xE0 droite"
     m_Metadata:
       m_Items: []
+  - m_Id: 43352098342432768
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987200
+    m_Localized: Rafale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987201
+    m_Localized: "D\xE9luge"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987202
+    m_Localized: Averse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987203
+    m_Localized: Bruine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987204
+    m_Localized: "Gr\xEAle"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987205
+    m_Localized: Enfer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987206
+    m_Localized: Assaut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987207
+    m_Localized: Pluie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987208
+    m_Localized: "Singularit\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987209
+    m_Localized: "Non class\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098388570112
+    m_Localized: "Difficult\xE9 du niveau"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098392764416
+    m_Localized: "Difficult\xE9"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

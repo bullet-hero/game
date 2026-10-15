@@ -10,15 +10,20 @@ using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Meta;
 using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Agent;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
+using BH.Services.Shared.Levels;
 using BH.Services.Shared.Progress;
 using BH.Shared.Extensions;
 using SimpleUITK;
+using BH.Services.Shared.UI;
+using BH.Services.Shared.ViewsUnmanaged;
+using Unity.Mathematics;
 using UniRx;
 using UnityEngine.UIElements;
 using BH.Shared.Localization;
@@ -49,6 +54,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly DropdownField _ageRating;
         private readonly LocalizedEnumDropdown<AgeRating> _ageRatingChoices;
 
+        // A button over the shared context menu, not a DropdownField: its popup draws no picture per row.
+        private readonly Button _difficulty;
+        private readonly DifficultyIcon _difficultyIcon;
+        private readonly ContextMenuView _contextMenu;
+
         private readonly DropdownField _aiGenerated;
         private readonly LocalizedEnumDropdown<AiGeneration> _aiGeneratedChoices;
 
@@ -72,8 +82,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public LevelMetadataView(GameData gameData, LevelEditor levelEditor, OperationPool operationPool,
             StringLocalizedEditorView localizedEditor, EditorSettings editorSettings,
             LevelLogoService logoService, ILocalizedText text, BusyGateService busy,
-            ResourceMetaEditorView metaEditor, AiContextFolder aiFolder, VisualElement root) : base(root)
+            ResourceMetaEditorView metaEditor, AiContextFolder aiFolder, ContextMenuView contextMenu,
+            VisualElement root) : base(root)
         {
+            _contextMenu = contextMenu;
             _text = text;
             _aiFolder = aiFolder;
             _gameData = gameData;
@@ -101,6 +113,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _tags = root.Q<TextField>("metadata-level-tags-value");
             _ageRating = root.Q<DropdownField>("metadata-level-age-rating");
             _ageRatingChoices = new LocalizedEnumDropdown<AgeRating>(_ageRating, text);
+            _difficulty = root.Q<Button>("metadata-level-difficulty");
+            _difficultyIcon = root.Q<DifficultyIcon>("metadata-level-difficulty-icon");
             _aiGenerated = root.Q<DropdownField>("metadata-level-ai-generated");
             _aiGeneratedChoices = new LocalizedEnumDropdown<AiGeneration>(_aiGenerated, text);
             _aiShare = root.Q<Toggle>("metadata-level-ai-share");
@@ -120,6 +134,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelAuthors.Changed.Subscribe(OnLevelAuthorsChanged).AddTo(_disposables);
             _ageRatingChoices.Register().AddTo(_disposables);
             _ageRating.SubscribeCallbackValue(OnAgeRatingChanged).AddTo(_disposables);
+            _difficulty.SubscribeCallback<ClickEvent>(_ => OpenDifficultyMenu()).AddTo(_disposables);
+            _text.LanguageChanged.Subscribe(_ => RefreshDifficulty()).AddTo(_disposables);
             _aiGeneratedChoices.Register().AddTo(_disposables);
             _aiGenerated.SubscribeCallbackValue(OnAiGeneratedChanged).AddTo(_disposables);
 
@@ -219,6 +235,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _tags.SetValueWithoutNotify(JoinTags(meta.LevelTags));
             _ageRatingChoices.SetValueWithoutNotify(meta.LevelAgeRating);
+            RefreshDifficulty();
             _aiGeneratedChoices.SetValueWithoutNotify(meta.LevelAiGenerated);
 
             RefreshLogo();
@@ -362,6 +379,49 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var operation = _operationPool.Get<OpMetaLevelAgeRating>();
             operation.Init(rating);
+            _levelEditor.Execute(operation, _gameData);
+        }
+
+        // The button names the STORED number (the author's own value, 47 included); a row names its tier's.
+        private void RefreshDifficulty()
+        {
+            if (!_gameData.ValidLevel) return;
+
+            var stored = _gameData.MetaInfo.Meta.LevelDifficulty;
+            _difficultyIcon.Value = stored;
+            _difficulty.text = DifficultyLabel(stored, DifficultyRules.Read(stored));
+        }
+
+        private string DifficultyLabel(int number, DifficultyTier tier)
+            => $"{number} · {_text.GetOr(EnumKeys.Key(tier), tier.ToString())}";
+
+        private void OpenDifficultyMenu()
+        {
+            if (!_gameData.ValidLevel) return;
+
+            var items = new List<ContextMenuItem>();
+            foreach (DifficultyTier tier in Enum.GetValues(typeof(DifficultyTier)))
+            {
+                var captured = tier;
+                items.Add(ContextMenuItem.Of(DifficultyLabel((int)tier, tier), () => OnDifficultyPicked(captured),
+                    iconClass: tier == DifficultyTier.Undefined ? null : DifficultyIcon.ClassOf(tier)));
+            }
+
+            var corner = _difficulty.worldBound;
+            var at = new float2(corner.xMin, corner.yMax);
+            _contextMenu.Open(new ContextMenuAnchor(at, at), items);
+        }
+
+        // Picking the tier the stored value already reads as writes nothing, so a stored value above the
+        // scale is never collapsed onto its top.
+
+        private void OnDifficultyPicked(DifficultyTier tier)
+        {
+            if (!_gameData.ValidLevel) return;
+            if (tier == DifficultyRules.Read(_gameData.MetaInfo.Meta.LevelDifficulty)) return;
+
+            var operation = _operationPool.Get<OpMetaLevelDifficulty>();
+            operation.Init((int)tier);
             _levelEditor.Execute(operation, _gameData);
         }
 

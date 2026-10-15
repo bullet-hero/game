@@ -211,3 +211,23 @@
 .nav-column Button {
     white-space: normal;
 }
+
+/* The difficulty picker: the tier's picture at a size it can be read at, then the button naming the
+   number and the tier. The button opens the shared context menu, whose rows carry the same pictures. */
+.difficulty-picker {
+    flex-direction: row;
+    align-items: center;
+}
+
+.difficulty-picker__icon {
+    width: 64px;
+    height: 64px;
+    margin-right: 12px;
+}
+
+.difficulty-picker__button {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    -unity-text-align: middle-left;
+}

@@ -31,6 +31,8 @@
                         </ui:VisualElement>
                         <ui:VisualElement name="rating-container" class="level-hero-row">
                             <ui:Label text="Not rated" name="age-rating" class="text1 runtime-text" style="font-size: 32px; -unity-font-style: bold; margin-right: 12px;"/>
+                            <BH.Services.Shared.Levels.DifficultyIcon name="difficulty-icon" class="level-difficulty-icon"/>
+                            <ui:Label text="" name="difficulty" class="text1 runtime-text level-difficulty"/>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-rating" class="hint-btn--field"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="ai-container" class="level-hero-row">

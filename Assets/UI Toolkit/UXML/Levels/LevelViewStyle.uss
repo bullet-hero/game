@@ -227,6 +227,21 @@
 
    Written for every row here rather than for this one: the authors and rating rows have the same
    shape and the same defect, and one rule is what keeps the three aligned with each other. */
+/* The difficulty sits after the age rating, larger than the text beside it: the picture is what
+   tells the tiers apart, the name only confirms it. */
+.level-difficulty-icon {
+    width: 64px;
+    height: 64px;
+    margin-right: 10px;
+}
+
+.level-difficulty {
+    color: var(--color-foreground1);
+    font-size: 32px;
+    -unity-font-style: bold;
+    margin-right: 12px;
+}
+
 .level-hero-row > .hint-btn--field {
     margin-left: auto;
     flex-shrink: 0;

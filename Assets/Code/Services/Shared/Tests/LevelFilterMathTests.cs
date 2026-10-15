@@ -18,7 +18,7 @@ namespace BH.Services.Shared.Tests
             LevelAiFilter ai = LevelAiFilter.Unspecified, float duration = 90f,
             AgeRating age = AgeRating.Everyone, bool @protected = false, IReadOnlyList<string> tags = null,
             LevelProgressBadge? badge = null)
-            => new(source, unread, newer, ai, duration, age, @protected, tags,
+            => new(source, unread, newer, ai, duration, age, 0, @protected, tags,
                 badge.HasValue, badge ?? default);
 
         private static LevelProgressBadge Played(int clears = 0, bool unassisted = false,

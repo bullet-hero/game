@@ -23,8 +23,9 @@ validation on the reference devices.
 - **Format change after 1.0.0** (Rule 11): `LevelMeta` gains a member, so it bumps. `DeviceProfile` is a
   new domain and does not. Authority: `Docs/VERSION-BUMP.md`, "After release: the full procedure" and
   "What does NOT need a bump".
-- **`LEVEL_DIFFICULTY_PLAN.md` also bumps `LevelMeta`.** Whichever runs second builds on the first's
-  generation; see phase 2, step 1.
+- **`LEVEL_DIFFICULTY_PLAN_COMPLETED.md` already bumped `LevelMeta`**: it joined the unshipped
+  `V3_ImproveAppearance` (snapshot `Versions/V2/LevelMetaV2`, migrator `LevelMetaV2ToV3`). This plan
+  builds on that generation; see phase 2, step 1.
 - Must not break: reading every existing `metadata.json`; the browser's one-line type slot
   (`Docs/Architecture/LEVEL_BROWSER.md`); save time on large levels (`LOADING_HISTORY.md` has the
   baseline); profile transfer.
@@ -130,7 +131,7 @@ filter on the new classes. Every test carries the three attributes (`.claude/rul
 
 ### Phase 2 - the level's half
 
-1. **Generation.** Read `ModelGenerations.cs`, `CHANGELOG.md` and the git tags. If `LEVEL_DIFFICULTY_PLAN`
+1. **Generation.** Read `ModelGenerations.cs`, `CHANGELOG.md` and the git tags. If `LEVEL_DIFFICULTY_PLAN_COMPLETED`
    has already moved `LevelMeta` to a generation that has NOT shipped, this plan may join it
    (`VERSION-BUMP.md`, "An unshipped generation may take another domain") - **stop and ask the author**
    which; do not decide it. Otherwise take `Current + 1` by the full procedure.

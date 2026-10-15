@@ -24,13 +24,16 @@ namespace BH.Services.Shared.Levels
 
         public readonly float Duration;
         public readonly AgeRating Age;
+
+        /// <summary> The stored value, unclamped; read it through DifficultyRules.Read. </summary>
+        public readonly int Difficulty;
         public readonly bool Protected;
         public readonly IReadOnlyList<string> Tags;
         public readonly bool HasBadge;
         public readonly LevelProgressBadge Badge;
 
         public LevelFacts(string sourceId, bool unread, bool newerThanBuild, LevelAiFilter ai,
-            float duration, AgeRating age, bool @protected, IReadOnlyList<string> tags,
+            float duration, AgeRating age, int difficulty, bool @protected, IReadOnlyList<string> tags,
             bool hasBadge, LevelProgressBadge badge)
         {
             SourceId = sourceId;
@@ -39,6 +42,7 @@ namespace BH.Services.Shared.Levels
             Ai = ai;
             Duration = duration;
             Age = age;
+            Difficulty = difficulty;
             Protected = @protected;
             Tags = tags;
             HasBadge = hasBadge;
@@ -60,7 +64,7 @@ namespace BH.Services.Shared.Levels
             var hasBadge = progress != null && progress.TryGetBadge(meta.LevelId, out badge);
 
             return new LevelFacts(sourceId, info.NewerFile, info.NewerThanThisBuild, ai,
-                meta.LevelDuration, meta.LevelAgeRating, info.LevelProtected, meta.LevelTags,
+                meta.LevelDuration, meta.LevelAgeRating, meta.LevelDifficulty, info.LevelProtected, meta.LevelTags,
                 hasBadge, badge);
         }
     }

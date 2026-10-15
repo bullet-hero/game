@@ -43,11 +43,15 @@ namespace BH.Services.Shared.Search.Views
         private readonly VisualElement _badgeIcon;
         private readonly VisualElement _actionIcon;
 
+        // A picture leading the type label and moving with it (the level browser's difficulty).
+        private readonly VisualElement _typeIcon;
+
         // What each icon element is currently wearing, so the next call can take it off again. A
         // recycled cell that kept the previous row's class would show a bot mark on a level nobody
         // has played.
         private string _badgeIconClass;
         private string _actionIconClass;
+        private string _typeIconClass;
 
         private System.Action _buttonPressed;
 
@@ -93,6 +97,12 @@ namespace BH.Services.Shared.Search.Views
             meta.AddToClassList("search-cell__meta");
             text.Add(meta);
             _meta = meta;
+
+            _typeIcon = new VisualElement { pickingMode = PickingMode.Ignore };
+            _typeIcon.AddToClassList("search-cell__facet-icon");
+            _typeIcon.AddToClassList("search-cell__type-icon");
+            _typeIcon.style.display = DisplayStyle.None;
+            meta.Add(_typeIcon);
 
             _type = new Label { pickingMode = PickingMode.Ignore };
             _type.AddToClassList("text1");
@@ -163,6 +173,7 @@ namespace BH.Services.Shared.Search.Views
                 {
                     _meta.Insert(0, _tag);
                     _meta.Insert(0, _type);
+                    _meta.Insert(0, _typeIcon);
                     Add(_actionIcon);
                     Add(_action);
                 }
@@ -173,6 +184,7 @@ namespace BH.Services.Shared.Search.Views
                     // which is why it is re-parented in the same move rather than left behind.
                     _titleRow.Add(_actionIcon);
                     _titleRow.Add(_action);
+                    _titleRow.Add(_typeIcon);
                     _titleRow.Add(_type);
                     _titleRow.Add(_tag);
                 }
@@ -206,6 +218,11 @@ namespace BH.Services.Shared.Search.Views
         public void SetBadgeIcon(string ussClass)
             => _badgeIconClass = AssignIcon(_badgeIcon, _badgeIconClass, ussClass);
 
+        /// <summary> A picture leading the type label, named by the USS class that draws it. Null
+        /// hides it. </summary>
+        public void SetTypeIcon(string ussClass)
+            => _typeIconClass = AssignIcon(_typeIcon, _typeIconClass, ussClass);
+
         /// <summary> A picture beside the action label, named by the USS class that draws it. Null
         /// hides it. </summary>
         public void SetActionIcon(string ussClass)
@@ -230,6 +247,7 @@ namespace BH.Services.Shared.Search.Views
             Preview.SetEmpty();
             SetTitle(string.Empty, SearchMatchRanges.None);
             SetType(null);
+            SetTypeIcon(null);
             SetSubtitle(null);
             SetBadge(null);
             SetBadgeIcon(null);

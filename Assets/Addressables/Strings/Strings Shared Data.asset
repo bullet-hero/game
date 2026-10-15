@@ -15235,6 +15235,58 @@ MonoBehaviour:
     m_Key: menu_avatar_rotate-right
     m_Metadata:
       m_Items: []
+  - m_Id: 43352098342432768
+    m_Key: enum_difficulty-tier_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987200
+    m_Key: enum_difficulty-tier_barrage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987201
+    m_Key: enum_difficulty-tier_deluge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987202
+    m_Key: enum_difficulty-tier_downpour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987203
+    m_Key: enum_difficulty-tier_drizzle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987204
+    m_Key: enum_difficulty-tier_hail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987205
+    m_Key: enum_difficulty-tier_inferno
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987206
+    m_Key: enum_difficulty-tier_onslaught
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987207
+    m_Key: enum_difficulty-tier_rain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987208
+    m_Key: enum_difficulty-tier_singularity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987209
+    m_Key: enum_difficulty-tier_undefined
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098388570112
+    m_Key: op_meta_level-difficulty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098392764416
+    m_Key: settings_level-settings_difficulty
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

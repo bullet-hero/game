@@ -5,8 +5,10 @@ using BH.Core.Models;
 using BH.Core.Models.Levels;
 using BH.Core.Services;
 using BH.Core.Utils;
+using BH.SDK.Models;
 using BH.SDK.Models.Enums.Meta;
 using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Rules;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
 using BH.Services.Shared.Search.Views;
@@ -478,6 +480,13 @@ namespace BH.Services.Shared.Levels
             _empty.style.display = _rows.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
+        // The difficulty leads the type slot as a picture, never on the cover: the cover is not covered.
+        private static string DifficultyIconClass(LevelMeta meta)
+        {
+            var tier = DifficultyRules.Read(meta?.LevelDifficulty ?? DifficultyRules.Undefined);
+            return tier == DifficultyTier.Undefined ? null : DifficultyIcon.ClassOf(tier);
+        }
+
         private void Bind(SearchCell cell, in Row row)
         {
             var info = row.Info;
@@ -511,6 +520,7 @@ namespace BH.Services.Shared.Levels
             var rating = info.Meta.LevelAgeRating;
             cell.SetType(Join(FormatDuration(info.Meta.LevelDuration),
                 rating == AgeRating.Unrated ? null : LicensingDisplayUtils.GetAgeRatingLabel(rating)));
+            cell.SetTypeIcon(DifficultyIconClass(info.Meta));
 
             cell.SetBadge(DescribeConfidence(info));
             cell.SetBadgeIcon(info.LevelProtected ? LockedIconClass : null);
@@ -548,6 +558,7 @@ namespace BH.Services.Shared.Levels
             cell.SetSubtitle(_text.GetOr(NewerFileKey, "This level is from a newer version of the game"));
             cell.SetTag(DescribeSource(info));
             cell.SetType(null);
+            cell.SetTypeIcon(null);
             cell.SetBadge(_text.GetOr(NewerVersionKey, "Newer version"));
             cell.SetBadgeIcon(null);
             ApplyProgress(cell, info);

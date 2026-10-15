@@ -222,6 +222,31 @@ Modified:
   `_COMPLETED` only after the author accepts the whole set; the contact sheet is deleted then (the
   icons themselves are the record).
 
+## Execution record (2026-10-15)
+
+Executed and verified. The author accepted the icon set on 2026-10-15 after one review round; the
+contact sheet was deleted then, and the SVGs under `Assets/Art/Sprites/Vector/Difficulty/` are the record.
+
+- **Step 2 was decided by the author**: `V3_ImproveAppearance` had not shipped (gv 1.2.0 carries
+  `V2_SimplifyEntrance`), so `LevelMeta` JOINED generation 3 instead of taking a new
+  `V3_LevelDifficulty`. Snapshot `LevelMetaV2` and `LevelMetaV2ToV3` exist as planned;
+  `LevelMetaV1ToV2` now produces `LevelMetaV2` (the chain is keyed by the source type).
+- Corrections absorbed: the browser cell has no uxml - `SearchCell` is built in C#; `LevelPreview.uxml`
+  is bound by no code today, the icon there is inert; `LevelSnapshotUtils.Apply` also copies the
+  difficulty.
+- **The author's first review changed two placements.** The browser icon moved off the cover into the
+  facts line (`SearchCell.SetTypeIcon`, before the length): a logo is never covered. The editor field
+  is no longer a `DropdownField` (its popup cannot draw a picture per row) but a large icon plus a
+  button reading `<stored number> · <tier>`, opening the shared `ContextMenuView` with one row per
+  tier, number and icon. Every icon was drawn larger.
+- Pins that moved with the format: `LevelArchiveAiContextTests` archive hashes, `RawVersionUtilsTests`
+  (`LevelMeta` is `v3`), the generation assert in `LevelMetaMigrationTests`.
+- Step 7: `BuiltinLevelBaker.Sync` copies the author's persistentData working copies into the build,
+  which is not a re-save; only `metadata.json` changed shape, so the three builtin and five corpus
+  metadata files were re-saved in place through `SerializationService` (generation 3, unrated).
+- Step 13 was written in every language (DocsPublic rule 4), not en and ru only; icons for the pages
+  are `DocsPublic/assets/difficulty-<tier>.svg`, the same shapes filled grey.
+
 ## Out of scope
 
 - **Scales past 10.** Their bands, names and icons are decided later, from real levels.

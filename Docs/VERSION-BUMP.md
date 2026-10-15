@@ -290,7 +290,9 @@ player's disk can hold it yet. The domain still gets its full
 snapshot and migrator. Done once, on 2026-09-29: `LevelMeta` joined `V2_SimplifyEntrance`
 (`WORKSHOP_COLLECTIONS_PLAN`), confirmed by the author against every channel; the same generation
 then also took the AI declarations and the cover's record (`AI_CONTENT_FLAG_PLAN`), extending the
-same `LevelMetaV1ToV2` rather than adding a step. The day that generation ships, the door closes for it.
+same `LevelMetaV1ToV2` rather than adding a step. Done again on 2026-10-15: `LevelMeta` joined
+`V3_ImproveAppearance` for its difficulty (`LEVEL_DIFFICULTY_PLAN_COMPLETED`), confirmed by the author, with its own
+`LevelMetaV2` snapshot and `LevelMetaV2ToV3`. The day that generation ships, the door closes for it.
 
 1. **Take `ModelGenerations.Current + 1`** - the ONE global counter, never "the next free number for
    that domain". Generations are assigned forward and never reused; other domains stay where they

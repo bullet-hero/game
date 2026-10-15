@@ -16290,6 +16290,58 @@ MonoBehaviour:
     m_Localized: Turn right
     m_Metadata:
       m_Items: []
+  - m_Id: 43352098342432768
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987200
+    m_Localized: Barrage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987201
+    m_Localized: Deluge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987202
+    m_Localized: Downpour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987203
+    m_Localized: Drizzle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987204
+    m_Localized: Hail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987205
+    m_Localized: Inferno
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987206
+    m_Localized: Onslaught
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987207
+    m_Localized: Rain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987208
+    m_Localized: Singularity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098375987209
+    m_Localized: Not rated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098388570112
+    m_Localized: Meta Level Difficulty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43352098392764416
+    m_Localized: Difficulty
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

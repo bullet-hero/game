@@ -547,6 +547,16 @@
                     <ui:VisualElement name="metadata-level-rating" class="inspector-fields" style="flex-grow: 0;">
                         <ui:DropdownField name="metadata-level-age-rating" class="dropdown1" style="width: 100%;"/>
                     </ui:VisualElement>
+                    <ui:Label text="Difficulty" name="metadata-level-difficulty-label" class="text1">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(43352098392764416)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <!-- A button opening the shared context menu, not a DropdownField: its popup cannot draw a picture per row. -->
+                    <ui:VisualElement name="metadata-level-difficulty-row" class="inspector-fields difficulty-picker" style="flex-grow: 0;">
+                        <BH.Services.Shared.Levels.DifficultyIcon name="metadata-level-difficulty-icon" class="difficulty-picker__icon"/>
+                        <ui:Button text="0 · Not rated" name="metadata-level-difficulty" class="btn1 runtime-text difficulty-picker__button"/>
+                    </ui:VisualElement>
                     <ui:Label text="AI Generation" class="text1">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37413971525885953)"/>

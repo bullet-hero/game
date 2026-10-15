@@ -498,6 +498,15 @@
    walked through IS cleared - the bot produces the same AvatarInput a player does and cannot cheat
    - but it is not the same card as one the player beat, and a single check mark said it was. */
 
+/* The difficulty leads the length on the meta line, never on the cover. Drawn at the line's own
+   height and brighter than the facet marks: it is read, not merely noticed. */
+.browser .search-cell .search-cell__type-icon {
+    width: 40px;
+    height: 40px;
+    margin-right: 8px;
+    -unity-background-image-tint-color: var(--color-foreground3);
+}
+
 .browser-facet--locked {
     background-image: url("project://database/Assets/Art/Sprites/Vector/Lock.svg?fileID=7388822144124034973&guid=4a350b0b8bd4db043bf4a84c44c25377&type=3#Lock");
 }

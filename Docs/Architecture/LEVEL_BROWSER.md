@@ -211,6 +211,9 @@ So **a source YIELDS ENTRIES**, and the browser never learns whether it is listi
   the lock owns the badge icon, the source name owns the tag. A level nobody played draws nothing at
   all (a row of zeroes reads as played badly), and a confirmed level draws nothing in the badge slot
   (a mark on the ordinary case is noise).
+- **The difficulty LEADS the type slot as a picture** (`SearchCell.SetTypeIcon`, a USS class from
+  `DifficultyIcon.ClassOf`), moving with the length between the layouts. Never on the cover: the
+  author refused anything covering a logo. An unrated level and a newer file draw nothing.
 - **The newer-version word comes first**, ahead of every confidence state, because it is the only one
   that changes what OPENING does. It is answered off metadata alone (the browser never touches
   `level.json`), which is why the claim lives in that file: otherwise the word could only appear after a

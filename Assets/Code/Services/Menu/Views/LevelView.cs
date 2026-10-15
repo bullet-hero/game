@@ -15,6 +15,7 @@ using BH.SDK.Rules;
 using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Levels;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Statistics;
 using BH.Services.Shared.ViewsUnmanaged;
@@ -45,6 +46,8 @@ namespace BH.Services.Menu.Views
         private readonly Label _description;
 
         private readonly Label _ageRating;
+        private readonly DifficultyIcon _difficultyIcon;
+        private readonly Label _difficulty;
 
         // WHO MADE IT, IN ONE LINE, beside the cover. The Authors modal is still there and still
         // holds the full list with each author's url - what it is bad at is being read while a
@@ -122,6 +125,8 @@ namespace BH.Services.Menu.Views
             _description = Root.Q<Label>("description");
 
             _ageRating = Root.Q<Label>("age-rating");
+            _difficultyIcon = Root.Q<DifficultyIcon>("difficulty-icon");
+            _difficulty = Root.Q<Label>("difficulty");
             _authorsLine = Root.Q<Label>("authors-line");
             _musicLine = Root.Q<Label>("music-line");
             _musicContainer = Root.Q<VisualElement>("music-container");
@@ -273,6 +278,7 @@ namespace BH.Services.Menu.Views
 
             _ageRating.text = _text.GetOr(EnumKeys.Key(meta.LevelAgeRating),
                 LicensingDisplayUtils.GetAgeRatingLabel(meta.LevelAgeRating));
+            BindDifficulty(meta.LevelDifficulty);
             _authorsLine.text = BuildAuthorsLine(meta);
 
             // HIDDEN, NOT LEFT EMPTY, for the cover's own reason a few lines up: a level with no
@@ -316,6 +322,7 @@ namespace BH.Services.Menu.Views
                 _gameData.ClearPlayerInfo();
             }
             else _playerInfo = LevelPlayerInfo.Default;
+
             _lifeOptionsView.Initialize();
             _lifeOptionsView.SetValueWithoutNotify(_playerInfo.LifeCount);
             _speedOptionsView.Initialize();
@@ -399,6 +406,19 @@ namespace BH.Services.Menu.Views
                 builder.Append(" · ").Append(folder);
 
             return builder.ToString();
+        }
+
+        // The tier's name, never the stored number: a value above the scale reads as its top tier.
+        private void BindDifficulty(int value)
+        {
+            var tier = DifficultyRules.Read(value);
+            if (_difficultyIcon != null) _difficultyIcon.Value = value;
+            if (_difficulty == null) return;
+
+            _difficulty.text = tier == DifficultyTier.Undefined
+                ? string.Empty
+                : _text.GetOr(EnumKeys.Key(tier), tier.ToString());
+            _difficulty.style.display = tier == DifficultyTier.Undefined ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         private string BuildAuthorsLine(LevelMeta meta)
