@@ -22,6 +22,11 @@ namespace BH.Core.Editor.Builtin
         public void Sync()
         {
             var report = new BuiltinLevelBaker.Report();
+            if (!BuiltinLevelBaker.CheckUnique(_levels, report))
+            {
+                Finish("Sync", report);
+                return;
+            }
 
             foreach (var entry in _levels)
             {

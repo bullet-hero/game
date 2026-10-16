@@ -43,14 +43,14 @@ namespace BH.Services.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void Choose_AnUntrustedOrStaleProfile_IsIgnored()
+        public void Choose_AStaleProfileIsIgnored_AnUntrustedOneIsKept()
         {
             var untrusted = Measured();
             untrusted.Trusted = false;
             var stale = Measured();
             stale.BenchmarkVersion = PerformanceRules.BenchmarkVersion + 1;
 
-            Assert.IsNull(DeviceProfileService.Choose(untrusted, Model, Gpu, null));
+            Assert.AreSame(untrusted, DeviceProfileService.Choose(untrusted, Model, Gpu, null));
             Assert.IsNull(DeviceProfileService.Choose(stale, Model, Gpu, null));
         }
 

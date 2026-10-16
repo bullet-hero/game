@@ -1,0 +1,108 @@
+/* The stress test's window (BenchmarkWindow.uxml): the advice before a run and the result after it.
+   The plate and the buttons are the shared ones; the gauge is Style.uss's "gauge-bars". */
+
+/* The window is as tall as what it says, centred, and scrolls only past most of the screen. */
+.benchmark-window-backdrop {
+    justify-content: center;
+    align-items: center;
+}
+
+.benchmark-window {
+    width: 56%;
+    max-height: 80%;
+}
+
+.benchmark-window-top {
+    height: 80px;
+    flex-shrink: 0;
+    flex-direction: row;
+}
+
+.benchmark-window-title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 36px;
+    -unity-text-align: middle-center;
+}
+
+.benchmark-window-content {
+    flex-grow: 0;
+    flex-shrink: 1;
+    padding: 4px 20px;
+}
+
+.benchmark-window-text {
+    white-space: normal;
+    margin-bottom: 10px;
+}
+
+.benchmark-window-steps {
+    padding-left: 12px;
+}
+
+.benchmark-window-headline-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.benchmark-window-gauge {
+    width: 40px;
+    height: 32px;
+    margin-right: 14px;
+}
+
+.benchmark-window-headline {
+    flex-shrink: 1;
+    font-size: 32px;
+    white-space: normal;
+}
+
+.benchmark-window-levels-title {
+    margin-bottom: 4px;
+    opacity: 0.75;
+}
+
+.benchmark-window-levels {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+/* One band's count: its gauge, then the number of levels in it. */
+.benchmark-window-level-count {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 18px;
+}
+
+.benchmark-window-level-count .gauge-bars {
+    margin-right: 6px;
+}
+
+.benchmark-window-advice {
+    color: var(--color-warning);
+}
+
+.benchmark-window-buttons {
+    height: 96px;
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.benchmark-window-button {
+    flex-shrink: 0;
+    font-size: 30px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 18px 30px;
+}
+
+/* ============================================================
+   portrait
+   ============================================================ */
+
+.portrait .benchmark-window {
+    width: 92%;
+}

@@ -46,6 +46,8 @@ doc under `Docs/Editor/` holding the full statement; `EDITOR_SERVICES.md` is the
 - **`EditorService.WriteCaptured` is the only caller of `OperationBuffer.ResetDirty()`.**
 - **A save validates the SNAPSHOT, after the write, off the main thread, reports and NEVER repairs.**
 - **Autosave is POLICY only** - one snapshot, one serialization (`TryCaptureSave`/`SaveCaptured`).
+- **The level's demand is measured AFTER an explicit save, a slice per frame** (`LevelDemandMeasureService`),
+  never inside the save's freeze, where it cost seconds (`Docs/Architecture/PERFORMANCE_RATING.md`).
 - **`LevelDurationSyncService` mirrors the length on every edit**; `DenormaliseDuration` is a COUNT.
 - **Backups list reads file NAMES only; a pooled row's `clickable` is REPLACED per bind.**
 - `LevelDirtyService` + `UnsavedChangesGuard` are the one gate; `EditorReadOnlyService` +

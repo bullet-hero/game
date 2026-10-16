@@ -1,3 +1,4 @@
+using BH.Services.Shared.Elements;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
 using UnityEngine;
@@ -43,9 +44,9 @@ namespace BH.Services.Shared.Search.Views
         private readonly VisualElement _badgeIcon;
         private readonly VisualElement _actionIcon;
 
-        // A small mark ahead of the badge, coloured by the USS class a caller hands (the level browser's
-        // performance band).
-        private readonly VisualElement _marker;
+        // A small gauge ahead of the badge, lit and coloured by the caller (the level browser's performance
+        // band).
+        private readonly GaugeBars _marker;
 
         // A picture leading the type label and moving with it (the level browser's difficulty).
         private readonly VisualElement _typeIcon;
@@ -56,7 +57,6 @@ namespace BH.Services.Shared.Search.Views
         private string _badgeIconClass;
         private string _actionIconClass;
         private string _typeIconClass;
-        private string _markerClass;
 
         private System.Action _buttonPressed;
 
@@ -124,7 +124,7 @@ namespace BH.Services.Shared.Search.Views
             _subtitle.AddToClassList("search-cell__subtitle");
             meta.Add(_subtitle);
 
-            _marker = new VisualElement { pickingMode = PickingMode.Ignore };
+            _marker = new GaugeBars();
             _marker.AddToClassList("search-cell__marker");
             _marker.style.display = DisplayStyle.None;
             meta.Add(_marker);
@@ -238,9 +238,13 @@ namespace BH.Services.Shared.Search.Views
         public void SetActionIcon(string ussClass)
             => _actionIconClass = AssignIcon(_actionIcon, _actionIconClass, ussClass);
 
-        /// <summary> A small mark ahead of the badge, named by the USS class that colours it. Null hides
-        /// it. </summary>
-        public void SetMarker(string ussClass) => _markerClass = AssignIcon(_marker, _markerClass, ussClass);
+        /// <summary> A small gauge ahead of the badge: <paramref name="lit"/> bars lit, coloured by
+        /// <paramref name="ussClass"/>. Null hides it. </summary>
+        public void SetMarker(int lit, string ussClass)
+        {
+            _marker.Set(lit, ussClass);
+            _marker.style.display = string.IsNullOrEmpty(ussClass) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
 
         /// <summary> Marks this cell as holding the value the caller is currently editing. </summary>
         public void SetCurrent(bool current) => EnableInClassList(CurrentUssClassName, current);
@@ -265,7 +269,7 @@ namespace BH.Services.Shared.Search.Views
             SetSubtitle(null);
             SetBadge(null);
             SetBadgeIcon(null);
-            SetMarker(null);
+            SetMarker(0, null);
             SetActionLabel(null);
             SetActionIcon(null);
             SetCurrent(false);

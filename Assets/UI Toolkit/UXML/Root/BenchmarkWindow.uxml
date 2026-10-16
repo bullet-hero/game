@@ -1,0 +1,37 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <!-- Style.uss is imported HERE and not in Root.uxml - see ContextMenu.uxml for why. -->
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/BenchmarkWindowStyle.uss"/>
+
+    <!-- The stress test's window (BenchmarkWindowView): what to do before the run, then what it found.
+         Every label is filled from C# and carries `runtime-text`. The two halves share the buttons, whose
+         words change with the half. -->
+    <ui:VisualElement name="benchmark-window-view" class="safe-area-bleed nav-layer benchmark-window-backdrop" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
+        <ui:VisualElement name="window" class="background bg1 benchmark-window">
+            <ui:VisualElement name="top" class="benchmark-window-top">
+                <ui:Label text="Measure This Device" name="benchmark-window-title" class="text1 runtime-text benchmark-window-title"/>
+            </ui:VisualElement>
+            <ui:ScrollView name="content" class="benchmark-window-content">
+                <ui:VisualElement name="benchmark-window-intro">
+                    <ui:Label text="" name="benchmark-window-intro-text" class="text1 runtime-text benchmark-window-text"/>
+                    <ui:Label text="" name="benchmark-window-intro-steps" class="text1 runtime-text benchmark-window-text benchmark-window-steps"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="benchmark-window-result">
+                    <ui:VisualElement class="benchmark-window-headline-row">
+                        <BH.Services.Shared.Elements.GaugeBars name="benchmark-window-gauge" class="benchmark-window-gauge"/>
+                        <ui:Label text="" name="benchmark-window-headline" class="text1 runtime-text benchmark-window-headline"/>
+                    </ui:VisualElement>
+                    <ui:Label text="" name="benchmark-window-details" class="text1 runtime-text benchmark-window-text"/>
+                    <ui:Label text="" name="benchmark-window-levels-title" class="text1 runtime-text benchmark-window-text benchmark-window-levels-title"/>
+                    <ui:VisualElement name="benchmark-window-levels" class="benchmark-window-levels"/>
+                    <ui:Label text="" name="benchmark-window-advice" class="text1 runtime-text benchmark-window-text benchmark-window-advice"/>
+                </ui:VisualElement>
+            </ui:ScrollView>
+            <ui:VisualElement name="buttons" class="benchmark-window-buttons">
+                <ui:Button text="Cancel" name="benchmark-window-secondary" class="btn1 runtime-text nav-first benchmark-window-button"/>
+                <ui:Button text="Start" name="benchmark-window-primary" class="btn1 runtime-text benchmark-window-button"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

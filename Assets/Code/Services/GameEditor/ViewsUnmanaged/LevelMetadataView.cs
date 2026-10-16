@@ -83,7 +83,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ILocalizedText _text;
 
         private readonly DeviceProfileService _deviceProfiles;
-        private readonly LevelDemandSessionService _demands;
+        private readonly LevelDemandMeasureService _demands;
         private readonly Label _performanceLabel;
         private readonly Label _performance;
 
@@ -91,7 +91,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             StringLocalizedEditorView localizedEditor, EditorSettings editorSettings,
             LevelLogoService logoService, ILocalizedText text, BusyGateService busy,
             ResourceMetaEditorView metaEditor, AiContextFolder aiFolder, ContextMenuView contextMenu,
-            DeviceProfileService deviceProfiles, LevelDemandSessionService demands,
+            DeviceProfileService deviceProfiles, LevelDemandMeasureService demands,
             VisualElement root) : base(root)
         {
             _deviceProfiles = deviceProfiles;
@@ -161,6 +161,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _tags.SubscribeCallbackValue(ApplyTags).AddTo(_disposables);
             var refreshGate = new HiddenRefreshGate(Root, RefreshFields).AddTo(_disposables);
             _levelEditor.AnyApplied.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
+            _demands.Changed.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
 
             _aiShare.SubscribeCallbackValue(OnAiShareChanged).AddTo(_disposables);
             _aiFolder.Changed.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);

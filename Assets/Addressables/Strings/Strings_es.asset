@@ -15646,7 +15646,241 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 43388738196729870
-    m_Localized: "La medici\xF3n fue inestable, as\xED que se sigue usando el dispositivo de referencia. Cierra otras aplicaciones y vuelve a medir"
+    m_Localized: "La medici\xF3n fue irregular, as\xED que las puntuaciones pueden ser menos exactas. Cierra otras aplicaciones y vuelve a medir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212368207872
+    m_Localized: "Medici\xF3n detenida. No se guard\xF3 nada"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212410150912
+    m_Localized: Detener
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212410150913
+    m_Localized: "La medici\xF3n tard\xF3 demasiado y se detuvo. No se guard\xF3 nada"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206470352896
+    m_Localized: Cargando
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490240
+    m_Localized: Midiendo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490241
+    m_Localized: Calentamiento
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490242
+    m_Localized: Antialiasing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490243
+    m_Localized: "Nivel vac\xEDo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490244
+    m_Localized: Niveles mixtos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490245
+    m_Localized: Guardando
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490246
+    m_Localized: Serie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490247
+    m_Localized: "Prueba t\xE9rmica"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490248
+    m_Localized: Fallida
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490249
+    m_Localized: Plana
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490250
+    m_Localized: Sin medir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490251
+    m_Localized: Superada
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490252
+    m_Localized: Colisionadores
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490253
+    m_Localized: Efectos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490254
+    m_Localized: Glifos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490255
+    m_Localized: Objetos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490256
+    m_Localized: Fotogramas clave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490257
+    m_Localized: "\xC1rea opaca"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490258
+    m_Localized: Lotes opacos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490259
+    m_Localized: "V\xEDnculos con el padre"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490260
+    m_Localized: Pasadas de posprocesado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490261
+    m_Localized: Textos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490262
+    m_Localized: "\xC1rea transparente"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490263
+    m_Localized: Formas transparentes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073152
+    m_Localized: Presupuesto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073153
+    m_Localized: "Deriva t\xE9rmica"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073154
+    m_Localized: Sin tiempo de GPU, solo intervalo de fotograma
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073155
+    m_Localized: Se mide el tiempo de GPU
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073156
+    m_Localized: "\xDAltimo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073157
+    m_Localized: Nivel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073158
+    m_Localized: Carga
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073159
+    m_Localized: Mezcla
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073160
+    m_Localized: Resultados
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073161
+    m_Localized: Objetivo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073162
+    m_Localized: Tiempo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073163
+    m_Localized: "Prueba de estr\xE9s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073164
+    m_Localized: Perfil fiable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073165
+    m_Localized: Perfil no fiable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683456
+    m_Localized: "Ca\xEDdas de fotogramas"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683458
+    m_Localized: "Ca\xEDdas de fotogramas"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683459
+    m_Localized: Medir de nuevo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683460
+    m_Localized: Cancelar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683461
+    m_Localized: "Nivel de demostraci\xF3n: {0}"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 43915997454266368
+    m_Localized: Listo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266369
+    m_Localized: "Durante hasta {0} segundos el juego reproduce escenas de prueba y mide lo r\xE1pido que este dispositivo las dibuja"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359298
+  - m_Id: 43915997454266370
+    m_Localized: Cierra otras aplicaciones y juegos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266371
+    m_Localized: No toques el dispositivo hasta que termine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266372
+    m_Localized: "Conecta el tel\xE9fono o el port\xE1til al cargador"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266373
+    m_Localized: Tus niveles en este dispositivo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266374
+    m_Localized: "Resultado de la medici\xF3n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266375
+    m_Localized: Empezar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43921211976577024
+    m_Localized: "Medido dentro del Unity Editor, que va mucho m\xE1s lento que el juego: en una compilaci\xF3n las puntuaciones salen m\xE1s ligeras"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43925404657381376
+    m_Localized: "Ca\xEDdas fuertes de fotogramas"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43925404716101632
+    m_Localized: "Ca\xEDdas fuertes de fotogramas"
     m_Metadata:
       m_Items: []
   references:
@@ -15895,3 +16129,5 @@ MonoBehaviour:
         - id: 43190146613899272
         - id: 43190146618093568
         - id: 43388738175758344
+        - id: 43915997441683461
+        - id: 43915997454266369

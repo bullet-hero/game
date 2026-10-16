@@ -113,6 +113,9 @@ namespace BH.Services.Shared.ViewsUnmanaged
 
             _performanceChips[LevelPerformanceFilter.Holds] = Root.Q<Button>("level-filters-performance-holds");
             _performanceChips[LevelPerformanceFilter.Tight] = Root.Q<Button>("level-filters-performance-tight");
+            _performanceChips[LevelPerformanceFilter.Drops] = Root.Q<Button>("level-filters-performance-drops");
+            _performanceChips[LevelPerformanceFilter.SevereDrops] =
+                Root.Q<Button>("level-filters-performance-severe-drops");
             _performanceChips[LevelPerformanceFilter.DoesNotHold] =
                 Root.Q<Button>("level-filters-performance-does-not-hold");
             _performanceChips[LevelPerformanceFilter.Unknown] = Root.Q<Button>("level-filters-performance-unknown");
@@ -405,6 +408,9 @@ namespace BH.Services.Shared.ViewsUnmanaged
 
             _performanceChips[LevelPerformanceFilter.Holds].text = Label("performance-holds", "Runs smoothly");
             _performanceChips[LevelPerformanceFilter.Tight].text = Label("performance-tight", "Tight");
+            _performanceChips[LevelPerformanceFilter.Drops].text = Label("performance-drops", "Frame drops");
+            _performanceChips[LevelPerformanceFilter.SevereDrops].text =
+                Label("performance-severe-drops", "Severe frame drops");
             _performanceChips[LevelPerformanceFilter.DoesNotHold].text = Label("performance-does-not-hold", "Too heavy");
             _performanceChips[LevelPerformanceFilter.Unknown].text = Label("performance-unknown", "Not measured");
 

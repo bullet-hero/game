@@ -106,7 +106,9 @@ worst place for it to be missing, and one panel means it cannot be. It is driven
 Y-down space, and `Shared`'s `FrameTimeSampler` owns the rolling window. **Three cadences on
 purpose**: sample every tick, rebuild the text at 10 Hz, walk the level
 (`BH.SDK.Utils.LevelStatsUtils`) once a second - a per-frame text rebuild makes the overlay show up in
-the numbers it is measuring, and the level walk is O(objects).
+the numbers it is measuring, and the level walk is O(objects). While the stress test runs it shows every
+block in the top-left corner whatever the settings say, beside `BenchmarkOverlayView` on the right
+(`Docs/Architecture/PERFORMANCE_RATING.md`, "The stress test").
 
 `UserSettings.Interface.StatsProfiling` (default off) adds a fourth block to `StatsOverlayView`,
 beside frame objects, level and memory. On a phone this is the only comfortable readout - the

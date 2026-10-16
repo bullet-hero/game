@@ -178,10 +178,11 @@ namespace BH.Services.Root.Views
             DangerousActionView dangerousAction, FullscreenToggleService fullscreen,
             BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
             LaunchArgsService launchArgs, QuickSetupView quickSetup, DeviceBenchmarkService benchmark,
-            DeviceProfileService deviceProfiles, LevelsCache levelsCache, VisualElement root) : base(root)
+            BenchmarkWindowView benchmarkWindow, DeviceProfileService deviceProfiles, LevelsCache levelsCache,
+            LevelsExplorer levelsExplorer, VisualElement root) : base(root)
         {
-            _devicePerformance = new DevicePerformanceSection(root, benchmark, deviceProfiles, levelsCache,
-                gameData, controls, loc);
+            _devicePerformance = new DevicePerformanceSection(root, benchmark, benchmarkWindow, deviceProfiles,
+                levelsCache, levelsExplorer, gameData, controls, loc);
             _quickSetup = quickSetup;
             _saves = saves;
             _savesFlow = savesFlow;

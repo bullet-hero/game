@@ -15407,6 +15407,238 @@ MonoBehaviour:
     m_Key: settings_graphics-performance_untrusted
     m_Metadata:
       m_Items: []
+  - m_Id: 43763212368207872
+    m_Key: settings_graphics-performance_cancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212410150912
+    m_Key: settings_graphics-performance_stop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212410150913
+    m_Key: settings_graphics-performance_timed-out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206470352896
+    m_Key: enum_benchmark-phase_loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490240
+    m_Key: enum_benchmark-phase_sampling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490241
+    m_Key: enum_benchmark-phase_warming-up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490242
+    m_Key: enum_benchmark-stage_anti-aliasing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490243
+    m_Key: enum_benchmark-stage_empty-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490244
+    m_Key: enum_benchmark-stage_mixes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490245
+    m_Key: enum_benchmark-stage_saving
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490246
+    m_Key: enum_benchmark-stage_sweep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490247
+    m_Key: enum_benchmark-stage_thermal-check
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490248
+    m_Key: enum_benchmark-verdict_fail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490249
+    m_Key: enum_benchmark-verdict_flat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490250
+    m_Key: enum_benchmark-verdict_not-measured
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490251
+    m_Key: enum_benchmark-verdict_pass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490252
+    m_Key: enum_demand-dimension_colliders
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490253
+    m_Key: enum_demand-dimension_effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490254
+    m_Key: enum_demand-dimension_glyphs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490255
+    m_Key: enum_demand-dimension_instances
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490256
+    m_Key: enum_demand-dimension_keyframes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490257
+    m_Key: enum_demand-dimension_opaque-area
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490258
+    m_Key: enum_demand-dimension_opaque-batches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490259
+    m_Key: enum_demand-dimension_parent-links
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490260
+    m_Key: enum_demand-dimension_post-passes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490261
+    m_Key: enum_demand-dimension_texts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490262
+    m_Key: enum_demand-dimension_transparent-area
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490263
+    m_Key: enum_demand-dimension_transparent-shapes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073152
+    m_Key: settings_graphics-benchmark_budget
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073153
+    m_Key: settings_graphics-benchmark_drift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073154
+    m_Key: settings_graphics-benchmark_gpu-time-off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073155
+    m_Key: settings_graphics-benchmark_gpu-time-on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073156
+    m_Key: settings_graphics-benchmark_last
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073157
+    m_Key: settings_graphics-benchmark_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073158
+    m_Key: settings_graphics-benchmark_load
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073159
+    m_Key: settings_graphics-benchmark_mix
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073160
+    m_Key: settings_graphics-benchmark_results
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073161
+    m_Key: settings_graphics-benchmark_target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073162
+    m_Key: settings_graphics-benchmark_time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073163
+    m_Key: settings_graphics-benchmark_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073164
+    m_Key: settings_graphics-benchmark_trusted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073165
+    m_Key: settings_graphics-benchmark_untrusted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683456
+    m_Key: level_performance_drops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683458
+    m_Key: root_level-filters_performance-drops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683459
+    m_Key: settings_graphics-performance_again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683460
+    m_Key: settings_graphics-performance_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683461
+    m_Key: settings_graphics-performance_demo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266368
+    m_Key: settings_graphics-performance_done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266369
+    m_Key: settings_graphics-performance_intro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266370
+    m_Key: settings_graphics-performance_intro-apps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266371
+    m_Key: settings_graphics-performance_intro-hands
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266372
+    m_Key: settings_graphics-performance_intro-power
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266373
+    m_Key: settings_graphics-performance_levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266374
+    m_Key: settings_graphics-performance_result-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266375
+    m_Key: settings_graphics-performance_start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43921211976577024
+    m_Key: settings_graphics-performance_editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43925404657381376
+    m_Key: level_performance_severe-drops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43925404716101632
+    m_Key: root_level-filters_performance-severe-drops
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

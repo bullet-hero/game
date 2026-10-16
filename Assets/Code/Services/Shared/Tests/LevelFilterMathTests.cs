@@ -50,6 +50,8 @@ namespace BH.Services.Shared.Tests
             Assert.IsTrue(Matches(filter, Facts(performance: PerformanceBand.Holds)));
             Assert.IsTrue(Matches(filter, Facts(performance: PerformanceBand.Unknown)));
             Assert.IsFalse(Matches(filter, Facts(performance: PerformanceBand.Tight)));
+            Assert.IsFalse(Matches(filter, Facts(performance: PerformanceBand.Drops)));
+            Assert.IsFalse(Matches(filter, Facts(performance: PerformanceBand.SevereDrops)));
             Assert.IsFalse(Matches(filter, Facts(performance: PerformanceBand.DoesNotHold)));
             Assert.AreEqual(1, filter.ActiveCount(false));
 

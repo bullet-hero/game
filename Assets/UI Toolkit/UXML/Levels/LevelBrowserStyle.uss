@@ -560,17 +560,3 @@
     -unity-text-generator: advanced;
     -unity-text-auto-size: best-fit 16px 22px;
 }
-
-/* --- the performance band's dot (SearchCell.SetMarker) ------------------------------------- */
-
-.browser-performance--holds {
-    background-color: var(--color-success);
-}
-
-.browser-performance--tight {
-    background-color: var(--color-warning);
-}
-
-.browser-performance--does-not-hold {
-    background-color: var(--color-error);
-}

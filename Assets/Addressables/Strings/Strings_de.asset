@@ -15664,7 +15664,241 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 43388738196729870
-    m_Localized: "Die Messung war instabil, deshalb bleibt das Referenzger\xE4t in Gebrauch. Schlie\xDF andere Apps und miss erneut"
+    m_Localized: "Die Messung war unruhig, die Bewertungen sind daher wom\xF6glich ungenauer. Schlie\xDFe andere Apps und miss erneut"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212368207872
+    m_Localized: Messung gestoppt. Nichts wurde gespeichert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212410150912
+    m_Localized: Stoppen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212410150913
+    m_Localized: Die Messung hat zu lange gedauert und wurde gestoppt. Nichts wurde gespeichert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206470352896
+    m_Localized: Laden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490240
+    m_Localized: Messen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490241
+    m_Localized: "Aufw\xE4rmen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490242
+    m_Localized: "Kantengl\xE4ttung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490243
+    m_Localized: Leeres Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490244
+    m_Localized: Gemischte Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490245
+    m_Localized: Speichern
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490246
+    m_Localized: Messreihe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490247
+    m_Localized: "W\xE4rmepr\xFCfung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490248
+    m_Localized: Nicht bestanden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490249
+    m_Localized: Flach
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490250
+    m_Localized: Nicht gemessen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490251
+    m_Localized: Bestanden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490252
+    m_Localized: Collider
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490253
+    m_Localized: Effekte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490254
+    m_Localized: Glyphen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490255
+    m_Localized: Objekte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490256
+    m_Localized: Keyframes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490257
+    m_Localized: "Opake Fl\xE4che"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490258
+    m_Localized: Opake Batches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490259
+    m_Localized: "Elternverkn\xFCpfungen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490260
+    m_Localized: "Post-Processing-Durchl\xE4ufe"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490261
+    m_Localized: Texte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490262
+    m_Localized: "Transparente Fl\xE4che"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490263
+    m_Localized: Transparente Formen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073152
+    m_Localized: Budget
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073153
+    m_Localized: Thermische Drift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073154
+    m_Localized: Keine GPU-Zeit, nur Frame-Intervall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073155
+    m_Localized: GPU-Zeit wird gemessen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073156
+    m_Localized: Zuletzt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073157
+    m_Localized: Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073158
+    m_Localized: Ladezeit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073159
+    m_Localized: Mischung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073160
+    m_Localized: Ergebnisse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073161
+    m_Localized: Ziel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073162
+    m_Localized: Zeit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073163
+    m_Localized: Stresstest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073164
+    m_Localized: "Profil vertrauensw\xFCrdig"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073165
+    m_Localized: "Profil nicht vertrauensw\xFCrdig"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683456
+    m_Localized: "Frame-Einbr\xFCche"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683458
+    m_Localized: "Frame-Einbr\xFCche"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683459
+    m_Localized: Erneut messen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683460
+    m_Localized: Abbrechen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683461
+    m_Localized: 'Demo-Level: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359348
+  - m_Id: 43915997454266368
+    m_Localized: Fertig
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266369
+    m_Localized: "Bis zu {0} Sekunden lang spielt das Spiel Testszenen ab und misst, wie schnell dieses Ger\xE4t sie zeichnet"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359348
+  - m_Id: 43915997454266370
+    m_Localized: "Schlie\xDFe andere Apps und Spiele"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266371
+    m_Localized: "Ber\xFChre das Ger\xE4t nicht, bis die Messung fertig ist"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266372
+    m_Localized: "Schlie\xDFe ein Handy oder einen Laptop ans Ladeger\xE4t an"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266373
+    m_Localized: "Deine Level auf diesem Ger\xE4t"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266374
+    m_Localized: Messergebnis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266375
+    m_Localized: Starten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43921211976577024
+    m_Localized: "Im Unity Editor gemessen, der viel langsamer l\xE4uft als das Spiel: in einem Build fallen die Bewertungen leichter aus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43925404657381376
+    m_Localized: "Starke Frame-Einbr\xFCche"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43925404716101632
+    m_Localized: "Starke Frame-Einbr\xFCche"
     m_Metadata:
       m_Items: []
   references:
@@ -15913,3 +16147,5 @@ MonoBehaviour:
         - id: 43190146613899272
         - id: 43190146618093568
         - id: 43388738175758344
+        - id: 43915997441683461
+        - id: 43915997454266369

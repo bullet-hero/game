@@ -48,6 +48,8 @@ namespace BH.Services.Shared.Levels
         {
             PerformanceBand.Holds => LevelPerformanceFilter.Holds,
             PerformanceBand.Tight => LevelPerformanceFilter.Tight,
+            PerformanceBand.Drops => LevelPerformanceFilter.Drops,
+            PerformanceBand.SevereDrops => LevelPerformanceFilter.SevereDrops,
             PerformanceBand.DoesNotHold => LevelPerformanceFilter.DoesNotHold,
             _ => LevelPerformanceFilter.Unknown,
         };

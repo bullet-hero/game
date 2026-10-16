@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using BH.SDK.Rules;
 using BH.Services.Root.Models;
+using BH.Services.Root.Utils;
+using BH.Services.Shared;
 using BH.Services.Shared.Launch;
+using BH.Services.Shared.Performance;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
 using SimpleUITK;
@@ -52,22 +55,26 @@ namespace BH.Services.Root.Services
         private bool _sessionFull;
 
         // --frame-stats-windows: one line per demand window hop while a level plays, the level frame it
-        // ended on and the medians over it - what a predicted window is compared against.
+        // ended on and the medians over it, sampled as the stress test samples; the check compares windows.
         private readonly bool _windows;
         private readonly PlayerService _playerService;
         private readonly PlayData _playData;
+        private readonly FrameStatsWindowCheck _check;
         private readonly List<float> _hopGpu = new(256);
         private readonly List<float> _hopCpu = new(256);
         private float _hopElapsed;
 
         public FrameStatsReporter(string screen, ViewManager views, LaunchArgsService launchArgs,
-            PlayerService playerService, PlayData playData)
+            PlayerService playerService, PlayData playData, GameData gameData, LevelDemandAnalyzer analyzer,
+            DeviceProfileService profiles)
         {
             _screen = screen;
             _views = views;
             _windows = launchArgs.Args.FrameStatsWindows;
             _playerService = playerService;
             _playData = playData;
+            if (_windows)
+                _check = new FrameStatsWindowCheck(screen, gameData, playData, playerService, analyzer, profiles);
 
             BHLogger.Log<FrameStatsReporter>($"[frame-stats] {_screen}: started, " +
                                              $"target {Application.targetFrameRate} fps, " +
@@ -113,17 +120,24 @@ namespace BH.Services.Root.Services
             if (_session.Count < MaxSessionSamples) _session.Add(delta);
             else _sessionFull = true;
 
-            if (FrameTimingManager.GetLatestTimings(1, _timing) == 1)
+            var timed = FrameTimingManager.GetLatestTimings(1, _timing) == 1;
+            if (timed)
             {
                 // Milliseconds from the manager; stored as seconds so one summary type reads all three.
                 _segmentGpu.Add((float)_timing[0].gpuFrameTime / 1000f);
                 _segmentCpu.Add((float)_timing[0].cpuMainThreadFrameTime / 1000f);
-                if (_windows) TickWindow(delta);
             }
+
+            if (_windows) TickWindow(delta, timed);
         }
 
-        private void TickWindow(float delta)
+        // The stress test's sample: the main thread's own work, or the frame interval with no GPU timing.
+        private void TickWindow(float delta, bool timed)
         {
+            var gpu = timed ? Math.Max(0d, _timing[0].gpuFrameTime) : 0d;
+            var cpu = gpu > 0d ? FrameTimingWork.CpuMs(_timing[0]) : delta * 1000d;
+            _check.Sample(cpu, gpu);
+
             if (!_playerService.IsStarted || !_playData.playLevel)
             {
                 _hopGpu.Clear();
@@ -132,8 +146,8 @@ namespace BH.Services.Root.Services
                 return;
             }
 
-            _hopGpu.Add((float)_timing[0].gpuFrameTime);
-            _hopCpu.Add((float)_timing[0].cpuMainThreadFrameTime);
+            _hopGpu.Add((float)gpu);
+            _hopCpu.Add((float)cpu);
             _hopElapsed += delta;
             if (_hopElapsed < PerformanceRules.WindowHopSeconds) return;
 
@@ -187,6 +201,7 @@ namespace BH.Services.Root.Services
 
         public void Dispose()
         {
+            _check?.Dispose();
             Flush(null);
 
             var summary = FrameTimeSummary.Resolve(_session, _scratch);

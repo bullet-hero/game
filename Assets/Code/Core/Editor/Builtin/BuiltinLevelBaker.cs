@@ -119,6 +119,39 @@ namespace BH.Core.Editor.Builtin
             return BuiltinLevelIndex.Write(index);
         }
 
+        // A list entry added with "+" copies the previous one, so a copy left unedited ships one level
+        // twice and drops the level it was meant to be.
+
+        /// <summary> Fails when two included entries share a slug or an id. </summary>
+        public static bool CheckUnique(IEnumerable<BuiltinLevelBakeEntry> entries, Report report)
+        {
+            var slugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var ids = new HashSet<Guid>();
+            var ok = true;
+
+            foreach (var entry in entries)
+            {
+                if (entry is not { Include: true }) continue;
+
+                if (!string.IsNullOrWhiteSpace(entry.Slug) && !slugs.Add(entry.Slug))
+                {
+                    report.Error($"'{entry.Slug}': the slug is listed twice");
+                    ok = false;
+                }
+
+                // Source == builtin inside one entry is Validate's error, not a duplicate.
+                var sourceNew = ids.Add(entry.SourceLevelId);
+                var builtinNew = entry.BuiltinLevelId == entry.SourceLevelId || ids.Add(entry.BuiltinLevelId);
+                if (!sourceNew || !builtinNew)
+                {
+                    report.Error($"'{entry.Slug}': an id is already used by another entry");
+                    ok = false;
+                }
+            }
+
+            return ok;
+        }
+
         // A slug names a folder inside the build and reads as a key in a report, so it is held to
         // what survives both.
         public static bool IsValidSlug(string slug)

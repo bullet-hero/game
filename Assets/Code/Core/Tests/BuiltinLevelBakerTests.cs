@@ -172,6 +172,24 @@ namespace BH.Core.Tests
             Assert.IsFalse(Directory.Exists(ShippedFolder()), "nothing may be written on a refusal");
         }
 
+        // An entry added with the inspector's "+" is a copy of the one above it.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void CheckUnique_ACopiedEntry_IsRefused()
+        {
+            var first = new BuiltinLevelBakeEntry("tutorial", Guid.NewGuid(), Guid.NewGuid());
+            var copy = new BuiltinLevelBakeEntry(first.Slug, first.SourceLevelId, first.BuiltinLevelId);
+            var other = new BuiltinLevelBakeEntry("dashcore", Guid.NewGuid(), Guid.NewGuid());
+
+            var report = new BuiltinLevelBaker.Report();
+            Assert.IsFalse(BuiltinLevelBaker.CheckUnique(new[] { first, copy }, report));
+            Assert.AreEqual(2, report.Errors.Count, "the slug and the ids are both reported");
+
+            Assert.IsTrue(BuiltinLevelBaker.CheckUnique(new[] { first, other }, new BuiltinLevelBaker.Report()));
+        }
+
         [TestCase("volcano", true)]
         [TestCase("boss-2", true)]
         [TestCase("my_level", true)]

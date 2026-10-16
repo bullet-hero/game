@@ -15646,7 +15646,241 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 43388738196729870
-    m_Localized: "La mesure \xE9tait instable, l'appareil de r\xE9f\xE9rence reste donc utilis\xE9. Ferme les autres applications et mesure \xE0 nouveau"
+    m_Localized: "La mesure a \xE9t\xE9 instable, les scores peuvent donc \xEAtre moins pr\xE9cis. Fermez les autres applications et mesurez \xE0 nouveau"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212368207872
+    m_Localized: "Mesure arr\xEAt\xE9e. Rien n'a \xE9t\xE9 enregistr\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212410150912
+    m_Localized: "Arr\xEAter"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212410150913
+    m_Localized: "La mesure a pris trop de temps et a \xE9t\xE9 arr\xEAt\xE9e. Rien n'a \xE9t\xE9 enregistr\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206470352896
+    m_Localized: Chargement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490240
+    m_Localized: Mesure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490241
+    m_Localized: "Pr\xE9chauffage"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490242
+    m_Localized: Antialiasing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490243
+    m_Localized: Niveau vide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490244
+    m_Localized: Niveaux mixtes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490245
+    m_Localized: Enregistrement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490246
+    m_Localized: "S\xE9rie"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490247
+    m_Localized: "Contr\xF4le thermique"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490248
+    m_Localized: "\xC9chec"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490249
+    m_Localized: Plat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490250
+    m_Localized: "Non mesur\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490251
+    m_Localized: "R\xE9ussi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490252
+    m_Localized: Colliders
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490253
+    m_Localized: Effets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490254
+    m_Localized: Glyphes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490255
+    m_Localized: Objets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490256
+    m_Localized: "Images cl\xE9s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490257
+    m_Localized: Surface opaque
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490258
+    m_Localized: Lots opaques
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490259
+    m_Localized: "Liens de parent\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490260
+    m_Localized: Passes de post-traitement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490261
+    m_Localized: Textes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490262
+    m_Localized: Surface transparente
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490263
+    m_Localized: Formes transparentes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073152
+    m_Localized: Budget
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073153
+    m_Localized: "D\xE9rive thermique"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073154
+    m_Localized: Pas de temps GPU, intervalle d'image seul
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073155
+    m_Localized: "Temps GPU mesur\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073156
+    m_Localized: Dernier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073157
+    m_Localized: Niveau
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073158
+    m_Localized: Chargement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073159
+    m_Localized: "M\xE9lange"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073160
+    m_Localized: "R\xE9sultats"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073161
+    m_Localized: Cible
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073162
+    m_Localized: Temps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073163
+    m_Localized: Test de charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073164
+    m_Localized: Profil fiable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073165
+    m_Localized: Profil non fiable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683456
+    m_Localized: Chutes d'images
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683458
+    m_Localized: Chutes d'images
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683459
+    m_Localized: "Mesurer \xE0 nouveau"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683460
+    m_Localized: Annuler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683461
+    m_Localized: "Niveau de d\xE9mo: {0}"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 43915997454266368
+    m_Localized: "Termin\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266369
+    m_Localized: "Pendant {0} secondes au plus, le jeu joue des sc\xE8nes de test et mesure la vitesse \xE0 laquelle cet appareil les dessine"
+    m_Metadata:
+      m_Items:
+      - rid: 6123178314186359355
+  - m_Id: 43915997454266370
+    m_Localized: Fermez les autres applications et jeux
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266371
+    m_Localized: Ne touchez pas l'appareil avant la fin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266372
+    m_Localized: "Branchez le t\xE9l\xE9phone ou le portable sur le chargeur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266373
+    m_Localized: Vos niveaux sur cet appareil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266374
+    m_Localized: "R\xE9sultat de la mesure"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266375
+    m_Localized: Commencer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43921211976577024
+    m_Localized: "Mesur\xE9 dans l'Unity Editor, bien plus lent que le jeu, donc un build obtient des scores plus l\xE9gers"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43925404657381376
+    m_Localized: Fortes chutes d'images
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43925404716101632
+    m_Localized: Fortes chutes d'images
     m_Metadata:
       m_Items: []
   references:
@@ -15895,3 +16129,5 @@ MonoBehaviour:
         - id: 43190146613899272
         - id: 43190146618093568
         - id: 43388738175758344
+        - id: 43915997441683461
+        - id: 43915997454266369

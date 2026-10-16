@@ -227,7 +227,6 @@ namespace BH.Services.Root
 
             // AsSelf only, like BotService: its frame buffers are allocated on the first measurement.
             builder.Register<LevelDemandAnalyzer>(Lifetime.Singleton).AsSelf();
-            builder.Register<LevelDemandSessionService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<DeviceProfileService>(Lifetime.Singleton).AsSelf();
             builder.Register<DeviceBenchmarkService>(Lifetime.Singleton).AsSelf();
 
@@ -532,6 +531,7 @@ namespace BH.Services.Root
             // learned, so they live in the panel every screen draws into. HintRouter listens on the panel
             // root, so a `?` works anywhere.
             builder.RegisterViewUnmanaged<StatsOverlayView>(root, "stats-overlay");
+            builder.RegisterViewUnmanaged<BenchmarkOverlayView>(root, "benchmark-overlay");
             builder.RegisterViewUnmanaged<LoadingScreenView>(root, "loading-screen");
             builder.RegisterViewUnmanaged<SaveIndicatorView>(root, "save-indicator");
             builder.RegisterViewUnmanaged<AchievementToastView>(root, "achievement-toast");
@@ -552,6 +552,7 @@ namespace BH.Services.Root
             // drawn inside a panel a screen-local window would sit underneath.
             builder.RegisterViewUnmanaged<LevelFiltersView>(root, "level-filters-view");
             builder.RegisterViewUnmanaged<ProfileTransferWindowView>(root, "profile-transfer-view");
+            builder.RegisterViewUnmanaged<BenchmarkWindowView>(root, "benchmark-window-view");
             builder.RegisterViewUnmanaged<StorageConsentView>(root, "storage-consent-view");
             builder.RegisterViewUnmanaged<TutorialOfferView>(root, "tutorial-offer-view");
 

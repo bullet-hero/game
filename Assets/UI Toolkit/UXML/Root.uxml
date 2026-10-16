@@ -2,6 +2,8 @@
     <ui:Template name="SettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/SettingsScreen.uxml?fileID=9197481963319205126&amp;guid=94efc4eb51fa0ee41b456d2768ccf743&amp;type=3#SettingsScreen"/>
     <ui:Template name="ErrorScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/ErrorScreen.uxml?fileID=9197481963319205126&amp;guid=fde02f0932c18de438de7fd3079568bb&amp;type=3#ErrorScreen"/>
     <ui:Template name="StatsOverlay" src="project://database/Assets/UI%20Toolkit/UXML/Root/StatsOverlay.uxml"/>
+    <ui:Template name="BenchmarkOverlay" src="project://database/Assets/UI%20Toolkit/UXML/Root/BenchmarkOverlay.uxml"/>
+    <ui:Template name="BenchmarkWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/BenchmarkWindow.uxml"/>
     <ui:Template name="HintWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/HintWindow.uxml"/>
     <ui:Template name="HintTooltip" src="project://database/Assets/UI%20Toolkit/UXML/Root/HintTooltip.uxml"/>
     <ui:Template name="Tooltip" src="project://database/Assets/UI%20Toolkit/UXML/Root/Tooltip.uxml"/>
@@ -38,6 +40,7 @@
         <!-- Opened from Settings, so above it; a merge's risk question is the dangerous-action
              window, which this one hides itself before asking. -->
         <ui:Instance template="ProfileTransferWindow" name="profile-transfer-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+        <ui:Instance template="BenchmarkWindow" name="benchmark-window-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="StorageConsent" name="storage-consent-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="TutorialOffer" name="tutorial-offer-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <!-- One update window for the whole game: the menu, the game and the editor all refuse a
@@ -63,5 +66,6 @@
         <ui:Instance class="safe-area-bleed nav-layer covers-world" template="ErrorScreen" name="error-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
         <ui:Instance template="FieldInputWindow" name="field-input-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="StatsOverlay" name="stats-overlay" picking-mode="Ignore" style="position: absolute; display: none;"/>
+        <ui:Instance template="BenchmarkOverlay" name="benchmark-overlay" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     </ui:VisualElement>
 </ui:UXML>

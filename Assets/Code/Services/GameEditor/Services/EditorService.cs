@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using BH.Core.Models;
@@ -25,7 +24,6 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Root.Services.Cloud;
 using BH.Services.Shared;
-using BH.Services.Shared.Performance;
 using BH.Services.Shared.Progress;
 using BH.Shared.Logging;
 using BH.Shared.Progress;
@@ -85,10 +83,8 @@ namespace BH.Services.GameEditor.Services
             OperationBuffer operationBuffer, PlayerService playerService, UserLogger logger,
             EditorAvatarService editorAvatar, LevelPlayer levelPlayer,
             BusyGateService busy, LoadingScreenService loading, LevelBackupService backups,
-            LevelProtectionService protection, LowMemoryService lowMemory, CloudSyncService cloud,
-            LevelDemandAnalyzer demandAnalyzer)
+            LevelProtectionService protection, LowMemoryService lowMemory, CloudSyncService cloud)
         {
-            _demandAnalyzer = demandAnalyzer;
             _cloud = cloud;
             _lowMemory = lowMemory;
             _protection = protection;
@@ -105,11 +101,16 @@ namespace BH.Services.GameEditor.Services
             _loading = loading;
             _backups = backups;
 
-            _disposables = new CompositeDisposable(4) { _levelOpened, _levelSaved, _levelCreated, _levelDeleted };
+            _disposables = new CompositeDisposable(5)
+                { _levelOpened, _levelSaved, _levelCreated, _levelDeleted, _explicitlySaved };
         }
 
         private readonly LevelProtectionService _protection;
-        private readonly LevelDemandAnalyzer _demandAnalyzer;
+        private readonly Subject<Unit> _explicitlySaved = new();
+
+        /// <summary> Fires after an explicit save is on disk, never for an autosave: what the level's demand
+        /// is measured after. </summary>
+        public IObservable<Unit> ExplicitlySaved => _explicitlySaved;
 
         // What the editor gives back when the OS asks (Root owns the warning):
         // OperationGraph.DropAbandonedBranches. The level model, the open LevelState and the live undo line
@@ -611,6 +612,7 @@ namespace BH.Services.GameEditor.Services
             if (!TryCaptureSave(refreshHints: true, out var request)) return;
 
             await WriteCaptured(request, payload: null, quiet, token);
+            _explicitlySaved.OnNext(Unit.Default);
         }
 
         // The main-thread freeze reads the LIVE level, so an `await` anywhere in it is a bug: an edit would
@@ -671,12 +673,6 @@ namespace BH.Services.GameEditor.Services
                 // Per-font character sets: advisory and a whole-level sweep like the above; gen_font_cache
                 // rebuilds on demand.
                 FontCharacterService.Apply(level.Hints, level.Game);
-
-                // Into the LIVE meta, so autosave and SaveMetaAs carry the last measurement forward.
-                var watch = Stopwatch.StartNew();
-                _gameData.MetaInfo.Meta.LevelDemand =
-                    _demandAnalyzer.Analyze(level, ref _gameData.LevelState, _gameData.PlayerTime);
-                BHLogger.Log<EditorService>($"Level demand measured in {watch.Elapsed.TotalMilliseconds:F1} ms");
             }
 
             // A fresh copy per save: refilling a retained snapshot with Pull allocates 80-95 % of Copy and is

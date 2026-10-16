@@ -16460,7 +16460,241 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 43388738196729870
-    m_Localized: The measurement was unstable, so the reference device stays in use. Close other apps and measure again
+    m_Localized: The measurement was unsteady, so scores may be less exact. Close other apps and measure again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212368207872
+    m_Localized: Measurement stopped. Nothing was saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212410150912
+    m_Localized: Stop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43763212410150913
+    m_Localized: The measurement ran out of time and was stopped. Nothing was saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206470352896
+    m_Localized: Loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490240
+    m_Localized: Sampling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490241
+    m_Localized: Warming up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490242
+    m_Localized: Anti Aliasing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490243
+    m_Localized: Empty level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490244
+    m_Localized: Mixed levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490245
+    m_Localized: Saving
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490246
+    m_Localized: Sweep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490247
+    m_Localized: Thermal check
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490248
+    m_Localized: Fail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490249
+    m_Localized: Flat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490250
+    m_Localized: Not measured
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490251
+    m_Localized: Pass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490252
+    m_Localized: Colliders
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490253
+    m_Localized: Effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490254
+    m_Localized: Glyphs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490255
+    m_Localized: Objects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490256
+    m_Localized: Keyframes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490257
+    m_Localized: Opaque area
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490258
+    m_Localized: Opaque batches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490259
+    m_Localized: Parent links
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490260
+    m_Localized: Post-processing passes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490261
+    m_Localized: Texts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490262
+    m_Localized: Transparent area
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206516490263
+    m_Localized: Transparent shapes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073152
+    m_Localized: Budget
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073153
+    m_Localized: Thermal drift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073154
+    m_Localized: No GPU time, frame interval only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073155
+    m_Localized: GPU time measured
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073156
+    m_Localized: Last
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073157
+    m_Localized: Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073158
+    m_Localized: Load time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073159
+    m_Localized: Mix
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073160
+    m_Localized: Results
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073161
+    m_Localized: Target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073162
+    m_Localized: Time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073163
+    m_Localized: Stress Test
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073164
+    m_Localized: Profile trusted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43765206529073165
+    m_Localized: Profile not trusted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683456
+    m_Localized: Frame drops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683458
+    m_Localized: Frame drops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683459
+    m_Localized: Measure Again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683460
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997441683461
+    m_Localized: 'Demo level: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 43915997454266368
+    m_Localized: Done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266369
+    m_Localized: For up to {0} seconds the game plays test scenes and measures how fast this device draws them
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 43915997454266370
+    m_Localized: Close other apps and games
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266371
+    m_Localized: Do not touch the device until it finishes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266372
+    m_Localized: Plug a phone or a laptop into a charger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266373
+    m_Localized: Your levels on this device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266374
+    m_Localized: Measurement Result
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43915997454266375
+    m_Localized: Start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43921211976577024
+    m_Localized: 'Measured inside the Unity Editor, which runs much slower than the game: a build scores lighter'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43925404657381376
+    m_Localized: Severe frame drops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43925404716101632
+    m_Localized: Severe frame drops
     m_Metadata:
       m_Items: []
   references:
@@ -16709,3 +16943,5 @@ MonoBehaviour:
         - id: 43190146613899272
         - id: 43190146618093568
         - id: 43388738175758344
+        - id: 43915997441683461
+        - id: 43915997454266369

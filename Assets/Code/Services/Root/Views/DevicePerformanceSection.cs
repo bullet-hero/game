@@ -9,6 +9,7 @@ using BH.SDK.Rules;
 using BH.SDK.Utils.Performance;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
+using BH.Services.Root.ViewsUnmanaged;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Performance;
@@ -21,7 +22,8 @@ using UnityEngine.UIElements;
 namespace BH.Services.Root.Views
 {
     // The world has to be visible while the stress test draws, and the settings screen covers it
-    // (`covers-world`), so the whole screen is hidden for the run and shown again with the answer.
+    // (`covers-world`), so the whole screen is hidden for the run; the window says what to do before it
+    // and what it found after.
 
     /// <summary> The Graphics tab's "measure this device" button and what the last measurement said. </summary>
     public sealed class DevicePerformanceSection : IDisposable
@@ -35,8 +37,10 @@ namespace BH.Services.Root.Views
         private readonly Button _measure;
         private readonly Label _result;
         private readonly DeviceBenchmarkService _benchmark;
+        private readonly BenchmarkWindowView _window;
         private readonly DeviceProfileService _profiles;
         private readonly LevelsCache _levels;
+        private readonly LevelsExplorer _explorer;
         private readonly GameData _gameData;
         private readonly ControlService _controls;
         private readonly ILocalizedText _text;
@@ -46,13 +50,15 @@ namespace BH.Services.Root.Views
         private string _outcome;
 
         public DevicePerformanceSection(VisualElement screen, DeviceBenchmarkService benchmark,
-            DeviceProfileService profiles, LevelsCache levels, GameData gameData, ControlService controls,
-            ILocalizedText text)
+            BenchmarkWindowView window, DeviceProfileService profiles, LevelsCache levels, LevelsExplorer explorer,
+            GameData gameData, ControlService controls, ILocalizedText text)
         {
             _screen = screen;
             _benchmark = benchmark;
+            _window = window;
             _profiles = profiles;
             _levels = levels;
+            _explorer = explorer;
             _gameData = gameData;
             _controls = controls;
             _text = text;
@@ -85,28 +91,98 @@ namespace BH.Services.Root.Views
 
             _cancellation?.Dispose();
             _cancellation = new CancellationTokenSource();
-            _screen.style.display = DisplayStyle.None;
+            var token = _cancellation.Token;
+            if (!await _window.AskStartAsync(token)) return;
 
-            BenchmarkResult result;
-            try
+            do
             {
-                result = await _benchmark.RunAsync(_cancellation.Token);
-            }
-            finally
-            {
-                _screen.style.display = StyleKeyword.Null;
-            }
+                _screen.style.display = DisplayStyle.None;
+                BenchmarkResult result;
+                try
+                {
+                    result = await _benchmark.RunAsync(token);
+                }
+                finally
+                {
+                    _screen.style.display = StyleKeyword.Null;
+                }
 
-            _outcome = result switch
-            {
+                _outcome = Outcome(result);
+                if (token.IsCancellationRequested) return;
+
+                // The cache fills only when a browser opens, and the preset and the counts read it.
+                await _explorer.Fetch(token);
+                Refresh();
+            } while (await _window.ShowResultAsync(ResultOf(), token));
+        }
+
+        private string Outcome(BenchmarkResult result) => result switch
+        {
                 BenchmarkResult.LevelOpen => _text.GetOr(Prefix + "level-open",
                     "Close the open level and measure from the main menu"),
                 BenchmarkResult.Failed => _text.GetOr(Prefix + "failed", "The measurement failed. The log has the details"),
                 BenchmarkResult.Busy => _text.GetOr(Prefix + "busy", "Something else is being saved. Try again in a moment"),
+                BenchmarkResult.Cancelled => _text.GetOr(Prefix + "cancelled", "Measurement stopped. Nothing was saved"),
+                BenchmarkResult.TimedOut => _text.GetOr(Prefix + "timed-out",
+                    "The measurement ran out of time and was stopped. Nothing was saved"),
                 _ => null,
             };
-            Refresh();
+
+        // A failed run says why; a finished one shows how the demo level runs, what limits the device, the
+        // preset, and where the player's own levels fall.
+        private BenchmarkWindowResult ResultOf()
+        {
+            var measured = _profiles.Measured;
+            if (!string.IsNullOrEmpty(_outcome) || measured == null)
+                return new BenchmarkWindowResult { Headline = _outcome ?? Describe() };
+
+            var demo = DemoDemand();
+            var score = demo == null ? ScoreResult.Unknown : _profiles.Score(demo, _gameData.Settings);
+            var headline = score.Known
+                ? _text.Get(Prefix + "demo", PerformanceText.Band(_text, score.Band))
+                : PerformanceText.Bound(_text, measured.GpuBase > measured.CpuBase);
+            var details = new List<string> { measured.DeviceModel + " / " + measured.GpuName };
+            if (score.Known) details.Add(PerformanceText.Bound(_text, score.GpuBound));
+            details.Add(Suggestion());
+
+            return new BenchmarkWindowResult
+            {
+                Band = score.Band,
+                Headline = headline,
+                Details = string.Join("\n", details),
+                LevelCounts = LevelCounts(),
+                Advice = Advice(measured.Trusted),
+            };
         }
+
+        private int[] LevelCounts()
+        {
+            var counts = new int[(int)PerformanceBand.DoesNotHold + 1];
+            var any = false;
+            foreach (var info in _levels.List)
+            {
+                if (info.Meta == null) continue;
+
+                counts[(int)_profiles.BandOf(info.Meta, _gameData.Settings)]++;
+                any = true;
+            }
+
+            return any ? counts : null;
+        }
+
+        // The Editor measures itself, many times slower than a build: said first, it outweighs the rest.
+        private string Advice(bool trusted)
+        {
+            var lines = new List<string>(2);
+            if (UnityEngine.Application.isEditor)
+                lines.Add(_text.GetOr(Prefix + "editor",
+                    "Measured inside the Unity Editor, which runs much slower than the game: a build scores lighter"));
+            if (!trusted) lines.Add(Untrusted());
+            return lines.Count == 0 ? null : string.Join("\n", lines);
+        }
+
+        private string Untrusted() => _text.GetOr(Prefix + "untrusted",
+            "The measurement was unsteady, so scores may be less exact. Close other apps and measure again");
 
         private string Describe()
         {
@@ -118,12 +194,9 @@ namespace BH.Services.Root.Views
                 return _text.GetOr(Prefix + "not-measured",
                     "Not measured yet. Scores use the reference device of this platform");
 
-            if (!DeviceProfile.IsUsable(measured))
-                return _text.GetOr(Prefix + "untrusted",
-                    "The measurement was unstable, so the reference device stays in use. Close other apps and measure again");
-
             var lines = new List<string> { PerformanceText.Bound(_text, measured.GpuBase > measured.CpuBase) };
             lines.Add(Suggestion());
+            if (!measured.Trusted) lines.Add(Untrusted());
             return string.Join("\n", lines);
         }
 

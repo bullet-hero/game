@@ -477,15 +477,10 @@
     -unity-text-auto-size: best-fit 10px 18px;
 }
 
-/* A dot ahead of the badge; a caller's class gives it its colour. */
+/* A gauge ahead of the badge (Style.uss, "gauge-bars"); a caller's class lights and colours it. */
 .search-cell__marker {
-    flex-shrink: 0;
-    width: 10px;
-    height: 10px;
-    border-top-left-radius: 5px;
-    border-top-right-radius: 5px;
-    border-bottom-left-radius: 5px;
-    border-bottom-right-radius: 5px;
+    width: 20px;
+    height: 16px;
     margin-right: 6px;
     align-self: center;
 }

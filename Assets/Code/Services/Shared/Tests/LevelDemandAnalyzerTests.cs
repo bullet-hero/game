@@ -138,5 +138,30 @@ namespace BH.Services.Shared.Tests
             foreach (var area in new[] { DemandDimension.TransparentArea, DemandDimension.OpaqueArea })
                 Assert.AreEqual(none[(int)area], all[(int)area], 1e-4f, $"{area} moved while sweeping {dimension}");
         }
+
+        // The editor measures after a save a slice per frame; the slices must add up to the one-go answer.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Step_ASampleAtATime_EqualsMeasuringInOneGo()
+        {
+            var level = StressLevelGenerator.CreateMix(new[]
+            {
+                new StressPart(DemandDimension.TransparentArea, 3), new StressPart(DemandDimension.OpaqueArea, 2),
+            });
+            using var fixture = new Fixture(level);
+
+            var whole = fixture.Analyzer.MeasureWindows(level, ref fixture.State);
+            var measurement = fixture.Analyzer.BeginUnchecked(level, ref fixture.State, default);
+            var steps = 1;
+            while (!fixture.Analyzer.Step(measurement, ref fixture.State, 0d)) steps++;
+
+            Assert.Greater(measurement.SampleCount, 1);
+            Assert.AreEqual(measurement.SampleCount, steps, "a zero budget still takes one sample per step");
+            Assert.AreEqual(whole.Count, measurement.Windows.Count);
+            for (var w = 0; w < whole.Count; w++)
+                CollectionAssert.AreEqual(whole[w], measurement.Windows[w], $"window {w}");
+        }
     }
 }

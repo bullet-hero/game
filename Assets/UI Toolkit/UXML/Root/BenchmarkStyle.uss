@@ -1,0 +1,28 @@
+/* The stress test's readout. The plate, the titles and the type scale are the stats overlay's
+   (StatsStyle.uss), since the two are read together; this file places the second plate in the
+   top-right corner, right-aligned. Its container fills the screen, so the width is a share of it. */
+
+.stats-panel.benchmark-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    max-width: 28%;
+    align-items: flex-end;
+}
+
+.benchmark-panel .stats-title,
+.benchmark-panel .stats-line {
+    -unity-text-align: upper-right;
+}
+
+.benchmark-stop {
+    margin: 8px 0 0 0;
+}
+
+/* ============================================================
+   portrait
+   ============================================================ */
+
+.portrait .stats-panel.benchmark-panel {
+    max-width: 48%;
+}

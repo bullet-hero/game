@@ -2789,6 +2789,47 @@
 }
 
 /* ============================================================
+   gauge-bars
+   ============================================================ */
+
+/* A LEVEL'S PERFORMANCE BAND AS RISING BARS (`GaugeBars`), here because the browser's cells, the menu's
+   level view and the stress test's result window draw it. Bar heights come from the code; a band lights
+   its bars in its colour (`PerformanceText.GaugeClass`). Each user states its own size on top. */
+
+.gauge-bars {
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+    width: 20px;
+    height: 16px;
+}
+
+.gauge-bars__bar {
+    flex-grow: 1;
+    margin-left: 1px;
+    background-color: var(--color-foreground1);
+    opacity: 0.25;
+}
+
+.gauge-bars__bar--lit {
+    opacity: 1;
+}
+
+.gauge-bars--holds .gauge-bars__bar--lit {
+    background-color: var(--color-success);
+}
+
+.gauge-bars--tight .gauge-bars__bar--lit {
+    background-color: var(--color-warning);
+}
+
+.gauge-bars--drops .gauge-bars__bar--lit,
+.gauge-bars--severe-drops .gauge-bars__bar--lit,
+.gauge-bars--does-not-hold .gauge-bars__bar--lit {
+    background-color: var(--color-error);
+}
+
+/* ============================================================
    difficulty-icon
    ============================================================ */
 

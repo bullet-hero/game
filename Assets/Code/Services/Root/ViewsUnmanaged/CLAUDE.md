@@ -29,6 +29,10 @@ inherits it and no Back press reaches it.
   (`<font>` does not work).
 - **`StatsOverlayView`** has three cadences on purpose (sample every tick, text at 10 Hz, level walk
   once a second) - a per-frame rebuild shows up in its own numbers. `Docs/PROFILING.md`.
+- **`BenchmarkOverlayView`** polls `DeviceBenchmarkService.Status` while a stress test runs; the stats
+  overlay is forced on beside it. `Docs/Architecture/PERFORMANCE_RATING.md`.
+- **`BenchmarkWindowView`** is the stress test's window: advice before the run, the result after; closed
+  while the run plays. `DevicePerformanceSection` drives it. `Docs/Architecture/PERFORMANCE_RATING.md`.
 - **`LoadingScreenView`** belongs to neither screen and reads `LoadingScreenService.IsActive` back on
   build - that is what covers the boot. `Docs/Architecture/COMPOSITION.md`.
 

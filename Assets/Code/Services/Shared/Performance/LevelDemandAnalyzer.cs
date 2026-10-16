@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Models.Primitives;
@@ -45,7 +46,8 @@ namespace BH.Services.Shared.Performance
             _playerSettings = playerSettings;
         }
 
-        /// <summary> Without a live player, building into buffers of <paramref name="capacities"/>. </summary>
+        /// <summary> Without a live player, building into buffers of <paramref name="capacities"/>.
+        /// </summary>
         public LevelDemandAnalyzer(LevelPlayerSettings playerSettings, FrameCapacities capacities)
         {
             _playerSettings = playerSettings;
@@ -61,6 +63,29 @@ namespace BH.Services.Shared.Performance
             return Reduce(MeasureWindows(level, ref state, inframe));
         }
 
+        /// <summary> Starts a measurement that <see cref="Step"/> finishes a slice at a time; null when the
+        /// level or its state is not there to measure. The counts are taken here, in one go. </summary>
+        /// <param name="inframe"> The session clock the state's inframe objects were spawned on. </param>
+        public DemandMeasurement Begin(Level level, ref LevelState state, TimeData inframe)
+            => level?.Settings == null || !state.Initialized ? null : BeginUnchecked(level, ref state, inframe);
+
+        /// <summary> Samples the area until <paramref name="budgetMs"/> has passed, at least one frame; true
+        /// once the measurement is finished and <see cref="DemandMeasurement.Windows"/> complete. </summary>
+        public bool Step(DemandMeasurement measurement, ref LevelState state, double budgetMs)
+        {
+            if (measurement.IsDone) return true;
+
+            _inframe = measurement.Inframe;
+            var watch = Stopwatch.StartNew();
+            do
+            {
+                Sample(measurement, ref state, measurement.NextSample++);
+            } while (!measurement.IsDone && watch.Elapsed.TotalMilliseconds < budgetMs);
+
+            if (measurement.IsDone) measurement.Finish();
+            return measurement.IsDone;
+        }
+
         /// <summary> Every window, unreduced: the counts of <see cref="LevelDemandCounter"/> with the area
         /// dimensions filled in. </summary>
         public List<float[]> AnalyzeWindows(Level level, ref LevelState state, TimeData inframe)
@@ -68,7 +93,8 @@ namespace BH.Services.Shared.Performance
                 ? new List<float[]>()
                 : MeasureWindows(level, ref state, inframe);
 
-        /// <summary> Keeps the Pareto front of <paramref name="windows"/>, each with its start time. </summary>
+        /// <summary> Keeps the Pareto front of <paramref name="windows"/>, each with its start time.
+        /// </summary>
         public static LevelDemand Reduce(List<float[]> windows)
         {
             var front = ParetoFront.Reduce(windows, PerformanceRules.MaxDemandWindows, out var exact, out var origins);
@@ -82,12 +108,19 @@ namespace BH.Services.Shared.Performance
         // No Initialized check: a test builds its state by hand, which LevelState cannot mark.
         internal List<float[]> MeasureWindows(Level level, ref LevelState state, TimeData inframe = default)
         {
-            _inframe = inframe;
+            var measurement = BeginUnchecked(level, ref state, inframe);
+            Step(measurement, ref state, double.PositiveInfinity);
+            return measurement.Windows;
+        }
+
+        // No Initialized check, as MeasureWindows.
+        internal DemandMeasurement BeginUnchecked(Level level, ref LevelState state, TimeData inframe)
+        {
             var shaders = state.ShapeInstances.Shaders;
             var windows = LevelDemandCounter.Count(level,
                 shape => shaders.TryGetValue(shape.ObjectId, out var opaque) && opaque);
-            if (windows.Count > 0 && level.Settings.Fps > 0) SampleAreas(level, ref state, windows);
-            return windows;
+            _footprints.Clear();
+            return new DemandMeasurement(level, windows, inframe);
         }
 
         /// <summary> The camera rect of the last built sample - what an area of 1 is. </summary>
@@ -102,45 +135,12 @@ namespace BH.Services.Shared.Performance
             _allocated = false;
         }
 
-        private void SampleAreas(Level level, ref LevelState state, List<float[]> windows)
+        private void Sample(DemandMeasurement measurement, ref LevelState state, int sample)
         {
-            var fps = level.Settings.Fps;
-            var duration = (double)level.Settings.FrameDuration / fps;
-            var rate = PerformanceRules.AreaSamplesPerSecond;
-
-            var transparent = new double[windows.Count];
-            var opaque = new double[windows.Count];
-            var samples = new int[windows.Count];
-            _footprints.Clear();
-
-            for (var s = 0;; s++)
-            {
-                var time = (s + 0.5d) / rate;
-                if (time >= duration) break;
-
-                Build(ref state, FrameUtils.ToFrame((float)time, fps));
-                Measure(ref state, out var transparentArea, out var opaqueArea);
-
-                var first = Math.Max(0,
-                    (int)Math.Ceiling((time - PerformanceRules.WindowSeconds) / PerformanceRules.WindowHopSeconds));
-                var last = Math.Min(windows.Count - 1, (int)Math.Floor(time / PerformanceRules.WindowHopSeconds));
-                for (var w = first; w <= last; w++)
-                {
-                    var (start, end) = DemandWindows.Bounds(w);
-                    if (time < start || time >= end) continue;
-
-                    transparent[w] += transparentArea;
-                    opaque[w] += opaqueArea;
-                    samples[w]++;
-                }
-            }
-
-            for (var w = 0; w < windows.Count; w++)
-            {
-                if (samples[w] == 0) continue;
-                windows[w][(int)DemandDimension.TransparentArea] = (float)(transparent[w] / samples[w]);
-                windows[w][(int)DemandDimension.OpaqueArea] = (float)(opaque[w] / samples[w]);
-            }
+            var time = (sample + 0.5d) / PerformanceRules.AreaSamplesPerSecond;
+            Build(ref state, FrameUtils.ToFrame((float)time, measurement.Fps));
+            Measure(ref state, out var transparentArea, out var opaqueArea);
+            measurement.Add(time, transparentArea, opaqueArea);
         }
 
         private void Measure(ref LevelState state, out double transparentArea, out double opaqueArea)

@@ -25,7 +25,9 @@ namespace BH.Services.Shared.Levels
         Tight = 2,
         DoesNotHold = 4,
         Unknown = 8,
-        All = Holds | Tight | DoesNotHold | Unknown,
+        SevereDrops = 16,
+        Drops = 32,
+        All = Holds | Tight | Drops | SevereDrops | DoesNotHold | Unknown,
     }
 
     /// <summary> Which progress states a level list shows. A level is in exactly one of them. </summary>

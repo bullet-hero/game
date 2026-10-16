@@ -1,0 +1,14 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/StatsStyle.uss"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/BenchmarkStyle.uss"/>
+    <!-- The stress test's readout (BenchmarkOverlayView), top right while it runs; the stats overlay takes
+         the top left. Only the Stop button picks. Every text is filled at runtime. -->
+    <ui:VisualElement name="benchmark-panel" picking-mode="Ignore" class="stats-panel benchmark-panel">
+        <ui:Label text="-" name="benchmark-status-title" picking-mode="Ignore" class="text1 stats-title runtime-text"/>
+        <ui:Label text="-" name="benchmark-status" picking-mode="Ignore" class="text1 stats-line runtime-text"/>
+        <ui:Label text="-" name="benchmark-results-title" picking-mode="Ignore" class="text1 stats-title runtime-text"/>
+        <ui:Label text="-" name="benchmark-results" picking-mode="Ignore" class="text1 stats-line runtime-text"/>
+        <ui:Button text="Stop" name="benchmark-stop" class="btn1 benchmark-stop runtime-text"/>
+    </ui:VisualElement>
+</ui:UXML>

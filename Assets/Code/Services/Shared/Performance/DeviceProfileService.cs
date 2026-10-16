@@ -24,6 +24,10 @@ namespace BH.Services.Shared.Performance
     /// otherwise the reference device of its platform. </summary>
     public sealed class DeviceProfileService : IDisposable
     {
+        // The Editor and a desktop build share the persistent folder and the device, and the Editor runs
+        // many times slower: its measurement in the build's file would score every level too heavy there.
+        private const string EditorFileName = "device_profile_editor.json";
+
         private readonly FileLoaderService _fileLoader;
         private readonly Subject<DeviceProfile> _changed = new();
 
@@ -56,18 +60,16 @@ namespace BH.Services.Shared.Performance
         public async UniTask Load(CancellationToken token = default)
         {
             DeviceProfile profile = null;
-            var path = PathUtils.GetPath(BasePathType.PersistentData, FileNames.DeviceProfileFileName);
+            var path = PathUtils.GetPath(BasePathType.PersistentData, FileName);
             if (File.Exists(path))
             {
                 try
                 {
-                    profile = await _fileLoader.Load<DeviceProfile>(BasePathType.PersistentData,
-                        FileNames.DeviceProfileFileName, token);
+                    profile = await _fileLoader.Load<DeviceProfile>(BasePathType.PersistentData, FileName, token);
                 }
                 catch (NewerGenerationException e)
                 {
-                    BHLogger.LogWarning<DeviceProfileService>(
-                        $"device_profile.json is from a newer build ({e.Message})");
+                    BHLogger.LogWarning<DeviceProfileService>($"{FileName} is from a newer build ({e.Message})");
                 }
             }
 
@@ -77,9 +79,12 @@ namespace BH.Services.Shared.Performance
         /// <summary> Writes a fresh measurement and uses it if it is usable. The caller holds the busy slot. </summary>
         public async UniTask Save(DeviceProfile profile, CancellationToken token = default)
         {
-            await _fileLoader.Save(BasePathType.PersistentData, FileNames.DeviceProfileFileName, profile, token);
+            await _fileLoader.Save(BasePathType.PersistentData, FileName, profile, token);
             Use(profile);
         }
+
+        /// <summary> The file this process reads and writes; the Editor keeps its own. </summary>
+        public static string FileName => Application.isEditor ? EditorFileName : FileNames.DeviceProfileFileName;
 
         /// <summary> Scores a level's demand on this device under its current settings. </summary>
         public ScoreResult Score(LevelDemand demand, UserSettings settings)

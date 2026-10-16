@@ -4,10 +4,12 @@ using BH.Core.Utils;
 using BH.GamePlayer;
 using BH.SDK.Models;
 using BH.SDK.Utils;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Profiling;
 using BH.Shared.Utils;
 using SimpleUITK;
+using UniRx;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Profiling;
@@ -35,6 +37,8 @@ namespace BH.Services.Root.ViewsUnmanaged
 
         private readonly GameData _gameData;
         private readonly LevelPlayer _levelPlayer;
+        private readonly DeviceBenchmarkService _benchmark;
+        private IDisposable _benchmarkRunning;
 
         private readonly Label _frame;
         private readonly Label _objectsTitle;
@@ -51,6 +55,10 @@ namespace BH.Services.Root.ViewsUnmanaged
         private bool _showMemory;
         private bool _showProfiling;
 
+        // The stress test shows every block in the top-left corner, whatever the settings say; the benchmark
+        // overlay takes the other side.
+        private bool _benchmarkForced;
+
         private readonly FrameTimeSampler _sampler = new();
         private readonly StringBuilder _builder = new(256);
 
@@ -58,11 +66,13 @@ namespace BH.Services.Root.ViewsUnmanaged
         private float _sinceLevelRefresh;
         private LevelStats _levelStats;
 
-        public StatsOverlayView(GameData gameData, LevelPlayer levelPlayer, VisualElement root)
+        public StatsOverlayView(GameData gameData, LevelPlayer levelPlayer, DeviceBenchmarkService benchmark,
+            VisualElement root)
             : base(root, ManagedMode.View)
         {
             _gameData = gameData;
             _levelPlayer = levelPlayer;
+            _benchmark = benchmark;
 
             _frame = root.Q<Label>("stats-frame");
             _objectsTitle = root.Q<Label>("stats-objects-title");
@@ -80,6 +90,11 @@ namespace BH.Services.Root.ViewsUnmanaged
             base.InitializeImpl();
 
             _gameData.OnSettingsChanged += OnSettingsChanged;
+            _benchmarkRunning = _benchmark.RunningChanged.Subscribe(running =>
+            {
+                _benchmarkForced = running;
+                Apply(_gameData.Settings);
+            });
             Apply(_gameData.Settings);
         }
 
@@ -87,6 +102,7 @@ namespace BH.Services.Root.ViewsUnmanaged
         {
             base.DisposeImpl();
             _gameData.OnSettingsChanged -= OnSettingsChanged;
+            _benchmarkRunning?.Dispose();
         }
 
         protected override void ShowImpl()
@@ -143,16 +159,17 @@ namespace BH.Services.Root.ViewsUnmanaged
         private void Apply(UserSettings settings)
         {
             var options = settings.Interface;
-            SetVisible(options.StatsActive);
+            var forced = _benchmarkForced;
+            SetVisible(forced || options.StatsActive);
 
-            _showObjects = options.StatsFrameObjects;
-            _showLevel = options.StatsLevelObjects;
-            _showMemory = options.StatsMemory;
+            _showObjects = forced || options.StatsFrameObjects;
+            _showLevel = forced || options.StatsLevelObjects;
+            _showMemory = forced || options.StatsMemory;
 
             // `Profile.Available` is a const, so a release build folds this to false and the block
             // never appears however the setting is left - which is the honest answer there: nothing
             // in that build produces the numbers.
-            _showProfiling = options.StatsProfiling && Profile.Available;
+            _showProfiling = (forced || options.StatsProfiling) && Profile.Available;
 
             // The recorders read nothing while the profiler is off, and off is the ordinary state in
             // a player - so switching the block on is what switches the profiler on. Done here rather
@@ -172,8 +189,9 @@ namespace BH.Services.Root.ViewsUnmanaged
             _sinceRefresh = RefreshInterval;
             _sinceLevelRefresh = LevelRefreshInterval;
 
-            var anchor = UIMath.AlignmentToUIAnchor(
-                new float2(options.StatsAlignmentX, options.StatsAlignmentY));
+            var anchor = UIMath.AlignmentToUIAnchor(forced
+                ? new float2(0f, 1f)
+                : new float2(options.StatsAlignmentX, options.StatsAlignmentY));
 
             Root.style.left = Length.Percent(anchor.x * 100f);
             Root.style.top = Length.Percent(anchor.y * 100f);

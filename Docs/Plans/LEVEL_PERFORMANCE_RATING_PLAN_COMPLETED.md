@@ -1,6 +1,23 @@
 # Level performance rating - plan
 
-> **Progress, 2026-10-15:** phases 1, 2, 3 and 5 and phase 4 step 1 are built and tested. Still open:
+> **Closed by the author, 2026-10-17, as completed - with what phase 4 did not measure named here.**
+> The author asked the executor to finish the rest without further device runs and to choose the
+> missing data. What landed, and on what footing:
+> - `ReferenceDeviceProfiles` is filled. `Pc` is the author's RTX 4060 Ti desktop (its own trusted
+>   profile, measured 2026-10-16 21:17 UTC); `MidAndroid` is the Redmi Note 12 Pro's second clean run,
+>   shipped with `Trusted` false: Instances missed check 6 twice (R² 0.968, 0.959 against 0.98), and the
+>   executor, on the author's delegation, ships it as measured rather than retuning `MinFitR2`.
+> - `WeakAndroid` and `LaptopIGpu` were **never measured**: they are estimates scaled from those two
+>   (`ReferenceDeviceProfiles.IsEstimate`; the factors are the SDK's `Docs/PERFORMANCE_RATING.md`,
+>   "Reference devices"). Measuring such a device and pasting its profile over the estimate is the
+>   whole of replacing one.
+> - Check 7 (mixes) and check 9 (real levels) gained the noise floor (`PassesAdditivity`, `IsFlat`),
+>   both the author's decisions. Check 9 ran on `new-zero-demo` on the PC only; the bot corpus and
+>   every phone were not run through it.
+> - Out of this plan, handed to the release: the CHANGELOG lines (written at release time, from the
+>   diff, by the `changelog` skill).
+>
+> **Progress, 2026-10-15** (kept as the record): phases 1, 2, 3 and 5 and phase 4 step 1 are built and tested. Still open:
 > phase 2 step 4's save-time measurement (needs Play mode, the log line is in place), phase 4 steps 2-5
 > (the author's device runs, recorded in `Docs/Issues/LEVEL_PERFORMANCE_HISTORY.md`), then
 > `ReferenceDeviceProfiles` filled from them. The plan stays active until phase 4 passes.
@@ -18,6 +35,67 @@
 > - The stress test runs from the main menu only (the menu background yields the level slot; any other
 >   open level refuses), with the settings screen hidden so the world renders.
 > - The public page went into every docs language, not `en`/`ru` only (DocsPublic rule 4).
+>
+> **Progress, 2026-10-16:** phase 4's tooling is built, so the author only runs it. Two Editor smoke
+> runs found and fixed a hang (`StressLevelGenerator.PoolFor`, capped by `MaxPool`), a clock mismatch in
+> the analyzer, one-point sweeps (`MinSweepPoints`) and an error logged on every boot without a profile
+> (history, section 0). Deviations, to be reviewed:
+> - Step 3 (additivity) is measured INSIDE the stress test, not by playing generated levels with
+>   `--frame-stats-windows`: three `StressLevelGenerator.CreateMix` levels after the sweeps, measured and
+>   predicted exactly as the sweeps are, one `[benchmark] mix` line each. Same check, no level files to
+>   copy to a phone, and it isolates additivity from the difference between the two measuring paths.
+> - Step 4 (corpus) is computed ON the device: with `--frame-stats-windows` a `FrameStatsWindowCheck`
+>   predicts every window of the played level and logs `[frame-stats-check]` (Spearman, peak error, both
+>   bands, false hold, Jensen gap) when the level closes. The arithmetic is the SDK's
+>   `PerformanceValidation`.
+> - The hop lines of step 1 now sample as the stress test does (`FrameTimingWork.CpuMs`).
+> - Check 6 gained `PerformanceRules.NoiseFloorMs` (a flat sweep, and a thermal check flat both ways,
+>   pass), decided by the executor on the author's delegation; the spec records it.
+>
+> **Phase 2 step 4 failed, then resolved, 2026-10-16.** Inside the save the demand measurement added
+> 4.9x to volcano's save and 13x to maze's (history, section 4); halving the sample rate could not reach
+> 20%. The author chose to measure AFTER the save, a slice per frame (`LevelDemandMeasureService`, which
+> also replaces the on-open `LevelDemandSessionService` and runs in the editor only): the save is back
+> to its own cost. Every level that needs a demand was re-saved.
+>
+> **The first phone run, 2026-10-16** (Redmi Note 12 Pro, a Patch And Run build): every text sweep threw
+> UniText font errors, since a Patch build ships no font payload (`Docs/TROUBLESHOOTING.md`, "Builds"),
+> and the author stopped it. No profile. The author's asks from it, built the same day:
+> - The stress test shows what it does: the full stats overlay top left, `BenchmarkOverlayView` top
+>   right (stage, level, load time, medians, time, a line per check) with a Stop button, worded from
+>   the string table in every language.
+> - One minute at most (`DeviceBenchmarkService.MaxRunSeconds`): four points per sweep spread
+>   geometrically, each point paced to the time left, a heavy count cut by extrapolation above the
+>   sweep's first point, a run past
+>   the limit writes nothing. `BenchmarkVersion` raised, so an older profile is ignored.
+>
+> **The second phone run, a full build, the same day**, finished in 46 s and found three faults of the
+> procedure (history, section 0a): a CPU side reading 0, a sweep whose pool overflowed the phone's frame,
+> and a stop rule that ended every sweep at three points. The last two are fixed; the first logs raw
+> timings for the next run to settle. Phase 4 has no reference profile yet.
+>
+> **The third phone run, 2026-10-17**, settled the CPU side and found the run capped at 30 fps
+> (history, section 0a): the CPU side reads `FrameTimingWork.CpuMs`, a phone runs the stress test at the
+> display's fastest rate, and a sweep is cut to the device's frame before it starts, so no level
+> overflows. Still no reference profile.
+>
+> **The fourth phone run, 2026-10-17, is the first clean one** (history, tables 1-2): drift 0.026 and
+> all three mixes pass (check 7), but **check 6 fails** on two sweeps: Instances R² 0.968 and
+> OpaqueArea R² 0.876 against `PerformanceRules.MinFitR2`. Per step 5 the plan stops here and goes
+> back to the author; no constant was retuned. The author chose to repeat before deciding: the
+> repeat failed Instances again (0.9586) and Effects instead of OpaqueArea (0.9585), drift 0.028, mixes
+> pass. Instances fails reproducibly on this phone; the next device decides whether it is the phone.
+>
+> **The PC run, 2026-10-17** (RTX 4060 Ti, 10.3 s): check 6 passes (lowest 0.9906, every GPU sweep
+> flat), trusted. Check 7 fails twice (0.205, 0.239) on a CPU base measured 0.4 ms high at the run's
+> start, under `PerformanceRules.NoiseFloorMs` in absolute terms (history, table 2). Both failures go
+> back to the author. **Decided 2026-10-17: a mix passes under `PerformanceRules.NoiseFloorMs` in
+> milliseconds too** (`PerformanceValidation.PassesAdditivity`, spec check 7); the PC's mixes all pass.
+>
+> **The PC's demo, 2026-10-17** (check 9, history table 3): the peak landed (3.04 ms predicted, 2.94
+> measured), no false hold, but Spearman 0.594 on a level that moved the frame under 1 ms. **Decided the
+> same day: a flat level skips the rank gate** (`WindowComparison.IsFlat`, spec check 9); the demo passes
+> under it. Still owed: check 9 on the bot corpus, and every check on a phone that moves the frame.
 
 **Goal**: a level's `metadata.json` carries what it demands (`LevelDemand`), the client carries what
 the device can do (`DeviceProfile`, from a stress test or a reference), and every place that shows a
@@ -26,7 +104,7 @@ validation on the reference devices.
 
 ## Context
 
-- **Read `LEVEL_PERFORMANCE_RATING_SPEC.md` first.** It is the design and the argument for it (the
+- **Read `LEVEL_PERFORMANCE_RATING_SPEC_COMPLETED.md` first.** It is the design and the argument for it (the
   dimensions, the formula, the Pareto compression, the nine checks). This plan is the order of work and
   does not restate it.
 - Existing pieces this builds on, all read before writing code:
@@ -61,12 +139,13 @@ starting points the spec's checks may move; docs name the constant, never the va
 | `AreaSamplesPerSecond` | `8` | client sampling rate of the area dimensions |
 | `MaxDemandWindows` | `32` | Pareto front cap before the conservative merge |
 | `AnalyzerVersion` | `1` | raised when a dimension's meaning changes; older demands read as unknown |
-| `BenchmarkVersion` | `1` | the same for device profiles |
+| `BenchmarkVersion` | `2` | the same for device profiles (raised 2026-10-16: four points, one minute) |
 | `ScoreWarning` | `70` | below: holds |
 | `ScoreLimit` | `100` | above: does not hold |
-| `BenchmarkMaxPoints` | `6` | points per sweep |
+| `BenchmarkMaxPoints` | `4` | points per sweep, spread geometrically (was `6` doubling; 2026-10-16) |
 | `MinFitR2` | `0.98` | linearity gate per sweep |
 | `MaxDriftError` | `0.10f` | up vs down slope of the thermal check |
+| `NoiseFloorMs` | `1f` | a sweep rising less is flat: R² and drift not read (added 2026-10-16) |
 | `MaxAdditivityError` | `0.15f` | mixed-level prediction error |
 | `MinRankCorrelation` | `0.8f` | corpus windows, Spearman |
 | `MaxPeakError` | `0.25f` | corpus peak, relative |
@@ -219,6 +298,17 @@ with the device, date and build.
    windows as timestamps.
 4. DocsPublic: a page in `en` and `ru` (what the score means, the bands, the stress test, why a transfer
    drops the profile); thresholds through `values.yaml`, not typed.
+
+> **Phase 5 amended by the author, 2026-10-17**, after the phone runs:
+> - Five bands instead of three, shown as a five-bar gauge on every surface (`GaugeBars`): five bars
+>   are "runs smoothly" (`PerformanceRules.ScoreWarning`), and `ScoreHeavy` and `ScoreSevere` split the
+>   old heaviest band in three. A band is never stored, so the enum was renumbered with no bump. (A
+>   first cut put five bars under 40 and read 4 of 5 for a smooth level on a fast PC; history, table 2.)
+> - The stress test asks first in a window (close other apps, a charger, hands off) and shows its
+>   result in the same window: the demo level's gauge, what limits the device, the preset, the
+>   player's levels per band, Measure Again.
+> - An untrusted profile is used anyway (`DeviceProfile.IsUsable` no longer reads `Trusted`); the
+>   flag only advises measuring again. Check 6 and the drift check still decide `Trusted`.
 
 ## Verification
 

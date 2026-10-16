@@ -40,7 +40,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-ai" class="hint-btn--field"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="performance-container" class="level-hero-row">
-                            <ui:VisualElement name="performance-dot" class="level-performance-dot"/>
+                            <BH.Services.Shared.Elements.GaugeBars name="performance-gauge" class="level-performance-gauge"/>
                             <ui:Label text="" name="performance-line" class="text2 runtime-text level-ai-line"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="missing-container" class="level-hero-row">

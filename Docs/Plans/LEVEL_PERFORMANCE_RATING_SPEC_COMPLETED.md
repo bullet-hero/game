@@ -4,7 +4,7 @@
 dimensionless score where 100 means "exactly the frame budget at the target frame rate". It is computed
 from two parameter sets that never meet on disk: what the level demands, and what the device can do.
 
-The executable sequence is `LEVEL_PERFORMANCE_RATING_PLAN.md`. This file is the design it executes and
+The executable sequence is `LEVEL_PERFORMANCE_RATING_PLAN_COMPLETED.md`. This file is the design it executes and
 the argument for why the design is right; the plan does not restate it.
 
 ## Decisions taken with the author (2026-10-13)
@@ -114,6 +114,10 @@ benchmark share them), plays each through the real `LevelPlayer`, and for each d
    (not fps: vsync quantizes fps, it does not quantize work);
 4. fits `T = c0 + c * n` by least squares, separately for CPU and GPU.
 
+The whole test is bounded to `DeviceBenchmarkService.MaxRunSeconds` (the author's limit, 2026-10-16):
+each point gets the time left over the points left, never fewer than a minimum of frames, and a run
+past the limit writes nothing.
+
 `TransparentArea` is swept down again afterwards; the two slopes are the thermal drift check. Where
 `FrameTimingManager` reports unsupported (some GLES devices), the test falls back to the frame interval
 with vsync off and fits the CPU side only into one combined coefficient; the profile records which.
@@ -139,9 +143,16 @@ criteria are fixed in advance.
    generated stress level must show every off-axis dimension constant.
 6. **Linearity.** R² at or above `PerformanceRules.MinFitR2` on every sweep and residuals without a
    trend. A sweep that fails it means that dimension is not linear, and the model is wrong for it - a stop,
-   not a refit.
+   not a refit. **A flat sweep is exempt**: one whose fitted line rises less than
+   `PerformanceRules.NoiseFloorMs` across its whole range costs nearly nothing on the device, its R² is the
+   noise of the medians, and an error of under that floor at the sweep's largest load is what the
+   coefficient can carry. The thermal check is exempt the same way when both of its passes are flat
+   (decided 2026-10-16, delegated by the author, after the Editor runs of the history's section 0).
 7. **Additivity.** Mixed stress levels (transparent + effects + passes): measured within
-   `PerformanceRules.MaxAdditivityError` of predicted. Otherwise an interaction term is needed.
+   `PerformanceRules.MaxAdditivityError` of predicted, or missing it by less than
+   `PerformanceRules.NoiseFloorMs` (`PerformanceValidation.PassesAdditivity`). Otherwise an interaction
+   term is needed. The floor is the author's decision of 2026-10-17: on a fast PC the whole mix is a
+   1.5 ms frame, where a 0.4 ms drift of the base alone is 26%.
 8. **The known under-estimate.** `max(mean CPU, mean GPU) <= mean(max(CPU, GPU))` (Jensen): when the
    bound side flips inside a window, the model under-reads. Measured in (7) and (9); small when one side
    dominates, which the measurements to date say the GPU does on phones.
@@ -149,7 +160,10 @@ criteria are fixed in advance.
    `--frame-stats` log: Spearman rank correlation of predicted vs measured windows at or above
    `PerformanceRules.MinRankCorrelation`, peak error within `PerformanceRules.MaxPeakError`, and **no
    level predicted to hold that does not** - a false "it runs" costs a player a run, a false "heavy"
-   costs a glance.
+   costs a glance. A level whose measured windows spread less than `PerformanceRules.NoiseFloorMs`
+   (90th percentile less 10th, `WindowComparison.IsFlat`) skips the rank gate: its order is the order
+   of noise, and the peak and the bands still decide (the author's decision of 2026-10-17, after the
+   PC's demo, history table 3).
 
 ## Out of scope
 

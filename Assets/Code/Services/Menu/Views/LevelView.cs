@@ -17,6 +17,7 @@ using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared.Performance;
 using BH.Services.Shared;
+using BH.Services.Shared.Elements;
 using BH.Services.Shared.Levels;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Statistics;
@@ -100,9 +101,8 @@ namespace BH.Services.Menu.Views
 
         private readonly DeviceProfileService _deviceProfiles;
         private readonly VisualElement _performanceContainer;
-        private readonly VisualElement _performanceDot;
+        private readonly GaugeBars _performanceGauge;
         private readonly Label _performanceLine;
-        private string _performanceClass;
 
         public LevelView(GameData gameData, ScopeManager scopeManager,
             LevelAuthorsView authorsView, LevelLicensesView licensesView,
@@ -143,7 +143,7 @@ namespace BH.Services.Menu.Views
             _aiLine = Root.Q<Label>("ai-line");
             _aiContainer = Root.Q<VisualElement>("ai-container");
             _performanceContainer = Root.Q<VisualElement>("performance-container");
-            _performanceDot = Root.Q<VisualElement>("performance-dot");
+            _performanceGauge = Root.Q<GaugeBars>("performance-gauge");
             _performanceLine = Root.Q<Label>("performance-line");
             _missingLine = Root.Q<Label>("missing-line");
             _missingContainer = Root.Q<VisualElement>("missing-container");
@@ -434,14 +434,7 @@ namespace BH.Services.Menu.Views
             _performanceContainer.style.display = band == PerformanceBand.Unknown ? DisplayStyle.None : DisplayStyle.Flex;
             if (band == PerformanceBand.Unknown) return;
 
-            if (_performanceClass != null) _performanceDot.RemoveFromClassList(_performanceClass);
-            _performanceClass = band switch
-            {
-                PerformanceBand.Holds => "level-performance--holds",
-                PerformanceBand.Tight => "level-performance--tight",
-                _ => "level-performance--does-not-hold",
-            };
-            _performanceDot.AddToClassList(_performanceClass);
+            PerformanceText.Show(_performanceGauge, band);
             _performanceLine.text = PerformanceText.Describe(_text, result);
         }
 

@@ -24,6 +24,8 @@
                     <ui:VisualElement class="level-filters-chips">
                         <ui:Button text="Runs smoothly" name="level-filters-performance-holds" class="search-filter level-filters-chip runtime-text"/>
                         <ui:Button text="Tight" name="level-filters-performance-tight" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Frame drops" name="level-filters-performance-drops" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Severe frame drops" name="level-filters-performance-severe-drops" class="search-filter level-filters-chip runtime-text"/>
                         <ui:Button text="Too heavy" name="level-filters-performance-does-not-hold" class="search-filter level-filters-chip runtime-text"/>
                         <ui:Button text="Not measured" name="level-filters-performance-unknown" class="search-filter level-filters-chip runtime-text"/>
                     </ui:VisualElement>
