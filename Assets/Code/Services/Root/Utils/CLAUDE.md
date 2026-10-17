@@ -14,7 +14,8 @@ the layer-wide invariants. This file is folder-local.
   fallback** - an empty slice is valid data (root `CLAUDE.md`).
 - **`ScreenPanel` is the app's one `PanelRenderer` plus its root element** - `PanelRenderer` keeps
   `rootVisualElement` internal, so `RegisterUIReloadCallback` is the only way in. `RootScope.Awake` is
-  its only builder. `Docs/Architecture/COMPOSITION.md`.
+  its only builder. It keeps `DeferredUntilBuilt` out of the first frame; `RestoreDeferred` must run
+  before `Build()`. `Docs/Architecture/COMPOSITION.md`.
 - **`RootChildLifetimeScope` marks each screen's layer `safe-area-bleed`**, or every screen is inset
   twice. `Docs/Architecture/COMPOSITION.md`.
 - **`PlayerUtils.CreateData` is the only place `FrameData` is built from `PlayData`**; both overloads

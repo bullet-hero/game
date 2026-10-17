@@ -130,6 +130,8 @@ namespace BH.Services.Root
                 return;
             }
 
+            // Back before the container queries them; SettingsView detaches its own again in Initialize.
+            _panel.RestoreDeferred();
             Build();
 
             _panel.MarkBuilt();

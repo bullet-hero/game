@@ -46,13 +46,22 @@ def wait_for_menu(timeout_s):
     deadline = time.time() + timeout_s
     try:
         for line in proc.stdout:
-            if 'Show StartMenuView' in line or time.time() > deadline:
-                return
+            if 'Show StartMenuView' in line: return True
+            if time.time() > deadline: return False
     finally:
         proc.kill()
+    return False
 
 
-def capture(out_dir, runs, trace):
+def screen_ready():
+    # A locked or dozing phone never brings the activity up, and the run measures nothing.
+    window = adb('shell', 'dumpsys', 'window', capture_output=True, text=True).stdout
+    power = adb('shell', 'dumpsys', 'power', capture_output=True, text=True).stdout
+    return 'isKeyguardShowing=true' not in window and 'mWakefulness=Awake' in power
+
+
+def capture(out_dir, runs, trace, bh=None):
+    if not screen_ready(): sys.exit('the phone is locked or asleep: unlock it and keep the screen on')
     os.makedirs(out_dir, exist_ok=True)
     for run in range(1, runs + 1):
         adb('shell', 'am', 'force-stop', PACKAGE)
@@ -63,13 +72,14 @@ def capture(out_dir, runs, trace):
             tracer = subprocess.Popen(['adb', 'shell', 'atrace', '-a', PACKAGE, '-t', '16', '-b', '65536',
                                        'gfx', 'view', 'am', 'sched'], stdout=out, text=True)
             time.sleep(1.5)
-        adb('shell', 'am', 'start', '-n', ACTIVITY, stdout=subprocess.DEVNULL)
-        wait_for_menu(40)
+        extra = ['--es', 'bh', bh] if bh else []  # launch arguments: Docs/LAUNCH-ARGUMENTS.md
+        adb('shell', 'am', 'start', '-n', ACTIVITY, *extra, stdout=subprocess.DEVNULL)
+        seen = wait_for_menu(40)
         time.sleep(2)
         if tracer: tracer.wait()
         with open(os.path.join(out_dir, f'run{run}.logcat.txt'), 'w', encoding='utf-8') as log:
             adb('logcat', '-d', '-v', 'epoch', stdout=log, text=True)
-        print(f'run {run} saved')
+        print(f'run {run} saved' + ('' if seen else ' - NO MENU within 40 s, do not use it'))
     adb('shell', 'am', 'force-stop', PACKAGE)
 
 
@@ -188,7 +198,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest='command', required=True)
     p = sub.add_parser('capture'); p.add_argument('out'); p.add_argument('--runs', type=int, default=3)
-    p.add_argument('--trace', action='store_true')
+    p.add_argument('--trace', action='store_true'); p.add_argument('--bh', help='launch arguments, e.g. "--settings"')
     p = sub.add_parser('milestones'); p.add_argument('logs', nargs='+')
     p = sub.add_parser('tree'); p.add_argument('trace')
     p.add_argument('--min-top', type=float, default=40); p.add_argument('--min-child', type=float, default=15)
@@ -200,7 +210,7 @@ def main():
     p = sub.add_parser('calls'); p.add_argument('trace'); p.add_argument('name')
     a = parser.parse_args()
 
-    if a.command == 'capture': capture(a.out, a.runs, a.trace)
+    if a.command == 'capture': capture(a.out, a.runs, a.trace, a.bh)
     elif a.command == 'milestones': milestones(a.logs)
     elif a.command == 'tree': tree(a.trace, a.min_top, a.min_child, a.depth, a.t_from, a.t_to)
     elif a.command == 'under': under(a.trace, a.name, a.depth)

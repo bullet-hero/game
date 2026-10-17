@@ -248,3 +248,43 @@ assumed and did not measure - report it; do not move the detach elsewhere.
 - The stale "The Controls tab's panels ... adopted by SettingsView" comments left in `GameScope.cs`
   (~line 57) and `EditorScope.cs` (~line 380), which describe registrations that now live in
   `RootScope.ConfigureSharedUI`. A separate one-line cleanup, not this plan.
+
+## Execution, 2026-10-17
+
+The warm-up plan failed and was reverted (`BOOT_PROPERTY_BAG_WARMUP_PLAN_FAILED.md`), so the gate's
+"after the warm-up" premise is gone; the author asked for this plan anyway.
+
+Step 0 on the trace of the build WITHOUT the warm-up (`Temp/boot-before-trace`, 2026-10-17): first
+frame `Process Binding Requests` 446 ms minus 198 ms of `AssetBundle.asset` = 248, `Update Binding`
+681, `UIElements.UpdateStyle` 96 - **about 1025 ms traced, the gate passes.**
+
+What the missing warm-up changes, from the UXML (`Root.uxml` 336 bindings, 19 outside settings):
+`Foldout`, `Slider`, `FloatField`, `Tab` and `HintTooltipButton` are bound ONLY inside
+`SettingsScreen.uxml`; `Toggle`, `DropdownField`, `IntegerField` are bound in settings and in the
+menu's screens, `TextField` in the menu only. With settings deferred, those five types build their
+property bags on the FIRST Settings open, and the menu's first binding frame builds the menu's own.
+Step 6's "Opening Settings within 20%" therefore cannot hold for the first open.
+
+**Author's call:** accept the one-off cost. Step 6's Settings-open expectation becomes: the FIRST
+open may cost up to the five bags more (about 300-400 ms traced) and is reported as measured; every
+LATER open stays within 20% of step 0's.
+
+Steps 1-5 as written. `DeferredRootsTests` 5/5; Pinpoint assemblies `Services.Root.Tests` (no
+`5_extreme`) 259/259; `CommentLimitTests` 1/1. Editor Play mode, through `execute_code`: before any
+open `SettingsView.IsDetached` is true; after `Show()` the screen is back at `overlay-host` index 0,
+nine localized tabs, every `Toggle` labelled (the nine empty labels are the status lines code fills);
+hide, show, hide again detaches each time.
+
+Step 6, the same phone. Step 0's Settings-open baseline came from the warm-up build (it opens a screen
+built at boot, as the old build did). Results and the A/B control (`DeferredUntilBuilt` empty, the
+same tree) are in `Docs/Issues/BOOT_TIME_HISTORY.md`, "The settings screen out of the first frame":
+- first frame `Update Binding` 19 calls ✓;
+- step 0's sum 1025 → 430 ms traced ✓;
+- menu 0.44 s sooner (median of 8 against 8). The plan's "smaller than the warm-up plan's step 6"
+  has no reference any more; the A/B replaces it;
+- first Settings open 202 → 559 ms traced, once (the author's accepted cost). LATER opens were not
+  measured on the device - the screen cannot be tapped from `adb` here (the game surface does not
+  screenshot); by construction they are unchanged, since `DetachWhenHidden` already reattached it on
+  every show.
+
+The author checked Settings by hand on the phone, every tab and a second open: all working. Completed.

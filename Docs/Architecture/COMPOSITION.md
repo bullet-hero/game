@@ -111,7 +111,12 @@ reaches it. `ScreenPanel` is what captures it.
 its loaded tree, and the container is handed that rather than the component because the tree is
 reachable only through `RegisterUIReloadCallback`. `ScreenPanel` captures it once, `RootScope.Awake`
 is its only builder, and its two `*HostName` constants name the halves of `Root.uxml` that everything
-else addresses.
+else addresses. Its `DeferredUntilBuilt` names subtrees kept out of the panel's first frame (today the
+settings screen, most of the tree and not open yet): `OnUIReload` takes them out of the fresh tree, and
+`RootScope.BuildWhenPanelReady` calls `RestoreDeferred` right before `Build()`, so the container finds
+the tree it always found and the view detaches its own again in `Initialize`. The cost moves to the
+first open, which builds the property bags of the element types only that screen binds
+(`Docs/Issues/BOOT_TIME_HISTORY.md`).
 
 **`RootScope.Awake` builds the panel and waits for its tree before calling `Build()`** - which is why
 `RootEntryPoint` (and with it `ScopeManager.Boot`) starts a frame or two into the run. Order inside

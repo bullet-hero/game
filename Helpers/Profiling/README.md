@@ -7,6 +7,7 @@ numbers it has produced: `Docs/Issues/BOOT_TIME_HISTORY.md`.
 ```
 python Helpers/Profiling/boot_trace.py capture Temp/boot --runs 3            # logcat per launch
 python Helpers/Profiling/boot_trace.py capture Temp/boot --runs 1 --trace    # plus an atrace
+python Helpers/Profiling/boot_trace.py capture Temp/boot --runs 1 --trace --bh=--settings  # launch args
 python Helpers/Profiling/boot_trace.py milestones Temp/boot/run1.logcat.txt Temp/boot/run2.logcat.txt
 python Helpers/Profiling/boot_trace.py tree Temp/boot/run1.atrace.txt --min-top 40 --min-child 15
 python Helpers/Profiling/boot_trace.py under Temp/boot/run1.atrace.txt "UIElements.UpdateRuntimeBindings"

@@ -1,7 +1,8 @@
 # Boot time on a phone
 
 > **Status:** CJK fallbacks moved out of the boot data, built 2026-10-17; measured on a device in a
-> Debug build (menu 2.2 s sooner). Release numbers and the APK size are not recorded yet.
+> Debug build (menu 2.2 s sooner). The settings screen kept out of the first frame, 2026-10-17 (menu
+> another 0.44 s sooner). Release numbers and the APK size are not recorded yet.
 
 A phone took 10-15 s from launch to the menu. This file holds where that time goes, what was moved
 out of it, and the two measured candidates nobody has touched yet. The plan that did the work is
@@ -92,6 +93,26 @@ Before the frame: `UnityInitApplication` 2.54 s (`Initiliaze Il2cpp` 1.36 s, 1.1
 `Loading Global Managers` 738 ms, of which 477 ms reading `globalgamemanagers` - 3.2 MB plus a
 2.9 MB `.resS`); the scene wait 2.72 s, its loading thread in `Application.Preload Assets` 1.6 s.
 
+### The settings screen out of the first frame
+
+**Scope:** the same phone, `ANDROID_FREE_Debug` from one tree, a control build with
+`ScreenPanel.DeferredUntilBuilt` empty against the real one, installed A, B, A, B; six launches each,
+the first two after an install dropped, so 8 repeat launches per variant; 2026-10-17
+(`Docs/Plans/BOOT_SETTINGS_DETACH_PLAN_COMPLETED.md`).
+
+| median of 8, s | control | settings deferred | moved |
+|---|---|---|---|
+| `Show StartMenuView` | 7.20 | 6.76 | -0.44 |
+| first render - scene loaded | 2.11 | 1.69 | -0.42 |
+| menu - scene loaded | 3.94 | 3.65 | -0.29 |
+
+Traced, one launch each: the first frame's panel update 1750 → 1129 ms, its `Update Binding` 361 → 19
+calls (681 → 171 ms), `Process Binding Requests` without the bundles 248 → 197 ms, `UpdateStyle` 96 →
+62 ms. The next frame grows 621 → 811 ms: the menu's own screens now build the bags of `Toggle`,
+`DropdownField`, `IntegerField` and `TextField`, which settings used to build first. **The first
+Settings open pays for the rest** (`Foldout`, `Slider`, `FloatField`, `Tab`, `HintTooltipButton`):
+`--settings` launch, `Show` + that frame's panel update 41 + 161 → 60 + 499 ms traced, once.
+
 ### Release
 
 | | `TotalTime` (`am start -W`) | Zygote → `Show StartMenuView` | `data.unity3d` |
@@ -112,16 +133,22 @@ Editor, Play mode, Addressables "Use Asset Database", English reader, 2026-10-17
   missing glyph falls to the OS). With the four CJK faces put back in the list before Play mode,
   `TextSettings.m_FallbackOSFontAssetsInitialized` still turned true in frame 1. Scope: Editor Play
   mode, Windows (7 OS fonts), English, 2026-10-17 - the flag, not the cost, was measured.
+- Building the bound element types' property bags on a worker thread during the scene load
+  (`Docs/Plans/BOOT_PROPERTY_BAG_WARMUP_PLAN_FAILED.md`, reverted). It did take them out of the first
+  frame - `Update Binding` 763 → 32 ms traced, 11 types in 625-713 ms, the main thread never waited -
+  but the scene load grew by the same amount (traced wait 2200 → 2847 ms) and the menu did not move
+  (8.48 / 6.70 / 6.49 → 8.61 / 6.50 / 6.84 s). Every app thread runs on CPUs 6 and 7 only, the
+  worker inherits that, and it and `Loading.Preload` woke each other ~330 times each: there is no
+  idle core and no lock-free window during the load. Scope: Debug, repeat launches, this one phone,
+  2026-10-17 - a worker after the menu is up, or on other cores, was not tried.
 
 ## Open
 
-- **The reflected property bags (800 ms traced)** - built once per element type, on the main thread,
-  inside the first frame. `Docs/Plans/BOOT_PROPERTY_BAG_WARMUP_PLAN.md` builds them on a worker
-  during the scene load. Measured: a bag builds off the main thread (Editor, 17-22 ms per type);
-  `PropertyBagStore.s_RegisteredTypes` is a plain `List`, so one writer at a time.
-- **`SettingsScreen.uxml` attached in the first frame** - the bindings' request processing and the
-  styles of 694 of the tree's 1016 elements, for a screen `SettingsView` detaches anyway once it is
-  built. `Docs/Plans/BOOT_SETTINGS_DETACH_PLAN.md`, gated on the warm-up's numbers.
+- **The reflected property bags** - built once per element type, on the main thread, ~70-90 ms
+  each traced. With settings deferred the boot still builds six (two in the first frame, four in the
+  menu's), and the first Settings open five. A worker during the scene load buys nothing (ruled out
+  above).
+- Done: **`SettingsScreen.uxml` out of the first frame** - menu 0.44 s sooner (measured above).
 - **The unmarked ~0.9 s of `RootScope.Build`** - needs markers before anything can be said.
 - **UniText's one-time init (406 ms traced)** inside `RootScope.Build`, via `TextCharacterCache`.
 - **The OS fallback list (195 `FontAsset`s)** - when UI Toolkit builds it is not yet known.

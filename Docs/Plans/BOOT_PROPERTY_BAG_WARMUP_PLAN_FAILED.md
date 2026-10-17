@@ -284,7 +284,7 @@ Expected:
 ## Out of scope
 
 - **`SettingsScreen` attached in the first frame** (request processing and styles of 694 elements):
-  `Docs/Plans/BOOT_SETTINGS_DETACH_PLAN.md`, which waits for this plan's numbers.
+  `Docs/Plans/BOOT_SETTINGS_DETACH_PLAN_COMPLETED.md`, which waits for this plan's numbers.
 - Types bound only in screens the boot does not open (`EditorRoot.uxml`'s
   `BH.Services.GameEditor.UI.DragScaledIntegerField`, which `Services.Root` cannot reference): those
   screens open behind the loading screen.
@@ -293,3 +293,50 @@ Expected:
   `RootScope.Build`, IL2CPP init. All listed under "Open" in `BOOT_TIME_HISTORY.md`.
 - Any code-generated property bag (`[GeneratePropertyBag]`): UI Toolkit's own element types cannot
   be annotated from here.
+
+## Execution, 2026-10-17
+
+Steps 2-5 done; step 7's COMPOSITION.md and `Utils/CLAUDE.md` lines done. Steps 1 and 6 are open:
+the phone is connected but locked (PIN), so nothing could be launched on it, and step 6 needs the
+author's new Debug build. Step 1 must still run on the OLD build, before the new one is installed.
+
+- `BindingPropertyBagsTests` 3/3; its parse, replayed through `execute_code`, walks 40 UXML files and
+  finds 386 bindings over exactly the 11 types in `BootTypes`.
+- Pinpoint assemblies `Services.Root.Tests` (no `5_extreme`) 257/257; `CommentLimitTests` 1/1.
+- Editor Play mode: `[BindingPropertyBags]: Property bags: 11/11 types in 0 ms, started 22 ms before
+  the panel, main thread waited 0 ms`, then the menu as before (the Editor already holds the bags).
+- `Helpers/Profiling/boot_trace.py capture` now refuses a locked or dozing phone, and marks a run whose
+  menu never showed - the first baseline attempt ran against the lock screen and measured nothing.
+
+### Steps 1 and 6 on the phone, 2026-10-17
+
+Old build (lastUpdate 13:00) against the new one built from this tree, both `ANDROID_FREE_Debug`,
+repeat launches. Seconds from Zygote; three untraced runs, then the traced one.
+
+| Stage | Before | After |
+|---|---|---|
+| graphics | 3.65 / 2.56 / 2.37, traced 2.99 | 4.00 / 2.48 / 2.51, traced 2.93 |
+| scene | 4.37 / 3.15 / 2.95, traced 4.39 | 4.81 / 3.19 / 3.31, traced 4.93 |
+| first render | 6.66 / 5.06 / 4.85, traced 7.41 | 6.83 / 4.78 / 5.03, traced 7.52 |
+| first render - scene | 2.29 / 1.91 / 1.90, traced 3.03 | 2.02 / 1.59 / 1.73, traced 2.59 |
+| menu | 8.48 / 6.70 / 6.49, traced 9.85 | 8.61 / 6.50 / 6.84, traced 10.10 |
+
+- `calls "Update Binding"`: before 415 calls, 763 ms, ten of 52-95 ms; after 415 calls, 32 ms,
+  slowest 4.1 ms. `UpdateRuntimeBindings` 1134 → 550 ms traced. The bags are what the plan said.
+- Log: `11/11 types in 625 / 648 / 713 ms, started 1192 / 1021 / 1132 ms before the panel, main
+  thread waited 0 ms` (traced: 1386 ms, 2507 ms before). No crash.
+- **The `first render - scene` criterion fails (-0.25 s untraced, needed -0.4), and the menu does
+  not move.** The scene load grew by what the first frame lost: traced `WaitForAsyncOperationToComplete`
+  2200 → 2847 ms, `PanelSettings.TickScheduledActions` 1139 → 553 ms.
+- Why, from the sched events of the traced runs: every app thread (main, `Loading.Preload`,
+  `UnityGfxDeviceW`, both `Job.Worker`s, and the new worker, which inherits the affinity) runs only
+  on CPUs 6 and 7, before and after. During the worker's 1390 ms the main thread ran 181 ms, and the
+  worker and `Loading.Preload` woke each other 358 and 307 times (before: `Loading.Preload` was woken
+  65 times by the main thread, at most 19 by anyone else) - lock hand-offs as well as two cores shared.
+
+Stopped here: the plan's verification fails and the fix is not in the plan.
+
+**Failed, reverted by the author's call (2026-10-17).** `BindingPropertyBags`, its tests, the
+`RootScope` line and the COMPOSITION.md / `Utils/CLAUDE.md` lines are gone; the measurement is in
+`Docs/Issues/BOOT_TIME_HISTORY.md`, "Hypotheses ruled out". What stays: `boot_trace.py`'s
+locked-phone check.
