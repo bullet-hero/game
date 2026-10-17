@@ -1,5 +1,10 @@
 # Generating the validation walk
 
+**Status:** COMPLETED. Executed 2026-09-03 (see "What shipped"), closed 2026-10-17, when the
+acceptance test was re-run: `Core.Tests.ValidationParityTests`, both cases pass against
+`Docs/validation-baselines/`. Step 5's second half stays undone on purpose, see below. The two items
+under "Not in scope" are still open and belong to no plan.
+
 ## Why
 
 `RuleAnalyzer.AnalyzeRecursive` is a reflection walk. Per object it calls

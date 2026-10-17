@@ -14,6 +14,7 @@ using BH.Services.Shared.Steam.Discord;
 using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Performance;
+using BH.Shared.Localization;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
 using Cysharp.Threading.Tasks;
@@ -42,16 +43,25 @@ namespace BH.Services.Root
         private readonly AchievementsService _achievements;
         private readonly AvatarSkinService _skins;
         private readonly DeviceProfileService _deviceProfiles;
+        private readonly UiFallbackFontService _uiFonts;
+        private readonly LocalizationService _localization;
 
         private readonly CompositeDisposable _disposables = new();
+
+        /// <summary> Frames the first screen gets to render before the background font load starts
+        /// competing with it. </summary>
+        private const int FramesBeforeFallbackLoad = 2;
 
         public RootEntryPoint(GameData gameData, ScopeManager scopeManager,
             PlayerService playerService, FileLoaderService fileLoader, ControlService controls,
             StatisticsService statistics, LaunchArgsService launchArgs, UserLogger logger,
             BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
             ProfileTransferService profileTransfer, CloudSyncService cloud, AchievementsService achievements,
-            AvatarSkinService skins, DeviceProfileService deviceProfiles)
+            AvatarSkinService skins, DeviceProfileService deviceProfiles, UiFallbackFontService uiFonts,
+            LocalizationService localization)
         {
+            _uiFonts = uiFonts;
+            _localization = localization;
             _deviceProfiles = deviceProfiles;
             _skins = skins;
             _cloud = cloud;
@@ -99,6 +109,10 @@ namespace BH.Services.Root
 
             await LoadSettings();
 
+            // A CJK reader's whole interface is drawn from these faces, so the first screen waits for them;
+            // anyone else's boot does not pay for them (Docs/Architecture/CJK_FONTS.md).
+            if (HanScript.ReadsCjk(_localization.Current)) await _uiFonts.LoadAsync(cancellation);
+
             // After the settings and before the first screen: the menu draws level cards with
             // progress on them, so the device-wide file has to be readable by the time it does.
             // A missing file is a fresh player rather than an error, so nothing here can fail.
@@ -118,6 +132,7 @@ namespace BH.Services.Root
             // The command line only picks the first screen; that screen resolves the level and autoplay
             // itself. An argument naming nothing bootable resolves to null and the ordinary boot key applies.
             _scopeManager.Boot(_launchArgs.BootScopeKey);
+            LoadFallbacksAfterFirstScreenAsync(cancellation).Forget();
 
             // On every launch while the newer files are still there - the mode is never persisted,
             // so neither is the answer. It opens over whatever screen booted.
@@ -127,6 +142,20 @@ namespace BH.Services.Root
             // Achievements derive from what the cloud left, with Steam's record already reachable.
             await steam;
             StartLateAsync().Forget();
+        }
+
+        /// <summary> Loads the CJK fallbacks once the first screen is up; a no-op for a CJK reader,
+        /// whose boot already waited for them. </summary>
+        private async UniTaskVoid LoadFallbacksAfterFirstScreenAsync(CancellationToken cancellation)
+        {
+            try
+            {
+                await UniTask.DelayFrame(FramesBeforeFallbackLoad, PlayerLoopTiming.PostLateUpdate, cancellation);
+                await _uiFonts.LoadAsync(cancellation);
+            }
+            catch (OperationCanceledException)
+            {
+            }
         }
 
         private async UniTaskVoid StartLateAsync()

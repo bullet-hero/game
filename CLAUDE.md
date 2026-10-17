@@ -328,6 +328,7 @@ Read the row that matches the question you arrived with.
 | How does a file get in or out on Android? Why is there no storage permission? | `Docs/Architecture/ANDROID_STORAGE.md` |
 | Why does every screen have a margin? What are `safe-area-bleed` and the radius rungs? | `Docs/Architecture/UI_LAYOUT.md` |
 | Why does Android ship Vulkan plus a GLES3 fallback? Where did the black screen come from? | `Docs/Issues/ANDROID_GRAPHICS_API_HISTORY.md` |
+| Why does the game take seconds to open on a phone? What loads before the first frame? | `Docs/Issues/BOOT_TIME_HISTORY.md` |
 | Can the player turn the phone over? Who decides the axis? | `Docs/Architecture/SCREEN_ORIENTATION.md` |
 | How is a keyboard shortcut resolved and rebound? | `Docs/Architecture/KEYBINDINGS.md` |
 | How is the avatar steered? What are the four devices and three modes? | `Docs/Architecture/CONTROLS.md` |

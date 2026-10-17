@@ -8,7 +8,7 @@ docked panel changes.
 
 ## Context
 
-`Docs/Plans/UI_PANEL_COST_PLAN.md` is the finding, the mechanism and the list of what detaching breaks.
+`Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md` is the finding, the mechanism and the list of what detaching breaks.
 Read its "Where detaching breaks" and "What is done" sections before starting. In short:
 
 - `View.DetachWhenHidden` (`Assets/Plugins/SimpleUITK/View.cs:65`) is a protected virtual bool.
@@ -55,7 +55,7 @@ Modified:
 - `Assets/Code/Services/GameEditor/Views/EditorSettingsView.cs` - guard `Tick`.
 - The views listed in steps 5-7 - one override each.
 - `Assets/Code/Services/Shared/Tests/ViewDetachTests.cs` - two cases.
-- `Docs/Plans/UI_PANEL_COST_PLAN.md` - correct the stale facts listed in step 9.
+- `Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md` - correct the stale facts listed in step 9.
 
 ## Steps
 
@@ -141,7 +141,7 @@ In `BeatWindowView.cs`:
 // A window that stays closed for most of a session. Its strip lives on the scheduler, which
 // pauses while detached and resumes on attach - BaseTimelineView's visibility latch already
 // handles "reattached without having been seen hidden", and its two out-of-scheduler guards
-// check the panel (IsOnScreen). Docs/Plans/UI_PANEL_COST_PLAN.md sets the conditions.
+// check the panel (IsOnScreen). Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md sets the conditions.
 protected override bool DetachWhenHidden => true;
 ```
 
@@ -238,7 +238,7 @@ three attributes (`[Author(Metadata.Author.Vertoker)]`, `[Category(Metadata.Cate
 
 ### 9. Correct the finding document
 
-In `Docs/Plans/UI_PANEL_COST_PLAN.md`, "What is done" and "What is left":
+In `Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md`, "What is done" and "What is left":
 
 - "Ten windows opted in" becomes the real list: the twelve from Context plus what this plan added.
 - "nine cases" becomes the current `ViewDetachTests` count.
@@ -249,7 +249,7 @@ In `Docs/Plans/UI_PANEL_COST_PLAN.md`, "What is done" and "What is left":
   - Also correct its facts: the poll is `_visibilityPoll`, not `_hiddenRetry`.
   - `BeatTimelineView` has no `.Every(...)` arrow sync.
 - Remove the stale line numbers of `EditorScreen.uxml` (`:1836`, `:1851`) rather than updating them.
-- Add one line under "What is left": "The rollout is `UI_PANEL_DETACH_ROLLOUT_PLAN.md`; what it
+- Add one line under "What is left": "The rollout is `UI_PANEL_DETACH_ROLLOUT_PLAN_COMPLETED.md`; what it
   deliberately skipped is listed there."
 
 ## Verification
@@ -293,9 +293,17 @@ In `Docs/Plans/UI_PANEL_COST_PLAN.md`, "What is done" and "What is left":
   the scheduler (`LevelHistoryView`, `RawView`) pass it; that work waits for the next show.
 - Step 9: the finding document's real count is fifteen first-pass views (the Context list), not
   twelve; 57 views are opted in now.
-- **Verification step 2 not run yet**: the Editor was blocked by a compile error in another
-  session's file (`GamePlayer/Tests/CollidersOnlyMathTests.cs(72,13): CS1654`). The same Bee log
-  shows no error in any file this plan touched. The plan stays active until the run passes.
+- Verification step 2 could not run on 2026-09-30: the Editor was blocked by a compile error in
+  another session's file (`GamePlayer/Tests/CollidersOnlyMathTests.cs(72,13): CS1654`).
+
+## Verification run (2026-10-17)
+
+- Step 1: no `error CS` in the console after a forced refresh.
+- Step 2, Pinpoint assemblies `Services.Shared.Tests` + `Services.GameEditor.Tests` (`1_very_easy`
+  … `4_hard`): 2537/2537 passed, 16.5 s. Pinpoint `ViewDetachTests`: all fourteen cases pass, both
+  `HostPanel` cases among them. The "two higher than before" comparison was not possible any more -
+  the baseline total from before the plan was never recorded.
+- Step 3 (by hand) is the author's and has not been done.
 
 ## Out of scope
 

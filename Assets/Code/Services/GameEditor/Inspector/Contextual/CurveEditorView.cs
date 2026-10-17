@@ -170,7 +170,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         }
 
         // A window that stays closed for most of a session, and nothing in it lives on the
-        // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
+        // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md sets for this.
         protected override bool DetachWhenHidden => true;
 
         // Escape closes it, subscribed while shown and dropped when hidden - the shape every

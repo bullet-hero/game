@@ -12,7 +12,7 @@ the manual checks at the end are undone. Every code step landed and the suite is
   `ReleaseAll` on a hidden timeline are all in, tested and documented.
 - **Steps 0 and 5 did not run.** Step 0 was skipped on the author's call; Step 5 needs the same Play
   mode session. So **nothing here has been shown to make the editor faster** - the mechanism is
-  measured (`UI_PANEL_COST_PLAN.md`), this particular fix to it is not. No
+  measured (`UI_PANEL_COST_PLAN_COMPLETED.md`), this particular fix to it is not. No
   `Docs/Issues/TIMELINE_COST_HISTORY.md` was written, because there are no numbers to protect yet.
 - **Two things came out differently from the plan**, both recorded in place below: the cover test is
   the conservative reading (a shared edge alone does not count, so what is culled is exact duplicates
@@ -25,7 +25,7 @@ the manual checks at the end are undone. Every code step landed and the suite is
   `TimelineElementPoolTests.APoolWhoseElementsWereNeverParented_SurvivesTheCap`.
 
 Takes the last open Hard item of `Docs/Plans/FIXES_4_PLAN.md`. It is the continuation
-`Docs/Plans/UI_PANEL_COST_PLAN.md` names in its own "What is left": *"the hidden TABS, which are
+`Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md` names in its own "What is left": *"the hidden TABS, which are
 probably what is left of the mass... This is the virtualization job, and it is where the next
 measurement should look first."*
 
@@ -49,7 +49,7 @@ resolution, a layout entry, a clipping context and a draw range, every frame, to
 
 **2. A released element never leaves the panel.** `Assets/Code/Shared/Collections/TimelineElementPool.cs`
 states as its central invariant that an element is added to the hierarchy exactly once and never
-removed - "release" is `display: none`. `UI_PANEL_COST_PLAN.md` measured what that costs:
+removed - "release" is `display: none`. `UI_PANEL_COST_PLAN_COMPLETED.md` measured what that costs:
 `display: none` takes a subtree out of layout and out of drawing but **not out of the panel**, and
 the `UpdatePanels` walk still visits it. 18 211 hidden elements were worth 3.98 ms of `UpdatePanels`
 and 4.57 ms of main thread. The pool has no cap and never shrinks, so one unfold pays for the rest
@@ -416,7 +416,7 @@ learned from the first element that passes through `Detach`.
 
 Rewrite it in English (the file is currently Russian - Rule 3: in-repo text is English). It has to
 carry three things: that `display` toggling is still the cheap path and stays the default; that
-`display: none` does **not** take an element out of `UpdatePanels`, with the `UI_PANEL_COST_PLAN.md`
+`display: none` does **not** take an element out of `UpdatePanels`, with the `UI_PANEL_COST_PLAN_COMPLETED.md`
 numbers as the reason a cap exists at all; and that re-attaching costs one `Add` paid only by a peak
 that exceeded the cap.
 
@@ -504,7 +504,7 @@ If the numbers hold up, lift both tables into a new `Docs/Issues/TIMELINE_COST_H
 what `Docs/Plans/README.md` asks for: *"If the work produced measurements worth protecting from
 being re-run, those go into an `Issues/*_HISTORY.md`, and the plan links to it."* Follow
 `Docs/Issues/README.md` for the status line and the scope line. Link it from
-`Docs/Plans/UI_PANEL_COST_PLAN.md`'s "What is left" (the hidden-tabs bullet) and from this plan.
+`Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md`'s "What is left" (the hidden-tabs bullet) and from this plan.
 
 If a number does **not** move - most plausibly because the 40-45 ms is dominated by something this
 plan never touched - **stop and say so** rather than improvising a third fix. That is the failure
@@ -567,9 +567,9 @@ Editor screen, a ~1000-object level, Play mode:
 ## Out of scope
 
 - **`FrameHierarchyView`** and the rest of the docked panels. They have the same disease and
-  `UI_PANEL_COST_PLAN.md` already names them; this plan is the timeline only.
+  `UI_PANEL_COST_PLAN_COMPLETED.md` already names them; this plan is the timeline only.
 - **Detaching a hidden tab's whole subtree**, the `View.DetachWhenHidden` mechanism. That is the
-  other half of `UI_PANEL_COST_PLAN.md`'s "What is left" and is blocked on the timeline no longer
+  other half of `UI_PANEL_COST_PLAN_COMPLETED.md`'s "What is left" and is blocked on the timeline no longer
   depending on the scheduler - which Step 4 makes *more* true, not less, but the work itself is a
   separate plan.
 - **The 1-2 s hitch's own cause.** Unfolding rebuilds the timeline and the hierarchy from the level;

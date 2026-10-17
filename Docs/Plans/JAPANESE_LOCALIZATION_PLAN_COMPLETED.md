@@ -237,3 +237,10 @@ For the author:
 - The five timeline tab abbreviations (`音 演出 面 個別 型`) and other labels wider than `en` need a look in the
   running editor (step G).
 - `zh` keeps a stale TEXT-STYLE §8 "Links" row (`/en/`, "there is no `DocsPublic/zh/`") - untouched here.
+
+## Closed (2026-10-17)
+
+Closed by the author with step G never run as a scripted check: Japanese shipped and the Korean plan was
+built on top of it. The native review stays owed (`Docs/Architecture/LOCALIZATION.md`, 9c). Step A5 no
+longer describes the tree: the panel's fallback list is built at runtime by `UiFallbackFontService` since
+`Docs/Plans/BOOT_CJK_FONTS_PLAN.md` (`Docs/Architecture/CJK_FONTS.md`).

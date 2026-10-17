@@ -1,9 +1,13 @@
 # The editor screen's UI panel cost
 
 **99.4% of the editor screen's UI tree is closed windows, and walking them costs 4.6 ms of main
-thread every frame.** The mechanism is in (`View.DetachWhenHidden`) and turned on for ten windows;
-what is left is the rest of them and the docked panels, which need a different fix - see
-"What is done" at the end.
+thread every frame.** The mechanism is in (`View.DetachWhenHidden`) and turned on for every closed
+window that is safe to detach (`UI_PANEL_DETACH_ROLLOUT_PLAN_COMPLETED.md`). The docked panels and
+tabs need a different fix and are not this plan's - see "What is left" at the end.
+
+**Status:** COMPLETED 2026-10-17. The finding, the mechanism and the rollout landed and are tested.
+Not done, and not part of it: virtualizing the docked panels (the timeline half went to
+`TIMELINE_ELEMENT_COST_PLAN_COMPLETED.md`) and re-measuring what shipped.
 
 ## The finding
 
@@ -191,7 +195,7 @@ opens. Cosmetic, but visible.
     `SearchPickerView`, `ThemeRefSelectorView`, `CurveEditorView`, `GradientEditorView`,
     `StringLocalizedEditorView`. Each was checked against (3) and (6): none uses
     `element.schedule`, none reads `resolvedStyle`, `worldBound` or `layout` when shown.
-  - `UI_PANEL_DETACH_ROLLOUT_PLAN.md` added the rest: `BeatWindowView`; the root overlays
+  - `UI_PANEL_DETACH_ROLLOUT_PLAN_COMPLETED.md` added the rest: `BeatWindowView`; the root overlays
     `ErrorView`, `QuickSetupView`, `DangerousActionView`, `LevelDeleteView`, `StorageConsentView`,
     `TutorialOfferView`, `UpdateRequiredView`, `HintWindowView`, `StatsOverlayView`; the resource
     editors `ShapeEditorView`, `ThemeEditorView`, `EffectEditorView`; `UnsavedChangesView`; every
@@ -208,7 +212,8 @@ opens. Cosmetic, but visible.
 
 ## What is left
 
-- **The rollout is `UI_PANEL_DETACH_ROLLOUT_PLAN.md`; what it deliberately skipped is listed there.**
+- **The rollout is `UI_PANEL_DETACH_ROLLOUT_PLAN_COMPLETED.md`; what it deliberately skipped is
+  listed there** (`CommunityView`, the resource conflict views, the menu/game/sandbox screens).
 - **`beat-view` is opted in now**, via `IsOnScreen` and `FlushPendingCommit`. `beat-strip` -
   `BeatTimelineView`, a `BaseTimelineView` with the `_visibilityPoll` parent-chain poll and no
   `.Every(...)` arrow sync of its own - lives inside it (`EditorScreen.uxml`). The poll pauses while
@@ -220,7 +225,9 @@ opens. Cosmetic, but visible.
   timeline five, one visible in each, and every hidden timeline tab holds a clip per object of the
   level. Those are hidden by `TabView` writing `display`, not by `View.Hide`, so nothing here reaches
   them - and each one rests on `_visibilityPoll` besides. This is the virtualization job, and it is
-  where the next measurement should look first.
+  where the next measurement should look first. The timeline tabs were taken by
+  `TIMELINE_ELEMENT_COST_PLAN_COMPLETED.md` (a hidden timeline gives its pooled clips up); the
+  hierarchy and the inspector tabs are untouched.
 - **A measurement of what shipped.** The 4.6 ms figure comes from detaching EVERY hidden subtree,
   including the tabs; the windows and the three screens are a part of that, not all of it. Nothing
   has been measured since.

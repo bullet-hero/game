@@ -425,7 +425,7 @@ namespace BH.Services.Root.Views
 
         // The biggest closed subtree in the game and closed on EVERY screen (the menu: 2293 of 2329
         // elements). Detaching needs nothing on the scheduler and no geometry reads on show:
-        // Docs/Plans/UI_PANEL_COST_PLAN.md.
+        // Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md.
         protected override bool DetachWhenHidden => true;
 
         protected override void ShowImpl()

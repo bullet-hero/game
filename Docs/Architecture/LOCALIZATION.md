@@ -456,7 +456,7 @@ answer to "which script" - the font fallback, UniText and `SiteLinks` all ask it
 ## 9c. Japanese (`ja`)
 
 `ja.yaml` is fully translated (every key, machine-drafted by batch against `en` with `ru` as the
-second source; a native review is still owed - `Docs/Plans/JAPANESE_LOCALIZATION_PLAN.md`). It is
+second source; a native review is still owed - `Docs/Plans/JAPANESE_LOCALIZATION_PLAN_COMPLETED.md`). It is
 translated, not generated, and follows the same four mechanisms as `zh`:
 
 - **Its term base is `DocsPublic/game/ja-glossary.md`.** `LocalizationGlossaryTests` runs once per

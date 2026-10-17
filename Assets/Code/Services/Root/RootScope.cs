@@ -376,6 +376,7 @@ namespace BH.Services.Root
             builder.Register<LocalizationTextService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LocalizedBinder>(Lifetime.Singleton).AsSelf();
 
+            builder.Register<UiFallbackFontService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<SettingsApplier>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             // F11: here and not in a screen, because the window outlives every screen. Own

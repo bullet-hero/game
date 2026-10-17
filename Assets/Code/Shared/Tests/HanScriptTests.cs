@@ -54,5 +54,25 @@ namespace BH.Shared.Tests
         {
             Assert.AreEqual(expected, HanScript.Tag(code));
         }
+
+        [TestCase("zh", true)]
+        [TestCase("zh-TW", true)]
+        [TestCase("ja", true)]
+        [TestCase("ja-JP", true)]
+        [TestCase("ko", true)]
+        [TestCase("ko-KR", true)]
+        [TestCase("KO", true)]
+        [TestCase("en", false)]
+        [TestCase("ru", false)]
+        [TestCase("jv", false)]
+        [TestCase("", false)]
+        [TestCase(null, false)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ReadsCjk_IsHanOrKorean(string code, bool expected)
+        {
+            Assert.AreEqual(expected, HanScript.ReadsCjk(code));
+        }
     }
 }

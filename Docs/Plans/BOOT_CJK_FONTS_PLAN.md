@@ -380,3 +380,24 @@ rather than work around it.
   ideographs and kana across faces.
 - **Moving JetBrains Mono** or any other face the first frame draws with.
 - Public docs and the changelog: nothing a player reads changes.
+
+## Execution, 2026-10-17
+
+Steps 2-11 and 13 done; steps 1 and 12 (the phone) are the author's and still open, so the file keeps
+no suffix until they are.
+
+- Step 3: `CreateGroup` got the template's schemas AND the two types, so the console logged "Cannot
+  add multiple schemas of the same type" twice; the group holds exactly two schemas, 8 entries, the
+  local paths of `Localization-Assets-Shared`, `LZ4`, `PackTogether`.
+- Step 5: `Tools/AssemblyBuilder/Build All` regenerated EVERY project asmdef, not only
+  `Services.Root`'s - the AssemblyBuilder assets have drifted from the files (every asmdef gained
+  `Unity.Profiling.Core`, `Specifics.Shared.Tests` lost four references). All of them were restored
+  from git and `Services.Root.asmdef` got only the three GUIDs by hand. The drift was then fixed in
+  the builders: `Unity.Profiling.Core` moved to `Shared.asset`'s private parents, and
+  `Specifics.Shared.Tests.asset` takes `Shared.Tests.asset` as a public parent, as `Core.Tests` does.
+  Build All is now a fixed point; it dropped `Specifics.Steam`'s unused `Unity.Profiling.Core`.
+- Step 11: Pinpoint `HanScriptTests` + `UiFallbackFontsTests` 53/53; Pinpoint assemblies
+  `Shared.Tests` + `Services.Root.Tests` (no `5_extreme`) 1244/1244; `AsyncDisciplineTests` 2/2.
+- Step 12, Editor, observation 1 only (English, Asset Database): `CJK fallbacks loaded: 4/4 in 424 ms`
+  after `Show StartMenuView`, order SC, TC, JP, KR, each Regular's slot 700 its Bold; after exiting
+  Play mode the asset's list is 0 and `PanelTextSettings.asset` has no new diff.

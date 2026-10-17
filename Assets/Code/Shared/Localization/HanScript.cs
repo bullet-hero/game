@@ -19,6 +19,15 @@ namespace BH.Shared.Localization
             return string.Equals(primary, "ja", StringComparison.OrdinalIgnoreCase) ? "ja" : null;
         }
 
+        /// <summary> Whether a reader of <paramref name="code"/> reads a CJK script: any <see cref="Tag"/>,
+        /// or Korean, which writes no Han and is therefore null there. </summary>
+        public static bool ReadsCjk(string code)
+        {
+            if (Tag(code) != null) return true;
+            if (string.IsNullOrEmpty(code)) return false;
+            return string.Equals(code.Split('-', '_')[0], "ko", StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <summary> Whether a code names Chinese written in Traditional characters: an explicit
         /// <c>Hant</c> script, or no script and a region that writes Traditional (TW, HK, MO). An
         /// explicit <c>Hans</c> wins over any region; a bare <c>zh</c> is Simplified. </summary>

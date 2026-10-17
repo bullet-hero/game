@@ -247,7 +247,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         // Closed most of a session: the strip lives on the scheduler, which pauses while detached;
         // BaseTimelineView's latch handles reattach and its guards check IsOnScreen
-        // (Docs/Plans/UI_PANEL_COST_PLAN.md).
+        // (Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md).
         protected override bool DetachWhenHidden => true;
 
         protected override void HideImpl()

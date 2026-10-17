@@ -1,6 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Threading;
 using BH.Core.Services;
 using BH.GamePlayer;
 using BH.SDK;
@@ -11,11 +10,10 @@ using BH.Services.Shared;
 using BH.Services.Shared.Controls;
 using BH.Shared.Localization;
 using BH.Shared.Logging;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
-using UnityEngine.TextCore.Text;
-using UnityEngine.UIElements;
 using VContainer.Unity;
 
 namespace BH.Services.Root.Services
@@ -30,11 +28,7 @@ namespace BH.Services.Root.Services
         private readonly AudioApplier _audio;
         private readonly ControlService _controls;
         private readonly LocalizationTextService _localizedText;
-        private readonly PanelSettings _panelSettings;
-
-        /// <summary> The panel's fallback list as the asset authored it, captured on the first
-        /// reorder so <see cref="Dispose"/> can hand the shared asset back unchanged. </summary>
-        private List<FontAsset> _authoredFallbacks;
+        private readonly UiFallbackFontService _uiFonts;
 
         /// <summary> <c>UniTextSettings.Language</c> as the asset authored it, captured on the first
         /// write for the same reason. </summary>
@@ -44,7 +38,7 @@ namespace BH.Services.Root.Services
 
         public SettingsApplier(GameData gameData, LocalizationService localization, LevelPlayer player,
             AntiAliasingApplier antiAliasing, DisplayApplier display, AudioApplier audio,
-            ControlService controls, LocalizationTextService localizedText, PanelSettings panelSettings)
+            ControlService controls, LocalizationTextService localizedText, UiFallbackFontService uiFonts)
         {
             _gameData = gameData;
             _localization = localization;
@@ -54,7 +48,7 @@ namespace BH.Services.Root.Services
             _audio = audio;
             _controls = controls;
             _localizedText = localizedText;
-            _panelSettings = panelSettings;
+            _uiFonts = uiFonts;
         }
 
         public void Initialize()
@@ -116,6 +110,27 @@ namespace BH.Services.Root.Services
             if (_gameData.ValidLevel)
                 _gameData.LevelState.Texts.RefreshLanguage();
 
+            // A switch to a CJK language before the boot's background load finished would shape the
+            // new strings before their faces exist.
+            if (HanScript.ReadsCjk(_localization.Current) && !_uiFonts.Loaded)
+            {
+                RepaintLanguageAfterFontsAsync().Forget();
+                return;
+            }
+
+            RepaintLanguage();
+        }
+
+        private async UniTaskVoid RepaintLanguageAfterFontsAsync()
+        {
+            await _uiFonts.LoadAsync(CancellationToken.None);
+            RepaintLanguage();
+        }
+
+        /// <summary> Everything after the language itself: fallback order, locale, listeners and the
+        /// glyph cache. </summary>
+        private void RepaintLanguage()
+        {
             // Before the locale, so the text every binding repaints with the new strings is already
             // shaped against the new fallback order.
             ApplyHanFallbackOrder();
@@ -170,18 +185,9 @@ namespace BH.Services.Root.Services
             BHLogger.Log<SettingsApplier>($"Set UI locale: {locale.Identifier.Code}");
         }
 
-        // Han unification: the FONT picks the regional form of a shared ideograph, and the panel's
-        // fallback list is authored SC, TC, JP, so the READER's language reorders it (UniText: the
-        // zh-Hans/zh-Hant/ja tags). Shared assets: Dispose restores them, as AntiAliasingApplier does.
-
-        /// <summary> Family of the Han fallback moved to the front for a reader whose
-        /// <see cref="HanScript.Tag"/> is <paramref name="tag"/>; null keeps the authored order. </summary>
-        private static string FrontHanFamily(string tag) => tag switch
-        {
-            "zh-Hant" => "Noto Sans TC",
-            "ja" => "Noto Sans JP",
-            _ => null
-        };
+        // Han unification: the FONT picks the regional form of a shared ideograph, so the READER's
+        // language reorders the panel's list (built by UiFallbackFontService) and sets UniText's
+        // zh-Hans/zh-Hant/ja tag. Shared assets: Dispose restores them, as AntiAliasingApplier does.
 
         /// <summary> Puts the reader's Han fallback first (Traditional Chinese, Japanese), and the
         /// authored order back for everyone else, in both text engines. Writes only when something
@@ -189,30 +195,7 @@ namespace BH.Services.Root.Services
         private void ApplyHanFallbackOrder()
         {
             ApplyHanLanguage();
-
-            var textSettings = _panelSettings == null ? null : _panelSettings.textSettings;
-            if (textSettings == null || textSettings.fallbackFontAssets == null) return;
-
-            _authoredFallbacks ??= new List<FontAsset>(textSettings.fallbackFontAssets);
-
-            var order = new List<FontAsset>(_authoredFallbacks);
-            var family = FrontHanFamily(HanScript.Tag(_localization.Current));
-            if (family != null)
-            {
-                var index = order.FindIndex(font => font != null && font.faceInfo.familyName == family);
-                if (index > 0)
-                {
-                    var font = order[index];
-                    order.RemoveAt(index);
-                    order.Insert(0, font);
-                }
-            }
-
-            if (order.SequenceEqual(textSettings.fallbackFontAssets)) return;
-
-            textSettings.fallbackFontAssets = order;
-            BHLogger.Log<SettingsApplier>(
-                $"Set Han fallback order: {string.Join(", ", order.Select(font => font == null ? "null" : font.name))}");
+            _uiFonts.ApplyOrder();
         }
 
         /// <summary> Points UniText's project-wide language at the reader's Han script, or back at
@@ -233,20 +216,14 @@ namespace BH.Services.Root.Services
             BHLogger.Log<SettingsApplier>($"Set UniText language: '{language}'");
         }
 
-        /// <summary> Hands the shared text settings assets back as they were authored. </summary>
+        /// <summary> Hands UniText's language back as authored; the panel's list is
+        /// <see cref="UiFallbackFontService"/>'s to restore. </summary>
         private void RestoreHanFallbackOrder()
         {
-            if (_uniTextLanguageCaptured)
-            {
-                LightSide.UniTextSettings.Language = _authoredUniTextLanguage;
-                _uniTextLanguageCaptured = false;
-            }
+            if (!_uniTextLanguageCaptured) return;
 
-            var textSettings = _panelSettings == null ? null : _panelSettings.textSettings;
-            if (textSettings == null || _authoredFallbacks == null) return;
-
-            textSettings.fallbackFontAssets = _authoredFallbacks;
-            _authoredFallbacks = null;
+            LightSide.UniTextSettings.Language = _authoredUniTextLanguage;
+            _uniTextLanguageCaptured = false;
         }
 
         private void UpdateGraphics(GraphicsSettings graphicsSettings)

@@ -5,19 +5,35 @@ Split out of `Assets/Code/Services/Root/CLAUDE.md`, which keeps the summary and 
 How the two text engines - UI Toolkit for the interface, UniText for level text - draw Chinese,
 Japanese and Korean. The font files themselves, their character sets and how to rebuild them: `Helpers/Fonts/README.md`.
 
-## The interface: `PanelTextSettings.asset`
+## The interface: `UiFallbackFontService`
 
-`Assets/UI Toolkit/Text/PanelTextSettings.asset` is **the panel's only source of CJK glyphs.** The
-UI's one face is JetBrains Mono (`:root` in `Style.uss`), which has none; the global fallback list
-holds dynamic `NotoSansSC-Regular SDF`, `NotoSansTC-Regular SDF`, `NotoSansJP-Regular SDF` and
-`NotoSansKR-Regular SDF`, each
-with its `-Bold SDF` in weight slot 700, so a missing glyph is taken from Noto before UI Toolkit's last-resort OS fallback is
-ever reached.
+**The font border is one rule: a face the first frame draws with ships in the scene (JetBrains Mono,
+named in `Style.uss`); a face only some text needs is loaded when it is needed** - UniText does that
+for level fonts by itself (below), Addressables does it for the panel's CJK fallbacks.
 
-- **That order also decides the Han-unification form of every ideograph the fonts share**:
-  Simplified wins, and `SettingsApplier` moves the reader's face to the front - TC for a Traditional
-  reader, JP for a Japanese one (`HanScript.Tag`) - restoring the authored order in `Dispose`. JP is
-  authored LAST of the three so a Chinese reader never gets Japanese forms.
+The UI's one face is JetBrains Mono (`:root` in `Style.uss`), which has no CJK. The panel's global
+fallback list - `Assets/UI Toolkit/Text/PanelTextSettings.asset` - is **empty in the asset** and
+built at runtime by `Services.Root`'s `UiFallbackFontService` from the `UI Fonts CJK` Addressables
+group: dynamic `NotoSansSC-Regular SDF`, `NotoSansTC-Regular SDF`, `NotoSansJP-Regular SDF` and
+`NotoSansKR-Regular SDF` (addresses `ui-font/NotoSans{SC,TC,JP,KR}-Regular`), each with its
+`-Bold SDF` in weight slot 700. The Bold faces are group entries of their own, so their bundle does
+not depend on being an implicit dependency; only the Regulars are loaded by address. A missing glyph
+is taken from Noto before UI Toolkit's last-resort OS fallback is ever reached.
+
+- **When it loads**: a CJK reader's boot (`HanScript.ReadsCjk`: Chinese, Japanese, Korean) waits for
+  the faces after the settings are read and before the first screen; anyone else's boot loads them
+  `FramesBeforeFallbackLoad` frames after `ScopeManager.Boot` (`RootEntryPoint`). A switch TO a CJK
+  language before that load finished makes `SettingsApplier` wait for it before repainting.
+- **Accepted consequence**: for a non-CJK reader, CJK the player typed (a level title, an author
+  name) seen in the first second or two after the menu appears is drawn by the OS font, and an
+  element already laid out keeps it until it is next re-rendered. `StartMenuView` shows no user
+  content. A face that fails to load is logged and left out; the boot never dies on a font.
+- **UI Builder previews show no CJK any more** - the asset's list is empty outside Play mode.
+- **The order decides the Han-unification form of every ideograph the fonts share**:
+  `UiFallbackFonts.Authored` owns it (SC, TC, JP, KR, pinned by `UiFallbackFontsTests`), Simplified
+  wins, and the reader's face moves to the front - TC for a Traditional reader, JP for a Japanese one
+  (`HanScript.Tag`, `UiFallbackFonts.Arrange`). The service hands the asset's authored list back in
+  `Dispose`. JP is authored LAST of the three so a Chinese reader never gets Japanese forms.
 - **KR is last and never moves.** It holds Hangul and nothing else - no Han, no punctuation - so it
   shares no codepoint with the other faces and the order never decides a Korean glyph.
   `HanScript.Tag` is null for `ko` on purpose: a Korean reader writes no Han in this game's text.
@@ -51,6 +67,10 @@ UniText does not read a TTF: a `UniTextFont` embeds its own zstd copy, so
 `Assets/Art/Fonts/Fallback/NotoSans{SC,TC,JP,KR}-Regular.asset` ship more again (SC and TC about 3.8 MB,
 JP 2.7 MB, KR 1.6 MB as asset YAML - Hangul compresses well), and bold level text
 is UniText's synthetic bold rather than another copy.
+
+- **They are not in the boot data.** `UniTextFont.sourceFont` is editor-only, and UniText's build
+  step moves each font's payload to `StreamingAssets/UniText/Fonts/*.ufontz`, which
+  `EmbeddedFontCatalog.Resolve` reads on first use. Measured: `Docs/Issues/BOOT_TIME_HISTORY.md`.
 
 - They form `CJKFallbackStack.asset` (SC family tagged `zh-Hans`, TC `zh-Hant`, JP `ja`, KR `ko`), which is
   `GameText.prefab`'s `fontStack` - the fallback under every preset and every font a level brings,

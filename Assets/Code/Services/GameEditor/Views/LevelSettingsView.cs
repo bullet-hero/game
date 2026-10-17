@@ -329,7 +329,7 @@ namespace BH.Services.GameEditor.Views
 
         private IDisposable _cancelDisposable;
 
-        // Detached while hidden (a large tree, Docs/Plans/UI_PANEL_COST_PLAN.md); LevelHistoryView's
+        // Detached while hidden (a large tree, Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md); LevelHistoryView's
         // RefreshTimes item pauses with it and resumes when the screen returns.
         protected override bool DetachWhenHidden => true;
 

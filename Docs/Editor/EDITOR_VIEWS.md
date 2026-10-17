@@ -161,7 +161,7 @@ has no shortcut, and Ctrl+G is Pack, its inverse.
 - Library refreshes use one `AsyncRunner` per service: a `Fetch` clears its list and appends across
   awaits, so two overlapping runs interleave into duplicates. They are not gated on the busy slot
   (they read `resources/`, never the level's folder).
-- `LevelSettingsView.DetachWhenHidden` is on for cost (`Docs/Plans/UI_PANEL_COST_PLAN.md`); the
+- `LevelSettingsView.DetachWhenHidden` is on for cost (`Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md`); the
   History tab's `RefreshTimes` scheduled item pauses with it.
 - Read-only greys `buttons` only; the open tab stays enabled so the History tab's Cancel is reachable.
 - A level need not have a folder: a shipped level is read through URIs and has a NULL
@@ -341,7 +341,7 @@ the docked panels leave, rather than inside the screen. Both go through the one 
   data is never part of a prefab). `T` is a window gesture, not a global one. A segment created at the
   playhead starts at the first free frame past any segment covering it, and runs to the next one.
   Its fields disable in read-only mode: a field that accepts a number and drops it is worse than one
-  that will not take it. The window detaches while hidden (`Docs/Plans/UI_PANEL_COST_PLAN.md`).
+  that will not take it. The window detaches while hidden (`Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md`).
 
 ## Colour wheel (`ColorWheelView`)
 

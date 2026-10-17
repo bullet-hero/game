@@ -42,7 +42,8 @@ any other container member's `Initialize`/`Start` gets a chance to throw
 - **presentation and app state**: `ViewManager`/`UserLogger`, the single `GameData` instance
   (`RegisterInstance`, shared app-wide mutable state - namespace `BH.Services.Shared`),
   `OverlayUIPanelService`, `SafeAreaService`, `ScopeManager`, `CameraColorService`,
-  `AntiAliasingApplier`, `LocalizationTextService`/`LocalizedBinder`, `SettingsApplier`,
+  `AntiAliasingApplier`, `LocalizationTextService`/`LocalizedBinder`, `UiFallbackFontService`
+  (`Docs/Architecture/CJK_FONTS.md`), `SettingsApplier`,
   `HintService`, and `RootEntryPoint` last.
 - **a few `UserSettings` sub-objects are `RegisterInstance`d by reference** -
   `Settings.Graphics.Textures`, `Settings.General`, `Settings.GameEditor` - so a consumer reads

@@ -155,7 +155,7 @@ bitsets/handles live in `Primitives/`, not here.
   passed to the constructor. **Up to `MaxAttachedFree` of them**: `display:none` keeps an element out
   of layout and out of drawing but NOT out of the panel, and UI Toolkit's per-frame `UpdatePanels`
   walk visits every element in it, so an uncapped pool turned one dense frame into a permanent cost
-  (`Docs/Plans/UI_PANEL_COST_PLAN.md` measured 18 211 hidden elements at ~4 ms of main thread). Free
+  (`Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md` measured 18 211 hidden elements at ~4 ms of main thread). Free
   elements past the cap are detached and re-`Add`ed on rent; `DetachAllFree()` sheds the rest, which
   is what a timeline calls when it stops being visible.
 - **`BiDictionary<TFirst, TSecond>`** - strict 1:1 bidirectional dictionary (`Add` throws on either

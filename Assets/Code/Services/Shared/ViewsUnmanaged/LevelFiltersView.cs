@@ -222,7 +222,7 @@ namespace BH.Services.Shared.ViewsUnmanaged
         }
 
         // Closed for most of a session, and nothing in it lives on the scheduler - the two conditions
-        // Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
+        // Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md sets for this.
         protected override bool DetachWhenHidden => true;
 
         /// <summary> Opens the window over <paramref name="filter"/>. Every change is written into it

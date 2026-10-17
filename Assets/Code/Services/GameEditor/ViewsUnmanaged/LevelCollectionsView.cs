@@ -121,7 +121,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         // A tab: ButtonMaskGroupWrapper hides it whenever another one is picked, so it leaves the
         // panel while unselected, and anything it schedules waits for the next show.
-        // Docs/Plans/UI_PANEL_COST_PLAN.md sets the conditions.
+        // Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md sets the conditions.
         protected override bool DetachWhenHidden => true;
 
         protected override void ShowImpl()

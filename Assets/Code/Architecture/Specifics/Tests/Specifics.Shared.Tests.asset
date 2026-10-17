@@ -16,6 +16,7 @@ MonoBehaviour:
   _inheritMode: 2
   _publicParents:
   - {fileID: 11400000, guid: b7c1d2e3f4a5460b8c9d0e1f2a3b4c51, type: 2}
+  - {fileID: 11400000, guid: 46ddef874c5e38842a1aee17883ca508, type: 2}
   _privateParents: []
   _definitions:
   - {fileID: 5897886265953266890, guid: a1b2c33d4e5f46079a8b1c2d3e4f5063, type: 3}

@@ -51,8 +51,8 @@ that folder.
   `Docs/Architecture/SCREEN_ORIENTATION.md`.
 - **`DisplayApplier` is the ONLY writer of the URP render scale**; `AudioApplier` MULTIPLIES Game volume
   into `LevelPlayer.GameVolume`, never overwrites it. `Docs/Architecture/ENGINE_SETTINGS.md`.
-- **`PanelTextSettings.asset` is the panel's only CJK source**; a fallback `FontAsset` must come from an
-  IMPORTED `Font`. `Docs/Architecture/CJK_FONTS.md`.
+- **The CJK fallbacks are `UiFallbackFontService`'s, loaded from Addressables** (`PanelTextSettings.asset`'s
+  list stays empty); a fallback `FontAsset` must come from an IMPORTED `Font`. `Docs/Architecture/CJK_FONTS.md`.
 - **New inframe services in other assemblies subclass a `Utils/Base*InframeService`** rather than
   hand-rolling `IInitializable`/`ITickable`. `Docs/Architecture/INFRAME_SERVICES.md`.
 

@@ -86,7 +86,7 @@ numbers survive into a `.raw` capture from a phone and come back through `get_co
 eighteen thousand of them on the editor screen, so it runs at a slow cadence and only while the
 overlay's profiling block is on.
 
-Why it exists at all: `Docs/Plans/UI_PANEL_COST_PLAN.md`. Measured by hand before this was built, the
+Why it exists at all: `Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md`. Measured by hand before this was built, the
 editor screen held 18 318 elements with 18 211 in closed windows, and detaching those took the main
 thread from 8.08 ms to 3.51 ms; the menu's own numbers were 2 329 and 2 293. `PanelCensus.Collect`
 returns one entry per registered view and subtrees NEST (a screen's entry contains everything inside
@@ -129,6 +129,14 @@ off by default and its tooltip says so.
 - **Over MCP**: `manage_profiler` with `action: "get_counters"`. A marker can also be read by exact
   name even when it is not in the category listing.
 - **On a device**: the overlay, or a `.raw` capture from a Debug build.
+- **The boot on Android**: `atrace`, not the Profiler. A Debug player writes every Unity profiler
+  marker (ours included) into the system trace, from `UnityInitApplication` on:
+  `Helpers/Profiling/boot_trace.py` captures it and rebuilds the `Unity Main Thread`'s begin/end
+  stack from the `tracing_mark_write` lines (its README has the commands). Tracing slows the boot by
+  about a quarter; compare stages, not absolutes. Two routes that do NOT capture the boot: `-profiler-log-file` (the
+  player autoconnects to the Editor in a Debug build and the file stops after frame 0), and the
+  Editor's Profiler window (it does not switch to the phone's fresh connection and records itself).
+  Numbers: `Docs/Issues/BOOT_TIME_HISTORY.md`.
 
 **Editor Play mode numbers are systematically inflated** - the Profiler window itself is drawn
 through UI Toolkit and lands in the same markers. During the session that prompted this work it

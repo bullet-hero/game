@@ -559,7 +559,7 @@ added before 1.0.0, additive with a zero default, so no model generation moved a
   **A timeline's poll LATCHES BOTH DIRECTIONS and therefore runs unconditionally**, where the
   hierarchy's still starts only after a skipped update. Nothing notifies an element that an ancestor
   HID it either, and a hidden timeline that keeps its last draw goes on costing UI Toolkit's own
-  `UpdatePanels` walk exactly what it cost while it was open (`Docs/Plans/UI_PANEL_COST_PLAN.md`) -
+  `UpdatePanels` walk exactly what it cost while it was open (`Docs/Plans/UI_PANEL_COST_PLAN_COMPLETED.md`) -
   so on the way out it calls `ITimelineDrawer.ReleaseAll` on every drawer and sets `_redrawMissed`.
   Waiting for a `MarkDirty` to notice would never happen with the editor paused, which is the state
   the cost was reported in. One parent-chain walk five times a second, per timeline, buys both
