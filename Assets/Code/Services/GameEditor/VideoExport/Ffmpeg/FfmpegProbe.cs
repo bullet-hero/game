@@ -22,7 +22,11 @@ namespace BH.Services.GameEditor.VideoExport.Ffmpeg
 
         private readonly LocalSettingsService _local;
         private readonly Subject<FfmpegProbeResult> _changed = new();
-        private UniTask<FfmpegProbeResult>? _running;
+
+        // A completion source, not Preserve(): a preserved task memoizes only after it completes, so a
+        // second caller joining a probe in flight throws "Already continuation registered".
+
+        private UniTaskCompletionSource<FfmpegProbeResult> _running;
 
         public FfmpegProbe(LocalSettingsService local) => _local = local;
 
@@ -49,17 +53,19 @@ namespace BH.Services.GameEditor.VideoExport.Ffmpeg
         /// <summary> Probes again. A probe already running is joined rather than doubled. </summary>
         public UniTask<FfmpegProbeResult> RefreshAsync()
         {
-            if (_running.HasValue) return _running.Value;
+            if (_running != null) return _running.Task;
 
             _cached = null;
             _changed.OnNext(FfmpegProbeResult.Checking);
-            _running = RunOnPoolAsync(CaptureInputs()).Preserve();
-            return _running.Value;
+            var running = _running = new UniTaskCompletionSource<FfmpegProbeResult>();
+            RunOnPoolAsync(CaptureInputs(), running).Forget();
+            return running.Task;
         }
 
         public void Dispose() => _changed.Dispose();
 
-        private async UniTask<FfmpegProbeResult> RunOnPoolAsync(FfmpegProbeRunner.Inputs inputs)
+        private async UniTaskVoid RunOnPoolAsync(FfmpegProbeRunner.Inputs inputs,
+            UniTaskCompletionSource<FfmpegProbeResult> running)
         {
             FfmpegProbeResult result;
             try
@@ -76,9 +82,15 @@ namespace BH.Services.GameEditor.VideoExport.Ffmpeg
             await UniTask.SwitchToMainThread();
             _cached = result;
             _running = null;
-            Log(result);
-            _changed.OnNext(result);
-            return result;
+            try
+            {
+                Log(result);
+                _changed.OnNext(result);
+            }
+            finally
+            {
+                running.TrySetResult(result);
+            }
         }
 
         private FfmpegProbeRunner.Inputs CaptureInputs() => new(

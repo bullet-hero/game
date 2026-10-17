@@ -28,7 +28,10 @@ namespace BH.Services.Root.Services
         private readonly List<AsyncOperationHandle<FontAsset>> _handles = new();
         private readonly List<FontAsset> _fonts = new();
 
-        private UniTask? _load;
+        // A completion source, not Preserve(): a preserved task memoizes only after it completes, so a
+        // second awaiter joining a load in flight throws "Already continuation registered".
+
+        private UniTaskCompletionSource _load;
 
         /// <summary> The panel's list as the asset authored it, captured on the first write so
         /// <see cref="Dispose"/> can hand the shared asset back unchanged. </summary>
@@ -47,8 +50,26 @@ namespace BH.Services.Root.Services
         /// Never throws for a face that fails - it is logged and left out. </summary>
         public UniTask LoadAsync(CancellationToken cancellation)
         {
-            _load ??= LoadAllAsync(cancellation).Preserve();
-            return _load.Value.AttachExternalCancellation(cancellation);
+            if (_load == null)
+            {
+                _load = new UniTaskCompletionSource();
+                RunLoadAsync(_load, cancellation).Forget();
+            }
+
+            return _load.Task.AttachExternalCancellation(cancellation);
+        }
+
+        private async UniTaskVoid RunLoadAsync(UniTaskCompletionSource load, CancellationToken cancellation)
+        {
+            try
+            {
+                await LoadAllAsync(cancellation);
+                load.TrySetResult();
+            }
+            catch (Exception exception)
+            {
+                load.TrySetException(exception);
+            }
         }
 
         private async UniTask LoadAllAsync(CancellationToken cancellation)

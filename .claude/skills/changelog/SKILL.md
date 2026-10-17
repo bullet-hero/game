@@ -100,6 +100,10 @@ Bullet Hero gv 1.0.1
 
 (the same four fields)
 
+### Steam (zh-Hant)
+
+(the same four fields)
+
 ### Steam (ja)
 
 (the same four fields)
@@ -135,6 +139,9 @@ Bullet Hero gv 1.0.1
 <zh-CN>
 - ...
 </zh-CN>
+<zh-TW>
+- ...
+</zh-TW>
 <ja-JP>
 - ...
 </ja-JP>
@@ -181,13 +188,14 @@ Bullet Hero gv 1.0.1
 | Steam (en) | the Steam news post, English | a player | short paragraphs or a list, plain text - no markdown, Steam uses its own BBCode | about a screen |
 | Steam (ru) | the same post, Russian | the same, in Russian | the same | about a screen |
 | Steam (zh) | the same post, Simplified Chinese | the same, in Chinese | the same | about a screen |
+| Steam (zh-Hant) | the same post, Traditional Chinese - GENERATED from Steam (zh) with OpenCC `s2twp`, as `Helpers/Localization/zh_hant.py` does, never written by hand | the same, in Traditional Chinese | the same | about a screen |
 | Steam (ja) | the same post, Japanese | the same, in Japanese | the same | about a screen |
 | Steam (ko) | the same post, Korean | the same, in Korean | the same | about a screen |
 | Steam (es) | the same post, neutral Spanish, pasted into BOTH "Spanish - Spain" and "Spanish - Latin America" | the same, in Spanish | the same | about a screen |
 | Steam (fr) | the same post, French | the same, in French | the same | about a screen |
 | Steam (pt) | the same post, Brazilian Portuguese, pasted into "Portuguese - Brazil" | the same, in Portuguese | the same | about a screen |
 | Steam (de) | the same post, German, pasted into "German" | the same, in German | the same | about a screen |
-| Google Play | release notes, all languages in one box: `<en-US>`, `<ru-RU>`, `<zh-CN>`, `<ja-JP>`, `<ko-KR>`, `<es-ES>`, `<es-419>`, `<fr-FR>`, `<fr-CA>`, `<pt-BR>`, `<de-DE>` | a player on a phone, in each language | plain text, lines starting with `- `, inside the language tags | **500 characters per language**, counted |
+| Google Play | release notes, all languages in one box: `<en-US>`, `<ru-RU>`, `<zh-CN>`, `<zh-TW>`, `<ja-JP>`, `<ko-KR>`, `<es-ES>`, `<es-419>`, `<fr-FR>`, `<fr-CA>`, `<pt-BR>`, `<de-DE>` | a player on a phone, in each language | plain text, lines starting with `- `, inside the language tags | **500 characters per language**, counted |
 | itch.io | the devlog post | a player who follows the game | markdown | about a screen |
 | RuStore | "What's new" of the version in the RuStore Console | a player on a phone, in Russian | plain text, lines starting with `- `, no tags | the console's own, counted |
 
@@ -202,8 +210,8 @@ each one pasted into its own box:
 | Body | Event description | about a screen | the paragraphs, as the table above says |
 
 **The three Google Play texts are ONE block**, in the form the Play Console's release notes box takes
-all languages at once: each language wrapped in its own tag - `<en-US>`, `<ru-RU>`, `<zh-CN>`, `<ja-JP>`, `<ko-KR>`,
-`<es-ES>`, `<es-419>`, `<fr-FR>`, `<fr-CA>`, `<pt-BR>`, `<de-DE>`, in that order (the two Spanish tags carry the same neutral text, the two French tags the same French text) - each tag on its own line, the text between them, nothing outside them. The whole block
+all languages at once: each language wrapped in its own tag - `<en-US>`, `<ru-RU>`, `<zh-CN>`, `<zh-TW>`, `<ja-JP>`, `<ko-KR>`,
+`<es-ES>`, `<es-419>`, `<fr-FR>`, `<fr-CA>`, `<pt-BR>`, `<de-DE>`, in that order (the two Spanish tags carry the same neutral text, the two French tags the same French text, `<zh-TW>` is generated from `<zh-CN>` the way Steam (zh-Hant) is) - each tag on its own line, the text between them, nothing outside them. The whole block
 is pasted into the console as it is. A language added to the game adds its tag here, spelled as the
 Play Console's locale code.
 
@@ -223,7 +231,7 @@ rewritten for RuStore or dropped.
 as for Google Play. Whoever first meets the number writes it into the table above.
 
 **Every store block that takes a language exists in EVERY language the game ships** - `en`, `ru`,
-`zh`, `ja`, `ko`, `es`, `pt` and `de` today (`zh-Hant` has no store block), the set `DocsPublic/game/<lang>.yaml` has (`ls` it rather than trusting this line).
+`zh`, `zh-Hant`, `ja`, `ko`, `es`, `fr`, `pt` and `de` today, the set `DocsPublic/game/<lang>.yaml` has (`ls` it rather than trusting this line). `zh-Hant` is the one block not written: Steam (zh-Hant) and `<zh-TW>` are generated from the `zh` ones with OpenCC `s2twp`, then read for its known slips (`擴充套件` for "extend", `執行` for a program running).
 A language added to the game adds a Steam block and a Google Play tag to the next release, and
 this skill's template with it. Each one is written in its own language, not translated line by line.
 itch.io and the Technical block stay English only; RuStore stays Russian only.
