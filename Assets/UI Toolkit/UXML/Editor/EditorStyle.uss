@@ -770,7 +770,7 @@
    window stays inline where it is read next to the markup it describes.
 
    WHO SEES PORTRAIT HERE: on a phone nobody - the editor scope is locked horizontal (root
-   CLAUDE.md, "Screen orientation"), so `Screen.autorotate*` never lets it measure portrait. What
+   AGENTS.md, "Screen orientation"), so `Screen.autorotate*` never lets it measure portrait. What
    reaches these rules is a DESKTOP WINDOW dragged narrower than it is tall, which measures portrait
    with nothing rotated at all. That is also why the numbers below buy width back rather than
    growing touch targets: the scarce axis is horizontal and the pointer is a mouse. */

@@ -16,7 +16,7 @@ using VContainer.Unity;
 namespace BH.Services.AvatarHub.Services
 {
     // SandboxArenaService without the hazards: an empty level the avatar lives in. Its meta is claimed and
-    // released the same way (Services/Sandbox/CLAUDE.md).
+    // released the same way (Services/Sandbox/AGENTS.md).
 
     /// <summary> The Avatar Hub's arena: an empty level, started once, torn down with the scope. </summary>
     public class AvatarHubArenaService : IStartable, IDisposable

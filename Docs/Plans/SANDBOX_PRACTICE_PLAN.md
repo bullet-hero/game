@@ -10,8 +10,8 @@ Nothing here has been started.
 
 ## Context
 
-Read first: root `CLAUDE.md`, `Assets/Code/Services/Sandbox/CLAUDE.md`,
-`Assets/Code/Services/Shared/Arena/CLAUDE.md`, and the player-facing page
+Read first: root `AGENTS.md`, `Assets/Code/Services/Sandbox/AGENTS.md`,
+`Assets/Code/Services/Shared/Arena/AGENTS.md`, and the player-facing page
 `DocsPublic/en/docs/1_game/13_sandbox.md`. The sandbox was built by
 `Docs/Plans/TUTORIAL_SANDBOX_PLAN_COMPLETED.md`.
 
@@ -47,10 +47,10 @@ Phase A changes no file format and can ship in any build. Phase B is the one mod
 land in ONE generation for both domains. Phase C is three features too large for this file; each
 gets its own plan before any code.
 
-Every new UI string goes through the `localization-sync` skill and `Assets/Addressables/CLAUDE.md`
+Every new UI string goes through the `localization-sync` skill and `Assets/Addressables/AGENTS.md`
 (read it first): keys are added to `DocsPublic/game/en.yaml`, `ru.yaml` and `zh.yaml`
 (`zh-glossary.md` for terms), then imported. Every user-visible change ends with the matching edit to
-`DocsPublic/{en,ru,zh}/docs/1_game/13_sandbox.md` (`DocsPublic/CLAUDE.md` governs those pages). No em
+`DocsPublic/{en,ru,zh}/docs/1_game/13_sandbox.md` (`DocsPublic/AGENTS.md` governs those pages). No em
 dash and no en dash anywhere, root Rule 3.
 
 ## Files
@@ -60,9 +60,9 @@ Modified:
 - `Assets/Code/Services/Sandbox/Services/SandboxArenaService.cs`
 - `Assets/Code/Services/Sandbox/Views/SandboxView.cs`
 - `Assets/Code/Services/Sandbox/SandboxScope.cs` (only if a new service is registered)
-- `Assets/Code/Services/Sandbox/CLAUDE.md`
+- `Assets/Code/Services/Sandbox/AGENTS.md`
 - `Assets/Code/Services/Shared/Arena/ArenaAttackDirector.cs`
-- `Assets/Code/Services/Shared/Arena/CLAUDE.md`
+- `Assets/Code/Services/Shared/Arena/AGENTS.md`
 - `Assets/Code/Services/Shared/Tests/ArenaAttackDirectorTests.cs`
 - `Assets/UI Toolkit/UXML/Sandbox/SandboxScreen.uxml`, `Assets/UI Toolkit/UXML/Sandbox/SandboxStyle.uss`
 - `DocsPublic/game/{en,ru,zh}.yaml`, `DocsPublic/{en,ru,zh}/docs/1_game/13_sandbox.md`
@@ -90,7 +90,7 @@ Created:
 
 New tests go into existing assemblies (`Services.Shared.Tests` via `Assets/Code/Services/Shared/Tests/`,
 `BH.SDK.Tests`); no `.asmdef` is created (Rule 5). Every test carries `[Author]` and both `[Category]`s
-(`.claude/rules/tests.md`, Rule 8) - copy them from `ArenaAttackDirectorTests`.
+(`Docs/AgentRules/tests.md`, Rule 8) - copy them from `ArenaAttackDirectorTests`.
 
 ## Phase A - no format change
 
@@ -135,7 +135,7 @@ first time, with the identical spread.
    (`sandbox-tune-<slug>-count`, 1 to the clamp from step 2). A `sandbox-tune-reset` button restores
    paces to 1 and counts to the serialized values. Slugs as in the attack button names
    (`volley`, `rain`, `aimed`, `bloom`, `sweep`, `closing-ring`).
-4. Placement per `.claude/rules/ui-toolkit.md` (loads with the `.uxml`); copy the existing gap slider's
+4. Placement per `Docs/AgentRules/ui-toolkit.md` (read before editing the `.uxml`); copy the existing gap slider's
    markup and classes (`slider1 sandbox-grow`, the readout label).
 5. Keys: `sandbox_attacks_tuning`, `sandbox_attacks_tuning_speed`, `sandbox_attacks_tuning_count`,
    `sandbox_attacks_tuning_reset`.
@@ -238,10 +238,10 @@ only, like `TimeScale` does.
 1. `DocsPublic/{en,ru,zh}/docs/1_game/13_sandbox.md`: Repeat, tuning, queue, freeze/step, input
    view, Survival (including the Immortal note, beside the existing warning). Numbers that a constant
    owns (`SurvivalRamp.*`) go into `DocsPublic/values.yaml` and are referenced, not typed
-   (`DocsPublic/CLAUDE.md`, rule 5).
-2. `Assets/Code/Services/Sandbox/CLAUDE.md`: `SandboxPracticeService`, the freeze/pause difference,
+   (`DocsPublic/AGENTS.md`, rule 5).
+2. `Assets/Code/Services/Sandbox/AGENTS.md`: `SandboxPracticeService`, the freeze/pause difference,
    Survival vs tutorial exclusivity, why Repeat keeps the recorded avatar offset.
-3. `Assets/Code/Services/Shared/Arena/CLAUDE.md`: `ArenaWaveRecord`, `ArenaAttackQueue`,
+3. `Assets/Code/Services/Shared/Arena/AGENTS.md`: `ArenaWaveRecord`, `ArenaAttackQueue`,
    `SurvivalRamp`, `SetMinGap`.
 
 ## Phase B - one model bump: remember the sandbox

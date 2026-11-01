@@ -149,7 +149,7 @@ Four reasons, and the first is measured rather than stylistic:
 
 - **`NVorbis`'s `netstandard2.0` target pulls `System.Memory`, `System.ValueTuple` and
   `Microsoft.Bcl.Numerics`.** That is the exact shape of the `CS0433` duplicate-`ValueTask` break
-  this project already took from SharpZipLib's `netstandard2.0` group (see the root `CLAUDE.md`,
+  this project already took from SharpZipLib's `netstandard2.0` group (see the root `AGENTS.md`,
   NuGet deps). **The dependencies are conditional on that target only** - the project runs
   `apiCompatibilityLevel: 6` (.NET Standard 2.1), where `Span`/`Memory` are in the BCL, so compiling
   the sources against 2.1 pulls nothing. Consuming the package pulls everything.

@@ -3,7 +3,7 @@
 `Services.Root`'s `UINavigationService` plus `Services.Shared/UI/`'s `NavigationScan` (which subtree
 owns navigation, what is focused first) and `NavigationGeometry` (which element lies in a direction).
 This file holds the rules, the traps and the reasons behind them, which the code carries only as
-one-line pointers; `Assets/Code/Services/Root/Services/CLAUDE.md` keeps a summary.
+one-line pointers; `Assets/Code/Services/Root/Services/AGENTS.md` keeps a summary.
 
 Everything outside the editor is playable with a pad or a keyboard alone. The service is registered
 in `RootScope` beside `SafeAreaService`/`OrientationService` and given the same element they get -

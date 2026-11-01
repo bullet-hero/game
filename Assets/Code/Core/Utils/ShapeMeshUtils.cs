@@ -25,7 +25,7 @@ namespace BH.Core.Utils
 
         // Nothing here moves a shape's coordinates: the render mesh and the collision soup get exactly what
         // was authored, so they agree by construction. Geometry is centred on its bounding box
-        // (Core/CLAUDE.md).
+        // (Core/AGENTS.md).
 
         /// <summary> Welds a triangle soup into indexed geometry, in authored coordinates. </summary>
         public static void BuildIndexed(IReadOnlyList<TriangleShapeState> triangles,

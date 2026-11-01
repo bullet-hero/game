@@ -1,6 +1,6 @@
 # Effects playback: the VFX Graph pool
 
-Split out of `Assets/Code/GamePlayer/CLAUDE.md` and `Assets/Code/GamePlayer/Providers/CLAUDE.md`,
+Split out of `Assets/Code/GamePlayer/AGENTS.md` and `Assets/Code/GamePlayer/Providers/AGENTS.md`,
 which keep the summary and link here.
 
 What was tried, measured and refuted on this subsystem - the device hang, the saturated GPU, the

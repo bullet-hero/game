@@ -1,5 +1,20 @@
 # Profiling
 
+Choose the process before analyzing a capture. A Memory Profiler snapshot from the Unity Editor
+does not answer why a shipped player uses memory: IMGUI types, editor font atlases and the
+`ExecutableAndDlls` root expose the mismatch. Capture the running player for a player-memory
+question. Editor before/after deltas can still isolate level-owned native allocations and managed
+models; retain that scope explicitly. The dated example is
+`Docs/Issues/LOADING_HISTORY.md`, "Editor level-memory measurement, 2026-09-22".
+
+Measure an optimization in the real workload, before and after, across at least three passes. Report
+the range as well as the center; a change inside the run-to-run spread has no demonstrated win.
+Microbenchmarks through reflection or outside the surrounding serializer pass can predict a cost
+that the real fast path never pays. The rejected serializer experiments and their measurements are
+in `Docs/Issues/LOADING_HISTORY.md`, section 7. Before reverting a deliberate optimization, find the
+measurements in the relevant issue histories and state the cost under those conditions. A mode
+selected by the consumer may fit a conditional tradeoff better than a global flag.
+
 The project measures itself. Every marker sits in one `ProfilerCategory` - **`"Bullet Hero"`** - so
 the whole set is selectable as a group in the Profiler window and readable in one `get_counters` call
 over MCP, without being picked out of the engine's thousands by name.

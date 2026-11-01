@@ -3,7 +3,7 @@ using System.Text;
 namespace BH.Services.Shared.Achievements
 {
     // The one derivation of every achievement string key. An id's underscores become hyphens: the key
-    // grammar keeps one segment per word group (Assets/Addressables/CLAUDE.md).
+    // grammar keeps one segment per word group (Assets/Addressables/AGENTS.md).
 
     /// <summary> String keys of the achievements: per entry, per group, and the screen's own. </summary>
     public static class AchievementKeys

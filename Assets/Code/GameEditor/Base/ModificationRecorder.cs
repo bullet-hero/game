@@ -10,7 +10,7 @@ namespace BH.GameEditor.Base
 {
     // Record/revert/query of per-instance overrides (Modification) for an edit on a materialized Prefab child
     // or a placement's template-owned half. Scope-agnostic: pass the SAME scope the edit pinned (TargetScope
-    // ?? level.Game), since ObjectId numbering is scope-relative. No "in Prefab Mode" guard (Base/CLAUDE.md).
+    // ?? level.Game), since ObjectId numbering is scope-relative. No "in Prefab Mode" guard (Base/AGENTS.md).
     public static class ModificationRecorder
     {
         public static bool TryFind(IObjectScope scope, ObjectId objectId, int field,
@@ -53,7 +53,7 @@ namespace BH.GameEditor.Base
             else placement.Modifications.Remove(key);
         }
 
-        // Two ways an edit becomes an override, and the ORDER matters (Base/CLAUDE.md, "Per-instance prefab
+        // Two ways an edit becomes an override, and the ORDER matters (Base/AGENTS.md, "Per-instance prefab
         // overrides"): 1. a materialized CHILD of a placement in this scope, checked first; 2. a placement
         // and a template-owned field (ModificationFields.IsPrefabRootField), keyed by ObjectId.PrefabRoot.
         private static bool TryResolveTarget(IObjectScope scope, ObjectId objectId, int field,

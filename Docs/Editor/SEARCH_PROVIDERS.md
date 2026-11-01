@@ -3,7 +3,7 @@
 The engine (`SearchService`, `SearchIndexService`, the source registry, the cell and filter bar) lives
 in `Services.Shared`; this assembly owns what is editor-specific: the invalidator that keeps the
 index fresh, the twelve providers under `Services/Search/Sources/`, and what choosing a result does.
-The folder map and the engine split are `Assets/Code/Services/GameEditor/Services/Search/CLAUDE.md`;
+The folder map and the engine split are `Assets/Code/Services/GameEditor/Services/Search/AGENTS.md`;
 this file records the three surfaces and the per-provider decisions.
 
 ## Three surfaces, one pipeline

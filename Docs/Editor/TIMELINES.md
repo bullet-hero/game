@@ -4,8 +4,8 @@
 is the source for behaviour, labels and defaults, and a change is not finished until it says so. This
 file keeps the internals.
 
-Split out of `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md` and
-`Assets/Code/Services/GameEditor/Timelines/Drawers/CLAUDE.md`, which keep the summary and link here.
+Split out of `Assets/Code/Services/GameEditor/Timelines/AGENTS.md` and
+`Assets/Code/Services/GameEditor/Timelines/Drawers/AGENTS.md`, which keep the summary and link here.
 
 ## The six timelines (`Timelines/`)
 
@@ -291,7 +291,7 @@ supports.
   edit); a slip → `OpLevelObjectSlip` (new), `OpLevelAudioTrackOffsetTime`, or - on a beat segment -
   `OpLevelBeatOffset`, since the one thing a beat clip HAS inside its span is the grid's phase; a
   cut → `OpLevelObjectSplit` / `OpLevelAudioTrackSplit` / `OpLevelBeatSplit`. See `GameEditor`'s
-  CLAUDE.md for why slip and split are operations of their own rather than groups of keyframe moves.
+  AGENTS.md for why slip and split are operations of their own rather than groups of keyframe moves.
 - **Trimming the start edge retimes the content, on purpose.** Keyframe frames are stored local to
   the span, so moving the in-point slides them against the clip. Compensating would make the Edges
   tool's two gestures redundant - slip exists precisely to move content inside a span that stays put.
@@ -655,7 +655,7 @@ behind the mesh path and the occlusion sweep are in
   and every one of the five timelines hands it its own `_items` dictionary - which is what that
   dictionary always held. It replaced `ClearTimeline()` (a `Dispose` + `new` of the whole native
   index) plus one `AddTimelineItem` per item (a sorted insert, so a tail shift each, plus a shift of
-  every lane after one that outgrew its capacity). See `Shared`'s CLAUDE.md on `TimelineSegmentTree`
+  every lane after one that outgrew its capacity). See `Shared`'s AGENTS.md on `TimelineSegmentTree`
   for `Build`/`Clear`/`LaneMaxWidth`. `AddTimelineItem`/`RemoveTimelineItem` stay for the one
   incremental caller (`LevelTimelineView.UpdateTestItem`).
 - **Anything allocated per rebuild is a field instead**, since a rebuild runs after every applied

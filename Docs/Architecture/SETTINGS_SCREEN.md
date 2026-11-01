@@ -1,6 +1,6 @@
 # The Settings screen
 
-Split out of `Assets/Code/Services/Root/Views/CLAUDE.md` and `Assets/Code/Services/Root/Utils/CLAUDE.md`,
+Split out of `Assets/Code/Services/Root/Views/AGENTS.md` and `Assets/Code/Services/Root/Utils/AGENTS.md`,
 which keep the summary and link here.
 
 The shared full-screen Settings UI and what hangs off it - the Controls and Keybindings tabs, Quick

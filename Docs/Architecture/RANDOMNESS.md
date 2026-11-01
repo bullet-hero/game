@@ -1,6 +1,6 @@
 # Randomness - addressed, not drawn
 
-Split out of the project's root `CLAUDE.md`, which keeps the summary and links here.
+Split out of the project's root `AGENTS.md`, which keeps the summary and links here.
 
 A `RandomMinMax[Step]`/`RandomRect[Step]`/`RandomCircle` value resolves to
 `Hash(seed, keyframe frame, effective layer, span start frame, track, channel)` - no generator state,
@@ -47,7 +47,7 @@ same way through `VisualEffect.startSeed`.
 
 ## How `Core` resolves a value at runtime
 
-Moved here from `Assets/Code/Core/Models/CLAUDE.md`, which keeps the summary.
+Moved here from `Assets/Code/Core/Models/AGENTS.md`, which keeps the summary.
 
 Every `RandomMinMax[Step]`/`RandomRect[Step]`/`RandomCircle`/`Color*MinMax` in a level resolves to a
 number **addressed by what the author typed**, not drawn from a stream. Nothing advances, so order,

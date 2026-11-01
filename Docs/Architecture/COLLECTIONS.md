@@ -1,6 +1,6 @@
 # Resource collections and libraries
 
-Split out of `Assets/Code/Services/Root/Services/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Services/Root/Services/AGENTS.md`, which keeps the summary and links here.
 
 The device-wide half of the player's resources - themes, effects, shapes, prefabs - outside any one
 level, in `Services.Root/Services/`. The format and planners are the SDK's `Services/Collections`;

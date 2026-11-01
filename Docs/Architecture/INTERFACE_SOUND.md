@@ -1,6 +1,6 @@
 # Interface sound
 
-Split out of the project's root `CLAUDE.md`, which keeps the summary and links here.
+Split out of the project's root `AGENTS.md`, which keeps the summary and links here.
 
 What the game says out loud when a player presses something. `Docs/Issues/UI_SOUND_HISTORY.md` is
 the design record; the shape in short:

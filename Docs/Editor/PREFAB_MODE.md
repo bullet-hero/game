@@ -277,7 +277,7 @@ resync, so an edit to one must record a `Modification` or be undone by the next 
 
 ## Adding, placing and packing: three gestures
 
-Stated in short in `Assets/Code/Services/GameEditor/CLAUDE.md`; the full rules are here.
+Stated in short in `Assets/Code/Services/GameEditor/AGENTS.md`; the full rules are here.
 
 - **Placing a prefab and adding one are two different gestures, and both exist.** `Add Prefab`
   (toolbar `+`, the timeline's own add menu, `cmd_editor_add-prefab`) creates an EMPTY placement and
@@ -358,7 +358,7 @@ reads them from `placement.ObjectIds` and refuses rather than inventing one.
 
 ### Where it is called, and what it writes
 
-Split out of `Assets/Code/Core/Services/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Core/Services/AGENTS.md`, which keeps the summary and links here.
 
 - **The copies go into the hosting scope's own `Objects` dictionary** - a level's `GameLevel`, or
   another `Prefab`'s own template if the placement is nested. A materialized child is therefore an
@@ -413,7 +413,7 @@ Split out of `Assets/Code/Core/Services/CLAUDE.md`, which keeps the summary and 
 
 ## `PrefabPackUtils` (Core)
 
-Split out of `Assets/Code/Core/Utils/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Core/Utils/AGENTS.md`, which keeps the summary and links here.
 
 The inverse of `BH.SDK.Utils.PrefabFlattenUtils`, and the `Core` half of `PrefabPackService`: `Collect`
 + `Pack` turn a selection into the `Prefab` template a placement will materialize back. Every rule in it

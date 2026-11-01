@@ -1,6 +1,6 @@
 # Frames, spans and the timeline
 
-Split out of the project's root `CLAUDE.md`, which keeps the summary and links here.
+Split out of the project's root `AGENTS.md`, which keeps the summary and links here.
 
 One convention, expressed by a type rather than by agreement: a frame position, a lifetime and the
 timeline's ends are all answered by `FrameRules`, `FrameUtils` and `FrameSpan`, never by arithmetic
@@ -104,7 +104,7 @@ origin to one.
 
 ## A level's length and a cut
 
-Split out of `Assets/Code/Core/Utils/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Core/Utils/AGENTS.md`, which keeps the summary and links here.
 
 - **`FrameDurationMath`** answers "how long is this level, really". Everything it offers is derived
   from ONE scan for the last occupied frame (`GetLastContentFrame`, which answers `FrameRules.NoFrame`

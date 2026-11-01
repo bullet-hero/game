@@ -1,6 +1,6 @@
 # The Specifics layer: platform and channel integrations
 
-Split out of `Assets/Code/Specifics/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Specifics/AGENTS.md`, which keeps the summary and links here.
 
 Platform- and channel-specific integrations, one assembly each. **`Specifics` depends on `Services`,
 never the other way round**, and the only channel back down is a delegate the lower layer owns. The

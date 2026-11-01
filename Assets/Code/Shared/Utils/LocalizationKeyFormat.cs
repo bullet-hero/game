@@ -2,7 +2,7 @@
 namespace BH.Shared.Utils
 {
     // The one place that knows the key grammar: `<scope>_<domain>_<key>`, kebab-case inside a segment
-    // (Assets/Addressables/CLAUDE.md). In Shared because the runtime hint service and the Editor
+    // (Assets/Addressables/AGENTS.md). In Shared because the runtime hint service and the Editor
     // validator both use it. Header/Body live here to pin that a derived key is itself a valid key.
 
     /// <summary> Validates and derives localization keys. Pure - no table, no Unity types. </summary>

@@ -7,8 +7,8 @@ The level's tempo map: what it is, why the authoring UI was rebuilt around one w
 alternatives were rejected on the way. The data model has not changed; this is a record about the
 editor.
 
-Read `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md`'s "The Beat window" section for what shipped, and
-`Assets/Plugins/BH.SDK/Models/Game/CLAUDE.md` and `BeatMath` (SDK `Utils/`) for the model.
+Read `Assets/Code/Services/GameEditor/Timelines/AGENTS.md`'s "The Beat window" section for what shipped, and
+`Assets/Plugins/BH.SDK/Models/Game/AGENTS.md` and `BeatMath` (SDK `Utils/`) for the model.
 
 ---
 

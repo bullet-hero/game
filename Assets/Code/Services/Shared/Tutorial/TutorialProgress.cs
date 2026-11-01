@@ -98,7 +98,7 @@ namespace BH.Services.Shared.Tutorial
 
     // Pure on purpose: a sample in, a tick out, so every step runs in EditMode. A step measures from its OWN
     // start (totals recorded on its first sample). A setback restarts that step only and marks it failed; any
-    // order, DONE once every step has passed. Why: Assets/Code/Services/Sandbox/CLAUDE.md
+    // order, DONE once every step has passed. Why: Assets/Code/Services/Sandbox/AGENTS.md
 
     /// <summary> The tutorial's state machine: which step the player is on and when it is done. </summary>
     public sealed class TutorialProgress

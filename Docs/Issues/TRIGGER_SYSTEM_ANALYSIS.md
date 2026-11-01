@@ -53,7 +53,7 @@ A design session should not re-invent these, and should not mistake them for pre
   timeline (`InframeIds` in `BuildIdsJob`), so "a runtime object that is not authored content"
   already has a mechanism. They are not level content and nothing in a level can address them.
 - **Addressed randomness** - a random value is `Hash(seed, frame, layer, span start, track, channel)`
-  with no generator state (root `CLAUDE.md`). This is the model for how a future stateful-looking
+  with no generator state (root `AGENTS.md`). This is the model for how a future stateful-looking
   feature should be built: **address it, do not accumulate it.**
 - **Checkpoints** - the run rewinds, the level does not. Content is rebuilt from the timeline.
 - **`Modifications`** on prefab placements - per-instance overrides resolved at edit time, not a
@@ -181,7 +181,7 @@ not start from it.
 4. **Whether class C is in scope at all.** If yes, D4's four answers are part of the design, not a
    follow-up.
 5. **Burst compatibility of the evaluator**, if it is live. `LevelPlayer.Simulate` is Burst jobs over
-   fixed archetypes and the root `CLAUDE.md` already refuses per-feature lines in it.
+   fixed archetypes and the root `AGENTS.md` already refuses per-feature lines in it.
 6. **What the visual node editor is, separately.** UI Toolkit, in-game, and it is a large piece of
    work on its own - do not let the UI shape decide the semantics.
 

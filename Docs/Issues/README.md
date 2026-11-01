@@ -74,6 +74,17 @@ itself and takes no scope line. Writing one there claims a measurement that neve
 Re-testing something listed here is allowed when the scope has changed. Say which part of the scope
 moved, in the file, when you do.
 
+Read the matching history before diagnosing that subsystem. A refutation is scoped to the recorded
+failure as well as the device: changing particle capacity did not cure an old driver kill, which
+does not rule it out for a later saturated GPU. Read the code/configuration comment implementing a
+decision before using a changelog symptom as its cause. Android's Vulkan-only black-screen incident
+is recorded with that distinction in `ANDROID_GRAPHICS_API_HISTORY.md`.
+
+Before replacing a documentation section with a pointer, inventory its distinctive identifiers,
+paths and measured values, then verify each survives in the destination or another authoritative
+document. A pointer is equivalent only when the target already contains the facts. Keep the
+standing facts and measured negatives in their proper topic; do not recreate a session chronology.
+
 ## What a history is not
 
 - **Not a chronology.** Keep the measured numbers and the refuted hypotheses; drop the sequence of

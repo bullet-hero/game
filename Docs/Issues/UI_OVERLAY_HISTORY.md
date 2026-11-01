@@ -5,7 +5,7 @@
 
 UI Toolkit's overlay rendering is broken in the presence of URP post-processing, and both ways of
 drawing a screen-space overlay panel fail. The design that follows from it is the next section;
-the rest of this file is what was tried. `Assets/Code/Services/Root/CLAUDE.md` keeps a summary.
+the rest of this file is what was tried. `Assets/Code/Services/Root/AGENTS.md` keeps a summary.
 
 ## The shipping design: the UI renders into its own texture
 
@@ -152,7 +152,7 @@ pipeline rebuild that follows. Never wire it into the shipping renderer.
 
 ### What the feature itself carries
 
-Split out of `Assets/Code/Shared/Rendering/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Shared/Rendering/AGENTS.md`, which keeps the summary and links here.
 
 - **Where it is wired.** `OverlayUICompositeFeature` + `OverlayUIComposite.shader` are a
   `ScriptableRendererFeature` in `Assets/Settings/Graphics/Renderer.asset`, and the reason

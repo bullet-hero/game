@@ -22,7 +22,7 @@ per-platform override for it, so that one line is the entire authority.
   corners are lerped in the vertex stage, the fragment does `texColor * color`, and that is the
   output. In Linear every one of those numbers would need converting somewhere.
 - **Nothing here is what Linear is for.** Both shape shaders are `Unlit` - there is no lighting in
-  this game at all. HDR is off on every platform by its own decision (root `CLAUDE.md`), and URP's
+  this game at all. HDR is off on every platform by its own decision (root `AGENTS.md`), and URP's
   colour grading is `m_ColorGradingMode: 0` (LDR) to match. `GraphicsSettings.asset`'s
   `m_LightsUseLinearIntensity: 0` is consistent with the same answer. Linear buys correct lighting
   and correct tonemapping; this project performs neither.

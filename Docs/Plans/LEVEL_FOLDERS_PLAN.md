@@ -8,7 +8,7 @@ levels listed under a chip of their own - persisted per device, never in `settin
 
 ## Context
 
-Read first, in this order: `Assets/Code/Services/Shared/Levels/CLAUDE.md` and the doc it points to,
+Read first, in this order: `Assets/Code/Services/Shared/Levels/AGENTS.md` and the doc it points to,
 `Docs/Architecture/LEVEL_BROWSER.md` ("Level sources", "The root half", "Search, order, bar"),
 `Assets/Code/Core/Models/Levels/ILevelSource.cs`, `Assets/Code/Services/Root/Services/LevelsExplorer.cs`,
 `RootScope.BuildLevelSources` (`Assets/Code/Services/Root/RootScope.cs`), and
@@ -113,11 +113,11 @@ Modified:
 - `DocsPublic/game/en.yaml`, `ru.yaml`, `zh.yaml`
 - `DocsPublic/en/docs/1_game/2_playing-levels.md` and its `ru`/`zh` siblings
 - `Docs/Architecture/LEVEL_FOLDERS.md` (new - the reasons the header comments do not carry, see
-  `.claude/rules/code-comments.md`)
+  `Docs/AgentRules/code-comments.md`)
 - `Docs/Architecture/LEVEL_BROWSER.md`
 - `Docs/Architecture/COMPOSITION.md`
-- `Assets/Code/Services/Shared/Levels/CLAUDE.md`
-- `Assets/Code/Services/Shared/ViewsUnmanaged/CLAUDE.md`
+- `Assets/Code/Services/Shared/Levels/AGENTS.md`
+- `Assets/Code/Services/Shared/ViewsUnmanaged/AGENTS.md`
 
 No `.asmdef` is created or changed: both test classes go into the existing
 `Services.Shared.Tests` assembly.
@@ -149,7 +149,7 @@ public static string NewFolderId() => FolderPrefix + Guid.NewGuid().ToString("N"
 ```
 
 Add `using System;`. Add one line to the header comment (the comment limits are
-`.claude/rules/code-comments.md`): player folders are the one kind of id this class does not name.
+`Docs/AgentRules/code-comments.md`): player folders are the one kind of id this class does not name.
 Why (an id is per device and random; its label is the folder name) goes to
 `Docs/Architecture/LEVEL_FOLDERS.md` (step 12).
 
@@ -247,7 +247,7 @@ player's own folder already listed), why the order is fixed (the message must na
 problem first), and why a containing folder is allowed (its children are scanned one level deep and
 a non-level folder is skipped with one log line by `LevelsCache.RegisterLoad`).
 
-**`LevelFolderRulesTests.cs`** (`Services/Shared/Tests/`) - follow `.claude/rules/tests.md` (the three
+**`LevelFolderRulesTests.cs`** (`Services/Shared/Tests/`) - follow `Docs/AgentRules/tests.md` (the three
 attributes; `Metadata.cs` already exists in that folder). Use real temp directories under
 `Path.Combine(Path.GetTempPath(), "bh-level-folders-" + Guid)`, created in `[SetUp]`, deleted in
 `[TearDown]`, and `Directory.Exists` as `directoryExists`. Cases:
@@ -437,7 +437,7 @@ Replace `GUID` with the `guid:` from `Assets/Art/Sprites/Vector/Folder.svg.meta`
 `7388822144124034973` is what the neighbouring `Restart.svg`/`Clear.svg` references use; if the
 icon reads back null in Play mode, force-reimport `Folder.svg` (memory: a fresh icon reference reads
 null until the `.svg` itself is reimported). Do NOT write a `--` inside the comment. Patch by hand,
-not by regex (the `&quot;` trap in `.claude/rules/ui-toolkit.md`).
+not by regex (the `&quot;` trap in `Docs/AgentRules/ui-toolkit.md`).
 
 **`LevelBrowserStyle.uss`** - give `.browser-folders-open` the same size rules `.browser-refresh` has
 (copy its rule block, change the selector). After the `workshop` tint rules add the folder tint:
@@ -520,7 +520,7 @@ not stretch the card). Add:
 - `.level-folders-row--missing .level-folders-row-name` - `opacity: 0.5`
 - `.level-folders-description`, `.level-folders-empty`, `.level-folders-message` - margins only
 
-No literal colour and no literal radius: tokens only (`.claude/rules/ui-toolkit.md`).
+No literal colour and no literal radius: tokens only (`Docs/AgentRules/ui-toolkit.md`).
 
 **`Root.uxml`** - add the `ui:Template name="LevelFoldersWindow"` line after `LevelFiltersWindow`'s
 and an `ui:Instance template="LevelFoldersWindow" name="level-folders-container"` right after the
@@ -668,10 +668,10 @@ Do not write the folder cap as a number on the page (it lives in code; the in-ga
   shown as not found, `LevelFolderRules` as the pure piece (`Tests/LevelFolderRulesTests`,
   `Tests/LevelSourceRegistryTests`), and every reason steps 1-4 sent here instead of into a header
   comment. Point to this plan.
-- `Assets/Code/Services/Shared/Levels/CLAUDE.md`: one line after the source-chip bullet,
+- `Assets/Code/Services/Shared/Levels/AGENTS.md`: one line after the source-chip bullet,
   "**Player folders**: `LevelSourceRegistry` + `LevelFoldersView`, see
   `Docs/Architecture/LEVEL_FOLDERS.md`".
-- `Assets/Code/Services/Shared/ViewsUnmanaged/CLAUDE.md`: one bullet for `LevelFoldersView`
+- `Assets/Code/Services/Shared/ViewsUnmanaged/AGENTS.md`: one bullet for `LevelFoldersView`
   (root-registered like the Filters window, desktop only through `CanUseRawPaths`, takes the busy slot
   around a registry write).
 - `Docs/Architecture/LEVEL_BROWSER.md`, "The root half: cache, explorer, delete, cleanup": in the
@@ -681,10 +681,10 @@ Do not write the folder cap as a number on the page (it lives in code; the in-ga
 - `Docs/Architecture/COMPOSITION.md`: add `LevelSourceRegistry` to the "content and browsing" item
   of "Registration order", and `LevelFoldersView` to the list in "What every screen shares is
   registered once, in `RootScope.ConfigureSharedUI`".
-- `Assets/Code/Services/Root/Services/CLAUDE.md` and `Assets/Code/Services/Root/CLAUDE.md` are
+- `Assets/Code/Services/Root/Services/AGENTS.md` and `Assets/Code/Services/Root/AGENTS.md` are
   summaries now: touch them only if the registry adds a trap a session editing that folder must not
-  miss, and then as one line with a pointer. Explanations never go into a per-folder `CLAUDE.md`
-  (`.claude/rules/code-comments.md`, the `new-claude-md` skill).
+  miss, and then as one line with a pointer. Explanations never go into a per-folder `AGENTS.md`
+  (`Docs/AgentRules/code-comments.md`, the `folder-instructions` skill).
 
 Write no counts that move (Conventions: "one number, one owner") - name `LevelFolderRules.MaxFolders`
 instead of 16.
@@ -698,7 +698,7 @@ instead of 16.
    - Pinpoint assemblies: `Services.Shared.Tests`, `Services.Root.Tests`, `Services.GameEditor.Tests`,
      `Core.Tests` - no new failures against a run taken before step 1 (record that baseline first).
 2. **By hand, in the Editor, Play mode** (report these as the author's steps; Play mode needs the
-   author's permission per `.claude/rules/mcp-usage.md`):
+   author's permission per `Docs/AgentRules/mcp-usage.md`):
    - Main menu > Levels: a folder button sits between Filters and the source chips, with a tooltip.
    - Press it: the window opens, says no folders are added. Add a folder holding two level folders
      (copy two from `<persistentData>/levels`, renamed, into e.g. `D:\BH-Test`). The window lists it;

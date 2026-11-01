@@ -5,7 +5,7 @@ using UnityEngine;
 namespace BH.Core.Utils
 {
     // A second opinion, not part of the bake: a boolean solver in the write path would turn a disagreement
-    // into a silent correction. Built at TWICE the size, scaled down. A COARSE oracle: Core/CLAUDE.md,
+    // into a silent correction. Built at TWICE the size, scaled down. A COARSE oracle: Core/AGENTS.md,
     // "GENERATED".
 
     /// <summary> Rebuilds circle-family shapes through the physics composer, for comparison. </summary>

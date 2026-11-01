@@ -1,6 +1,6 @@
 # Engine-level settings: the appliers
 
-Split out of `Assets/Code/Services/Root/Services/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Services/Root/Services/AGENTS.md`, which keeps the summary and links here.
 
 How a `UserSettings` value that is not gameplay reaches the engine: `SettingsApplier` owns WHEN, and
 three appliers of one shape own WHERE (`AntiAliasingApplier`, `DisplayApplier`, `AudioApplier`), each

@@ -68,7 +68,7 @@ namespace BH.Core.Utils
             };
         }
 
-        // Global random source (Core CLAUDE.md "Determinism"): level-global data, the frame separates them.
+        // Global random source (Core AGENTS.md "Determinism"): level-global data, the frame separates them.
 
         /// <summary> A checkpoint's authored offset, with any randomness in it resolved. </summary>
         public static float2 ResolveOffset(Checkpoint checkpoint, uint seed)

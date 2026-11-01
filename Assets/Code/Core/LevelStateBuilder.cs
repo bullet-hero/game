@@ -286,7 +286,7 @@ namespace BH.Core
         }
 
         // The two ranges are NOT the same span, and swapping them is silent: Frame2Id takes the RESOLVED
-        // span, RectInstance.startFrame the AUTHORED one (keyframes are local to it). Root CLAUDE.md,
+        // span, RectInstance.startFrame the AUTHORED one (keyframes are local to it). Root AGENTS.md,
         // "Frames, spans".
 
         /// <summary> Adds one object to the runtime state, visible over its resolved span. </summary>

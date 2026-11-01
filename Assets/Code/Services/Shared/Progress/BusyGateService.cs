@@ -10,7 +10,7 @@ namespace BH.Services.Shared.Progress
 {
     // ONE SLOT, AND REFUSING IS THE FEATURE: a second caller is dropped (the author pressed twice).
     // The gate sits in the SERVICE, not only on buttons: Ctrl+S and the palette reach EditorService directly.
-    // It also ticks every spinner from one angle so they cannot drift. Why: Progress/CLAUDE.md
+    // It also ticks every spinner from one angle so they cannot drift. Why: Progress/AGENTS.md
 
     /// <summary> The single busy slot every level write goes through, and the clock its spinners run on. </summary>
     public class BusyGateService : ITickable, IDisposable

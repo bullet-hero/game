@@ -8,7 +8,7 @@ one of three choices, and the new default is a **live arena**: a real avatar, pl
 reflex bot, dodging hazards emitted in real time as **inframe objects**.
 
 This file is the design record, and §10 describes the services as shipped
-(`Assets/Code/Services/Menu/CLAUDE.md` keeps the summary); read `Docs/Bots/README.md` for the bot
+(`Assets/Code/Services/Menu/AGENTS.md` keeps the summary); read `Docs/Bots/README.md` for the bot
 contract and `Docs/Architecture/RUNTIME_MODEL.md` ("Inframe objects") for what an inframe object is.
 
 ---
@@ -333,7 +333,7 @@ Play mode, Menu screen:
 
 ## 10. The services as shipped
 
-Moved here from `Assets/Code/Services/Menu/CLAUDE.md`, which keeps the summary and links here.
+Moved here from `Assets/Code/Services/Menu/AGENTS.md`, which keeps the summary and links here.
 
 `GamePlayer.Tests`' `ReflexProfileTests` pins that `ReflexProfile.Game` did not move when
 `MenuArena` was added - the menu's tuning must never reach a real run.
@@ -367,7 +367,7 @@ Moved here from `Assets/Code/Services/Menu/CLAUDE.md`, which keeps the summary a
   other background selected `PlayerService` raises none of the events it subscribes to.
 - **The attacks, the hazard pool and their numbers live in `Services.Shared/Arena/`** - shared with
   the sandbox screen, whose side panel fires the same presets by hand.
-  `Services.Shared/Arena/CLAUDE.md` carries the preset notes. `BackgroundBotService` keeps only what
+  `Assets/Code/Services/Shared/Arena/AGENTS.md` carries the preset notes. `BackgroundBotService` keeps only what
   is the MENU's: the empty level, the claimed meta, the bot, and a director firing waves on its own.
 - **The bot in the menu is REACTIVE, not predictive, and every number in `ArenaSettings` is tuned
   around it** (§2, §3). An inframe object holds one keyframe per field, so it stands in the same
@@ -391,7 +391,7 @@ Spawns `_settings.Total` random rotating shapes as decorative background (parent
   to learn that.
 - **No longer the default** - `MenuBackgroundKind.Bot` is - and stays reachable through the dropdown
   because it is the project's standing overdraw stress scene, which is why the ratio is a dialable
-  pair rather than one number (see `GamePlayer`'s CLAUDE.md, "The opaque/transparent split").
+  pair rather than one number (see `GamePlayer`'s AGENTS.md, "The opaque/transparent split").
 - **The count is split by render path**: `lengthOpaque` and `lengthTransparent` take the opaque and
   transparent paths; the class defaults are 700/300 but the shipped `MenuScope.prefab` currently
   carries **0/1000**, so read the prefab before quoting a ratio.
@@ -410,6 +410,6 @@ Spawns `_settings.Total` random rotating shapes as decorative background (parent
   selection/camera-bounds overlays use - and implements `Create`/`Update`/`Destroy` against
   `LevelState`/`LevelFrameState`, with the actual per-shape rotation done in a Burst
   `IJobParallelFor`. `Transform`/rotation math here follows the same `defaults.xxx`-fallback
-  convention documented in root CLAUDE.md, even though every shape here always sets an explicit
+  convention documented in root AGENTS.md, even though every shape here always sets an explicit
   transform (no empty-keyframe case in practice, but the type still flows through
   `RectTransform2D`/`FrameMath`-adjacent code).

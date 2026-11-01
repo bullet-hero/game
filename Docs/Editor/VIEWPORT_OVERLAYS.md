@@ -147,7 +147,7 @@ render objects like the grid and the gizmos, and both drawing while playback is 
 - **An overlay is a ROOT object carrying the target's OWN composed transform**, not a child parented
   to it - parenting would fold size and anchors in a second time. Handing the transform over
   unchanged is correct only because collision and rendering now share one mapping (see `GamePlayer`'s
-  CLAUDE.md on `CollisionUtils.LocalToGlobal`); `Utils/ColliderOverlayMath` is deliberately the one
+  AGENTS.md on `CollisionUtils.LocalToGlobal`); `Utils/ColliderOverlayMath` is deliberately the one
   place that could ever introduce a conversion, and it introduces none.
 - **Its own layer band**, `ValueRules.MinLayerColliders` = 1400 (above the grid, below the handles),
   one `LayerPolicy` slot per fill rather than the grid's single shared layer: translucent fills at an

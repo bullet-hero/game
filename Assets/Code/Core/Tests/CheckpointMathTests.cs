@@ -181,7 +181,7 @@ namespace BH.Core.Tests
         }
 
         // A scattering checkpoint has to scatter the SAME way on every retry, or a retry is a
-        // different level. It is addressed, not drawn - see Core's CLAUDE.md, "Determinism".
+        // different level. It is addressed, not drawn - see Core's AGENTS.md, "Determinism".
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

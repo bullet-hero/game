@@ -5,7 +5,7 @@ using UniRx;
 namespace BH.Shared.Localization
 {
     // Lives here because UnityEngine.Localization is referenced by Core and Services.Root alone.
-    // TryGet is the primitive: GetLocalizedString cannot report a miss (Assets/Addressables/CLAUDE.md).
+    // TryGet is the primitive: GetLocalizedString cannot report a miss (Assets/Addressables/AGENTS.md).
 
     /// <summary> Turns a localization key into the text the UI shows. </summary>
     public interface ILocalizedText

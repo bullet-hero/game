@@ -1,7 +1,7 @@
 # TEXT-STYLE.md - how UI text in this project is written
 
 Every string in the string table follows this. Read it before writing a hint or a
-tooltip, and read `CLAUDE.md` beside it for where the strings live and how they are synced
+tooltip, and read `AGENTS.md` beside it for where the strings live and how they are synced
 
 The author's voice is `Docs/Skills/kostya-churakov-style`. This file is the part that is specific to
 the GAME's own text rather than to prose in general
@@ -112,7 +112,7 @@ them apart by the scheme:
   relative path
 - **Never invent an address.** Every one in the table today is copied from a file in this repository -
   the licence pages from the SDK's `TypicalLicenseType`, the resource sites from
-  the public `DocsPublic/en/notes/ugc-licensing-policy.md`, the SDK repository from the root `CLAUDE.md`. A site the policy
+  the public `DocsPublic/en/notes/ugc-licensing-policy.md`, the SDK repository from the root `AGENTS.md`. A site the policy
   names without an address stays plain text
 - **A window hint ends in one `More:` line** (`Подробнее:` in ru) linking the public docs page that
   goes deeper: `https://bullethero.space/<lang>/docs/editor/...`, the language being the value's own

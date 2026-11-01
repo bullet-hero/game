@@ -1,6 +1,6 @@
 # Frame simulation: the `GamePlayer` engine
 
-Split out of `Assets/Code/GamePlayer/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/GamePlayer/AGENTS.md`, which keeps the summary and links here.
 
 `GamePlayer` (asmdef, `allowUnsafeCode: true`) is the runtime level-playback/simulation engine:
 Unity Jobs + Burst + DOTS (`Unity.Entities`) over `Core`, `Shared`, the SDK and the vendored
@@ -95,7 +95,7 @@ Keep all four if you add another by-value holder.
   structural change, therefore a sync point), all before `LevelFrameState` goes.
   **It is invisible without Burst.** The Editor has `ENABLE_UNITY_COLLECTIONS_CHECKS`, so the safety
   system either throws or forces the sync itself; a player has neither, and the first build ever to
-  define `BH_USE_BURST` (see root `CLAUDE.md`; it was once a hand-flipped rename that was always
+  define `BH_USE_BURST` (see root `AGENTS.md`; it was once a hand-flipped rename that was always
   forgotten) turned the missing sync into a hard crash on loading a level while another was playing.
 
 ## Per-frame pipeline

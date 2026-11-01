@@ -32,7 +32,7 @@ Two facts from that measurement shape everything below:
   argument about size in this document is an argument about that half.
 - **`.blob` is positional.** `ModelBlobEmitter` writes no names at all, so key length costs exactly
   nothing there. Renaming is a `.json`-only trade, and `.json` is the format the longevity promise
-  is about (see the root CLAUDE.md) - which is why it is worth spending a break on.
+  is about (see the root AGENTS.md) - which is why it is worth spending a break on.
 
 ## The rules this was audited against
 

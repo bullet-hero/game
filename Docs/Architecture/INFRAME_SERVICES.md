@@ -1,6 +1,6 @@
 # Inframe services: per-frame objects outside the level
 
-Split out of `Assets/Code/Services/Root/Utils/CLAUDE.md` and `Assets/Code/Services/Root/Services/CLAUDE.md`,
+Split out of `Assets/Code/Services/Root/Utils/AGENTS.md` and `Assets/Code/Services/Root/Services/AGENTS.md`,
 which keep the summary and link here.
 
 An "inframe" object is drawn by the same renderer as the level but is not level content - the
@@ -45,7 +45,7 @@ whether the service needs to exist without a loaded level (`BaseInframeService`/
   duplicating the wiring.
 
 **Empty keyframe slices.** All of them read/write `ref GameData.LevelState` and
-`ref LevelPlayer.LevelFrameState` directly - per the root `CLAUDE.md`'s note on empty keyframe
+`ref LevelPlayer.LevelFrameState` directly - per the root `AGENTS.md`'s note on empty keyframe
 collections, any `Update` override reading a keyframe slice off `LevelState` must apply the same
 `defaults.xxx` fallback as `FrameMath` rather than assuming a non-empty slice.
 

@@ -87,13 +87,13 @@ Modified:
 - `Assets/Code/Architecture/Services/Services.Root.asset` (three parents) and, regenerated from it,
   `Assets/Code/Services/Root/Services.Root.asmdef`
 - `Assets/UI Toolkit/Text/PanelTextSettings.asset` (fallback list emptied)
-- `Docs/Architecture/CJK_FONTS.md`, `Assets/Code/Services/Root/CLAUDE.md`
+- `Docs/Architecture/CJK_FONTS.md`, `Assets/Code/Services/Root/AGENTS.md`
 - `Docs/Issues/BOOT_TIME_HISTORY.md` (created in step 13)
 
 ## Steps
 
-Steps 3, 4 and 5 change editor state and assets: per `.claude/rules/mcp-usage.md` and
-`.claude/rules/unity-assets.md`, **ask the author once for permission to do all three through the
+Steps 3, 4 and 5 change editor state and assets: per `Docs/AgentRules/mcp-usage.md` and
+`Docs/AgentRules/unity-assets.md`, **ask the author once for permission to do all three through the
 Editor** before starting step 3 (a write to an `.asset` behind a live Editor is reverted by its next
 `SaveAssets`, so none of them is done by editing YAML). Steps 1 and 12 need the phone and are the
 author's.
@@ -247,7 +247,7 @@ takes the same two).
   then `Addressables.Release` every successful handle.
 
 Comments: a short header comment naming the rule (a face only some text needs is loaded when needed)
-and `Docs/Architecture/CJK_FONTS.md`; nothing more (`.claude/rules/code-comments.md`).
+and `Docs/Architecture/CJK_FONTS.md`; nothing more (`Docs/AgentRules/code-comments.md`).
 
 ### 8. Register it
 
@@ -344,10 +344,10 @@ face.
   everyone else: after it); the accepted first-seconds consequence; UI Builder previews no longer
   show CJK. Add the one-line border rule from this plan's Context. The "Every build carries ..."
   section stays true (every build still carries them, in a bundle).
-- `Assets/Code/Services/Root/CLAUDE.md`: the invariant line about `PanelTextSettings.asset` being
+- `Assets/Code/Services/Root/AGENTS.md`: the invariant line about `PanelTextSettings.asset` being
   the only CJK source becomes "the CJK fallbacks are `UiFallbackFontService`'s, loaded from
   Addressables; a fallback `FontAsset` must come from an IMPORTED `Font`", same link.
-- Root `CLAUDE.md`, the map, Subsystems table: one row - "Why does the game take seconds to open on
+- Root `AGENTS.md`, the map, Subsystems table: one row - "Why does the game take seconds to open on
   a phone? What loads before the first frame?" → `Docs/Issues/BOOT_TIME_HISTORY.md`.
 
 ## Verification

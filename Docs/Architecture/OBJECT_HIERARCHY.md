@@ -1,6 +1,6 @@
 # Object hierarchy math: layers, activity, depth and subtree copies
 
-Split out of `Assets/Code/Core/Utils/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Core/Utils/AGENTS.md`, which keeps the summary and links here.
 
 `Core`'s edit-time answers about the parent chain: `LayerMath`, `ActiveMath`, `HierarchyMath`,
 `ObjectSubtreeUtils` and `NameIdSuffix`. The editor-side view of copy, paste and duplicate is

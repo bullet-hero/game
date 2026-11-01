@@ -1,6 +1,6 @@
 # The avatar's body and rings
 
-Split out of `Assets/Code/Services/Shared/Avatars/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Services/Shared/Avatars/AGENTS.md`, which keeps the summary and links here.
 
 The player-avatar rendering subsystem, `Services.Shared/Avatars`. It moved here from `Services.Game`
 so both `Services.Game` and `Services.GameEditor` (the in-editor preview) can share it. This file is

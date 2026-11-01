@@ -26,7 +26,7 @@ namespace BH.Services.Sandbox.Services
 {
     // The menu's arena with the player in charge (built as BackgroundBotService builds it); the panel,
     // the tutorial or the Auto director decide what fires. Time scale slows hazards, never the avatar.
-    // Death, pause (Exit, not Resume) and lives (zero is Immortality): Services/Sandbox/CLAUDE.md
+    // Death, pause (Exit, not Resume) and lives (zero is Immortality): Services/Sandbox/AGENTS.md
 
     /// <summary> The sandbox's arena: its level, its hazards, and the knobs the side panel turns. </summary>
     public class SandboxArenaService : IStartable, ITickable, IDisposable

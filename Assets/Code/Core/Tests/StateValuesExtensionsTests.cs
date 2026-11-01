@@ -11,7 +11,7 @@ using Unity.Mathematics;
 
 namespace BH.Core.Tests
 {
-    // The only place a keyframe's tagged union is read. Randomness is addressed (root CLAUDE.md): every test
+    // The only place a keyframe's tagged union is read. Randomness is addressed (root AGENTS.md): every test
     // asks for one key twice and expects one answer.
 
     public class StateValuesExtensionsTests

@@ -160,7 +160,7 @@ arrays. It is anchored on `FrameRules.MinFrame` now, and `ReflexMath.SnapAnchor`
 Two places had written down the opposite - that a child's span is stated relative to its parent's -
 and both acted on it by moving a root's span and leaving its children where they were. It is not
 true and never was: `FrameSpanFitMath` clamps a child's `StartFrame` against its parent's *by
-numeric comparison*, `TryResolve` asks whether the two spans `Overlaps`, and the root `CLAUDE.md`
+numeric comparison*, `TryResolve` asks whether the two spans `Overlaps`, and the root `AGENTS.md`
 invariant says a child's span must lie INSIDE its parent's - all of which are statements about one
 shared timeline. What is local to its owner is a keyframe's `Frame`, and nothing else.
 

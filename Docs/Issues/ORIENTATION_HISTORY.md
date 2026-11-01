@@ -2,7 +2,7 @@
 
 > **Status:** built and shipped; recorded 2026-09-08.
 
-The design record for the orientation subsystem. What shipped is described in the root `CLAUDE.md`
+The design record for the orientation subsystem. What shipped is described in `Docs/Architecture/SCREEN_ORIENTATION.md`
 under "Screen orientation"; this file is why it has the shape it has, including the alternatives
 that were measured and rejected.
 

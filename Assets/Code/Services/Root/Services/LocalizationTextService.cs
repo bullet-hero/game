@@ -17,7 +17,7 @@ namespace BH.Services.Root.Services
     public class LocalizationTextService : ILocalizedText, IDisposable
     {
         // Addressed by Guid, never by the "GUID:" string: that converts to a collection NAME and every key
-        // returns null. Assets/Addressables/CLAUDE.md.
+        // returns null. Assets/Addressables/AGENTS.md.
         public const string TableGuid = "e8e08775e57045841a1ff26de2b75100";
 
         private static readonly TableReference Table = new Guid(TableGuid);

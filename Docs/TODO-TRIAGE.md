@@ -109,7 +109,7 @@ Recorded decisions that read like open work and are not. Do not reopen without n
   window from one transform - is real and unfixed, and is not owed by anybody: `EffectObjectCore`
   carries no world/local field, so no level can reach `UniversalVFX_World.vfx`; that asset is the
   GAME's, for debug work and its own in-world effects. Recorded in that model's header, in
-  `EffectCoreState.isLocal`, in `GamePlayer`'s CLAUDE.md and in `Docs/Issues/EFFECTS_HISTORY.md` §7.
+  `EffectCoreState.isLocal`, in `GamePlayer`'s AGENTS.md and in `Docs/Issues/EFFECTS_HISTORY.md` §7.
 - **Custom SRP** (`Assets/Code/TODO.md`) - rejected. Post-processing templates, VFX Graph and UniText
   integration would all need reimplementing, and fragment cost does not depend on the render path.
 - **Random access inside a package** (`Assets/Plugins/BH.SDK/TODO.md`) - gone with ZIP and not

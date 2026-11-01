@@ -3,7 +3,7 @@
 `PlayerService` (`Services.Root`, `Services/PlayerService.cs`) is the frame-simulation driver,
 `ITickable`. This file holds its
 surface and the reasons behind the order of its steps, which are all invariants a reader editing one
-of them can break silently. `Assets/Code/Services/Root/Services/CLAUDE.md` keeps a summary.
+of them can break silently. `Assets/Code/Services/Root/Services/AGENTS.md` keeps a summary.
 
 ## The surface
 
@@ -25,7 +25,7 @@ of them can break silently. `Assets/Code/Services/Root/Services/CLAUDE.md` keeps
 - **Per-frame buffers**: `InitLevel` preallocates them for the level being loaded
   (`LevelCapacityUtils.GetPeakUsage` + the level's own advisory `LevelHints.Limits` hint + an inframe
   reserve -> `LevelPlayer.EnsureCapacity`), and `DisposeLevel` drops them back (`ResetCapacity`) - see
-  `GamePlayer`'s CLAUDE.md "Frame capacities". This service is also what surfaces
+  `GamePlayer`'s AGENTS.md "Frame capacities". This service is also what surfaces
   `LevelPlayer.CapacityLimitReached` to the player through `UserLogger`, since `GamePlayer` sits below
   it and cannot reach that.
 - **`ResumeExistingLevel(LevelPlayerInfo)` is the Editor -> Game round-trip fast path** - skips
@@ -35,7 +35,7 @@ of them can break silently. `Assets/Code/Services/Root/Services/CLAUDE.md` keeps
   `InitLevel` passes `PlayerInfo.Seed` into `LevelStateBuilder.AddLevel` as the highest-priority
   override, `ResumeExistingLevel` re-resolves `LevelState.Settings.Seed` through
   `SettingsGroup.ResolveSeed` (the editor session already resolved a different one). See
-  `Core/Models/CLAUDE.md` "Determinism" for the three tiers. `CurrentSeed`/`RegenerateSeed` expose
+  `Core/Models/AGENTS.md` "Determinism" for the three tiers. `CurrentSeed`/`RegenerateSeed` expose
   that resolved value to UI (the editor's Core tab shows it read-only): `RegenerateSeed` ignores
   **both** authored tiers on purpose - it is "roll another one", which would do nothing on a seeded
   level otherwise - writes only `LevelState`, and is not undoable, since a runtime seed is playback
@@ -67,7 +67,7 @@ of them can break silently. `Assets/Code/Services/Root/Services/CLAUDE.md` keeps
   from inside the notification meant to rebuild them; it showed only when a level was opened from
   INSIDE the editor (switching levels left the object list drawing the previous one). Restart comes
   AFTER, so `LevelInitialized` precedes the `LevelStarted` its Stop/Resume raises.
-- **Seed:** both paths resolve it; see `Assets/Code/Core/Models/CLAUDE.md` "Determinism".
+- **Seed:** both paths resolve it; see `Assets/Code/Core/Models/AGENTS.md` "Determinism".
 
 ## Memory: who trims, and when
 

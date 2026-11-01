@@ -33,7 +33,7 @@ namespace BH.Services.Sandbox.Views
 {
     // One view for the whole panel, five pages as plain elements toggled here. The panel is a width like
     // the editor's side panels (PanelSwipeHandle/PanelSwipeState, Docs/Editor/PANELS.md) and folds away
-    // while the tutorial runs, so a step card never covers the second finger's dash (Sandbox/CLAUDE.md).
+    // while the tutorial runs, so a step card never covers the second finger's dash (Sandbox/AGENTS.md).
 
     /// <summary> The sandbox's screen: the arena behind, the folding side panel in front. </summary>
     public class SandboxView : ViewParent, ITickable

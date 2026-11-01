@@ -1,6 +1,6 @@
 # Build specifications
 
-Split out of the project's root `CLAUDE.md`, which keeps the summary and links here.
+Split out of the project's root `AGENTS.md`, which keeps the summary and links here.
 
 `Assets/Plugins/BH.SDK/Docs/BUILD_CLIENT.md` is the specification: five platforms, six
 distribution channels, and **three scripting symbols per build** - `BH_BUILD_<PLATFORM>`,

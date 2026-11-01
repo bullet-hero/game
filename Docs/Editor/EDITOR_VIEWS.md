@@ -2,7 +2,7 @@
 
 The decisions behind individual editor views and controls (`Assets/Code/Services/GameEditor/Views`,
 `ViewsUnmanaged`, `UI`) that the code cannot say by itself. Panels and their lifecycle are in
-`PANELS.md`; the per-folder `CLAUDE.md` files carry the registration traps.
+`PANELS.md`; the per-folder `AGENTS.md` files carry the registration traps.
 
 ## Scrub fields (`UI/`)
 
@@ -467,7 +467,7 @@ the docked panels leave, rather than inside the screen. Both go through the one 
   `FrameHierarchyButton.uxml` (one row: the Active checkbox's size and centring) and
   `EditorScreen.uxml` (the `TreeView` those rows sit in: the muted grey selection, the label-coloured
   expand arrow). Neither file can carry all of it - the row is its own `.uxml` and the tree is not -
-  which is why it is a shared sheet rather than a per-screen one. Per root CLAUDE.md's Rule 6, a new
+  which is why it is a shared sheet rather than a per-screen one. Per root AGENTS.md's Rule 6, a new
   sibling sheet is how this folder gets styling `Style.uss` doesn't cover; don't edit the shared one.
 - **A hierarchy row is sized by its TEXT, and a LEAF KEEPS ITS ARROW'S SLOT.** A row's label is
   `--size-text-min` (30px) at most; an icon, Active checkbox and arrow of 68, 50 and 60 made the panel
@@ -661,7 +661,7 @@ list known only at runtime. What follows from that:
   rows would fill. Layout numbers are `library-*` in `EditorSettingsStyle.uss` and `collections-*` in
   `LevelSettingsStyle.uss`, never inline.
 - **The Library edits entries where they live.** A theme, a shape or an effect opens in the level's own
-  resource editor in DETACHED mode (`OpenDetached`, `ViewsUnmanaged/Resources/CLAUDE.md`), and the
+  resource editor in DETACHED mode (`OpenDetached`, `ViewsUnmanaged/Resources/AGENTS.md`), and the
   result goes to `ResourceLibrary.Put`: the personal library file, or the player's own collection. A
   Workshop entry opens read only. `Create` saves into the page's target collection, or the personal
   library when none is picked. A collection's manifest is edited in a modal the view draws itself; so
@@ -887,7 +887,7 @@ nothing here validates anything. The decisions in the UI:
 
 ## Conventions every view in this assembly follows
 
-Stated in short in `Assets/Code/Services/GameEditor/CLAUDE.md`; the full rules are here.
+Stated in short in `Assets/Code/Services/GameEditor/AGENTS.md`; the full rules are here.
 
 - **`OperationPool.Get<TOp>()` + `Init(...)` + `LevelEditor.Execute(op, gameData)`** is the only way
   UI code should mutate level data - never mutate `GameData.Level`/`LevelState` fields directly.

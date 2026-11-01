@@ -14,7 +14,7 @@ using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.InspectorBeat
 {
-    // A readout and a door, not an editor (why: InspectorBeat/CLAUDE.md). It does not follow the Beat
+    // A readout and a door, not an editor (why: InspectorBeat/AGENTS.md). It does not follow the Beat
     // window's selection back: both are driven by BeatSelectionService and agree without knowing each other.
 
     /// <summary> What the selected beat segment is, in one line, and the way through to the window

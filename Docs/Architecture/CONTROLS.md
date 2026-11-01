@@ -1,6 +1,6 @@
 # The control core
 
-Split out of `Assets/Code/Services/Shared/Controls/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Services/Shared/Controls/AGENTS.md`, which keeps the summary and links here.
 
 Everything that turns hardware into avatar movement, `Services.Shared/Controls`: `ControlService`
 plus four drivers, the device resolver, the pointer guard and the cursor math. It is the biggest thing

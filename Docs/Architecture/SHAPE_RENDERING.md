@@ -1,6 +1,6 @@
 # Shape rendering, collision and picking: the `GamePlayer` half
 
-Split out of `Assets/Code/GamePlayer/CLAUDE.md` and `Assets/Code/GamePlayer/Providers/CLAUDE.md`,
+Split out of `Assets/Code/GamePlayer/AGENTS.md` and `Assets/Code/GamePlayer/Providers/AGENTS.md`,
 which keep the summary and link here.
 
 How a shape's geometry is baked is `SHAPE_GENERATION.md`; how the frame state that feeds all of this

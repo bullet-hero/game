@@ -1,6 +1,6 @@
 # The main menu screen (`Services.Menu`)
 
-Split out of `Assets/Code/Services/Menu/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Services/Menu/AGENTS.md`, which keeps the summary and links here.
 
 `Services.Menu` (asmdef) is the VContainer scope + UI Toolkit screens for the **main menu / start
 screen** (start menu, levels browser, level details, exit-game confirmation, animated background).

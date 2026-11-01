@@ -11,7 +11,7 @@ using BH.Services.GameEditor.Models;
 namespace BH.Services.GameEditor.Views.Brief
 {
     // Pure: models in, BriefLine out; no ILocalizedText, Unity or registries - anything needing one
-    // arrives resolved as an argument. The three rules it follows are in Views/CLAUDE.md "The brief line".
+    // arrives resolved as an argument. The three rules it follows are in Views/AGENTS.md "The brief line".
     public static class BriefInfoFormatter
     {
         public const string KeyId = "editor_brief_id";
@@ -181,7 +181,7 @@ namespace BH.Services.GameEditor.Views.Brief
         // ==================== Prefab Mode ====================
 
         // The one tab with no id slot: a PrefabId is a GUID, shown in a selectable read-only field one
-        // row below (Views/CLAUDE.md "The brief line").
+        // row below (Views/AGENTS.md "The brief line").
 
         /// <summary> The Prefab tab's line: which template is open, and how much is in it. </summary>
         public static BriefLine ForPrefabMode(string name, int objectCount)

@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace BH.Shared.Tests
 {
-    // The limits of .claude/rules/code-comments.md, enforced over the whole tree. Lockstep: the
+    // The limits of Docs/AgentRules/code-comments.md, enforced over the whole tree. Lockstep: the
     // comment_worklist.py of Docs/Plans/CODE_COMMENTS_TRIAGE_PLAN_COMPLETED.md counts exactly this way.
 
     /// <summary> No `//` block over 3 lines and no summary-plus-remarks over 4, in any project `.cs`. </summary>
@@ -69,7 +69,7 @@ namespace BH.Shared.Tests
 
             Assert.That(scanned, Is.GreaterThan(0), "No source was scanned - the roots did not resolve.");
             CollectionAssert.IsEmpty(offenders,
-                "A comment over the limits of .claude/rules/code-comments.md: shorten it, and move what " +
+                "A comment over the limits of Docs/AgentRules/code-comments.md: shorten it, and move what " +
                 "does not fit into the doc that owns the subsystem.");
         }
 

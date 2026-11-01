@@ -12,7 +12,7 @@ namespace BH.GameEditor.Raw
 {
     // Every method reports a refusal (fixed-size array, taken key) as a message in the row, never an
     // exception. SyncKeyProperty runs on INSERT: DictionaryAsListConverter drops the key on save and recovers
-    // it from the value, so an entry filed under another key comes back elsewhere (Raw/CLAUDE.md).
+    // it from the value, so an entry filed under another key comes back elsewhere (Raw/AGENTS.md).
 
     /// <summary> Insert/remove over a Raw collection node, by reflection. </summary>
     public static class RawCollectionOps

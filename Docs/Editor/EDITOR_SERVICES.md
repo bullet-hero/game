@@ -1,6 +1,6 @@
 # Editor services: design facts
 
-Split out of `Assets/Code/Services/GameEditor/Services/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Services/GameEditor/Services/AGENTS.md`, which keeps the summary and links here.
 
 The decisions behind the editor's DI singletons (`Assets/Code/Services/GameEditor/Services`) that have
 no subsystem document of their own. The services that do are documented there: saving and the dirty
@@ -276,7 +276,7 @@ operations' own namespace.
   `PublishProfile`, stages a clean copy under `temporaryCachePath/workshop-staging/<bhid>` (levels
   through `LevelArchiveWriter.WriteFolderAsync`, collections through `CollectionWriter`), cleared before
   and after, and hands `Services.Shared`'s `SteamWorkshopPublisher` a request. A protected level is
-  refused. The Steam half is `Specifics.Steam` - see `Assets/Code/Specifics/CLAUDE.md`.
+  refused. The Steam half is `Specifics.Steam` - see `Assets/Code/Specifics/AGENTS.md`.
 - **`LevelArchiveService`** exports the open level as an **archive**: a folder, a `.tar.gz` or a
   `.zip`, protected or not. It owns only the host's half - which folder the author picked and which
   thread the compression runs on; the format itself is the SDK's (`Services/LevelArchive`,

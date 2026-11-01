@@ -12,7 +12,7 @@ namespace BH.Services.Editor.Localization
 {
     // The YAML (DocsPublic/game/<code>.yaml) is where text is EDITED; the table is what the game READS and
     // alone carries the numeric ids. Import only adds and rewrites (a key only the table has is kept);
-    // deleting is its own menu item with its own dialog (Assets/Addressables/CLAUDE.md).
+    // deleting is its own menu item with its own dialog (Assets/Addressables/AGENTS.md).
 
     /// <summary> Moves UI strings between the public YAML files and the string table. </summary>
     public static class StringsSync

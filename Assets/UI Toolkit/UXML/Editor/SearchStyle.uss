@@ -1,6 +1,6 @@
 /* Styling for the generic search surfaces - the picker modal that replaced nine per-type ones, and
    the command palette. Kept in this per-screen sheet rather than the shared Style.uss because every
-   number here is about this screen's own layout (rule 6 in the root CLAUDE.md). */
+   number here is about this screen's own layout (rule 6 in the root AGENTS.md). */
 
 /* 12% margins left a 76%-wide window, which was more empty space than content once the rows carry
    their own text. 23% margins make it 54% - about 30% narrower - and the list still fits a full row
@@ -279,7 +279,7 @@
 }
 
 /* THE PICTURE IS THE SQUARE, NOT THE CELL. Every shape is fitted to its own unit bounding box now
-   (root CLAUDE.md, "Shapes and the two render paths") and a texture preview scales to fit one, so
+   (root AGENTS.md, "Shapes and the two render paths") and a texture preview scales to fit one, so
    the preview is square and takes the cell's full width; the cell is that square plus the two text
    rows under it. One fixed width and one line per row is the whole of what makes the wrap read as a
    grid - the height then follows from the width and comes out the same for every cell, without a

@@ -2,7 +2,7 @@
 
 `BH.SDK`'s `ShapeCatalogService` decides which built-in shapes exist and builds their geometry (see
 `Assets/Plugins/BH.SDK/Docs/SHAPES.md`); `Core/Editor/Shapes` is the Unity side that turns that
-catalogue into assets and code. The layer-level picture is in `Assets/Code/Core/CLAUDE.md`.
+catalogue into assets and code. The layer-level picture is in `Assets/Code/Core/AGENTS.md`.
 
 - **One pass produces everything.** `ShapePresetGenerator` walks the catalogue once and writes each entry
   and its baked mesh side by side into one `ShapePresetLibraryScriptable`, so the collider and the render

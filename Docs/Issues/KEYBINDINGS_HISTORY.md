@@ -272,7 +272,7 @@ Keybindings/KeybindingsView.cs`, following the Controls tab's adopted-panel shap
 - per-category and full reset, reusing the existing `controls-reset` pattern;
 - saves through the screen's existing single debounced write (`_anyChangedRunner`).
 
-Localization: **read `Assets/Addressables/CLAUDE.md` first** - the key grammar, the authoritative
+Localization: **read `Assets/Addressables/AGENTS.md` first** - the key grammar, the authoritative
 copy and the sync tool are all there, and two of its traps fail silently.
 
 ### Phase 6 - the claimed-keys bridge

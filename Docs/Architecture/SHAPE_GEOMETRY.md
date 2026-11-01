@@ -1,6 +1,6 @@
 # Shapes: geometry and the render-path verdict (the `Core` half)
 
-Split out of `Assets/Code/Core/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Core/AGENTS.md`, which keeps the summary and links here.
 
 A `ShapeObject` is not a textured quad. Each of the 497 built-in shapes carries **real geometry**,
 and the render path it takes is a per-object decision made once, at load. How the catalogue is

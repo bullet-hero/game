@@ -14,7 +14,7 @@ namespace BH.Services.Editor.Build
         public const string SteamworksRoot = "Assets/Plugins/Facepunch.Steamworks";
 
         /// <summary> The vendored Discord Social SDK - Rich Presence ships in the Steam builds alone
-        /// (`Assets/Code/Specifics/CLAUDE.md`). Its importers carry `BH_BUILD_STEAM` Define
+        /// (`Assets/Code/Specifics/AGENTS.md`). Its importers carry `BH_BUILD_STEAM` Define
         /// Constraints too, which is exactly the gate `SteamPluginGate` refuses to trust on a native
         /// plugin, so it is gated here like the Steamworks binaries. </summary>
         public const string DiscordRoot = "Assets/Plugins/com.discord.partnersdk";

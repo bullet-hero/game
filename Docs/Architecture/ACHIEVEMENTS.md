@@ -40,7 +40,7 @@ one. `NearMisses` reads the best fair progress of a level never cleared fairly.
 `GameStatistics` once carried a note that achievements would be "a ninth group". They are not: a set
 of ids is not a counter, so `StatisticsMerge`'s max per counter does not describe it, and a new group
 is a generation bump for no gain. `AchievementsRecord` is a wholly new SDK domain instead - intersecting
-no existing model, so not a bump (root `CLAUDE.md`, Rule 11). It merges as a union of ids, the
+no existing model, so not a bump (root `AGENTS.md`, Rule 11). It merges as a union of ids, the
 earlier date winning (`StatisticsMerge.Merge(AchievementsRecord, AchievementsRecord)`), in the profile
 import (`ProfileTransferService`) and in Steam Cloud (`CloudSyncEngine`) alike.
 

@@ -38,7 +38,7 @@ namespace BH.GamePlayer
 
         // The subset of Build that answers "where is everything solid" (ids, camera, composed
         // transform, collider, active mask). Skips theme, audio, background and post-processing, so
-        // colours are stale. Player tracks are opt-in: see "withPlayer" in Bots/CLAUDE.md.
+        // colours are stale. Player tracks are opt-in: see "withPlayer" in Bots/AGENTS.md.
 
         /// <summary>
         /// Builds only the geometry of a frame - ids, camera, transforms, colliders, and optionally

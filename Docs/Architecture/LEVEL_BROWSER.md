@@ -3,7 +3,7 @@
 One browser, `Services.Shared/Levels/LevelBrowserView` (`Levels/LevelBrowserView.cs`), hosted by the
 menu's `LevelsView` and the editor's `EditorLevelsView` over one `LevelBrowser.uxml`. It replaced two
 near-identical copies, down to both having a `search` field whose handler was a `Debug.Log`; neither
-had ever filtered anything. `Assets/Code/Services/Shared/Levels/CLAUDE.md` keeps the invariants as
+had ever filtered anything. `Assets/Code/Services/Shared/Levels/AGENTS.md` keeps the invariants as
 one-liners; this file holds what each host keeps, the filter model, the ordering, the pooled-cell
 rules and the reasons behind the smaller decisions the code carries as one-line pointers.
 

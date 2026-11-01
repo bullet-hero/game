@@ -1,7 +1,7 @@
 # Root game state
 
 The cross-screen state in `Services.Shared`: `GameData` (the root aggregate), `EditorPlaybackHandoff`,
-`GameCycleService` and `GameSavesService`. `Assets/Code/Services/Shared/CLAUDE.md` keeps a one-line
+`GameCycleService` and `GameSavesService`. `Assets/Code/Services/Shared/AGENTS.md` keeps a one-line
 core per type; this file holds what each type holds and the reasons the code carries only as
 one-line pointers. Keybindings are `KEYBINDINGS.md`, the file gating is `FILE_IO.md`, the round trip's
 playback side is `LEVEL_PLAYBACK.md`.
@@ -33,7 +33,7 @@ injected everywhere via VContainer's parent-scope resolution.
   regardless of screen, while `GameEditor`'s `PrefabModeService` is its only writer:
   `IsEditorRoundTrip` (below), `ActiveObjectScope`/`ActivePrefabId` with
   `SetActiveScope(Prefab)`/`ResetActiveScope()` - which `IObjectScope`/`IObjectIdCounter` operations
-  currently target, `level.Game` or a `Prefab` template while in Prefab Mode (`GameEditor`'s CLAUDE.md,
+  currently target, `level.Game` or a `Prefab` template while in Prefab Mode (`GameEditor`'s AGENTS.md,
   "Prefab Mode / `TargetScope`"). `GameData` deliberately does NOT track which `PrefabObject`
   placement Prefab Mode was entered through: Prefab Mode is a data editor over the template's own
   `Objects`, with no live preview tied to a placement (`Docs/Editor/PREFAB_MODE.md`).

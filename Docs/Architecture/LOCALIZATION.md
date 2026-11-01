@@ -1,6 +1,6 @@
 # Localization: the UI strings
 
-Split out of `Assets/Addressables/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Addressables/AGENTS.md`, which keeps the summary and links here.
 
 Everything about **UI strings**: where they live, how they are changed, and what the tooling and the
 tests assert. The section numbers are the ones the old folder file used, and markup comments cite
@@ -171,7 +171,7 @@ The translator-facing rules (values only, keep every tag and placeholder, the al
 
 **Change existing text, a tool added or renamed keys, rename a key** - the `localization-sync` skill
 carries all three: edit `DocsPublic/game/<code>.yaml`, then `Import Strings` (covered by the standing
-MCP exception, `.claude/rules/mcp-usage.md`, so no author is needed); `Export Strings` straight after
+MCP exception, `Docs/AgentRules/mcp-usage.md`, so no author is needed); `Export Strings` straight after
 any tool writes the table, so the YAML and the table never sit apart across a compile (the
 domain-reload trap in §7); and rename the entry IN THE TABLE (the shared data's key, id unchanged),
 then `Export` - renaming it in the YAML instead makes Import add a NEW entry with a new id, leaving
@@ -195,7 +195,7 @@ table mints the id. If it is bound from UXML, the binding needs that id afterwar
 **Remove a key.** Delete it from every YAML file, then `Remove Keys Missing From YAML`.
 
 **Add a locale.** Add it in `Localization Settings.asset` and a table for it, then `Export` to
-create its file - and add the language to the docs too (`DocsPublic/CLAUDE.md`, "Translations").
+create its file - and add the language to the docs too (`DocsPublic/AGENTS.md`, "Translations").
 Give it `FallbackLocale` metadata pointing at `English (en)` while it is not fully translated.
 The table must exist BEFORE its YAML file: Import refuses every file whose code has no table.
 

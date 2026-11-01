@@ -17,7 +17,7 @@ namespace BH.Services.Game.Services
 {
     // Only the wiring lives here (the math is in Services.Shared's RunAccumulator). LevelStopped fires on a
     // restart (the close is deferred a frame), a death does not end a run, and an editor round trip never
-    // initializes the level. Services/Game/CLAUDE.md and Docs/Issues/STATISTICS_HISTORY.md
+    // initializes the level. Services/Game/AGENTS.md and Docs/Issues/STATISTICS_HISTORY.md
 
     /// <summary> Collects one run at a time and hands it to the statistics service. </summary>
     public class GameStatisticsService : IInitializable, ITickable, IDisposable

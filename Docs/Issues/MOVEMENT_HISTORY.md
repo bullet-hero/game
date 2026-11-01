@@ -10,7 +10,7 @@
 The design record for the avatar's movement moving into the SDK: its balance frozen as constants, its
 mechanism collapsed into one value type, and `Transform2D`/`RectTransform2D` following it down.
 
-Read `CLAUDE.md`'s "The avatar's movement" for what shipped. This file is why.
+Read `Docs/Architecture/AVATAR_MOVEMENT.md` for what shipped. This file is why.
 
 ## 1. Three tiers, and they had drifted
 

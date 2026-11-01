@@ -11,7 +11,7 @@ namespace BH.Services.Menu.Views
 {
     // Confirms an input-device switch (the picture Settings draws for it, bottom right, for a second).
     // Main menu only, so it lives in StartMenuScreen.uxml; never speaks first; timed in real seconds.
-    // Registered unmanaged: no navigation stack, only its own timer shows it (Services/Menu/CLAUDE.md).
+    // Registered unmanaged: no navigation stack, only its own timer shows it (Services/Menu/AGENTS.md).
 
     /// <summary>
     /// The bottom-right flash on the main menu showing which control device the player just

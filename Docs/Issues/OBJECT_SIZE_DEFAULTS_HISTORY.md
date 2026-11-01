@@ -11,7 +11,7 @@ an effect is picked by the box its particles occupy.
 something - `ShapeObject`, `TextObject` - gets an explicit size keyframe written at CREATION instead.
 `RectObject`, `EffectObject` and `PrefabObject` get nothing and therefore read zero.
 
-Why not a per-type fallback: the fallback is stated once, in one sentence, in the root `CLAUDE.md`,
+Why not a per-type fallback: the fallback is stated once, in one sentence, in the root `AGENTS.md`,
 and `FrameMath.GetGlobalFloat2` takes it as an ARGUMENT while being generic over `TInstance`. Making
 it depend on the object's type turns one constant into a table that `BuildInstancesJob` must switch
 on before each of seven reads, and that every other slice reader has to learn too. A seed written at

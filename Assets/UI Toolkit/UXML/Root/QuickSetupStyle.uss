@@ -114,7 +114,7 @@
    card one press target. `btn-check1` gives it the project's pressed look for the lit answer, so the
    checked state here is the same picture it is everywhere else. The caption and the description are
    children of the button, which is why the button's own text stays empty - see the Button trap in
-   .claude/rules/ui-toolkit.md. */
+   Docs/AgentRules/ui-toolkit.md. */
 .quick-setup-option {
     align-items: stretch;
     padding: 10px 16px;

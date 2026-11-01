@@ -1,6 +1,6 @@
 # The gameplay screen (`Services.Game`)
 
-Split out of `Assets/Code/Services/Game/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Services/Game/AGENTS.md`, which keeps the summary and links here.
 
 `Services.Game` (asmdef) is the VContainer scope + UI Toolkit screens for the **gameplay screen** -
 the actual "play a level" mode, as opposed to `Services.GameEditor` (the in-game level editor) or
@@ -25,7 +25,7 @@ Checkpoints - what a death does and where a run comes back to - are `CHECKPOINTS
 
 - `GameScope.cs` - the `RootChildLifetimeScope` for this screen. It registers no settings asset at
   all (`AvatarSettings` is a `RootScope`-level instance shared across screens, see `Services.Root`'s
-  `CLAUDE.md`, and the one number `GameSettings` held is `AvatarRules.DamageTimeout` now), then
+  `AGENTS.md`, and the one number `GameSettings` held is `AvatarRules.DamageTimeout` now), then
   `GameCameraService`/`GameCollidersOnlyService`/`GameCycleService`/`GameService`/`GameAvatarService`/
   `CheckpointService`/`GameStatisticsService` as singletons, then UI views
   (`OnScreenControlsView`→`onscreen-controls` unmanaged, `GameView`→`game-screen`,
@@ -68,7 +68,7 @@ DI singletons, all gameplay-domain, no UXML binding of their own.
   mode is on. **`LevelPlayer` is a root singleton, so `Dispose` undoes all of it**: the mode off,
   the forced transparency off, and post-processing back on only if THIS service turned it off -
   which keeps the editor's own post-processing toggle intact on the Game -> Editor round trip. Game
-  screen only, by the author's decision; `GamePlayer`'s CLAUDE.md, "Colliders Only", is what it
+  screen only, by the author's decision; `GamePlayer`'s AGENTS.md, "Colliders Only", is what it
   switches.
 - `GameAvatarService` - this screen's `BaseAvatarService` (`Services.Root.Utils`) subclass: owns
   one `AvatarController`, wires `GameCycleService.GameDamage → _controller.Damage` in
@@ -126,7 +126,7 @@ There is no health widget here - no rail, no pips, no `RefreshHealth`. How many 
 is drawn **on the avatar**, twice over: the body is a grid of 25 cells that goes dark from the rim
 inwards as health falls - a lost cell stays as a dim ghost, so the lit ones read as an amount
 (`ShatterGridMath`), and under it sits the dashed hitbox ring the shell was hiding, where a lit dot
-is a life in hand (`HitboxRingMath`). `Services.Shared.Avatars`' own `CLAUDE.md` and
+is a life in hand (`HitboxRingMath`). `Services.Shared.Avatars`' own `AGENTS.md` and
 `Docs/Issues/AVATAR_HUD_HISTORY.md` carry the reasoning for both.
 
 What this screen owns is the wiring: `GameAvatarService.OnLevelSimulated` pushes
@@ -166,7 +166,7 @@ model generation moved.
 
 The model shapes (`AvatarInitData`/`AvatarRunData`/`AvatarSkinState`/`AvatarEmote`/`AvatarShowMask`/
 `AvatarData`/`AvatarSettings`) and the pure-C# per-frame physics/animation math
-(`AvatarController`) live in `Services.Shared.Avatars` - read that folder's own `CLAUDE.md` for the
+(`AvatarController`) live in `Services.Shared.Avatars` - read that folder's own `AGENTS.md` for the
 full pipeline (`AvatarInitData` → one-time layout, `AvatarRunData` → per-frame pose,
 `AvatarData.SetRun` → the only place that writes a pose into `LevelState`). The generic lifecycle
 glue (`PlayerService` subscriptions, keybinding wiring, `GetInput`/`DriveAvatar`/`ClampToCameraView`

@@ -1,6 +1,6 @@
 # The Raw tab: the level file as an addressable tree
 
-Split out of `Assets/Code/GameEditor/Raw/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/GameEditor/Raw/AGENTS.md`, which keeps the summary and links here.
 
 `GameEditor`'s `Raw/` is the domain half of the in-game editor's **Raw** tab (`Services.GameEditor`'s
 `RawEditService` + `ViewsUnmanaged/Raw/`, whose own folder file carries the view half). Engine- and

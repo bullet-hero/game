@@ -146,7 +146,7 @@ Not laziness - each of these is load-bearing.
   shader at runtime. A new visual primitive is engine code plus a build, full stop. AssetBundles are
   the only crack, and they require the modder to run the identical Unity + URP version.
 - **Per-frame simulation.** `LevelPlayer.Simulate` is Burst jobs over fixed archetypes, and
-  CLAUDE.md already refuses to add per-feature lines to it. A script hook there would be
+  AGENTS.md already refuses to add per-feature lines to it. A script hook there would be
   non-Burstable (measured factor: 40x on the bot rasterizer), would break the determinism the corpus
   and every recorded run depend on, and would make statistics incomparable between clients.
   `Docs/Plans/MULTIPLAYER_PLAN.md` raises the stakes further: clients playing one level together

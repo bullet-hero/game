@@ -1,6 +1,6 @@
 # Checkpoints: where a lost run comes back to
 
-Split out of `Assets/Code/Services/Game/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Services/Game/AGENTS.md`, which keeps the summary and links here.
 
 **Nothing checkpoint-shaped went into `LevelPlayer.Simulate`.** A rewind is not a restart:
 `PlayerService.SeekFrame` moves the playhead of a run that is still going and fires nothing, while

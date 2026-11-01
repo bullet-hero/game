@@ -1,7 +1,7 @@
 # Video export
 
 Design facts behind `Assets/Code/Services/GameEditor/VideoExport/` that the code cannot say by itself.
-The folder map and a one-line summary of each trap are in that folder's `CLAUDE.md`; what the author sees is in
+The folder map and a one-line summary of each trap are in that folder's `AGENTS.md`; what the author sees is in
 `DocsPublic/en/docs/2_editor/7_reference/18_video-export.md`. The closed plan is
 `Docs/Plans/VIDEO_EXPORT_PLAN_COMPLETED.md`.
 

@@ -437,7 +437,7 @@ the future server needs the same thing over the same abstraction.
 
 ### Why a decode is a different order of work from a parse
 
-§7 puts 79% of the objects subtree in the converter layer, and the SDK's own `CLAUDE.md` names the
+§7 puts 79% of the objects subtree in the converter layer, and the SDK's own `AGENTS.md` names the
 real cost as Newtonsoft **binding members by reflection** - which both formats pay identically,
 which is why BSON measured only 5% faster. Nothing configured on a general serializer skips that.
 
@@ -511,3 +511,37 @@ gate of this kind, not because anything uses it now.
   game-defined content and the editor's own inframe objects living in it beside the level's - so
   there is no slice of it that is "this level", and `AddLevel`/`RemoveLevel` are what put a level in
   and take it out. Caching the MODEL is what leaves that machinery untouched.
+
+## Editor level-memory measurement, 2026-09-22
+
+**Scope:** recorded comparison of two Unity Editor Memory Profiler snapshots, before and after
+opening one prefab-heavy level. The level had 781 authored objects and 721 placements expanding to
+54 754 runtime objects, 205 927 keyframes and 11 234 frames. This is a dated measurement, not a
+current size guarantee or a shipped-player memory capture. The original snapshot identifiers stay
+in private provenance.
+
+Opening the level added about **195 MB TotalUsed**. Its native `LevelState` data accounted for
+about **17.6 MB** of `UnsafeUtility Malloc(Persistent)`, approximately 330 bytes per expanded object
+including maps and keyframes. The larger deltas included Mono VM/JIT (+60 MB), GPU (+41 MB), UI
+Toolkit (about +25 MB) and glyph atlases (+7.5 MB). These are Editor-process costs, not a complete
+attribution of the player. Struct-size arithmetic had predicted 31 MB for the native data, about
+1.8 times the observed value.
+
+### Hypotheses ruled out by this comparison
+
+**Scope:** the ordinary level-open operation and the one dataset above; no mass delete was exercised.
+
+- **Ordinary operation history held a full clone per expanded object.** `LevelEditorOperation`
+  instances increased from 101 to 152 and accounted for less than 0.1 MB. This does not bound a mass
+  delete's retained objects. The later `HistoryBudgetPlanner` and retained-object accounting are
+  described in `Docs/Architecture/OPERATION_GRAPH.md`; the old concern about an absent object budget
+  must not be restated as the current implementation.
+- **The managed SDK graph cost tens of megabytes.** Its measured increase was 1.48 MB with 3 393
+  live `RectObject` instances, rather than one managed instance per runtime expanded object.
+- **This open had added a large decoded PCM allocation.** Native `AudioClip` counts and headers were
+  unchanged (121 objects, 143 KB), and FMOD grew about 0.25 MB. That contradicts a blanket estimate
+  of about 90 MB for this capture; it does not prove that every future audio load mode or player
+  behaves the same. Inspect the effective loader and a fresh capture before generalizing.
+
+Use snapshots to price a memory optimization and retain the measured process and operation.
+`Docs/PROFILING.md` explains why an Editor snapshot cannot answer a player's total-memory question.

@@ -1,6 +1,6 @@
 # Steam integration: the Workshop and Discord Rich Presence
 
-Split out of `Assets/Code/Specifics/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Specifics/AGENTS.md`, which keeps the summary and links here.
 
 `Specifics.Steam` (gated on `BH_BUILD_STEAM`) and the pure half in `Specifics.Shared/Steam/`. The
 layer rules they follow - seams, `SubsystemRegistration`, no gated test assembly - are
@@ -75,5 +75,5 @@ coalescing, clamping) are also summarized in `BUILD_SPECIFICATIONS.md`.
   its level, an editor play test reads as editing.
 - **The application id is `BuildSpec.DiscordAppId`**, authored on the three `*_STEAM` specs and
   zero everywhere else, beside `SteamAppId` and for the same reasons.
-- **The vendored SDK is trimmed and gated** - see `.claude/rules/dependencies.md`. A version drop
+- **The vendored SDK is trimmed and gated** - see `Docs/AgentRules/dependencies.md`. A version drop
   re-applies both patches, or every non-Steam build ships a Discord binary.

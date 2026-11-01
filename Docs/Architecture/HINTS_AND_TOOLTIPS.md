@@ -1,6 +1,6 @@
 # Hints and tooltips
 
-Split out of `Assets/Code/Services/Root/ViewsUnmanaged/CLAUDE.md`, which keeps the summary and links
+Split out of `Assets/Code/Services/Root/ViewsUnmanaged/AGENTS.md`, which keeps the summary and links
 here.
 
 Two help surfaces drawn by `Services.Root` over every screen: the `?` hints, and the `tooltip` every

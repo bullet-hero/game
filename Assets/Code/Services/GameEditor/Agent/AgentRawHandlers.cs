@@ -25,7 +25,7 @@ using Newtonsoft.Json.Linq;
 
 namespace BH.Services.GameEditor.Agent
 {
-    // Raw validates nothing on purpose (GameEditor/Raw/CLAUDE.md), so the answer carries the findings the edit
+    // Raw validates nothing on purpose (GameEditor/Raw/AGENTS.md), so the answer carries the findings the edit
     // introduced. The AI's draft is its own copy, never the author's Raw session: RawEditService is asked only
     // whether that session is open.
 

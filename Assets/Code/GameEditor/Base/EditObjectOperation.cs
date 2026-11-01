@@ -111,7 +111,7 @@ namespace BH.GameEditor.Base
         protected virtual void SetValue(TObject obj, TValue value) => throw new NotImplementedOperation();
 
         // An edit on a MATERIALIZED CHILD is also recorded as a Modification on its placement, or the next
-        // Resync discards it (Base/CLAUDE.md, "Per-instance prefab overrides"). Re-derived on every Redo,
+        // Resync discards it (Base/AGENTS.md, "Per-instance prefab overrides"). Re-derived on every Redo,
         // like _cachedValueLevel; Record itself no-ops on a scope's own authored content.
         private void RecordModification(Level level)
         {

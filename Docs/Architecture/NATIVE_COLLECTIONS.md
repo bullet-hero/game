@@ -1,7 +1,7 @@
 # Native collections: the decisions behind `Shared/Collections`
 
 The per-type tour is the last section here ("Per-type tour"), split out of
-`Assets/Code/Shared/Collections/CLAUDE.md`, which keeps the summary and links here. This file keeps
+`Assets/Code/Shared/Collections/AGENTS.md`, which keeps the summary and links here. This file keeps
 the measurements and the reasons that the code comments deliberately do not carry.
 
 ## `NativeIntervalIndex`: why it is not the interval tree
@@ -114,12 +114,12 @@ bitsets/handles live in `Primitives/`, not here.
   `NativeList<T>` + a `NativeList<SubList>` of offset/length/capacity per sub-list) that avoids
   nested native containers. `AddSubList`/`Resize`/`RemoveListAt` grow/shrink individual sub-lists in
   place; `Defragment()` compacts after enough invalid (removed) sub-lists accumulate - see
-  `DefragmentRatio`/`DefragmentElementsRatio`. The root `CLAUDE.md`'s "empty is valid data" rule
+  `DefragmentRatio`/`DefragmentElementsRatio`. The root `AGENTS.md`'s "empty is valid data" rule
   reads this type through `TryGetSlice`.
 - **`NativeListedHashMap<TKey, TValue>`** - `NativeHashMap<TKey, int> + NativeFlattenedList<TValue>`
   composed together: a key maps to one variable-length value list. This is the actual backing type
   for `RectInstancesGroup`'s per-field keyframe slices (`Positions`, `Rotations`, ...) named in the
-  root `CLAUDE.md`.
+  root `AGENTS.md`.
 - **`PagedBufferManaged<T>`** + **`PagedSlotView<T>`** - a **managed** collection, and the name says
   so: it owns `T[]` pages and their pinning `GCHandle`s, so it is a `class` rather than a `struct` and
   is incompatible with DOTS in everything except the raw pointers `PagedSlotView` hands a job. Managed

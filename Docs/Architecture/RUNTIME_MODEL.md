@@ -1,6 +1,6 @@
 # The runtime data model: `LevelState`, its groups and its structs
 
-Split out of `Assets/Code/Core/CLAUDE.md` and `Assets/Code/Core/Models/CLAUDE.md`, which keep the
+Split out of `Assets/Code/Core/AGENTS.md` and `Assets/Code/Core/Models/AGENTS.md`, which keep the
 summary and link here.
 
 `Core.Models` is the runtime data model and `LevelState` (`Assets/Code/Core/LevelState.cs`) is its

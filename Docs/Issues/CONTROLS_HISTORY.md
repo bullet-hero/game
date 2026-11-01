@@ -353,7 +353,7 @@ public interface IControlDriver
 both results are clamped by `ControlService` (not by the resolver) through the existing
 `CollisionUtils.ClampCircleInRect`, the same call the avatar already uses. `Direction` produces no cursor.
 
-As it stands (split out of `Assets/Code/Core/Utils/CLAUDE.md`): `CursorResolver` turns one frame of
+As it stands (split out of `Assets/Code/Core/Utils/AGENTS.md`): `CursorResolver` turns one frame of
 device input into a WORLD-space cursor target as pure math with no engine state - which is what lets
 the whole device x mode matrix be tested with nothing attached. Two spaces meet there and mixing them
 up is the mistake to avoid: a sample is NORMALIZED to the camera rect (so a mouse, a stick and a tilt

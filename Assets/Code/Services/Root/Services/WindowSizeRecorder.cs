@@ -78,7 +78,7 @@ namespace BH.Services.Root.Services
         {
             // Resolved once and then never asked again: the platform cannot change inside a session,
             // and ControlService resolves it through UnityEngine.Device so the Device Simulator is
-            // honoured - see the Screen orientation section of the root CLAUDE.md.
+            // honoured - see the Screen orientation section of the root AGENTS.md.
             if (!_honours)
             {
                 _honours = DisplayModeUtils.HonoursWindowSettings(_controls.Platform);

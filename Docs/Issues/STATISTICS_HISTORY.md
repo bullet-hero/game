@@ -3,7 +3,7 @@
 > **Status:** built and shipped; recorded 2026-09-08. It closed a gap that had no code at all.
 
 What a player has done, kept on disk. This is the record of the decisions behind it; the folder
-`CLAUDE.md`s carry what shipped.
+`AGENTS.md`s carry what shipped.
 
 ## The gap this closed
 

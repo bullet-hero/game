@@ -2,7 +2,7 @@
 
 The decisions behind the right-panel inspectors (`Assets/Code/Services/GameEditor/Inspector`,
 `InspectorKey`, `InspectorEffect`, `InspectorAudio`) that the code cannot say by itself. The routing
-and the multi-edit rules of `Inspector/` and `InspectorKey/` are below (their folders' `CLAUDE.md`
+and the multi-edit rules of `Inspector/` and `InspectorKey/` are below (their folders' `AGENTS.md`
 files keep the summary); what a template root looks like in the Object tab is in `PREFAB_MODE.md`;
 the search engine behind the pickers is `Docs/Architecture/SEARCH.md`.
 
@@ -148,7 +148,7 @@ the search engine behind the pickers is `Docs/Architecture/SEARCH.md`.
   operation and the pick commits `OpLevelObjectEffectId` on top, two undo steps for two edits. None is
   an answer: `EffectId.Null` is legal authored data (a group node that emits nothing; `BuildInstancesJob`
   treats any unregistered id as valid), and the option is the CALLER's, as for the Shape and Texture
-  rows. Fan-out is over the distinct `EffectId`s (`InspectorEffect/CLAUDE.md`).
+  rows. Fan-out is over the distinct `EffectId`s (`InspectorEffect/AGENTS.md`).
 - **Text alignment grid** with disagreeing targets highlights no cell, and a click still commits the
   absolute alignment to every target, so the same-cell no-op is skipped while mixed.
 
@@ -324,7 +324,7 @@ comment).
   representative too). The override toggle reads "any of the two".
 - **Rotation's arrow is the ROLL.** `CircularAngleView` draws Min, Max and the value this keyframe
   actually rolls. The midpoint is a number the level never uses (randomness is addressed, root
-  `CLAUDE.md`), so averaging pointed at an angle the object never takes. The caller resolves the roll
+  `AGENTS.md`), so averaging pointed at an angle the object never takes. The caller resolves the roll
   the way playback does: the authored `IFloat` becomes the `FloatKeyState` the jobs read and
   `StateValuesExtensions.GetFloat` answers it against `RandomSource.Key(track, GLOBAL frame)`, with
   the GLOBAL frame (keyframes are local to the span; a wrong frame is invisible until a level with a

@@ -19,7 +19,7 @@ section `EFFECT_SPACE_FIXES`.
   The other two items under this heading were checked on 2026-09-06 and are done. The seed is
 written on an identity change alone (`EffectsProvider.UpdateProperties`, `resetSeedOnPlay` off) and
 the replay's head step is quantized, so a backward scrub neither reseeds nor reshuffles - see
-`Docs/Issues/EFFECTS_HISTORY.md` and `GamePlayer`'s CLAUDE.md on `EffectTimeData`. The
+`Docs/Issues/EFFECTS_HISTORY.md` and `GamePlayer`'s AGENTS.md on `EffectTimeData`. The
 parameter-push cost was measured in that same efficiency pass: ~0.03-0.08 ms of per-frame
 bookkeeping at 200 simultaneous effects, with the GPU-resource properties off the per-frame path.
 

@@ -1,6 +1,6 @@
 # Screen orientation
 
-Split out of the project's root `CLAUDE.md`, which keeps the summary and links here.
+Split out of the project's root `AGENTS.md`, which keeps the summary and links here.
 
 The player can turn the phone over and keep playing, and every screen except the editor lays itself
 out for whichever shape it ends up in. `Docs/Issues/ORIENTATION_HISTORY.md` is the design record.
@@ -19,7 +19,7 @@ around 1:1 because a class flip relayouts the whole panel, and `ResolveDisplayed
 row shows - on a desktop it is an instrument reporting the window's shape, not a control. Every member
 takes `PlatformKind` as an argument and reads no `Application`/`Screen`; it lives in `Core/Utils` rather
 than beside `InputPlatformRules` because orientation is not input, and that file's header says so
-about itself. (Split out of `Assets/Code/Core/Utils/CLAUDE.md`.)
+about itself. (Split out of `Assets/Code/Core/Utils/AGENTS.md`.)
 
 - **The player's setting is `UserSettings.Interface.ScreenOrientation`** (SDK
   `ScreenOrientationLock`: `Unlock`/`Horizontal`/`Vertical`), default **`Unlock`** - a phone the

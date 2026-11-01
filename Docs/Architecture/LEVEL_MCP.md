@@ -6,13 +6,50 @@ read (connecting a client, what the AI may do, the settings, the `ai/` folder) i
 (`AgentProtocol`, `AgentErrorCode`, `AgentRules`); the server is its own repository,
 [bullet-hero/mcp](https://github.com/bullet-hero/mcp), checked out as the `BH.MCP` submodule, and its
 README is `BH.MCP/README.md`; the music analysis is the SDK's `Docs/MUSIC.md`. The folder
-files (`Services/Shared/Agent/CLAUDE.md`, `Services/GameEditor/Agent/CLAUDE.md`,
-`GameEditor/Agent/CLAUDE.md`, the SDK's `Agent/CLAUDE.md`) carry the per-type traps.
+files (`Assets/Code/Services/Shared/Agent/AGENTS.md`,
+`Assets/Code/Services/GameEditor/Agent/AGENTS.md`, `Assets/Code/GameEditor/Agent/AGENTS.md`,
+`Assets/Plugins/BH.SDK/Agent/AGENTS.md`) carry the per-type traps.
 
 Any MCP client edits the level open in the RUNNING editor while the author watches. There is one
 model (`Level`/`LevelMeta`/`LevelState`) and one `OperationGraph`: the AI reads the editor's state and
 writes only through `LevelEditorOperation`s, so every change is live, undoable and subject to
 `LevelEditor.IsLocked`. No second copy of the level exists anywhere, and nothing runs headless.
+
+## Operational inspection and authoring review
+
+A client can exercise the built `BH.MCP.exe --stdio` directly when an integrated MCP connection is
+unavailable: send `initialize`, `notifications/initialized`, then newline-delimited JSON-RPC tool
+or prompt calls. Use the built server beside the intended game, its configured endpoint and
+`local.json` MCP setting; do not carry a developer machine's build path into shared configuration.
+The one-client rule still applies, so a second diagnostic client cannot displace a live authoring
+client. Publishing over a running server can terminate that connection.
+
+For large `edit_batch` inputs, use `opsFile` and respect `AgentRules.MaxBatchOps`. Separate batches
+are separate undo steps: if a later batch fails, earlier successful batches remain applied. Check
+spans before sending them. After navigation, confirm the target and playback state before captures
+or playhead operations; a playing authoring session can legitimately answer `user_busy`.
+
+`BH.MCP/Prompts/WorkflowPrompts.cs` owns the reusable `recreate_picture` procedure. Reuse catalog
+shapes first, keep custom polygons to meaningful corners, overlay shading on one base silhouette,
+and let covered parts extend beneath their neighbors. A top-layer reference quad stays inactive
+when hidden (`active: false`), rather than being left active at alpha zero. Compare the full camera
+frame and close regions. Pack repeated units as prefabs; author templates at small local layers
+and remember that a `create` request specifies the effective layer. Extend backgrounds to the
+frame edges instead of leaving accidental margins around a portrait reference.
+
+Author feedback from 2026-10-14 supplies review criteria for playable recreations, not model
+validation rules. Telegraph a hazard with a harmless ghost before it becomes dangerous; keep large
+attacks and exits readable instead of accelerating a collider into the player. Judge character rigs
+over consecutive half-beats, including hands on props, joints, draw order and light-relative shading.
+For the reviewed character sections, the figures and props were hazards while backgrounds, shadows,
+ghosts and particles stayed harmless. Preserve that distinction in the level's own brief.
+
+Walking choreography can need a real camera pan. Camera-parented content and world-space floor marks
+produce different motion; a separate pan-only parent lets a camera bob remain visible. Inspect
+parent-relative layers rather than compensating with extreme parent layers, and remember that
+shrinking the avatar also changes its movement. Review walls at the supported ultrawide limit so a
+supposed dash-through barrier cannot be bypassed off the side. A requested fade of figures means
+their alpha reaches zero, not a dark overlay covering an otherwise unchanged scene.
 
 ## Where each layer lives
 
@@ -269,7 +306,7 @@ set it.
 
 ## No model bump
 
-Nothing here changes an on-disk model, so nothing takes a generation (root `CLAUDE.md`, Rule 11):
+Nothing here changes an on-disk model, so nothing takes a generation (root `AGENTS.md`, Rule 11):
 
 - **Settings** live in the `mcp` section of the machine-local `local.json` (`AgentLocalSettings`,
   through `LocalSettingsService`), which is not an SDK model. `UserSettings` is untouched.

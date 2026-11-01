@@ -1,6 +1,6 @@
 # Keyframe fallbacks - empty collections and the zero size
 
-Split out of the project's root `CLAUDE.md`, which keeps the summary and links here.
+Split out of the project's root `AGENTS.md`, which keeps the summary and links here.
 `Docs/Issues/OBJECT_SIZE_DEFAULTS_HISTORY.md` is the record of making `defaults.size` zero.
 
 ## An empty keyframe collection is valid, not missing data

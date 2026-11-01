@@ -4,6 +4,30 @@
 as a model) and `LevelBackupService` (`Docs/Issues/AUTOSAVE_HISTORY.md` owns backups). The measured load
 numbers and the withdrawn read observer are in `Docs/Issues/LOADING_HISTORY.md` (sections 6, 7, 9).
 
+## SDK boundary and planned backend use
+
+The SDK's storage services work against `IContentStore`: directory, memory and archive-backed data
+share the same API. New pure services use BCL `Task`/`ValueTask`; Unity-only conveniences belong above
+the core in `UnityExtensions`. `UnityIntegration` is a dual-build shim included by the standalone
+project, not a place to hide an unconditional engine dependency. The enforced build contract lives
+in `Assets/Plugins/BH.SDK/Docs/STANDALONE_BUILD.md` and the storage/archive design in
+`Assets/Plugins/BH.SDK/Docs/ARCHIVE.md`.
+
+The 2026-08-24 plan to use this DLL on a backend with a database and tar.gz-only level submission
+was a future consumer requirement, not an implemented game backend or a restriction on every current
+client import. Do not infer that such a backend shipped from the existence of these abstractions or
+from the separate BH.MCP server. Current archive choices and their later revisions are recorded in
+`Docs/Issues/ARCHIVE_HISTORY.md`.
+
+## Inspecting a level without switching the live editor
+
+For a `level.blob`, use a scratch .NET console following the SDK's `Samples~/ConsoleSmoke` project:
+reference the standalone SDK and its declared dependencies, deserialize with
+`SerializationService.DeserializeEnvelope<Level>(bytes, SerializationType.Blob)`, then serialize
+the envelope as JSON for inspection. Use the repository's current dependency declarations rather
+than copying an old session's versions or DLL path. This reads another level without navigating the
+author away from the one they have open; it does not write or migrate their file.
+
 ## Serialization runs on the thread pool
 
 Serializing a level is the longest piece of pure managed work in the app, so it runs on the thread pool

@@ -142,7 +142,7 @@ the split is the same: the game pays where memory is scarce.
 
 ## `GameEditor`'s `Services/`: the graph, the facade, the gate and the pool
 
-Summarised in `Assets/Code/GameEditor/Services/CLAUDE.md`, which links here.
+Summarised in `Assets/Code/GameEditor/Services/AGENTS.md`, which links here.
 
 - **`OperationGraph` + `OperationNode`** - the tree above. Its capacity is
   `GameEditorSettings.Savings.HistoryLength` (the `UserSettings.GameEditor.Savings` value, 512). A lane:

@@ -21,7 +21,7 @@ namespace BH.Services.Menu
         [SerializeField] private MenuSettings _menuSettings;
 
         // The same asset GameScope and EditorScope point at. GameCycleService is per-scope by
-        // convention (see Services.Shared's CLAUDE.md), and the menu now needs one for the arena's
+        // convention (see Services.Shared's AGENTS.md), and the menu now needs one for the arena's
         // damage flash - only for the flash: nothing here subscribes to GameDeath.
 
         protected override void ConfigureChild(IContainerBuilder builder, ViewLayer layer)

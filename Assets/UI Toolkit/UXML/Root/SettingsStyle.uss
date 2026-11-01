@@ -420,7 +420,7 @@
 
    NO WIDTH: a scroll view's content container is a column and stretches its children, so the button
    already spans it. `width: 100%` would resolve against the container and then be pushed out of it
-   by the margins below - the same arithmetic the safe-area walk records in the root CLAUDE.md. */
+   by the margins below - the same arithmetic the safe-area walk records in the root AGENTS.md. */
 .settings-reset-all {
     flex-shrink: 0;
     margin: 24px 6px 6px 6px;

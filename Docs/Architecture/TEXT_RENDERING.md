@@ -1,6 +1,6 @@
 # Text rendering: the `UniTextWorld` pool and `TextComposeJob`
 
-Split out of `Assets/Code/GamePlayer/Providers/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/GamePlayer/Providers/AGENTS.md`, which keeps the summary and links here.
 
 Why the glyph atlas warm-up exists at all is `Docs/Other/GLYPH_WARM_JUSTIFICATION.md`; the frame
 state the pool reads is `FRAME_SIMULATION.md`.

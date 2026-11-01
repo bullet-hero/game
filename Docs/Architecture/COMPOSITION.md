@@ -1,7 +1,7 @@
 # Composition root (VContainer)
 
 How the game is assembled and how a screen swap works. Genuinely cross-assembly: `Services.Root`
-owns the machinery, and every screen assembly plugs into it, so no single folder's `CLAUDE.md` can
+owns the machinery, and every screen assembly plugs into it, so no single folder's `AGENTS.md` can
 be the record. Each scope's own `## Composition root` section describes what that scope registers.
 
 ## `RootScope` is the persistent root `LifetimeScope`
@@ -106,6 +106,13 @@ service said.
 the tree exactly as every screen used to: `PanelRenderer` - which replaced the deprecated
 `UIDocument` in Unity 6.5 - keeps `rootVisualElement` internal, and only a `RegisterUIReloadCallback`
 reaches it. `ScreenPanel` is what captures it.
+
+For the Unity 6.5 migration, the public tree-asset property was `visualTreeAsset`; `sourceAsset`
+was the serialized field name and appeared in a misleading migration snippet. Check the installed
+API rather than copying that snippet. Live Reload can call the registration again with a new root,
+invalidating views already built against the old tree; `ScreenPanel.OnUIReload` owns that warning.
+Native `PanelRenderer` serialization is not interchangeable with the old UIDocument MonoBehaviour
+block, so scene/prefab migration uses the authorized Unity workflow.
 
 **`ScreenPanel`** (`Services.Root/Utils/`) is the app's one `PanelRenderer` plus the root element of
 its loaded tree, and the container is handed that rather than the component because the tree is
@@ -266,7 +273,7 @@ map). This is how the game transitions between Menu / Game / in-game Editor / Sa
   `ThemeMatrixPresetScriptableEditor`, `HintKeyValidator`, and the whole `Localization/` folder),
   unrelated to the in-game level editor. Its own `Services.Editor.asmdef` is
   `includePlatforms: ["Editor"]`, which is what lets it reference `Unity.Localization.Editor` and
-  open the string table; read `Assets/Addressables/CLAUDE.md` before touching anything under
+  open the string table; read `Assets/Addressables/AGENTS.md` before touching anything under
   `Localization/`. Two of its checks are also asserted by `Services.Shared.Tests` (`Audit Keys`,
   `Validate Hint Keys`) - the tests CALL these tools rather than restating their rules.
 

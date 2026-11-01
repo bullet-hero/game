@@ -207,7 +207,7 @@ namespace BH.Services.GameEditor
             builder.Register<LevelBackupService>(Lifetime.Singleton).AsSelf();
             builder.Register<AutosaveService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
-            // The editor's half of the AI bridge (Agent/CLAUDE.md): who is busy, and what has changed.
+            // The editor's half of the AI bridge (Agent/AGENTS.md): who is busy, and what has changed.
             builder.Register<PlayheadScrubTracker>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<UserActivityMonitor>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAgentSession>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

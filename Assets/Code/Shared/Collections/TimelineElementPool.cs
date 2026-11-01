@@ -6,7 +6,7 @@ namespace BH.Shared.Collections
 {
     /// <summary>
     /// A pool of VisualElements for the timeline drawers; "releasing" is `display: none`, not a detach.
-    /// Free elements stay attached only up to <see cref="MaxAttachedFree"/> (see CLAUDE.md for why).
+    /// Free elements stay attached only up to <see cref="MaxAttachedFree"/> (see AGENTS.md for why).
     /// </summary>
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]

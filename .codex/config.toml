@@ -1,0 +1,28 @@
+# Project instruction budget preserves the existing folder decomposition.
+# Recheck measured ancestor chains after substantial instruction changes.
+project_doc_max_bytes = 65536
+
+[features]
+multi_agent = true
+multi_agent_v2 = true
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 3
+
+[mcp_servers.bullet-hero]
+command = "node"
+# Find the checkout from any launch folder; never pin a device or build-version path.
+args = ["-e", '''
+const fs = require('node:fs'), path = require('node:path');
+let root = process.cwd();
+while (!fs.existsSync(path.join(root, 'BH.MCP', 'BH.MCP.csproj'))) {
+  const parent = path.dirname(root);
+  if (parent === root) throw new Error('Bullet Hero checkout not found');
+  root = parent;
+}
+const child = require('node:child_process').spawn('dotnet', ['run', '--project', path.join(root, 'BH.MCP', 'BH.MCP.csproj'), '--no-build', '--no-restore', '--no-launch-profile', '--verbosity', 'quiet'], { cwd: root, stdio: 'inherit', windowsHide: true });
+child.on('error', error => { console.error(error.message); process.exitCode = 1; });
+child.on('exit', code => process.exit(code ?? 1));
+''']
+startup_timeout_sec = 30

@@ -9,7 +9,7 @@ namespace BH.Services.Shared.Progress
 {
     // App-wide on purpose: a level load spans a screen swap, so no view can hold the state; each
     // LoadingScreenView reads it back on build. Sessions nest by COUNTING, not replacing, or the first inner
-    // Dispose would end the screen. Why: Assets/Code/Services/Shared/Progress/CLAUDE.md
+    // Dispose would end the screen. Why: Assets/Code/Services/Shared/Progress/AGENTS.md
 
     // It also times what it names (the only place seeing every transition), accumulated PER STAGE and printed
     // when the outermost session closes. Why timing exists: Docs/Issues/LOADING_VOLCANO_HANDOFF.md

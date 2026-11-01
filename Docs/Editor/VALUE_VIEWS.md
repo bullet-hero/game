@@ -1,6 +1,6 @@
 # Value views: the field-editing widgets
 
-Split out of `Assets/Code/GameEditor/Composites/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/GameEditor/Composites/AGENTS.md`, which keeps the summary and links here.
 
 `GameEditor`'s `Composites/` holds typed field-editing widgets for the SDK's polymorphic
 `IFloat`/`IVector2`/`IVector3`/`IString`/`IColor` "Value" interfaces, the limits that reach them, the

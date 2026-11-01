@@ -1,6 +1,6 @@
 # The avatar's movement
 
-Split out of the project's root `CLAUDE.md`, which keeps the summary and links here.
+Split out of the project's root `AGENTS.md`, which keeps the summary and links here.
 
 One value, one place, and constants nobody may retune. `Docs/Issues/MOVEMENT_HISTORY.md` is
 the design record.

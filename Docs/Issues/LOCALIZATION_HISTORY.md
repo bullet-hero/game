@@ -1,13 +1,13 @@
 # Localization - making every visible string come from the table
 
 > **Status:** built and shipped; recorded 2026-09-08. All three copies of the strings were in sync
-> when this was written; `Docs/Architecture/LOCALIZATION.md` is the standing description, summarised in `Assets/Addressables/CLAUDE.md`.
+> when this was written; `Docs/Architecture/LOCALIZATION.md` is the standing description, summarised in `Assets/Addressables/AGENTS.md`.
 
 Status: DONE, and all three copies agree. Every string the game shows resolves from the table, in
 BOTH shipped locales - 1594 entries, 0 without English, 0 without Russian - and the table, the CSV
 and the Google Sheet are in sync (`sheet_sync.py diff` ends in three `none` lines).
 
-Read `Assets/Addressables/CLAUDE.md` first - it owns the key grammar, the three copies of the data,
+Read `Assets/Addressables/AGENTS.md` first - it owns the key grammar, the three copies of the data,
 the sync tool and the traps. This file records the DESIGN decisions that file does not: why there is
 a root service at all, why its contract lives in `Services.Shared`, and which alternatives were
 measured and dropped.

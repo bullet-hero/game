@@ -2,7 +2,7 @@
 
 The reasons behind the reusable UI in `Services.Shared`: `UI/` (wrappers and faces over bound
 controls), `Elements/` (custom controls and gestures), `ViewsUnmanaged/` (app-wide modals) and the
-settings plumbing in `Utils/`. The per-folder `CLAUDE.md` files keep a one-line core per type; this
+settings plumbing in `Utils/`. The per-folder `AGENTS.md` files keep a one-line core per type; this
 file holds what the `UI/` and `Utils/` types are for, and the traps and measurements the code carries
 only as one-line pointers. Search is in
 `SEARCH.md`, the level browser in `LEVEL_BROWSER.md`, directional focus in `UI_NAVIGATION.md`, the

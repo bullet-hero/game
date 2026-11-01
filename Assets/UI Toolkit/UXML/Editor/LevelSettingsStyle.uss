@@ -21,7 +21,7 @@
 
 /* The History tab's rows. A row is a lane canvas and two labels, hand-built in LevelHistoryView, so
    the numbers that place them live here rather than inline - this is the sheet this screen already
-   owns (root CLAUDE.md, Rule 6). The row height is UXML's `fixed-item-height` on `history-list`;
+   owns (root AGENTS.md, Rule 6). The row height is UXML's `fixed-item-height` on `history-list`;
    these two must stay in step, since a canvas painting a lane line taller than its row leaves a gap
    between one row and the next. */
 .history-row {

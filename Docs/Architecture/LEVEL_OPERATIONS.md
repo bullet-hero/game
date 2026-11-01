@@ -3,7 +3,7 @@
 The operation layer of `GameEditor` (`Assets/Code/GameEditor/`): the model every edit goes through, the
 bases, `TargetScope`, `ModificationRecorder`, `Describe`, the direct subclasses, and the mechanics that
 fail silently when changed, stated as facts about the code now. The folder files
-(`Assets/Code/GameEditor/CLAUDE.md`, `Base/`, `Operations/`) keep the summary and link here; the history
+(`Assets/Code/GameEditor/AGENTS.md`, `Base/`, `Operations/`) keep the summary and link here; the history
 tree, the pool and the read-only gate are in `OPERATION_GRAPH.md`.
 
 ## The operation model
@@ -244,7 +244,7 @@ these match (see "Direct `LevelEditorOperation` subclasses" below).
   minting a new one); `Undo` removes it. Leaves implement only `NewObjectNamePrefix` and
   `UpdateCreatedObject` (type-specific field seeding).
   - **That hook is where the per-type SIZE seed lives**: an empty `Sizes` track reads as zero (root
-    `CLAUDE.md`, `KEYFRAME_FALLBACKS.md`), so a Shape and a Text are each given an explicit first keyframe
+    `AGENTS.md`, `KEYFRAME_FALLBACKS.md`), so a Shape and a Text are each given an explicit first keyframe
     at creation - `UserSettings.GameEditor.Creation`, through `Base/SizeSeed` - while a bare rect, an
     effect and a prefab placement are deliberately left without one and stay extentless group nodes.
     `OpKeySize` asks `SizeSeed` the same question when the author adds a size keyframe to a track that has

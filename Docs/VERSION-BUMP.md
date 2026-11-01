@@ -24,15 +24,15 @@ moves on its own schedule: once per model change, never for a release on its own
 
 ## A release: five stages
 
-A release is five stages, and they alternate between Claude and the author, because only the author
-commits and pushes (root `CLAUDE.md`, Rule 2):
+A release is five stages, and they alternate between the agent and the author, because only the author
+commits and pushes (root `AGENTS.md`, Rule 2):
 
 | # | Who | Stage |
 |---|---|---|
-| 1 | Claude | **Bump** - `gv` and `bundleVersionCode` (below), `sv` if the SDK moved, and the `version.*` lines of `DocsPublic/values.yaml`, which every page in every language renders - the `version-bump` skill |
-| 2 | Claude | **Texts** - every client block in `CHANGELOG.md`, the SDK's section in its own `CHANGELOG.md`, the version's page in `DocsPublic/<lang>/docs/5_changelog/`. All written from the diff since the previous `gv` tag - the `changelog` skill |
+| 1 | the agent | **Bump** - `gv` and `bundleVersionCode` (below), `sv` if the SDK moved, and the `version.*` lines of `DocsPublic/values.yaml`, which every page in every language renders - the `version-bump` skill |
+| 2 | the agent | **Texts** - every client block in `CHANGELOG.md`, the SDK's section in its own `CHANGELOG.md`, the version's page in `DocsPublic/<lang>/docs/5_changelog/`. All written from the diff since the previous `gv` tag - the `changelog` skill |
 | 3 | author | **Commit** - the SDK first, then `DocsPublic`, then the main repo, so both submodule pointers land on commits that exist |
-| 4 | Claude | **Tags** - `sv<X.Y.Z>` in the SDK's repository, `gv<X.Y.Z>` in the main one, each on the commit where its value first appears |
+| 4 | the agent | **Tags** - `sv<X.Y.Z>` in the SDK's repository, `gv<X.Y.Z>` in the main one, each on the commit where its value first appears |
 | 5 | author | **Push** - the SDK with its tag, then the main repo with its tag, then `DocsPublic` |
 
 The push order is not cosmetic:
@@ -107,7 +107,7 @@ Four consequences, each of which is easy to miss:
 hand-edit `bundleVersion` in `ProjectSettings/ProjectSettings.asset` while the Editor is open: it
 holds that asset in memory and the next `SaveAssets` writes the old value back over yours.
 
-**Claude does this through `unity-mcp`'s `execute_code`, and the author has granted standing
+**The agent does this through `unity-mcp`'s `execute_code`, and the author has granted standing
 permission for exactly this call** - it is the one exception to Rule 7's "mutation needs permission"
 for the gv bump, and it needs no asking each time. Both numbers move in the one snippet, since that
 is what makes step 2 impossible to forget:
@@ -164,7 +164,7 @@ git tag gv1.0.0 <sha>
 ```
 
 Many historical tags already exist, from `gv0.0.0` on - `git tag -l "gv*"` lists them (there was never
-a `gv0.11.0` - the value went from 0.10.1 straight to 0.11.1). Claude sets the tag; pushing it is the author's, and
+a `gv0.11.0` - the value went from 0.10.1 straight to 0.11.1). The agent sets the tag; pushing it is the author's, and
 nothing automated pushes tags.
 
 ### 6. Verify
@@ -225,12 +225,18 @@ git push origin sv1.0.0
 ```
 
 The commit to tag is the one where that value first appears in `SdkVersion.cs`, the same rule `gv`
-follows. Claude sets it (stage 4); the push is the author's (stage 5), and **the push is the
+follows. The agent sets it (stage 4); the push is the author's (stage 5), and **the push is the
 release**: `.github/workflows/release.yml` runs on every `sv*` tag, publishes `BulletHero.SDK` to
 NuGet and creates the GitHub Release with `BH.SDK.dll` and this version's `CHANGELOG.md` section. A
 tag whose commit has no `## sv X.Y.Z` section fails before anything is published; write it, commit,
 and move the tag onto the new commit (`git tag -f`, `git push -f origin sv<X.Y.Z>`) - only safe
 because nothing was released from the old one.
+
+The package id is `BulletHero.SDK`; the assembly, namespace and DLL remain `BH.SDK`. A
+2026-09-28 publication attempt under `BH.SDK` was refused because the `BH.` prefix was reserved.
+An empty package search or flat-container 404 did not establish that the id was available. Keep the
+declared `PackageId` and release workflow consistent; do not publish a probe package just to test
+availability without an explicit publishing request.
 
 **`sv` starts at 0.5.5 and there is no history before it** - `SdkVersion.cs` did not exist until the
 commit that introduced it, so the library genuinely had no version to tag. Every `sv` from `sv0.5.5`
@@ -261,7 +267,7 @@ that is not on the SDK's origin makes the link unclonable. Verify with
 ## `mg` - the model format's generation
 
 Until 1.0.0 the format changed in place and `mg` stayed at 1 for every domain; since the release,
-every model change follows the procedure below (root `CLAUDE.md` Rule 11).
+every model change follows the procedure below (root `AGENTS.md` Rule 11).
 
 ### After release: the full procedure
 

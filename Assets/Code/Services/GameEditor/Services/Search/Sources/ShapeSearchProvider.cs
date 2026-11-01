@@ -150,7 +150,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         }
 
         // The triangles come from ShapePreviewUtils, which applies no offset of its own - see Core's
-        // CLAUDE.md on normalization. A VisualPivot shift here is what once put the preview somewhere
+        // AGENTS.md on normalization. A VisualPivot shift here is what once put the preview somewhere
         // the renderer never drew.
         protected override void BindPreview(SearchCell cell, in SearchEntry entry)
         {

@@ -1,6 +1,6 @@
 # Loading a level's images
 
-Split out of the project's root `CLAUDE.md`, which keeps the summary and links here.
+Split out of the project's root `AGENTS.md`, which keeps the summary and links here.
 
 Every image a level carries is the author's own file (the game ships none), decoded at runtime by
 `ImageConversion.LoadImage`. **How it is decoded is split in two, and the split is the design**: the
@@ -13,7 +13,7 @@ author a device's memory budget; a player must never be asked what a picture dep
   `Gradient`) names what the picture is. `Alpha` (`TextureAlpha`: `Auto`/`Opaque`) answers the one
   question about it a device can read the file and still not know - `ImageHeaderReader` proves a
   file *cannot* be transparent, but proving an alpha channel that EXISTS is 255 everywhere needs
-  every pixel read, which `Core`'s CLAUDE.md rejects, so the author is the only one who can say it.
+  every pixel read, which `Core`'s AGENTS.md rejects, so the author is the only one who can say it.
   `Sampling` (`TextureSampling`: `Auto`/`Smooth`/`Sharp`) is whether the pixels are blurred together
   or drawn as hard squares. `Compression` (`TextureCompressionKind`: `Auto`/`Allow`/`Refuse`) is
   whether a lossy format may be used at all. `WrapU`/`WrapV` (`TextureWrapKind`: `Clamp`/`Repeat`/
@@ -26,7 +26,7 @@ author a device's memory budget; a player must never be asked what a picture dep
   reads back as `Auto`/`Auto`/`Auto`/`Auto`/`Clamp`/`Clamp`, and a level that had authored a repeat
   needed one re-save (the format still changed in place then, before 1.0.0 - Rule 11).
   **`TextureDecoder` is the only place in this project that writes a wrap mode** (split out of
-  `Assets/Code/Core/Utils/CLAUDE.md`), which is why the editor's `SetTextureWrap` reimports rather than
+  `Assets/Code/Core/Utils/AGENTS.md`), which is why the editor's `SetTextureWrap` reimports rather than
   poking `Texture2D.wrapModeU` on the registry's live texture: a second writer could disagree with the
   first, and a reload would silently revert it. It writes the two axes SEPARATELY
   (`wrapModeU`/`wrapModeV`, authored per axis since a strip that tiles along one axis is ordinary
@@ -100,7 +100,7 @@ author a device's memory budget; a player must never be asked what a picture dep
   testable.
 - **`ImageHeaderReader` answers "can this file be transparent" from 33 bytes**, without decoding.
   Content is deliberately never scanned: reading every pixel of every user image at load is the cost
-  `Core`'s CLAUDE.md already rejected, while the header is free and correct for the case that
+  `Core`'s AGENTS.md already rejected, while the header is free and correct for the case that
   matters. Two questions are asked of those bytes, and both decide HOW the image loads: its size, because the cap has to apply while decoding (an 8192 image decoded first and scaled second still costs its full 256 MB in between, the moment a phone dies), and whether it can be transparent, because `ImageConversion.LoadImage` picks the format from the container (every PNG becomes ARGB32) and an alpha channel is what puts a shape on the transparent path (`ShapeInstancesGroup.IsFormatOpaque` reads the format alone). Anything unrecognised reads as an invalid header, which every caller treats as "no information". `ReadFormat` answers from the signature alone, weaker than `Read` on purpose: a JPEG whose frame header never arrives is still a JPEG as far as its NAME goes.
 - **Nothing keeps a CPU copy any more.** Every path ends at `Apply(false, true)`, which halves what
   an image costs on its own, and no consumer needed one: the generators' pixel input goes through a

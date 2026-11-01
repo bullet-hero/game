@@ -1,6 +1,6 @@
 # Error reporting and the player-facing log
 
-Split out of `Assets/Code/Services/Root/Services/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Services/Root/Services/AGENTS.md`, which keeps the summary and links here.
 
 Two app-wide buffers in `Services.Root` (`Services/ErrorReportService.cs`, `Services/UserLogger.cs`),
 kept apart on purpose: `ErrorReportService` catches every

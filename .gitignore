@@ -122,3 +122,5 @@ InitTestScene*.unity*
 
 # Python bytecode from the helper scripts
 __pycache__/
+/.agents/migration-work/
+/.agents/local-context.md

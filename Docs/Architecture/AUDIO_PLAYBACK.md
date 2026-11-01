@@ -1,6 +1,6 @@
 # Audio playback: the `AudioSource` pool and its sync loop
 
-Split out of `Assets/Code/GamePlayer/Providers/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/GamePlayer/Providers/AGENTS.md`, which keeps the summary and links here.
 
 The frame state this reads, and the second (real-time) clock the editor's video export drives the
 audio half with, are `FRAME_SIMULATION.md`, "Per-frame pipeline". Why a managed decoder was not built

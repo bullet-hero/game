@@ -70,7 +70,7 @@ step the planning model did not finish.
 
 ## Executing one
 
-The `execute-plan` skill is the procedure. Work top to bottom. When the plan turns out to be wrong -
+The `.agents/skills/execute-plan/SKILL.md` skill is the procedure. Work top to bottom. When the plan turns out to be wrong -
 and it sometimes is, because it was written without running the code - **stop and say so rather than
 improvising around it.** The cheaper model guessing at intent is exactly the failure this split is
 meant to prevent.

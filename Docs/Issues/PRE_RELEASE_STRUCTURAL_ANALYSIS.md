@@ -290,7 +290,7 @@ it cannot be re-tuned per level. It is also the one item here that is a single f
 visual pass, so the cost is entirely in *when*.
 
 Adjacent, already decided and consistent with either answer: HDR off everywhere, MSAA, no TAA
-(root `CLAUDE.md`).
+(root `AGENTS.md`).
 
 ---
 

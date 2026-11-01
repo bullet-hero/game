@@ -91,7 +91,7 @@ into `Collection was modified` or a torn file.
 
 ## Every write in the editor takes the busy slot
 
-Stated in short in `Assets/Code/Services/GameEditor/CLAUDE.md`; the full rules are here.
+Stated in short in `Assets/Code/Services/GameEditor/AGENTS.md`; the full rules are here.
 
 - **EVERY write in `Services.GameEditor` takes the busy slot, whether or not it goes through
   `EditorService`.** The service's own entry points always did; what did not were the paths a view
@@ -124,7 +124,7 @@ wiring `OperationBuffer`'s undo/redo events to force a player resimulate.
   (`LevelCapacityUtils.GetPeakUsage` → `Level.Hints.Limits`), and `Initialize` flips
   `LevelPlayer.RoutineCapacityGrowth` on for the editor's lifetime (objects are created live here, so
   outgrowing the per-frame buffers is routine rather than an emergency) - the same reset-on-Dispose
-  shape as `EditorAudioMuteService`/`EditorPostProcessingService`. See `GamePlayer`'s `CLAUDE.md`,
+  shape as `EditorAudioMuteService`/`EditorPostProcessingService`. See `GamePlayer`'s `AGENTS.md`,
   "Frame capacities".
 - **What the save-time validation costs and says**: it runs on the thread pool AFTER the file is on
   disk because it costs ~850 ms on the largest level here, and by then nothing waits on it. It reports

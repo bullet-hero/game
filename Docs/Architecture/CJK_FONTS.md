@@ -1,6 +1,6 @@
 # CJK text: the fallback fonts
 
-Split out of `Assets/Code/Services/Root/CLAUDE.md`, which keeps the summary and links here.
+Split out of `Assets/Code/Services/Root/AGENTS.md`, which keeps the summary and links here.
 
 How the two text engines - UI Toolkit for the interface, UniText for level text - draw Chinese,
 Japanese and Korean. The font files themselves, their character sets and how to rebuild them: `Helpers/Fonts/README.md`.

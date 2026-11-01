@@ -1,6 +1,6 @@
 # The `Shared` layer: root types and `Utils/`
 
-Split out of `Assets/Code/Shared/CLAUDE.md` and `Assets/Code/Shared/Utils/CLAUDE.md`, which keep the
+Split out of `Assets/Code/Shared/AGENTS.md` and `Assets/Code/Shared/Utils/AGENTS.md`, which keep the
 summary and link here.
 
 `Shared` is the bottom of the dependency stack (rootNamespace `BH`, everything under `BH.Shared` or a
@@ -133,7 +133,7 @@ Static helper classes, one concern per file.
   through (`Hash(seed, a, b, c, d, channel)` + `ToFloat01`/`ToFloatM11`). No state to advance, so the
   same inputs give the same number from any thread, job or frame - which is what makes a level's
   randomness replayable. `Core`'s `RandomSource`/`RandomKey`/`RandomTracks` decide what goes into
-  those five coordinates; see `Docs/Architecture/RANDOMNESS.md` (and `Core/Models/CLAUDE.md`
+  those five coordinates; see `Docs/Architecture/RANDOMNESS.md` (and `Core/Models/AGENTS.md`
   "Determinism"). Don't reach for `UnityEngine.Random` or `FastNoise` on anything a level has to
   replay.
 - **`DebugUtils.IsDebug()`** - single source of truth for "are we in a build configuration where

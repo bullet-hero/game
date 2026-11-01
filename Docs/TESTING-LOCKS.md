@@ -60,7 +60,7 @@ case is its name and body.
   committed value breaks silently. `SteamPluginPolicyTests`: the gate addresses the SDK through one
   folder constant, so a rename turns it into a no-op; whether the pipeline honours
   `SetIncludeInBuildDelegate` for a native plugin only a build answers (`SteamPluginBuildVerifier`).
-- Localization (see `Assets/Addressables/CLAUDE.md`): `LocalizationCoverageTests` reads FILES ONLY (what
+- Localization (see `Assets/Addressables/AGENTS.md`): `LocalizationCoverageTests` reads FILES ONLY (what
   a person authored); its scope and skip lists are a COPY of `LocalizationKeyAudit.Scopes`/`IsSkipped`
   (this assembly cannot reference `Services.Editor`) and drifted once - change both. Skipped on
   purpose: test fixture keys, the tooling's quoted examples, `/BH.SDK/Interop/` (another format's wire
@@ -135,7 +135,7 @@ case is its name and body.
 
 ## `GameEditor.Tests`: what the locks pin
 
-EditMode; summarised in `Assets/Code/GameEditor/Tests/CLAUDE.md`. The operation-wide harness facts (a
+EditMode; summarised in `Assets/Code/GameEditor/Tests/AGENTS.md`. The operation-wide harness facts (a
 `Prefab` as `TargetScope`, the round-trip sweep, the creation contract) are
 `Docs/Architecture/LEVEL_OPERATIONS.md`, "Testing operations"; the Raw tree's fixtures are
 `Docs/Editor/RAW_TAB.md`.

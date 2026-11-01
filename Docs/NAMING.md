@@ -131,7 +131,7 @@ here").
 ## When a key changes
 
 Until 1.0.0 a key was changed in place. Since the release that is inverted completely (root
-`CLAUDE.md` Rule 11): a rename now needs the full snapshot and migrator that
+`AGENTS.md` Rule 11): a rename now needs the full snapshot and migrator that
 `Assets/Plugins/BH.SDK/Versions/README.md` describes, and a rename that only saves bytes stops
 being worth it at all.
 
