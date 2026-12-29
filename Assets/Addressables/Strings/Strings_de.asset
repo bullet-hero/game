@@ -4209,7 +4209,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37653056569081858
-    m_Localized: https://bullethero.space/de/docs/editor/reference/publishing
+    m_Localized: https://bullethero.vertoker.net/de/docs/editor/reference/publishing
     m_Metadata:
       m_Items: []
   - m_Id: 37653056569081859
@@ -7669,7 +7669,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24303827632517132
-    m_Localized: "Jede externe Ressource in einem Level - Musik, Bilder, Schriftarten, Texte - braucht eine Lizenz, die mindestens so frei ist wie <color=#D4B483>CC BY-NC</color>, oder die Erlaubnis des Rechteinhabers zur \xF6ffentlichen nichtkommerziellen Weitergabe\n\n<color=#E86A5A><b>Vorsicht:</b></color> ein privates \"klar, mach ruhig\" reicht nicht. Die Erlaubnis muss die \xF6ffentliche Weitergabe abdecken, nicht nur deine pers\xF6nliche Nutzung\n\nSolange ein Level auf deinem Ger\xE4t bleibt, wird nichts gepr\xFCft - erst wenn es einem Dienst angeboten wird\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/rights/legal-resource-paths\"><color=#59A6FF>Zwei Wege zu einer legalen Ressource</color></link>, <link=\"https://bullethero.space/de/docs/editor/rights/asking-permission\"><color=#59A6FF>Einen Autor um Erlaubnis bitten</color></link>"
+    m_Localized: "Jede externe Ressource in einem Level - Musik, Bilder, Schriftarten, Texte - braucht eine Lizenz, die mindestens so frei ist wie <color=#D4B483>CC BY-NC</color>, oder die Erlaubnis des Rechteinhabers zur \xF6ffentlichen nichtkommerziellen Weitergabe\n\n<color=#E86A5A><b>Vorsicht:</b></color> ein privates \"klar, mach ruhig\" reicht nicht. Die Erlaubnis muss die \xF6ffentliche Weitergabe abdecken, nicht nur deine pers\xF6nliche Nutzung\n\nSolange ein Level auf deinem Ger\xE4t bleibt, wird nichts gepr\xFCft - erst wenn es einem Dienst angeboten wird\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/rights/legal-resource-paths\"><color=#59A6FF>Zwei Wege zu einer legalen Ressource</color></link>, <link=\"https://bullethero.vertoker.net/de/docs/editor/rights/asking-permission\"><color=#59A6FF>Einen Autor um Erlaubnis bitten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 24303827632517131
@@ -7681,7 +7681,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380255
-    m_Localized: "Ein <b>Preset</b> legt fest, womit das neue Level beginnt - leer oder mit einem kleinen Grundger\xFCst, das du sonst jedes Mal von Hand bauen w\xFCrdest\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>Parameter</b> legen fest, was sich sp\xE4ter nur m\xFChsam \xE4ndern l\xE4sst: Framel\xE4nge und Framerate\n\n<color=#5EC8C8><b>Tipp:</b></color> die beiden Dateiformat-Listen bestimmen, wie das Level und seine Metadaten auf die Festplatte geschrieben werden. Beide lassen sich sp\xE4ter in der \"Gefahrenzone\" des Levels \xE4ndern\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/first-level\"><color=#59A6FF>Dein erstes Level: der Weg</color></link>"
+    m_Localized: "Ein <b>Preset</b> legt fest, womit das neue Level beginnt - leer oder mit einem kleinen Grundger\xFCst, das du sonst jedes Mal von Hand bauen w\xFCrdest\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>Parameter</b> legen fest, was sich sp\xE4ter nur m\xFChsam \xE4ndern l\xE4sst: Framel\xE4nge und Framerate\n\n<color=#5EC8C8><b>Tipp:</b></color> die beiden Dateiformat-Listen bestimmen, wie das Level und seine Metadaten auf die Festplatte geschrieben werden. Beide lassen sich sp\xE4ter in der \"Gefahrenzone\" des Levels \xE4ndern\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/first-level\"><color=#59A6FF>Dein erstes Level: der Weg</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380254
@@ -7689,7 +7689,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37418903603765248
-    m_Localized: "Alles auf diesem Ger\xE4t, was du in ein Level \xFCbernehmen kannst: deine eigene Bibliothek, deine Sammlungen und die Sammlungen, die du im Workshop abonniert hast. Die schmale Spalte w\xE4hlt die Art, die Chips \xFCber der Liste w\xE4hlen die Quelle\n\nEine <b>Sammlung</b> ist ein Ordner mit Ressourcen beliebiger Art, mit Namen, Autoren und Lizenz. Erstelle hier eine, f\xFClle sie mit <b>Kopieren</b> auf den Seiten der Arten, exportiere sie als Archiv oder ver\xF6ffentliche sie\n\n<color=#5EC8C8><b>Tipp:</b></color> eine Workshop-Sammlung ist schreibgesch\xFCtzt. Kopiere ihre Eintr\xE4ge in eine eigene Sammlung, um sie zu \xE4ndern\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/library-and-collections\"><color=#59A6FF>Bibliothek und Sammlungen</color></link>"
+    m_Localized: "Alles auf diesem Ger\xE4t, was du in ein Level \xFCbernehmen kannst: deine eigene Bibliothek, deine Sammlungen und die Sammlungen, die du im Workshop abonniert hast. Die schmale Spalte w\xE4hlt die Art, die Chips \xFCber der Liste w\xE4hlen die Quelle\n\nEine <b>Sammlung</b> ist ein Ordner mit Ressourcen beliebiger Art, mit Namen, Autoren und Lizenz. Erstelle hier eine, f\xFClle sie mit <b>Kopieren</b> auf den Seiten der Arten, exportiere sie als Archiv oder ver\xF6ffentliche sie\n\n<color=#5EC8C8><b>Tipp:</b></color> eine Workshop-Sammlung ist schreibgesch\xFCtzt. Kopiere ihre Eintr\xE4ge in eine eigene Sammlung, um sie zu \xE4ndern\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/library-and-collections\"><color=#59A6FF>Bibliothek und Sammlungen</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 37418903645708288
@@ -7701,7 +7701,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185934
-    m_Localized: "Ein Abschnitt mit konstantem Tempo: BPM, Phasenversatz in Frame-Bruchteilen, Beats pro Takt, ein Name und eine Farbe. Es wird nur ein Segment angezeigt, auch wenn mehrere ausgew\xE4hlt sind\n\n<color=#E86A5A><b>Vorsicht:</b></color> ein Segment wird \xFCber seinen Startframe erkannt, also <b>\xE4ndert Verschieben seine Identit\xE4t</b>. W\xE4hle es nach dem Verschieben an seinem neuen Start erneut aus\n\n<color=#5EC8C8><b>Tipp:</b></color> Taps hier verschieben die Phase des ausgew\xE4hlten Segments, statt ein neues zu erstellen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Rhythmus und Struktur</color></link>"
+    m_Localized: "Ein Abschnitt mit konstantem Tempo: BPM, Phasenversatz in Frame-Bruchteilen, Beats pro Takt, ein Name und eine Farbe. Es wird nur ein Segment angezeigt, auch wenn mehrere ausgew\xE4hlt sind\n\n<color=#E86A5A><b>Vorsicht:</b></color> ein Segment wird \xFCber seinen Startframe erkannt, also <b>\xE4ndert Verschieben seine Identit\xE4t</b>. W\xE4hle es nach dem Verschieben an seinem neuen Start erneut aus\n\n<color=#5EC8C8><b>Tipp:</b></color> Taps hier verschieben die Phase des ausgew\xE4hlten Segments, statt ein neues zu erstellen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Rhythmus und Struktur</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185933
@@ -7709,7 +7709,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991620
-    m_Localized: "Metadaten f\xFCrs Erstellen - <b>beim Abspielen liest sie nichts</b>. Sie helfen dir, Inhalte auf die Musik zu setzen, und Generatoren arbeiten mit denselben Beats, die du siehst\n\nDas Raster ist eine Liste von <b>Beat-Segmenten</b>, jedes ein Abschnitt mit konstantem Tempo. L\xFCcken dazwischen sind in Ordnung: ein Intro ohne Schlagzeug, ein Break, das Ende nach dem Song\n\n<color=#5EC8C8><b>Tipp:</b></color> dr\xFCcke <b>TAP</b> im Takt der Audiospur, dann macht <b>Aus Taps erstellen</b> aus den Taps ein Segment vom ersten bis zum letzten\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Rhythmus und Struktur</color></link>"
+    m_Localized: "Metadaten f\xFCrs Erstellen - <b>beim Abspielen liest sie nichts</b>. Sie helfen dir, Inhalte auf die Musik zu setzen, und Generatoren arbeiten mit denselben Beats, die du siehst\n\nDas Raster ist eine Liste von <b>Beat-Segmenten</b>, jedes ein Abschnitt mit konstantem Tempo. L\xFCcken dazwischen sind in Ordnung: ein Intro ohne Schlagzeug, ein Break, das Ende nach dem Song\n\n<color=#5EC8C8><b>Tipp:</b></color> dr\xFCcke <b>TAP</b> im Takt der Audiospur, dann macht <b>Aus Taps erstellen</b> aus den Taps ein Segment vom ersten bis zum letzten\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Rhythmus und Struktur</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991619
@@ -7717,7 +7717,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185940
-    m_Localized: "Ein Puffer pro Zeitleiste, jeder mit eigener Statuszeile\n\n<b>Als Text kopieren</b> schreibt alle Puffer als Text in die Systemzwischenablage, damit eine Auswahl in ein anderes Level oder auf einen anderen Rechner wandern kann. <b>Aus Text einf\xFCgen</b> liest sie zur\xFCck in die Puffer - und <b>h\xF6rt dort auf</b>\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> im Level kommt nichts an, bis du selbst in die gew\xE4hlte Zeitleiste einf\xFCgst. Wo es landet, h\xE4ngt vom Abspielkopf und vom aktiven Bereich ab\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
+    m_Localized: "Ein Puffer pro Zeitleiste, jeder mit eigener Statuszeile\n\n<b>Als Text kopieren</b> schreibt alle Puffer als Text in die Systemzwischenablage, damit eine Auswahl in ein anderes Level oder auf einen anderen Rechner wandern kann. <b>Aus Text einf\xFCgen</b> liest sie zur\xFCck in die Puffer - und <b>h\xF6rt dort auf</b>\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> im Level kommt nichts an, bis du selbst in die gew\xE4hlte Zeitleiste einf\xFCgst. Wo es landet, h\xE4ngt vom Abspielkopf und vom aktiven Bereich ab\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185939
@@ -7733,7 +7733,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185936
-    m_Localized: "Prozedurale Inhalte, auf das Level angewendet als ein einziger r\xFCckg\xE4ngig machbarer Vorgang\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> es gibt zwei Familien. <b>Generatoren</b> (<i>gen_</i>) erzeugen Inhalte - Geschosswellen, radiale Muster und den Schriftart-Cache. <b>Modifikatoren</b> (<i>mod_</i>) schreiben Vorhandenes um - Spannen anpassen, Keyframes quantisieren\n\n<color=#E86A5A><b>Vorsicht:</b></color> alles, was vorhandene Inhalte umschreibt oder l\xF6scht, fragt zuerst nach einer Best\xE4tigung\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
+    m_Localized: "Prozedurale Inhalte, auf das Level angewendet als ein einziger r\xFCckg\xE4ngig machbarer Vorgang\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> es gibt zwei Familien. <b>Generatoren</b> (<i>gen_</i>) erzeugen Inhalte - Geschosswellen, radiale Muster und den Schriftart-Cache. <b>Modifikatoren</b> (<i>mod_</i>) schreiben Vorhandenes um - Spannen anpassen, Keyframes quantisieren\n\n<color=#E86A5A><b>Vorsicht:</b></color> alles, was vorhandene Inhalte umschreibt oder l\xF6scht, fragt zuerst nach einer Best\xE4tigung\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185935
@@ -7745,7 +7745,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991617
-    m_Localized: "Jedes Objekt, das im <b>aktuellen Frame</b> lebt, nach Elternobjekt verschachtelt. Die Liste \xE4ndert sich beim Ziehen des Abspielkopfs - eine leere Hierarchie hei\xDFt meist, dass der Abspielkopf hinter dem Ende deiner Inhalte steht\n\nZiehe eine Zeile auf eine andere, um das Objekt zu deren Kind zu machen. Ebenen addieren sich entlang der Kette, also verschiebt ein neues Elternobjekt das Objekt auch in der Zeichenreihenfolge und w\xFCrfelt seine Zufallswerte neu\n\n<color=#5EC8C8><b>Tipp:</b></color> Rechtsklick auf eine Zeile zeigt ihre Aktionen. Auf Touchscreens halte die Zeile gedr\xFCckt\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>"
+    m_Localized: "Jedes Objekt, das im <b>aktuellen Frame</b> lebt, nach Elternobjekt verschachtelt. Die Liste \xE4ndert sich beim Ziehen des Abspielkopfs - eine leere Hierarchie hei\xDFt meist, dass der Abspielkopf hinter dem Ende deiner Inhalte steht\n\nZiehe eine Zeile auf eine andere, um das Objekt zu deren Kind zu machen. Ebenen addieren sich entlang der Kette, also verschiebt ein neues Elternobjekt das Objekt auch in der Zeichenreihenfolge und w\xFCrfelt seine Zufallswerte neu\n\n<color=#5EC8C8><b>Tipp:</b></color> Rechtsklick auf eine Zeile zeigt ihre Aktionen. Auf Touchscreens halte die Zeile gedr\xFCckt\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991616
@@ -7753,7 +7753,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185930
-    m_Localized: "Clip, Geschwindigkeit, Fader-Lautst\xE4rke und Kette der Audioeffekte der ausgew\xE4hlten Audiospur - Tiefpass, Hochpass, Echo, Hall, Chorus, Tonh\xF6he, Verzerrung, Flanger, Kompressor, Normalisieren und parametrischer EQ\n\nGeschwindigkeit und Lautst\xE4rke sind Schieberegler statt einfacher Zahlenfelder, damit ihr erlaubter Bereich sichtbar ist\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>die Lautst\xE4rke hier ist der Fader.</b> Lautst\xE4rke per Keyframes ist eine eigene Spur auf der lokalen Zeitleiste, und beim Abspielen werden beide multipliziert\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Clip, Geschwindigkeit, Fader-Lautst\xE4rke und Kette der Audioeffekte der ausgew\xE4hlten Audiospur - Tiefpass, Hochpass, Echo, Hall, Chorus, Tonh\xF6he, Verzerrung, Flanger, Kompressor, Normalisieren und parametrischer EQ\n\nGeschwindigkeit und Lautst\xE4rke sind Schieberegler statt einfacher Zahlenfelder, damit ihr erlaubter Bereich sichtbar ist\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>die Lautst\xE4rke hier ist der Fader.</b> Lautst\xE4rke per Keyframes ist eine eigene Spur auf der lokalen Zeitleiste, und beim Abspielen werden beide multipliziert\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119198
@@ -7789,7 +7789,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924874
-    m_Localized: "Legt drei leicht verz\xF6gerte Kopien mit schwankender Tonh\xF6he \xFCber das Signal, sodass eine einzelne Spur wie mehrere Quellen klingt. <color=#D4B483>Rate</color> ist das Tempo des Schwankens, <color=#D4B483>Depth</color> seine Weite. Drehst du <color=#D4B483>Feedback</color> hoch, wird daraus <link=\"hint_editor_inspector-audio_flange\"><color=#59A6FF>Flanger</color></link>\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Legt drei leicht verz\xF6gerte Kopien mit schwankender Tonh\xF6he \xFCber das Signal, sodass eine einzelne Spur wie mehrere Quellen klingt. <color=#D4B483>Rate</color> ist das Tempo des Schwankens, <color=#D4B483>Depth</color> seine Weite. Drehst du <color=#D4B483>Feedback</color> hoch, wird daraus <link=\"hint_editor_inspector-audio_flange\"><color=#59A6FF>Flanger</color></link>\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924873
@@ -7813,7 +7813,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119168
-    m_Localized: "Dr\xFCckt die lauten Stellen herunter, damit die leisen h\xF6her sitzen k\xF6nnen - die \xFCbliche L\xF6sung f\xFCr eine Spur, die hinter ihren eigenen Effekten verschwindet. <color=#D4B483>Threshold</color> ist der Einsatzpunkt, <color=#D4B483>Attack</color> und <color=#D4B483>Release</color> wie schnell er zupackt und losl\xE4sst, <color=#D4B483>Make Up Gain</color> gibt den Pegel zur\xFCck\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Dr\xFCckt die lauten Stellen herunter, damit die leisen h\xF6her sitzen k\xF6nnen - die \xFCbliche L\xF6sung f\xFCr eine Spur, die hinter ihren eigenen Effekten verschwindet. <color=#D4B483>Threshold</color> ist der Einsatzpunkt, <color=#D4B483>Attack</color> und <color=#D4B483>Release</color> wie schnell er zupackt und losl\xE4sst, <color=#D4B483>Make Up Gain</color> gibt den Pegel zur\xFCck\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924881
@@ -7825,7 +7825,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924878
-    m_Localized: "Begrenzt die Wellenform und f\xFCllt den Klang mit Obert\xF6nen - rau und \xFCbersteuert. Ein Regler, <color=#D4B483>Level</color>, daf\xFCr, wie hart er zubei\xDFt. Au\xDFerdem gl\xE4ttet er die Dynamik, sodass die Spur ihre leisen Momente verliert\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Begrenzt die Wellenform und f\xFCllt den Klang mit Obert\xF6nen - rau und \xFCbersteuert. Ein Regler, <color=#D4B483>Level</color>, daf\xFCr, wie hart er zubei\xDFt. Au\xDFerdem gl\xE4ttet er die Dynamik, sodass die Spur ihre leisen Momente verliert\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924877
@@ -7853,7 +7853,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924870
-    m_Localized: "Wiederholt das Signal der Spur in festem Abstand, jede Wiederholung leiser als die vorige - einzelne Kopien, nicht der Raum von <link=\"hint_editor_inspector-audio_reverb\"><color=#59A6FF>Hall</color></link>. <color=#D4B483>Delay</color> ist der Abstand in Millisekunden, <color=#D4B483>Decay</color> wie viel von jeder Kopie in die n\xE4chste flie\xDFt\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Wiederholt das Signal der Spur in festem Abstand, jede Wiederholung leiser als die vorige - einzelne Kopien, nicht der Raum von <link=\"hint_editor_inspector-audio_reverb\"><color=#59A6FF>Hall</color></link>. <color=#D4B483>Delay</color> ist der Abstand in Millisekunden, <color=#D4B483>Decay</color> wie viel von jeder Kopie in die n\xE4chste flie\xDFt\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924869
@@ -7881,7 +7881,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924880
-    m_Localized: "Mischt dem Signal der Spur eine sehr kurze, schwankende Verz\xF6gerung seiner selbst bei - das Rauschen eines D\xFCsentriebwerks. Wie <link=\"hint_editor_inspector-audio_chorus\"><color=#59A6FF>Chorus</color></link>, aber mit nur einer Kopie, also h\xF6rst du einen Durchlauf statt Breite. Das Rauschen ist am tiefsten, wenn <color=#D4B483>Dry Mix</color> und <color=#D4B483>Wet Mix</color> nah beieinander liegen\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Mischt dem Signal der Spur eine sehr kurze, schwankende Verz\xF6gerung seiner selbst bei - das Rauschen eines D\xFCsentriebwerks. Wie <link=\"hint_editor_inspector-audio_chorus\"><color=#59A6FF>Chorus</color></link>, aber mit nur einer Kopie, also h\xF6rst du einen Durchlauf statt Breite. Das Rauschen ist am tiefsten, wenn <color=#D4B483>Dry Mix</color> und <color=#D4B483>Wet Mix</color> nah beieinander liegen\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924879
@@ -7897,7 +7897,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924868
-    m_Localized: "Das Spiegelbild von <link=\"hint_editor_inspector-audio_lowpass\"><color=#59A6FF>Tiefpass</color></link>: l\xE4sst die H\xF6hen durch und schneidet alles unter <color=#D4B483>Cutoff Freq</color> ab. Hebst du die Grenzfrequenz an, wird die Spur d\xFCnn wie aus einem winzigen Lautsprecher\n\n<color=#5EC8C8><b>Tipp:</b></color> die Kette geh\xF6rt zur <b>Spur</b> und wird nicht mit Keyframes animiert. F\xFCr einen Wechsel mitten im Song schneide die Spur und stelle die beiden H\xE4lften unterschiedlich ein\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Das Spiegelbild von <link=\"hint_editor_inspector-audio_lowpass\"><color=#59A6FF>Tiefpass</color></link>: l\xE4sst die H\xF6hen durch und schneidet alles unter <color=#D4B483>Cutoff Freq</color> ab. Hebst du die Grenzfrequenz an, wird die Spur d\xFCnn wie aus einem winzigen Lautsprecher\n\n<color=#5EC8C8><b>Tipp:</b></color> die Kette geh\xF6rt zur <b>Spur</b> und wird nicht mit Keyframes animiert. F\xFCr einen Wechsel mitten im Song schneide die Spur und stelle die beiden H\xE4lften unterschiedlich ein\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924867
@@ -7909,7 +7909,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924866
-    m_Localized: "L\xE4sst die Tiefen durch und schneidet alles \xFCber <color=#D4B483>Cutoff Freq</color> ab - der Klang wie unter Wasser oder hinter einer Wand. Am oberen Ende des Bereichs ist der Filter praktisch transparent\n\n<color=#5EC8C8><b>Tipp:</b></color> die Kette geh\xF6rt zur <b>Spur</b> und wird nicht mit Keyframes animiert. F\xFCr einen Wechsel mitten im Song schneide die Spur und stelle die beiden H\xE4lften unterschiedlich ein\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "L\xE4sst die Tiefen durch und schneidet alles \xFCber <color=#D4B483>Cutoff Freq</color> ab - der Klang wie unter Wasser oder hinter einer Wand. Am oberen Ende des Bereichs ist der Filter praktisch transparent\n\n<color=#5EC8C8><b>Tipp:</b></color> die Kette geh\xF6rt zur <b>Spur</b> und wird nicht mit Keyframes animiert. F\xFCr einen Wechsel mitten im Song schneide die Spur und stelle die beiden H\xE4lften unterschiedlich ein\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924865
@@ -7933,7 +7933,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119170
-    m_Localized: "Bringt das Signal in Richtung einer Ziellautheit, sodass Clips aus verschiedenen Quellen auf vergleichbarem Pegel liegen. Er wirkt auf den Gesamtpegel, die Dynamik innerhalb einer Spur ist Sache von <link=\"hint_editor_inspector-audio_compressor\"><color=#59A6FF>Kompressor</color></link>. <color=#D4B483>Lowest Volume</color> verhindert, dass Stille zu Zischen wird, <color=#D4B483>Maximum Amp</color> begrenzt die Anhebung\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Bringt das Signal in Richtung einer Ziellautheit, sodass Clips aus verschiedenen Quellen auf vergleichbarem Pegel liegen. Er wirkt auf den Gesamtpegel, die Dynamik innerhalb einer Spur ist Sache von <link=\"hint_editor_inspector-audio_compressor\"><color=#59A6FF>Kompressor</color></link>. <color=#D4B483>Lowest Volume</color> verhindert, dass Stille zu Zischen wird, <color=#D4B483>Maximum Amp</color> begrenzt die Anhebung\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119169
@@ -7953,7 +7953,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119172
-    m_Localized: "Ein parametrisches Band, das einen gew\xE4hlten Bereich im Spektrum der Spur anhebt oder absenkt. Anders als <link=\"hint_editor_inspector-audio_lowpass\"><color=#59A6FF>Tiefpass</color></link> und <link=\"hint_editor_inspector-audio_highpass\"><color=#59A6FF>Hochpass</color></link> kann es auch Pegel hinzuf\xFCgen. <color=#D4B483>Center Freq</color> ist die Lage des Bands, <color=#D4B483>Octave Range</color> seine Breite, <color=#D4B483>Frequency Gain</color> unter 1 senkt ab und \xFCber 1 hebt an\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Ein parametrisches Band, das einen gew\xE4hlten Bereich im Spektrum der Spur anhebt oder absenkt. Anders als <link=\"hint_editor_inspector-audio_lowpass\"><color=#59A6FF>Tiefpass</color></link> und <link=\"hint_editor_inspector-audio_highpass\"><color=#59A6FF>Hochpass</color></link> kann es auch Pegel hinzuf\xFCgen. <color=#D4B483>Center Freq</color> ist die Lage des Bands, <color=#D4B483>Octave Range</color> seine Breite, <color=#D4B483>Frequency Gain</color> unter 1 senkt ab und \xFCber 1 hebt an\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119171
@@ -7977,7 +7977,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924876
-    m_Localized: "\xC4ndert die Tonh\xF6he, ohne das Tempo zu \xE4ndern, sodass das Timing fest am Song bleibt. <color=#D4B483>Pitch</color> ist ein Faktor: 1 l\xE4sst sie unver\xE4ndert, 2 ist eine Oktave h\xF6her. <color=#D4B483>FFT Size</color> und <color=#D4B483>Overlap</color> w\xE4gen Qualit\xE4t gegen Rechenaufwand ab\n\n<color=#5EC8C8><b>Tipp:</b></color> die Kette geh\xF6rt zur <b>Spur</b> und wird nicht mit Keyframes animiert. F\xFCr einen Wechsel mitten im Song schneide die Spur und stelle die beiden H\xE4lften unterschiedlich ein\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "\xC4ndert die Tonh\xF6he, ohne das Tempo zu \xE4ndern, sodass das Timing fest am Song bleibt. <color=#D4B483>Pitch</color> ist ein Faktor: 1 l\xE4sst sie unver\xE4ndert, 2 ist eine Oktave h\xF6her. <color=#D4B483>FFT Size</color> und <color=#D4B483>Overlap</color> w\xE4gen Qualit\xE4t gegen Rechenaufwand ab\n\n<color=#5EC8C8><b>Tipp:</b></color> die Kette geh\xF6rt zur <b>Spur</b> und wird nicht mit Keyframes animiert. F\xFCr einen Wechsel mitten im Song schneide die Spur und stelle die beiden H\xE4lften unterschiedlich ein\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924875
@@ -8041,7 +8041,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924872
-    m_Localized: "Setzt die Spur in einen Raum: fr\xFChe Reflexionen, dann ein abklingender Nachhall. Fang mit drei Feldern an: <color=#D4B483>Decay Time</color> ist die Raumgr\xF6\xDFe, <color=#D4B483>Room</color> wie viel davon du h\xF6rst, ein tief abgesenktes <color=#D4B483>Room HF</color> macht die W\xE4nde weich\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Setzt die Spur in einen Raum: fr\xFChe Reflexionen, dann ein abklingender Nachhall. Fang mit drei Feldern an: <color=#D4B483>Decay Time</color> ist die Raumgr\xF6\xDFe, <color=#D4B483>Room</color> wie viel davon du h\xF6rst, ein tief abgesenktes <color=#D4B483>Room HF</color> macht die W\xE4nde weich\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Zur\xFCcksetzen</b> stellt auch <b>Mix Level</b> auf den Standardwert -80 dB und schaltet den Effekt damit aus\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924871
@@ -8069,7 +8069,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353004
-    m_Localized: "Wie ein Partikel \xFCber seine Lebensdauer gedreht wird, als eine von f\xFCnf Varianten: ein fester <color=#D4B483>Wert</color>, zwei <color=#D4B483>Kurven</color> oder zwei <color=#D4B483>Zuf\xE4llig</color>-Bereiche, je Partikel gezogen\n\nBei <color=#D4B483>Kurven \xFCber Lebensdauer</color> wird die Kurve entlang der Lebensdauer des Partikels gelesen, bei <color=#D4B483>Kurven nach Tempo</color> entlang seines Tempos, durch den Tempobereich darunter\n\nDas <b>Zur\xFCcksetzen</b> neben dieser Schaltfl\xE4che setzt auch <color=#D4B483>Typ</color> zur\xFCck, und die Kurve oder das Zufallspaar geht mit\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
+    m_Localized: "Wie ein Partikel \xFCber seine Lebensdauer gedreht wird, als eine von f\xFCnf Varianten: ein fester <color=#D4B483>Wert</color>, zwei <color=#D4B483>Kurven</color> oder zwei <color=#D4B483>Zuf\xE4llig</color>-Bereiche, je Partikel gezogen\n\nBei <color=#D4B483>Kurven \xFCber Lebensdauer</color> wird die Kurve entlang der Lebensdauer des Partikels gelesen, bei <color=#D4B483>Kurven nach Tempo</color> entlang seines Tempos, durch den Tempobereich darunter\n\nDas <b>Zur\xFCcksetzen</b> neben dieser Schaltfl\xE4che setzt auch <color=#D4B483>Typ</color> zur\xFCck, und die Kurve oder das Zufallspaar geht mit\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353003
@@ -8077,7 +8077,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185928
-    m_Localized: "Die Parameter eines <color=#D4B483>VFX Graph</color>-Effekts, gruppiert: Konfiguration, Allgemein, Kr\xE4fte, Form, Winkel, Skalierung und Farbe. Alle Gruppen sind gleichzeitig sichtbar, nicht eine nach der anderen\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> Effekte bekommen ihren <b>Seed genauso wie alles andere</b> - aus Zahlen, die du bearbeitest, nicht aus einem Generatorzustand -, daher l\xE4uft dasselbe Level auf jedem Ger\xE4t identisch ab\n\n<color=#5EC8C8><b>Tipp:</b></color> Farben k\xF6nnen auf das Theme des Levels verweisen, statt einen festen Wert zu halten, und Verlaufstypen \xF6ffnen den gemeinsamen Verlaufseditor\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
+    m_Localized: "Die Parameter eines <color=#D4B483>VFX Graph</color>-Effekts, gruppiert: Konfiguration, Allgemein, Kr\xE4fte, Form, Winkel, Skalierung und Farbe. Alle Gruppen sind gleichzeitig sichtbar, nicht eine nach der anderen\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> Effekte bekommen ihren <b>Seed genauso wie alles andere</b> - aus Zahlen, die du bearbeitest, nicht aus einem Generatorzustand -, daher l\xE4uft dasselbe Level auf jedem Ger\xE4t identisch ab\n\n<color=#5EC8C8><b>Tipp:</b></color> Farben k\xF6nnen auf das Theme des Levels verweisen, statt einen festen Wert zu halten, und Verlaufstypen \xF6ffnen den gemeinsamen Verlaufseditor\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353022
@@ -8101,7 +8101,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353019
-    m_Localized: "Wie ein Partikel \xFCber seine Lebensdauer get\xF6nt wird, als eine von sechs Varianten: die f\xFCnf von <link=\"hint_editor_inspector-effect_angle\"><color=#59A6FF>Winkel</color></link> und <link=\"hint_editor_inspector-effect_scale\"><color=#59A6FF>Skalierung</color></link> mit Verl\xE4ufen statt Kurven, dazu <color=#D4B483>Zuf\xE4lliger Verlauf</color>, der eine Farbe pro Partikel w\xE4hlt\n\n<color=#5EC8C8><b>Tipp:</b></color> eine Farbe kann hier ein Theme-Verweis sein, so folgt der Effekt einem Level, das seine Palette mittendrin wechselt\n\nDas <b>Zur\xFCcksetzen</b> neben dieser Schaltfl\xE4che setzt auch <color=#D4B483>Typ</color> zur\xFCck, und der Verlauf oder das Farbpaar geht mit\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Farbe, Themes und Post-Processing</color></link>"
+    m_Localized: "Wie ein Partikel \xFCber seine Lebensdauer get\xF6nt wird, als eine von sechs Varianten: die f\xFCnf von <link=\"hint_editor_inspector-effect_angle\"><color=#59A6FF>Winkel</color></link> und <link=\"hint_editor_inspector-effect_scale\"><color=#59A6FF>Skalierung</color></link> mit Verl\xE4ufen statt Kurven, dazu <color=#D4B483>Zuf\xE4lliger Verlauf</color>, der eine Farbe pro Partikel w\xE4hlt\n\n<color=#5EC8C8><b>Tipp:</b></color> eine Farbe kann hier ein Theme-Verweis sein, so folgt der Effekt einem Level, das seine Palette mittendrin wechselt\n\nDas <b>Zur\xFCcksetzen</b> neben dieser Schaltfl\xE4che setzt auch <color=#D4B483>Typ</color> zur\xFCck, und der Verlauf oder das Farbpaar geht mit\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Farbe, Themes und Post-Processing</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353018
@@ -8117,7 +8117,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352960
-    m_Localized: "Wann der Emitter aufh\xF6rt, Partikel zu erzeugen. Aus: er erzeugt sie, solange das Objekt lebt, und das ist der Normalfall\n\n<color=#D4B483>Stopp-Frame</color> z\xE4hlt ab dem Anfang der eigenen Spanne des Objekts, nicht ab der Zeitleiste des Levels. Schon lebende Partikel leben zu Ende, das Bild blendet also aus, statt abzurei\xDFen\n\nDas <b>Zur\xFCcksetzen</b> neben dieser Schaltfl\xE4che stellt beide Felder in einem R\xFCckg\xE4ngig-Schritt auf die Standardwerte der Entwickler zur\xFCck\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
+    m_Localized: "Wann der Emitter aufh\xF6rt, Partikel zu erzeugen. Aus: er erzeugt sie, solange das Objekt lebt, und das ist der Normalfall\n\n<color=#D4B483>Stopp-Frame</color> z\xE4hlt ab dem Anfang der eigenen Spanne des Objekts, nicht ab der Zeitleiste des Levels. Schon lebende Partikel leben zu Ende, das Bild blendet also aus, statt abzurei\xDFen\n\nDas <b>Zur\xFCcksetzen</b> neben dieser Schaltfl\xE4che stellt beide Felder in einem R\xFCckg\xE4ngig-Schritt auf die Standardwerte der Entwickler zur\xFCck\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369942827008
@@ -8153,7 +8153,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352964
-    m_Localized: "Wie viele Partikel existieren, wie lange sie leben und womit sie gezeichnet werden. Wie sie sich bewegen, regelt <link=\"hint_editor_inspector-effect_forces\"><color=#59A6FF>Kr\xE4fte</color></link>\n\n<color=#D4B483>Partikelanzahl</color> ist der wichtigste Kostenregler: ein Emitter kostet etwa die Anzahl mal <color=#D4B483>Lebensdauergrenzen</color>. <color=#D4B483>Form</color> und <color=#D4B483>Textur</color> d\xFCrfen leer bleiben - ein Partikel ohne Textur ist der g\xFCnstige Fall\n\n<color=#E8B04B><b>Warnung:</b></color> die Anzahl ist auf 1024 begrenzt, und der Graph bezahlt in jedem Frame f\xFCr seine ganze Kapazit\xE4t, nicht nur f\xFCr die lebenden Partikel. Fordere so viele an, wie du brauchst\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
+    m_Localized: "Wie viele Partikel existieren, wie lange sie leben und womit sie gezeichnet werden. Wie sie sich bewegen, regelt <link=\"hint_editor_inspector-effect_forces\"><color=#59A6FF>Kr\xE4fte</color></link>\n\n<color=#D4B483>Partikelanzahl</color> ist der wichtigste Kostenregler: ein Emitter kostet etwa die Anzahl mal <color=#D4B483>Lebensdauergrenzen</color>. <color=#D4B483>Form</color> und <color=#D4B483>Textur</color> d\xFCrfen leer bleiben - ein Partikel ohne Textur ist der g\xFCnstige Fall\n\n<color=#E8B04B><b>Warnung:</b></color> die Anzahl ist auf 1024 begrenzt, und der Graph bezahlt in jedem Frame f\xFCr seine ganze Kapazit\xE4t, nicht nur f\xFCr die lebenden Partikel. Fordere so viele an, wie du brauchst\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352963
@@ -8205,7 +8205,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352973
-    m_Localized: "Alles, was ein Partikel nach dem Erscheinen bewegt. Wo es startet, regelt <link=\"hint_editor_inspector-effect_shape\"><color=#59A6FF>Form</color></link>\n\nDie <color=#D4B483>Start</color>-Paare werden einmal beim Entstehen gezogen, je Partikel. Alles andere wirkt fortlaufend \xFCber die ganze Lebensdauer, und <color=#D4B483>Lineare Kraft</color> ist eine Beschleunigung, summiert sich also\n\n<color=#5EC8C8><b>Tipp:</b></color> <color=#D4B483>Bewegungstempo</color> multipliziert das ganze Ergebnis, so l\xE4sst sich ein fertiger Effekt verlangsamen oder beschleunigen, ohne den Rest neu einzustellen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Komposition und Kamera</color></link>"
+    m_Localized: "Alles, was ein Partikel nach dem Erscheinen bewegt. Wo es startet, regelt <link=\"hint_editor_inspector-effect_shape\"><color=#59A6FF>Form</color></link>\n\nDie <color=#D4B483>Start</color>-Paare werden einmal beim Entstehen gezogen, je Partikel. Alles andere wirkt fortlaufend \xFCber die ganze Lebensdauer, und <color=#D4B483>Lineare Kraft</color> ist eine Beschleunigung, summiert sich also\n\n<color=#5EC8C8><b>Tipp:</b></color> <color=#D4B483>Bewegungstempo</color> multipliziert das ganze Ergebnis, so l\xE4sst sich ein fertiger Effekt verlangsamen oder beschleunigen, ohne den Rest neu einzustellen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Komposition und Kamera</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352972
@@ -8241,7 +8241,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353011
-    m_Localized: "Wie gro\xDF ein Partikel \xFCber seine Lebensdauer ist, in denselben f\xFCnf Varianten wie <link=\"hint_editor_inspector-effect_angle\"><color=#59A6FF>Winkel</color></link>. <color=#D4B483>Kurve X</color> und <color=#D4B483>Kurve Y</color> werden unabh\xE4ngig gelesen, ein Partikel kann sich also strecken, w\xE4hrend es schrumpft\n\n<color=#E8B04B><b>Warnung:</b></color> die Zeile unter den Kurven wird mehrfach genutzt: bei Wert und Zuf\xE4llig ist sie die Gr\xF6\xDFe selbst, bei Kurven nach Tempo der Tempobereich. Die Beschriftung daneben sagt, was gilt\n\nDas <b>Zur\xFCcksetzen</b> neben dieser Schaltfl\xE4che setzt auch <color=#D4B483>Typ</color> zur\xFCck, und beide Kurven und das Zufallspaar gehen mit\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
+    m_Localized: "Wie gro\xDF ein Partikel \xFCber seine Lebensdauer ist, in denselben f\xFCnf Varianten wie <link=\"hint_editor_inspector-effect_angle\"><color=#59A6FF>Winkel</color></link>. <color=#D4B483>Kurve X</color> und <color=#D4B483>Kurve Y</color> werden unabh\xE4ngig gelesen, ein Partikel kann sich also strecken, w\xE4hrend es schrumpft\n\n<color=#E8B04B><b>Warnung:</b></color> die Zeile unter den Kurven wird mehrfach genutzt: bei Wert und Zuf\xE4llig ist sie die Gr\xF6\xDFe selbst, bei Kurven nach Tempo der Tempobereich. Die Beschriftung daneben sagt, was gilt\n\nDas <b>Zur\xFCcksetzen</b> neben dieser Schaltfl\xE4che setzt auch <color=#D4B483>Typ</color> zur\xFCck, und beide Kurven und das Zufallspaar gehen mit\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353010
@@ -8313,7 +8313,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352986
-    m_Localized: "Der Erzeugungsbereich: ein Punkt, ein Ring, ein Rechteck, eine Strecke, ein Kegel oder ein Torus. Er entscheidet nur, wo ein Partikel startet, was danach passiert, regelt <link=\"hint_editor_inspector-effect_forces\"><color=#59A6FF>Kr\xE4fte</color></link>\n\nEin Wechsel von <color=#D4B483>Typ</color> \xE4ndert die Zeilen darunter, und die Zeilen werden zwischen den Typen geteilt. <color=#D4B483>Bogen</color> ist in Radiant, und weniger als eine volle Umdrehung ergibt einen F\xE4cher\n\n<color=#5EC8C8><b>Tipp:</b></color> <b>\xD6ffnungstyp</b> auf Schleife ergibt den klassischen rotierenden Emitter\n\nDas <b>Zur\xFCcksetzen</b> neben dieser Schaltfl\xE4che setzt auch <color=#D4B483>Typ</color> zur\xFCck, und die Form geht mit\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Komposition und Kamera</color></link>"
+    m_Localized: "Der Erzeugungsbereich: ein Punkt, ein Ring, ein Rechteck, eine Strecke, ein Kegel oder ein Torus. Er entscheidet nur, wo ein Partikel startet, was danach passiert, regelt <link=\"hint_editor_inspector-effect_forces\"><color=#59A6FF>Kr\xE4fte</color></link>\n\nEin Wechsel von <color=#D4B483>Typ</color> \xE4ndert die Zeilen darunter, und die Zeilen werden zwischen den Typen geteilt. <color=#D4B483>Bogen</color> ist in Radiant, und weniger als eine volle Umdrehung ergibt einen F\xE4cher\n\n<color=#5EC8C8><b>Tipp:</b></color> <b>\xD6ffnungstyp</b> auf Schleife ergibt den klassischen rotierenden Emitter\n\nDas <b>Zur\xFCcksetzen</b> neben dieser Schaltfl\xE4che setzt auch <color=#D4B483>Typ</color> zur\xFCck, und die Form geht mit\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Komposition und Kamera</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352985
@@ -8321,7 +8321,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185926
-    m_Localized: "<b>Alle Spuren, die die Auswahl ber\xFChrt, werden gleichzeitig angezeigt</b>, nicht nur die zuletzt angeklickte. Ein leerer Wert bedeutet, dass die gew\xE4hlten Keyframes darin <b>nicht \xFCbereinstimmen</b>\n\n<color=#5EC8C8><b>Tipp:</b></color> <b>Easing</b> wirkt \xFCber Spuren hinweg und wird als <b>ein einziger R\xFCckg\xE4ngig-Schritt</b> \xFCbernommen\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Frame</b> ist gesperrt, solange mehrere Keyframes ausgew\xE4hlt sind - eine Zahl w\xFCrde sie alle auf einen Frame zusammenschieben. Ziehe sie stattdessen auf der Zeitleiste\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>"
+    m_Localized: "<b>Alle Spuren, die die Auswahl ber\xFChrt, werden gleichzeitig angezeigt</b>, nicht nur die zuletzt angeklickte. Ein leerer Wert bedeutet, dass die gew\xE4hlten Keyframes darin <b>nicht \xFCbereinstimmen</b>\n\n<color=#5EC8C8><b>Tipp:</b></color> <b>Easing</b> wirkt \xFCber Spuren hinweg und wird als <b>ein einziger R\xFCckg\xE4ngig-Schritt</b> \xFCbernommen\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Frame</b> ist gesperrt, solange mehrere Keyframes ausgew\xE4hlt sind - eine Zahl w\xFCrde sie alle auf einen Frame zusammenschieben. Ziehe sie stattdessen auf der Zeitleiste\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185925
@@ -8329,7 +8329,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185924
-    m_Localized: "Die eigenen Felder des gew\xE4hlten Objekts. Jeder Typ zeigt die gemeinsamen Felder des leeren Objekts, und Form-, Effekt-, Text- und Prefab-Objekte f\xFCgen darunter ihre eigenen hinzu\n\n<b>Aktiv</b> schaltet sowohl das Rendering <i>als auch</i> die Kollision ab, und Kinder erben es: ein hier ausgeschaltetes Objekt kann den Spieler nicht t\xF6ten\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>Ebene</b> ist relativ zum Elternobjekt. Die schreibgesch\xFCtzte globale Ebene daneben ist das, was der Renderer verwendet\n\n<color=#5EC8C8><b>Tipp:</b></color> ein bearbeitetes Feld an einem Objekt aus einem Prefab erzeugt eine <b>\xDCberschreibung pro Instanz</b> - das K\xE4stchen daneben zeigt sie an und setzt sie zur\xFCck\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>"
+    m_Localized: "Die eigenen Felder des gew\xE4hlten Objekts. Jeder Typ zeigt die gemeinsamen Felder des leeren Objekts, und Form-, Effekt-, Text- und Prefab-Objekte f\xFCgen darunter ihre eigenen hinzu\n\n<b>Aktiv</b> schaltet sowohl das Rendering <i>als auch</i> die Kollision ab, und Kinder erben es: ein hier ausgeschaltetes Objekt kann den Spieler nicht t\xF6ten\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>Ebene</b> ist relativ zum Elternobjekt. Die schreibgesch\xFCtzte globale Ebene daneben ist das, was der Renderer verwendet\n\n<color=#5EC8C8><b>Tipp:</b></color> ein bearbeitetes Feld an einem Objekt aus einem Prefab erzeugt eine <b>\xDCberschreibung pro Instanz</b> - das K\xE4stchen daneben zeigt sie an und setzt sie zur\xFCck\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185923
@@ -8337,7 +8337,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28642281606078488
-    m_Localized: "Was die gew\xE4hlten Objekte im aktuellen Frame <b>sind</b>, gelesen aus der laufenden Simulation statt aus dem, was du festgelegt hast\n\nDas Quadrat am Zeilenende ist der Keyframe-Zustand des Felds: blau - ein Keyframe in diesem Frame (klicke auf das Quadrat, um ihn auszuw\xE4hlen), bernsteinfarben - zwischen Keyframes interpoliert, grau - au\xDFerhalb der Keyframes, der Wert wird gehalten, hohl - keine Keyframes, der Standardwert gilt. Die Pfeile setzen den Abspielkopf auf den vorigen oder n\xE4chsten Keyframe\n\nUnter der Linie stehen zusammengesetzte Werte - die summierte Ebene, das geerbte Aktiv-Flag und die mit den Elternobjekten verrechnete Transformation. Kein Keyframe setzt sie, daher haben sie keine Anzeige\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/object-properties\"><color=#59A6FF>Objekteigenschaften</color></link>"
+    m_Localized: "Was die gew\xE4hlten Objekte im aktuellen Frame <b>sind</b>, gelesen aus der laufenden Simulation statt aus dem, was du festgelegt hast\n\nDas Quadrat am Zeilenende ist der Keyframe-Zustand des Felds: blau - ein Keyframe in diesem Frame (klicke auf das Quadrat, um ihn auszuw\xE4hlen), bernsteinfarben - zwischen Keyframes interpoliert, grau - au\xDFerhalb der Keyframes, der Wert wird gehalten, hohl - keine Keyframes, der Standardwert gilt. Die Pfeile setzen den Abspielkopf auf den vorigen oder n\xE4chsten Keyframe\n\nUnter der Linie stehen zusammengesetzte Werte - die summierte Ebene, das geerbte Aktiv-Flag und die mit den Elternobjekten verrechnete Transformation. Kein Keyframe setzt sie, daher haben sie keine Anzeige\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/object-properties\"><color=#59A6FF>Objekteigenschaften</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28642281606078487
@@ -8353,7 +8353,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219146
-    m_Localized: "Was dieses Objekt <b>trifft</b> - und das ist eine eigene Wahl, getrennt davon, was es zeichnet\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> keines ergibt sich aus dem anderen, und das ist Absicht: ein Warnstrahl, der gezeichnet wird, aber harmlos ist, eine Hitbox, die einfacher ist als die Grafik, die sie sch\xFCtzt, und eine unsichtbare Wand sind gew\xF6hnlicher Inhalt statt Tricks\n\n<color=#5EC8C8><b>Tipp:</b></color> beide Felder w\xE4hlen aus denselben zwei Sammlungen, eine Form, die ein Level selbst erstellt hat, kann also als das eine, das andere oder beides dienen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
+    m_Localized: "Was dieses Objekt <b>trifft</b> - und das ist eine eigene Wahl, getrennt davon, was es zeichnet\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> keines ergibt sich aus dem anderen, und das ist Absicht: ein Warnstrahl, der gezeichnet wird, aber harmlos ist, eine Hitbox, die einfacher ist als die Grafik, die sie sch\xFCtzt, und eine unsichtbare Wand sind gew\xF6hnlicher Inhalt statt Tricks\n\n<color=#5EC8C8><b>Tipp:</b></color> beide Felder w\xE4hlen aus denselben zwei Sammlungen, eine Form, die ein Level selbst erstellt hat, kann also als das eine, das andere oder beides dienen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219145
@@ -8361,7 +8361,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219150
-    m_Localized: "Wie der Wert vom vorigen Keyframe zu diesem gelangt\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> das Easing geh\xF6rt zur <b>eingehenden</b> Seite eines Keyframes, der erste Keyframe einer Spur hat also keinen \xDCbergang, und seine Wahl wirkt sich nicht aus\n\n<color=#5EC8C8><b>Tipp:</b></color> sind mehrere Keyframes ausgew\xE4hlt, gilt die Wahl f\xFCr alle als <b>ein einziger R\xFCckg\xE4ngig-Schritt</b>, auch \xFCber Spuren und Objekte hinweg. Eine leere Wahl bedeutet, dass sie nicht \xFCbereinstimmen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/keyframes-and-easing\"><color=#59A6FF>Keyframes und Easing</color></link>"
+    m_Localized: "Wie der Wert vom vorigen Keyframe zu diesem gelangt\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> das Easing geh\xF6rt zur <b>eingehenden</b> Seite eines Keyframes, der erste Keyframe einer Spur hat also keinen \xDCbergang, und seine Wahl wirkt sich nicht aus\n\n<color=#5EC8C8><b>Tipp:</b></color> sind mehrere Keyframes ausgew\xE4hlt, gilt die Wahl f\xFCr alle als <b>ein einziger R\xFCckg\xE4ngig-Schritt</b>, auch \xFCber Spuren und Objekte hinweg. Eine leere Wahl bedeutet, dass sie nicht \xFCbereinstimmen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/keyframes-and-easing\"><color=#59A6FF>Keyframes und Easing</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219149
@@ -8373,7 +8373,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219142
-    m_Localized: "Zeichenreihenfolge, <b>relativ zum Elternobjekt</b> statt absolut\n\n<color=#E86A5A><b>Vorsicht:</b></color> der Renderer verwendet diese Zahl plus die aller Vorfahren, schreibgesch\xFCtzt angezeigt in <b>Global</b> darunter. Ein neues Elternobjekt \xE4ndert, wo ein Objekt gezeichnet wird, auch wenn diese Zahl gleich bleibt\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> Zufallswerte h\xE4ngen an der effektiven Ebene, ein Verschieben des Objekts in der Hierarchie w\xFCrfelt sie also neu\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>"
+    m_Localized: "Zeichenreihenfolge, <b>relativ zum Elternobjekt</b> statt absolut\n\n<color=#E86A5A><b>Vorsicht:</b></color> der Renderer verwendet diese Zahl plus die aller Vorfahren, schreibgesch\xFCtzt angezeigt in <b>Global</b> darunter. Ein neues Elternobjekt \xE4ndert, wo ein Objekt gezeichnet wird, auch wenn diese Zahl gleich bleibt\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> Zufallswerte h\xE4ngen an der effektiven Ebene, ein Verschieben des Objekts in der Hierarchie w\xFCrfelt sie also neu\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219141
@@ -8389,7 +8389,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219148
-    m_Localized: "Welchen Renderpfad dieses Objekt nimmt\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>Automatisch</b> entscheidet einmal, beim Laden des Levels, und \xE4ndert nie, wie das Level aussieht: alles, was es anhand des Alphas nicht als deckend nachweisen kann, wird transparent\n\n<color=#5EC8C8><b>Tipp:</b></color> die Beschriftung neben diesem Feld zeigt, wozu Automatisch tats\xE4chlich aufgel\xF6st wurde, direkt aus den Daten des Renderers gelesen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
+    m_Localized: "Welchen Renderpfad dieses Objekt nimmt\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>Automatisch</b> entscheidet einmal, beim Laden des Levels, und \xE4ndert nie, wie das Level aussieht: alles, was es anhand des Alphas nicht als deckend nachweisen kann, wird transparent\n\n<color=#5EC8C8><b>Tipp:</b></color> die Beschriftung neben diesem Feld zeigt, wozu Automatisch tats\xE4chlich aufgel\xF6st wurde, direkt aus den Daten des Renderers gelesen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219147
@@ -8397,7 +8397,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219144
-    m_Localized: "Was dieses Objekt <b>zeichnet</b>\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> eine Form ist echte Geometrie, eingepasst in ihren Rahmen, genau 1 entlang ihrer l\xE4ngeren Achse, das Rechteck des Objekts ist also das, was auf dem Bildschirm erscheint. Das Spiel erzeugt rund 500 davon, und ein Level kann eigene hinzuf\xFCgen\n\n<color=#5EC8C8><b>Tipp:</b></color> dieses Feld leer zu lassen ist g\xFCltig: ein Objekt, das nichts zeichnet, aber einen Collider hat, ist eine unsichtbare Wand\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
+    m_Localized: "Was dieses Objekt <b>zeichnet</b>\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> eine Form ist echte Geometrie, eingepasst in ihren Rahmen, genau 1 entlang ihrer l\xE4ngeren Achse, das Rechteck des Objekts ist also das, was auf dem Bildschirm erscheint. Das Spiel erzeugt rund 500 davon, und ein Level kann eigene hinzuf\xFCgen\n\n<color=#5EC8C8><b>Tipp:</b></color> dieses Feld leer zu lassen ist g\xFCltig: ein Objekt, das nichts zeichnet, aber einen Collider hat, ist eine unsichtbare Wand\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219143
@@ -8405,7 +8405,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219140
-    m_Localized: "Wann dieses Objekt existiert, als halboffener Bereich: der Startframe geh\xF6rt dazu, der Endframe nicht. Ein Objekt, das bei 20 endet, und eines, das bei 20 beginnt, werden in diesem Frame nie beide gezeichnet\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> die Spanne eines Kindes muss innerhalb der seines Elternobjekts liegen, aber das wird beim Lesen aufgel\xF6st, nie gespeichert. Verkleinere ein Elternobjekt, und seine Kinder werden beschnitten, vergr\xF6\xDFere es wieder, und sie kommen zur\xFCck. Ein Wurzelobjekt, das \xFCber das Levelende hinausl\xE4uft, wird einfach nie abgespielt\n\n<b>Anker</b> lassen eine Kante der Kante des Elternobjekts folgen, und sie entscheiden, was abgespielt wird: ein verankertes Kind dehnt sich mit einem wachsenden Elternobjekt. Seine Animation beh\xE4lt das Timing, das du festgelegt hast\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/frames-and-time\"><color=#59A6FF>Frames, Zeit und die L\xE4nge eines Levels</color></link>"
+    m_Localized: "Wann dieses Objekt existiert, als halboffener Bereich: der Startframe geh\xF6rt dazu, der Endframe nicht. Ein Objekt, das bei 20 endet, und eines, das bei 20 beginnt, werden in diesem Frame nie beide gezeichnet\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> die Spanne eines Kindes muss innerhalb der seines Elternobjekts liegen, aber das wird beim Lesen aufgel\xF6st, nie gespeichert. Verkleinere ein Elternobjekt, und seine Kinder werden beschnitten, vergr\xF6\xDFere es wieder, und sie kommen zur\xFCck. Ein Wurzelobjekt, das \xFCber das Levelende hinausl\xE4uft, wird einfach nie abgespielt\n\n<b>Anker</b> lassen eine Kante der Kante des Elternobjekts folgen, und sie entscheiden, was abgespielt wird: ein verankertes Kind dehnt sich mit einem wachsenden Elternobjekt. Seine Animation beh\xE4lt das Timing, das du festgelegt hast\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/frames-and-time\"><color=#59A6FF>Frames, Zeit und die L\xE4nge eines Levels</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219139
@@ -8417,7 +8417,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24607389016645638
-    m_Localized: "Schreibt dieses Level aus dem Spiel hinaus - als Ordner oder als ein Archiv. Alles, was das Level verwendet, reist mit, auch ein Song au\xDFerhalb des Levelordners\n\nEine einfache <b>.zip</b> \xF6ffnet sich im Windows-Explorer, ohne dass etwas installiert sein muss. Die Passwortoptionen nicht: <b>+ Passwort</b> \xF6ffnet sich in 7-Zip oder jedem anderen Packprogramm, <b>(gpg)</b> \xF6ffnet sich mit gpg\n\n<color=#5EC8C8><b>Tipp:</b></color> was nicht mitreisen konnte - eine Ressource hinter einer URL, eine Datei, auf die nichts verweist -, wird danach im Bericht aufgef\xFChrt\n\n<color=#E8B04B><b>Warnung:</b></color> ein Passwort ist kein DRM. Wer die Datei und das Passwort hat, kann sie immer \xF6ffnen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/sharing-by-hand\"><color=#59A6FF>Ein Level von Hand teilen</color></link>"
+    m_Localized: "Schreibt dieses Level aus dem Spiel hinaus - als Ordner oder als ein Archiv. Alles, was das Level verwendet, reist mit, auch ein Song au\xDFerhalb des Levelordners\n\nEine einfache <b>.zip</b> \xF6ffnet sich im Windows-Explorer, ohne dass etwas installiert sein muss. Die Passwortoptionen nicht: <b>+ Passwort</b> \xF6ffnet sich in 7-Zip oder jedem anderen Packprogramm, <b>(gpg)</b> \xF6ffnet sich mit gpg\n\n<color=#5EC8C8><b>Tipp:</b></color> was nicht mitreisen konnte - eine Ressource hinter einer URL, eine Datei, auf die nichts verweist -, wird danach im Bericht aufgef\xFChrt\n\n<color=#E8B04B><b>Warnung:</b></color> ein Passwort ist kein DRM. Wer die Datei und das Passwort hat, kann sie immer \xF6ffnen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/sharing-by-hand\"><color=#59A6FF>Ein Level von Hand teilen</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 24607389016645637
@@ -8425,7 +8425,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24607389016645640
-    m_Localized: "Verschl\xFCsselt das Dokument dieses Levels auf dem Datentr\xE4ger, sodass beim \xD6ffnen des Levels ein Passwort abgefragt wird. Metadaten, Cover und Medien bleiben lesbar, die Levelkarte wird also auch ohne Passwort angezeigt\n\nDas Passwort wird einmal pro Sitzung abgefragt und nur im Speicher gehalten. Um den Schutz zu entfernen, lass das Feld leer und dr\xFCcke <b>\xDCbernehmen</b>\n\n<color=#E86A5A><b>Vorsicht:</b></color> ein vergessenes Passwort l\xE4sst sich nicht wiederherstellen. Nirgends wird ein Schl\xFCssel aufbewahrt\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/export-and-protection\"><color=#59A6FF>Export und Schutz</color></link>"
+    m_Localized: "Verschl\xFCsselt das Dokument dieses Levels auf dem Datentr\xE4ger, sodass beim \xD6ffnen des Levels ein Passwort abgefragt wird. Metadaten, Cover und Medien bleiben lesbar, die Levelkarte wird also auch ohne Passwort angezeigt\n\nDas Passwort wird einmal pro Sitzung abgefragt und nur im Speicher gehalten. Um den Schutz zu entfernen, lass das Feld leer und dr\xFCcke <b>\xDCbernehmen</b>\n\n<color=#E86A5A><b>Vorsicht:</b></color> ein vergessenes Passwort l\xE4sst sich nicht wiederherstellen. Nirgends wird ein Schl\xFCssel aufbewahrt\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/export-and-protection\"><color=#59A6FF>Export und Schutz</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 24607389016645639
@@ -8433,7 +8433,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 34421009086930945
-    m_Localized: "Aus - nur die Platzierung, auf die du gezeigt hast, folgt ihrer Vorlage nicht mehr. Ein darin platziertes Prefab beh\xE4lt seine eigene Verkn\xFCpfung, \xC4nderungen an dieser inneren Vorlage erreichen also weiterhin dieses Level. Das ist der Standard\n\nAn - auch alles Verschachtelte wird aufgel\xF6st, und nichts im Level bleibt mit diesen inneren Vorlagen verkn\xFCpft, in keiner Tiefe\n\nDie Vorlagen selbst bleiben in jedem Fall im Level, und ein Aufl\xF6sen ist ein einziger R\xFCckg\xE4ngig-Schritt\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/prefab-mode\"><color=#59A6FF>Prefab-Modus</color></link>"
+    m_Localized: "Aus - nur die Platzierung, auf die du gezeigt hast, folgt ihrer Vorlage nicht mehr. Ein darin platziertes Prefab beh\xE4lt seine eigene Verkn\xFCpfung, \xC4nderungen an dieser inneren Vorlage erreichen also weiterhin dieses Level. Das ist der Standard\n\nAn - auch alles Verschachtelte wird aufgel\xF6st, und nichts im Level bleibt mit diesen inneren Vorlagen verkn\xFCpft, in keiner Tiefe\n\nDie Vorlagen selbst bleiben in jedem Fall im Level, und ein Aufl\xF6sen ist ein einziger R\xFCckg\xE4ngig-Schritt\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/prefab-mode\"><color=#59A6FF>Prefab-Modus</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 34421009086930944
@@ -8441,7 +8441,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185932
-    m_Localized: "<color=#E86A5A><b>Vorsicht:</b></color> du bearbeitest die <b>Vorlage</b> eines Prefabs, nicht eine einzelne Platzierung davon. Speichern \xFCbertr\xE4gt die \xC4nderung auf jede Platzierung, die auf diese Vorlage verweist\n\n\xC4nderungen hier erzeugen keine \xDCberschreibungen pro Instanz. Eine \xDCberschreibung entsteht nur, wenn du das Objekt einer Platzierung au\xDFerhalb dieses Modus bearbeitest\n\n<color=#5EC8C8><b>Tipp:</b></color> eine Platzierung in dieser Vorlage \xF6ffnet ihre eigene Vorlage dar\xFCber, und \"Speichern & schlie\xDFen\" bringt dich hierher zur\xFCck. Die Verschachtelung endet nach 8 Stufen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
+    m_Localized: "<color=#E86A5A><b>Vorsicht:</b></color> du bearbeitest die <b>Vorlage</b> eines Prefabs, nicht eine einzelne Platzierung davon. Speichern \xFCbertr\xE4gt die \xC4nderung auf jede Platzierung, die auf diese Vorlage verweist\n\n\xC4nderungen hier erzeugen keine \xDCberschreibungen pro Instanz. Eine \xDCberschreibung entsteht nur, wenn du das Objekt einer Platzierung au\xDFerhalb dieses Modus bearbeitest\n\n<color=#5EC8C8><b>Tipp:</b></color> eine Platzierung in dieser Vorlage \xF6ffnet ihre eigene Vorlage dar\xFCber, und \"Speichern & schlie\xDFen\" bringt dich hierher zur\xFCck. Die Verschachtelung endet nach 8 Stufen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185931
@@ -8449,7 +8449,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185945
-    m_Localized: "Zwei Modi. <b>Befehl ausf\xFChren</b> findet jede Editoraktion nach Namen - dieselben Aktionen, die die Werkzeugleiste und die Kontextmen\xFCs ausf\xFChren. <b>Inhalt durchsuchen</b> findet die Objekte des aktuellen Bereichs und die Audiospuren\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> Ressourcen gibt es in keinem der beiden Modi: jede wird \xFCber das Feld ausgew\xE4hlt, das sie braucht\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/speed-and-shortcuts\"><color=#59A6FF>Tempo und Tastenk\xFCrzel</color></link>"
+    m_Localized: "Zwei Modi. <b>Befehl ausf\xFChren</b> findet jede Editoraktion nach Namen - dieselben Aktionen, die die Werkzeugleiste und die Kontextmen\xFCs ausf\xFChren. <b>Inhalt durchsuchen</b> findet die Objekte des aktuellen Bereichs und die Audiospuren\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> Ressourcen gibt es in keinem der beiden Modi: jede wird \xFCber das Feld ausgew\xE4hlt, das sie braucht\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/speed-and-shortcuts\"><color=#59A6FF>Tempo und Tastenk\xFCrzel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185944
@@ -8461,7 +8461,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185938
-    m_Localized: "Richte diese Farbe auf einen <b>Slot im Theme des Levels</b> statt auf einen festen Wert. \xC4ndert sich das Theme, wird alles, was auf den Slot verweist, auf einmal umgef\xE4rbt\n\n<color=#5EC8C8><b>Tipp:</b></color> die Farbfelder zeigen die Palette im Frame des Keyframes, den du bearbeitest, nicht am Abspielkopf. Um passend zu einem sp\xE4teren Aussehen zu w\xE4hlen, bearbeite einen Keyframe, der weiter hinten liegt\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Farbe, Themes und Post-Processing</color></link>"
+    m_Localized: "Richte diese Farbe auf einen <b>Slot im Theme des Levels</b> statt auf einen festen Wert. \xC4ndert sich das Theme, wird alles, was auf den Slot verweist, auf einmal umgef\xE4rbt\n\n<color=#5EC8C8><b>Tipp:</b></color> die Farbfelder zeigen die Palette im Frame des Keyframes, den du bearbeitest, nicht am Abspielkopf. Um passend zu einem sp\xE4teren Aussehen zu w\xE4hlen, bearbeite einen Keyframe, der weiter hinten liegt\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Farbe, Themes und Post-Processing</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185937
@@ -8469,7 +8469,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991626
-    m_Localized: "Die Audiospuren des Levels mit ihren Wellenformen, damit du Inhalte an dem ausrichten kannst, was du h\xF6rst\n\n<color=#5EC8C8><b>Tipp:</b></color> <b>Spur einpassen</b> im Inspector passt eine Spur an die echte L\xE4nge ihres Clips an. Ohne Clip und bei Geschwindigkeit 0 ist es deaktiviert\n\n<color=#E86A5A><b>Vorsicht:</b></color> der Regler <b>Lautst\xE4rke</b> im Inspector ist der Fader der Spur. Die per Keyframe gesetzte Lautst\xE4rke ist eine eigene Lautst\xE4rke-Spur auf der lokalen Zeitleiste, und beim Abspielen werden beide multipliziert\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Die Audiospuren des Levels mit ihren Wellenformen, damit du Inhalte an dem ausrichten kannst, was du h\xF6rst\n\n<color=#5EC8C8><b>Tipp:</b></color> <b>Spur einpassen</b> im Inspector passt eine Spur an die echte L\xE4nge ihres Clips an. Ohne Clip und bei Geschwindigkeit 0 ist es deaktiviert\n\n<color=#E86A5A><b>Vorsicht:</b></color> der Regler <b>Lautst\xE4rke</b> im Inspector ist der Fader der Spur. Die per Keyframe gesetzte Lautst\xE4rke ist eine eigene Lautst\xE4rke-Spur auf der lokalen Zeitleiste, und beim Abspielen werden beide multipliziert\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991625
@@ -8477,7 +8477,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185920
-    m_Localized: "Levelweite Keyframes, die zu keinem Objekt geh\xF6ren:\n- Position, Drehung, Zoom, Drehpunkt und Ersch\xFCtterung der Kamera\n- Marker und Checkpoints\n- die Bildschirmgrenze\n- Hintergrund und Theme\n- jeder Post-Processing-Effekt\n- Sichtbarkeit, Steuerung, Kollision, Gr\xF6\xDFe und Geschwindigkeit des Spielers\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> die Zeile <b>Beat</b> ist hier die Ausnahme. Ihre Elemente haben eine Spanne, daher ist sie die einzige Zeile, auf die R\xE4nder und Schere wirken\n\n<color=#5EC8C8><b>Tipp:</b></color> eine Farbe kann auf das Theme des Levels verweisen, statt einen festen Wert zu halten. Dann f\xE4rbt eine einzige Theme-\xC4nderung alles davon um\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Komposition und Kamera</color></link>"
+    m_Localized: "Levelweite Keyframes, die zu keinem Objekt geh\xF6ren:\n- Position, Drehung, Zoom, Drehpunkt und Ersch\xFCtterung der Kamera\n- Marker und Checkpoints\n- die Bildschirmgrenze\n- Hintergrund und Theme\n- jeder Post-Processing-Effekt\n- Sichtbarkeit, Steuerung, Kollision, Gr\xF6\xDFe und Geschwindigkeit des Spielers\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> die Zeile <b>Beat</b> ist hier die Ausnahme. Ihre Elemente haben eine Spanne, daher ist sie die einzige Zeile, auf die R\xE4nder und Schere wirken\n\n<color=#5EC8C8><b>Tipp:</b></color> eine Farbe kann auf das Theme des Levels verweisen, statt einen festen Wert zu halten. Dann f\xE4rbt eine einzige Theme-\xC4nderung alles davon um\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Komposition und Kamera</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991627
@@ -8485,7 +8485,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991622
-    m_Localized: "Ein Clip pro Objekt, und die Zeile, in der er liegt, ist seine <b>Ebene</b>. Ein Clip ist die <b>Spanne</b> des Objekts: die Frames 10-19 enden genau dort, wo ein Clip ab Frame 20 beginnt\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> ein Kind spielt nur innerhalb der Spanne seines Elternobjekts, aber von dem, was du erstellt hast, wird nichts abgeschnitten. Verl\xE4ngere das Elternobjekt wieder, und das Kind kehrt zur\xFCck\n\n<color=#5EC8C8><b>Tipp:</b></color> <b>Auswahl</b> w\xE4hlt aus und zieht, <b>R\xE4nder</b> ver\xE4ndert einen Rand, <b>Schere</b> teilt einen Clip am Cursor. Ein Rechtsklick auf eine leere Stelle \xF6ffnet das Men\xFC\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>, <link=\"https://bullethero.space/de/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Komposition und Kamera</color></link>"
+    m_Localized: "Ein Clip pro Objekt, und die Zeile, in der er liegt, ist seine <b>Ebene</b>. Ein Clip ist die <b>Spanne</b> des Objekts: die Frames 10-19 enden genau dort, wo ein Clip ab Frame 20 beginnt\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> ein Kind spielt nur innerhalb der Spanne seines Elternobjekts, aber von dem, was du erstellt hast, wird nichts abgeschnitten. Verl\xE4ngere das Elternobjekt wieder, und das Kind kehrt zur\xFCck\n\n<color=#5EC8C8><b>Tipp:</b></color> <b>Auswahl</b> w\xE4hlt aus und zieht, <b>R\xE4nder</b> ver\xE4ndert einen Rand, <b>Schere</b> teilt einen Clip am Cursor. Ein Rechtsklick auf eine leere Stelle \xF6ffnet das Men\xFC\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>, <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Komposition und Kamera</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991621
@@ -8493,7 +8493,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991624
-    m_Localized: "Keyframes des <b>ausgew\xE4hlten Objekts</b>, eine Zeile pro Spur. Frames z\xE4hlen ab dem Beginn der Spanne des Objekts, daher nimmt ein verschobenes Objekt seine ganze Animation mit\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> eine <b>leere Spur ist ein g\xFCltiger Zustand</b>. Sie nutzt den Standardwert, deshalb animiert ein neues Objekt nichts, bis du einen Keyframe hinzuf\xFCgst\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>"
+    m_Localized: "Keyframes des <b>ausgew\xE4hlten Objekts</b>, eine Zeile pro Spur. Frames z\xE4hlen ab dem Beginn der Spanne des Objekts, daher nimmt ein verschobenes Objekt seine ganze Animation mit\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> eine <b>leere Spur ist ein g\xFCltiger Zustand</b>. Sie nutzt den Standardwert, deshalb animiert ein neues Objekt nichts, bis du einen Keyframe hinzuf\xFCgst\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>Wie der Editor funktioniert</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991623
@@ -8501,7 +8501,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185922
-    m_Localized: "Die eigene Zeitleiste des Prefab-Modus, \xFCber den Objekten der <b>Vorlage</b>. Ihre L\xE4nge ist die der Vorlage selbst, nicht die Spanne einer Platzierung\n\n<color=#E8B04B><b>Warnung:</b></color> die Auswahl wird nicht mit dem restlichen Editor geteilt. \xC4nderungen hier ver\xE4ndern die Vorlage und \xFCbertragen sich auf jede ihrer Platzierungen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
+    m_Localized: "Die eigene Zeitleiste des Prefab-Modus, \xFCber den Objekten der <b>Vorlage</b>. Ihre L\xE4nge ist die der Vorlage selbst, nicht die Spanne einer Platzierung\n\n<color=#E8B04B><b>Warnung:</b></color> die Auswahl wird nicht mit dem restlichen Editor geteilt. \xC4nderungen hier ver\xE4ndern die Vorlage und \xFCbertragen sich auf jede ihrer Platzierungen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185921
@@ -8525,7 +8525,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 38812179355394048
-    m_Localized: "Rendert das ge\xF6ffnete Level \xFCber das auf diesem Computer installierte ffmpeg in ein Video\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> gerendert wird offline, ein Frame nach dem anderen, daher ist das Video exakt, egal wie langsam der Rechner ist. ffmpeg geh\xF6rt nicht zum Spiel - installiere es einmal, und dieses Fenster findet es. Du kannst es auch von Hand auf eine Datei verweisen\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/video-export\"><color=#59A6FF>Videoexport</color></link>"
+    m_Localized: "Rendert das ge\xF6ffnete Level \xFCber das auf diesem Computer installierte ffmpeg in ein Video\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> gerendert wird offline, ein Frame nach dem anderen, daher ist das Video exakt, egal wie langsam der Rechner ist. ffmpeg geh\xF6rt nicht zum Spiel - installiere es einmal, und dieses Fenster findet es. Du kannst es auch von Hand auf eine Datei verweisen\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/video-export\"><color=#59A6FF>Videoexport</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 38823597001662465
@@ -8597,7 +8597,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326528
-    m_Localized: "Erstellt Objekte, die die Form einer Audiospur nachzeichnen, sodass das Level sichtbar dem folgt, was zu h\xF6ren ist\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
+    m_Localized: "Erstellt Objekte, die die Form einer Audiospur nachzeichnen, sodass das Level sichtbar dem folgt, was zu h\xF6ren ist\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983460966400
@@ -8608,7 +8608,7 @@ MonoBehaviour:
     m_Localized: 'Setzt auf jeden Beat einen Blitz. Die Beats kommen aus dem Beat-Raster des Levels und, wenn es keines gibt, aus seinen Markern - es blitzt also genau das, was du im Raster siehst
 
 
-      Mehr: <link="https://bullethero.space/de/docs/editor/craft/rhythm-and-structure"><color=#59A6FF>Rhythmus und Struktur</color></link>'
+      Mehr: <link="https://bullethero.vertoker.net/de/docs/editor/craft/rhythm-and-structure"><color=#59A6FF>Rhythmus und Struktur</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326529
@@ -8616,7 +8616,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326532
-    m_Localized: "Geschosse, die sich dorthin kr\xFCmmen, wo der Spieler erwartet wird. Die Kurve wird beim Erstellen festgelegt, nicht beim Abspielen berechnet: das Ergebnis bleibt auf jedem Ger\xE4t identisch\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
+    m_Localized: "Geschosse, die sich dorthin kr\xFCmmen, wo der Spieler erwartet wird. Die Kurve wird beim Erstellen festgelegt, nicht beim Abspielen berechnet: das Ergebnis bleibt auf jedem Ger\xE4t identisch\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326531
@@ -8624,7 +8624,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326534
-    m_Localized: "Ein Strahl, der \xFCber das Feld schwenkt. Vorwarnung und t\xF6dliche Phase sind getrennte Objekte, sodass die Warnung gezeichnet werden kann, ohne t\xF6ten zu k\xF6nnen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
+    m_Localized: "Ein Strahl, der \xFCber das Feld schwenkt. Vorwarnung und t\xF6dliche Phase sind getrennte Objekte, sodass die Warnung gezeichnet werden kann, ohne t\xF6ten zu k\xF6nnen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326533
@@ -8632,7 +8632,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326536
-    m_Localized: "Geschosse, die \xFCber einen Zeitraum auf eine Fl\xE4che fallen. Dichte und Streuung sind Parameter. Wo jedes landet, wird aus dem Seed des Levels bestimmt, daher ist ein Durchlauf reproduzierbar\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
+    m_Localized: "Geschosse, die \xFCber einen Zeitraum auf eine Fl\xE4che fallen. Dichte und Streuung sind Parameter. Wo jedes landet, wird aus dem Seed des Levels bestimmt, daher ist ein Durchlauf reproduzierbar\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326535
@@ -8640,7 +8640,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326538
-    m_Localized: "Geschosse, die entlang eines rotierenden Arms ausgesto\xDFen werden und die klassische Spiralwand bilden\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
+    m_Localized: "Geschosse, die entlang eines rotierenden Arms ausgesto\xDFen werden und die klassische Spiralwand bilden\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326537
@@ -8648,7 +8648,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326540
-    m_Localized: "Eine Reihe von Geschossen, die gemeinsam vorr\xFCcken. Das Grundmuster, und das, das du zuerst lesen solltest: seine Parameter benennen die Ideen, die die anderen Geschossgeneratoren wiederverwenden\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
+    m_Localized: "Eine Reihe von Geschossen, die gemeinsam vorr\xFCcken. Das Grundmuster, und das, das du zuerst lesen solltest: seine Parameter benennen die Ideen, die die anderen Geschossgeneratoren wiederverwenden\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Lesbarkeit und Fairness</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326539
@@ -8656,7 +8656,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326542
-    m_Localized: "Schreibt die empfohlenen Grenzen des Levels - wie viele Objekte und Effekte es gleichzeitig zu brauchen erwartet\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> sichtbar \xE4ndert er nichts. Die Laufzeit nutzt ihn, um Puffer im Voraus zu reservieren, statt sie mitten im Level zu vergr\xF6\xDFern - genau daher k\xE4me sonst ein Ruckler\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
+    m_Localized: "Schreibt die empfohlenen Grenzen des Levels - wie viele Objekte und Effekte es gleichzeitig zu brauchen erwartet\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> sichtbar \xE4ndert er nichts. Die Laufzeit nutzt ihn, um Puffer im Voraus zu reservieren, statt sie mitten im Level zu vergr\xF6\xDFern - genau daher k\xE4me sonst ein Ruckler\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326541
@@ -8664,7 +8664,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326544
-    m_Localized: "Sammelt jedes Zeichen, das der Text des Levels tats\xE4chlich nutzt, und backt es, damit keine Glyphe beim ersten Erscheinen vorbereitet werden muss\n\n<color=#7FC97F><b>Empfehlung:</b></color> f\xFChre ihn aus, wenn der Text fertig ist. Ein sp\xE4ter hinzugef\xFCgtes und nicht neu gebackenes Zeichen kostet einen Ruckler in dem Moment, in dem es zum ersten Mal erscheint\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Bilder und Schriftarten</color></link>"
+    m_Localized: "Sammelt jedes Zeichen, das der Text des Levels tats\xE4chlich nutzt, und backt es, damit keine Glyphe beim ersten Erscheinen vorbereitet werden muss\n\n<color=#7FC97F><b>Empfehlung:</b></color> f\xFChre ihn aus, wenn der Text fertig ist. Ein sp\xE4ter hinzugef\xFCgtes und nicht neu gebackenes Zeichen kostet einen Ruckler in dem Moment, in dem es zum ersten Mal erscheint\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Bilder und Schriftarten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326543
@@ -8672,7 +8672,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326546
-    m_Localized: "Wiederholt eine Form in sich selbst in immer kleinerem Ma\xDFstab. Die Tiefe kostet exponentiell viele Objekte, erh\xF6he sie also Schritt f\xFCr Schritt\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
+    m_Localized: "Wiederholt eine Form in sich selbst in immer kleinerem Ma\xDFstab. Die Tiefe kostet exponentiell viele Objekte, erh\xF6he sie also Schritt f\xFCr Schritt\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326545
@@ -8680,7 +8680,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326548
-    m_Localized: "F\xFCllt ein Rechteck mit gleichm\xE4\xDFig verteilten Kopien einer Form\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
+    m_Localized: "F\xFCllt ein Rechteck mit gleichm\xE4\xDFig verteilten Kopien einer Form\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326547
@@ -8688,7 +8688,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326556
-    m_Localized: "Setzt Formen an die Ecken oder Kanten eines regelm\xE4\xDFigen Polygons\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
+    m_Localized: "Setzt Formen an die Ecken oder Kanten eines regelm\xE4\xDFigen Polygons\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326555
@@ -8699,7 +8699,7 @@ MonoBehaviour:
     m_Localized: 'Verteilt Kopien auf einem Kreis. Die Grundlage der meisten symmetrischen Muster
 
 
-      Mehr: <link="https://bullethero.space/de/docs/editor/workflow/reuse"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>'
+      Mehr: <link="https://bullethero.vertoker.net/de/docs/editor/workflow/reuse"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326557
@@ -8710,7 +8710,7 @@ MonoBehaviour:
     m_Localized: 'Verteilt Kopien entlang einer Spirale, wobei Radius und Winkel gemeinsam wachsen
 
 
-      Mehr: <link="https://bullethero.space/de/docs/editor/workflow/reuse"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>'
+      Mehr: <link="https://bullethero.vertoker.net/de/docs/editor/workflow/reuse"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326559
@@ -8718,7 +8718,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24597904776749057
-    m_Localized: "Erstellt ein Level aus einem Archiv, das dieses Spiel geschrieben hat - .tar.gz oder .zip, beide optional mit Passwort. Der Typ wird aus den Bytes gelesen, daher \xF6ffnet sich auch ein umbenanntes Archiv. Ein Archiv aus einem \xE4lteren Build wird beim Einlesen migriert\n\n<color=#E8B04B><b>Warnung:</b></color> das importierte Level bekommt standardm\xE4\xDFig eine eigene ID, daher kann es kein Level \xFCberschreiben, das schon auf diesem Ger\xE4t liegt. Schalte das nur aus, um ein Level zur\xFCckzuholen, das dieses Ger\xE4t fr\xFCher hatte\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/generators\"><color=#59A6FF>Generatoren</color></link>"
+    m_Localized: "Erstellt ein Level aus einem Archiv, das dieses Spiel geschrieben hat - .tar.gz oder .zip, beide optional mit Passwort. Der Typ wird aus den Bytes gelesen, daher \xF6ffnet sich auch ein umbenanntes Archiv. Ein Archiv aus einem \xE4lteren Build wird beim Einlesen migriert\n\n<color=#E8B04B><b>Warnung:</b></color> das importierte Level bekommt standardm\xE4\xDFig eine eigene ID, daher kann es kein Level \xFCberschreiben, das schon auf diesem Ger\xE4t liegt. Schalte das nur aus, um ein Level zur\xFCckzuholen, das dieses Ger\xE4t fr\xFCher hatte\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/generators\"><color=#59A6FF>Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 24597904776749056
@@ -8726,7 +8726,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326552
-    m_Localized: "Startet ein Level mit einem Song: holt das Audio als Spur herein, passt die L\xE4nge des Levels an seine L\xE4nge an und l\xE4sst dich am Anfang einer leeren Zeitleiste zur\xFCck\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
+    m_Localized: "Startet ein Level mit einem Song: holt das Audio als Spur herein, passt die L\xE4nge des Levels an seine L\xE4nge an und l\xE4sst dich am Anfang einer leeren Zeitleiste zur\xFCck\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Den Song vorbereiten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326551
@@ -8734,7 +8734,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326554
-    m_Localized: "Leert das Level vollst\xE4ndig. Alles Erstellte wird entfernt - deshalb ist er die richtige Wahl, wenn du neu anf\xE4ngst, statt zu bearbeiten\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/first-level\"><color=#59A6FF>Dein erstes Level: der Weg</color></link>"
+    m_Localized: "Leert das Level vollst\xE4ndig. Alles Erstellte wird entfernt - deshalb ist er die richtige Wahl, wenn du neu anf\xE4ngst, statt zu bearbeiten\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/first-level\"><color=#59A6FF>Dein erstes Level: der Weg</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326553
@@ -8806,7 +8806,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326562
-    m_Localized: "Verwandelt ein Bild in Objekte, eines pro Zelle, sodass ein Bild zu Levelinhalt wird, der sich wie alles andere animieren l\xE4sst\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Bilder und Schriftarten</color></link>"
+    m_Localized: "Verwandelt ein Bild in Objekte, eines pro Zelle, sodass ein Bild zu Levelinhalt wird, der sich wie alles andere animieren l\xE4sst\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Bilder und Schriftarten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326561
@@ -8824,7 +8824,7 @@ MonoBehaviour:
       <color=#7FC97F><b>Empfehlung:</b></color> lies sie, bevor du etwas aus dem Level eines anderen wiederverwendest
 
 
-      Mehr: <link="https://bullethero.space/de/docs/editor/rights/licensing-basics"><color=#59A6FF>Lizenzen: das Wichtigste in drei Minuten</color></link>'
+      Mehr: <link="https://bullethero.vertoker.net/de/docs/editor/rights/licensing-basics"><color=#59A6FF>Lizenzen: das Wichtigste in drei Minuten</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23637247000567810
@@ -8836,7 +8836,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37418903649902592
-    m_Localized: "<b>Import</b> holt Eintr\xE4ge einer Sammlung in dieses Level, <b>Sammlung erstellen</b> kopiert die Ressourcen dieses Levels in eine Sammlung. Alles, was ein Eintrag braucht, kommt mit, und ein Import ist ein einziger R\xFCckg\xE4ngig-Schritt\n\n<color=#E8B04B><b>Warnung:</b></color> hat das Level schon eine andere Version eines Eintrags, fragt das Spiel nach. Behalte die Version des Levels oder importiere die der Sammlung als Kopie mit neuer ID\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/library-and-collections\"><color=#59A6FF>Bibliothek und Sammlungen</color></link>"
+    m_Localized: "<b>Import</b> holt Eintr\xE4ge einer Sammlung in dieses Level, <b>Sammlung erstellen</b> kopiert die Ressourcen dieses Levels in eine Sammlung. Alles, was ein Eintrag braucht, kommt mit, und ein Import ist ein einziger R\xFCckg\xE4ngig-Schritt\n\n<color=#E8B04B><b>Warnung:</b></color> hat das Level schon eine andere Version eines Eintrags, fragt das Spiel nach. Behalte die Version des Levels oder importiere die der Sammlung als Kopie mit neuer ID\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/library-and-collections\"><color=#59A6FF>Bibliothek und Sammlungen</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 37418903649902593
@@ -8852,7 +8852,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 26083461486862351
-    m_Localized: "Wie herum dieses Level gehalten werden soll\n\n<b>Horizontal</b> und <b>Vertikal</b> drehen das Ger\xE4t des Spielers f\xFCr das Level und haben Vorrang vor seiner eigenen Einstellung. Am Desktop l\xE4uft ein vertikales Level zwischen seitlichen Balken, und so soll es auch aussehen\n\n<b>Nicht festgelegt</b> \xFCberl\xE4sst die Wahl dem Spieler und ist eine <b>Zusage</b>, dass das Level in <b>beiden</b> Ausrichtungen richtig lesbar ist. Daf\xFCr wird nichts neu angeordnet oder skaliert, pr\xFCfe das Level also vorher in beiden Ausrichtungen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/level-settings\"><color=#59A6FF>Leveleinstellungen</color></link>"
+    m_Localized: "Wie herum dieses Level gehalten werden soll\n\n<b>Horizontal</b> und <b>Vertikal</b> drehen das Ger\xE4t des Spielers f\xFCr das Level und haben Vorrang vor seiner eigenen Einstellung. Am Desktop l\xE4uft ein vertikales Level zwischen seitlichen Balken, und so soll es auch aussehen\n\n<b>Nicht festgelegt</b> \xFCberl\xE4sst die Wahl dem Spieler und ist eine <b>Zusage</b>, dass das Level in <b>beiden</b> Ausrichtungen richtig lesbar ist. Daf\xFCr wird nichts neu angeordnet oder skaliert, pr\xFCfe das Level also vorher in beiden Ausrichtungen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/level-settings\"><color=#59A6FF>Leveleinstellungen</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 26085495812382720
@@ -8868,7 +8868,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185950
-    m_Localized: "L\xE4nge in Frames, Framerate und die beiden Seeds des Levels\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Frames z\xE4hlen ab 1.</b> Ein Level aus N Frames enth\xE4lt die Frames 1 bis N, und N+1 ist die Endgrenze, kein Frame\n\n<b>Level-Seed</b> geh\xF6rt dem Level selbst und l\xE4sst sich r\xFCckg\xE4ngig machen. 0 bedeutet \"bei jedem Durchlauf ein neuer Seed\" und ist der Standard\n\n<color=#5EC8C8><b>Tipp:</b></color> <b>Laufzeit-Seed</b> zeigt, was diese Editorsitzung ermittelt hat. <i>Neu erzeugen</i> w\xFCrfelt einen neuen nur f\xFCr die Sitzung - nichts wird geschrieben, nichts landet im R\xFCckg\xE4ngig-Verlauf\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/frames-and-time\"><color=#59A6FF>Frames, Zeit und die L\xE4nge eines Levels</color></link>"
+    m_Localized: "L\xE4nge in Frames, Framerate und die beiden Seeds des Levels\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> <b>Frames z\xE4hlen ab 1.</b> Ein Level aus N Frames enth\xE4lt die Frames 1 bis N, und N+1 ist die Endgrenze, kein Frame\n\n<b>Level-Seed</b> geh\xF6rt dem Level selbst und l\xE4sst sich r\xFCckg\xE4ngig machen. 0 bedeutet \"bei jedem Durchlauf ein neuer Seed\" und ist der Standard\n\n<color=#5EC8C8><b>Tipp:</b></color> <b>Laufzeit-Seed</b> zeigt, was diese Editorsitzung ermittelt hat. <i>Neu erzeugen</i> w\xFCrfelt einen neuen nur f\xFCr die Sitzung - nichts wird geschrieben, nichts landet im R\xFCckg\xE4ngig-Verlauf\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/frames-and-time\"><color=#59A6FF>Frames, Zeit und die L\xE4nge eines Levels</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185949
@@ -8876,7 +8876,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380241
-    m_Localized: "Aktionen, die Dateien zerst\xF6ren oder umschreiben statt Inhalte\n\n<color=#E86A5A><b>Vorsicht:</b></color> die Auswahllisten f\xFCr das <b>Dateiformat</b> schreiben das Level und seine Metadaten auf der Festplatte neu. Das Umschreiben in ein anderes Format <b>l\xF6scht die Datei, die das alte hinterlassen hat</b>. Sonst passiert nichts: kein Neuladen, keine erneute Simulation, kein Zur\xFCcksetzen deiner Auswahl oder des R\xFCckg\xE4ngig-Verlaufs, denn das Modell im Speicher ist bereits genau das, was geschrieben wird\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>Level l\xF6schen</b> entfernt den Ordner des Levels von der Festplatte. Das l\xE4sst sich nicht r\xFCckg\xE4ngig machen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/not-losing-work\"><color=#59A6FF>Damit keine Arbeit verloren geht</color></link>"
+    m_Localized: "Aktionen, die Dateien zerst\xF6ren oder umschreiben statt Inhalte\n\n<color=#E86A5A><b>Vorsicht:</b></color> die Auswahllisten f\xFCr das <b>Dateiformat</b> schreiben das Level und seine Metadaten auf der Festplatte neu. Das Umschreiben in ein anderes Format <b>l\xF6scht die Datei, die das alte hinterlassen hat</b>. Sonst passiert nichts: kein Neuladen, keine erneute Simulation, kein Zur\xFCcksetzen deiner Auswahl oder des R\xFCckg\xE4ngig-Verlaufs, denn das Modell im Speicher ist bereits genau das, was geschrieben wird\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>Level l\xF6schen</b> entfernt den Ordner des Levels von der Festplatte. Das l\xE4sst sich nicht r\xFCckg\xE4ngig machen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/not-losing-work\"><color=#59A6FF>Damit keine Arbeit verloren geht</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380240
@@ -8884,7 +8884,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380247
-    m_Localized: "Erstelle einen Partikeleffekt und sieh ihn dir auf der Leinwand an\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> die Parametergruppen sind dieselben, die der Effekt-Inspector zeigt, hier aber als <b>Entwurf</b> bearbeitet: nichts erreicht das Level, bis du speicherst\n\n<color=#5EC8C8><b>Tipp:</b></color> speichere in die ger\xE4teweite Bibliothek, um den Effekt in mehreren Levels wiederzuverwenden\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
+    m_Localized: "Erstelle einen Partikeleffekt und sieh ihn dir auf der Leinwand an\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> die Parametergruppen sind dieselben, die der Effekt-Inspector zeigt, hier aber als <b>Entwurf</b> bearbeitet: nichts erreicht das Level, bis du speicherst\n\n<color=#5EC8C8><b>Tipp:</b></color> speichere in die ger\xE4teweite Bibliothek, um den Effekt in mehreren Levels wiederzuverwenden\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380246
@@ -8896,7 +8896,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24706310514663436
-    m_Localized: "Jede \xC4nderung dieser Sitzung ist hier eine Zeile, die neueste oben, wie in einem git log. Die Spalte ganz links ist die Hauptlinie, eine eigene Spalte ist ein Zweig, den du verlassen hast, indem du etwas r\xFCckg\xE4ngig gemacht hast und einen anderen Weg gegangen bist. Der Ring zeigt, wo du bist, der gr\xFCne Kreis die letzte Speicherung\n\nEin Klick auf eine Zeile f\xFChrt das Level genau in diesen Zustand, eine Operation pro Frame. Der Verlauf lebt nur in dieser Sitzung und wird nie auf die Festplatte geschrieben\n\n<color=#E8B04B><b>Warnung:</b></color> w\xE4hrend der \xDCbergang l\xE4uft, ist der Editor schreibgesch\xFCtzt. Abbrechen h\xE4lt ihn dort an, wo er gerade ist, und das ist immer ein echter Zustand\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/level-settings\"><color=#59A6FF>Leveleinstellungen</color></link>"
+    m_Localized: "Jede \xC4nderung dieser Sitzung ist hier eine Zeile, die neueste oben, wie in einem git log. Die Spalte ganz links ist die Hauptlinie, eine eigene Spalte ist ein Zweig, den du verlassen hast, indem du etwas r\xFCckg\xE4ngig gemacht hast und einen anderen Weg gegangen bist. Der Ring zeigt, wo du bist, der gr\xFCne Kreis die letzte Speicherung\n\nEin Klick auf eine Zeile f\xFChrt das Level genau in diesen Zustand, eine Operation pro Frame. Der Verlauf lebt nur in dieser Sitzung und wird nie auf die Festplatte geschrieben\n\n<color=#E8B04B><b>Warnung:</b></color> w\xE4hrend der \xDCbergang l\xE4uft, ist der Editor schreibgesch\xFCtzt. Abbrechen h\xE4lt ihn dort an, wo er gerade ist, und das ist immer ein echter Zustand\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/level-settings\"><color=#59A6FF>Leveleinstellungen</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 24706310514663435
@@ -8904,7 +8904,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380249
-    m_Localized: "Ressourcen, die auf <b>diesem Ger\xE4t</b> gespeichert sind und allen Levels geh\xF6ren, die du hier \xF6ffnest\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> beim Importieren wird die Ressource <i>ins Level</i> kopiert. Ein Level tr\xE4gt alles mit sich, was es braucht, die Bibliothek ist also eine Bequemlichkeit f\xFCr dich und nie eine Abh\xE4ngigkeit f\xFCr die, die dein Level spielen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
+    m_Localized: "Ressourcen, die auf <b>diesem Ger\xE4t</b> gespeichert sind und allen Levels geh\xF6ren, die du hier \xF6ffnest\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> beim Importieren wird die Ressource <i>ins Level</i> kopiert. Ein Level tr\xE4gt alles mit sich, was es braucht, die Bibliothek ist also eine Bequemlichkeit f\xFCr dich und nie eine Abh\xE4ngigkeit f\xFCr die, die dein Level spielen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380248
@@ -8916,7 +8916,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 26111474505080836
-    m_Localized: "Tags sind deine eigenen W\xF6rter, sie werden genau so angezeigt, wie du sie schreibst, und nie \xFCbersetzt. Spieler filtern in der Levelliste danach, ein Tag hilft also nur, wenn auch andere Levels ihn verwenden\n\nDurch Kommas getrennt. Halte sie kurz und allgemein: ein Genre, eine Stimmung, eine Mechanik\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/level-settings\"><color=#59A6FF>Leveleinstellungen</color></link>"
+    m_Localized: "Tags sind deine eigenen W\xF6rter, sie werden genau so angezeigt, wie du sie schreibst, und nie \xFCbersetzt. Spieler filtern in der Levelliste danach, ein Tag hilft also nur, wenn auch andere Levels ihn verwenden\n\nDurch Kommas getrennt. Halte sie kurz und allgemein: ein Genre, eine Stimmung, eine Mechanik\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/level-settings\"><color=#59A6FF>Leveleinstellungen</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 26111852437037056
@@ -8924,7 +8924,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185952
-    m_Localized: "Alles \xFCber das Level, was nicht das Level selbst ist: Name, Beschreibung, Levelbild, Lizenz, Altersfreigabe und Autoren\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> Name und Beschreibung sind <b>lokalisierte Texte</b> - du schreibst den Text pro Sprache direkt hier, ganz ohne Schl\xFCssel, denn ein Level ist Inhalt und kein Teil der Spieloberfl\xE4che. Wer eine Sprache nutzt, die du nicht ausgef\xFCllt hast, bekommt den ersten Eintrag, den du ausgef\xFCllt hast\n\nLizenz und Autoren reisen mit dem Level, wo immer es geteilt wird, und genau so bleibt die Nennung auch nach einem erneuten Hochladen erhalten\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/metadata-and-sharing\"><color=#59A6FF>Metadaten und ein Level teilen</color></link>"
+    m_Localized: "Alles \xFCber das Level, was nicht das Level selbst ist: Name, Beschreibung, Levelbild, Lizenz, Altersfreigabe und Autoren\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> Name und Beschreibung sind <b>lokalisierte Texte</b> - du schreibst den Text pro Sprache direkt hier, ganz ohne Schl\xFCssel, denn ein Level ist Inhalt und kein Teil der Spieloberfl\xE4che. Wer eine Sprache nutzt, die du nicht ausgef\xFCllt hast, bekommt den ersten Eintrag, den du ausgef\xFCllt hast\n\nLizenz und Autoren reisen mit dem Level, wo immer es geteilt wird, und genau so bleibt die Nennung auch nach einem erneuten Hochladen erhalten\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/metadata-and-sharing\"><color=#59A6FF>Metadaten und ein Level teilen</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185951
@@ -8936,7 +8936,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185948
-    m_Localized: "<color=#B48CE0><b>Gut zu wissen:</b></color> Startoptionen <b>nur f\xFCr diesen Lauf</b> - nichts hier wird im Level gespeichert\n\n<color=#5EC8C8><b>Tipp:</b></color> mit Leben, Geschwindigkeit, Checkpoints und Auto-Level \xFCbst du einen Abschnitt, ohne ihn zu bearbeiten. Der <b>Seed</b> hier schl\xE4gt den des Levels: er ist die oberste der drei Stufen, und mit ihm wiederholst du genau den Lauf, den du gerade gesehen hast\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/difficulty-curve\"><color=#59A6FF>Schwierigkeit und Kurve</color></link>"
+    m_Localized: "<color=#B48CE0><b>Gut zu wissen:</b></color> Startoptionen <b>nur f\xFCr diesen Lauf</b> - nichts hier wird im Level gespeichert\n\n<color=#5EC8C8><b>Tipp:</b></color> mit Leben, Geschwindigkeit, Checkpoints und Auto-Level \xFCbst du einen Abschnitt, ohne ihn zu bearbeiten. Der <b>Seed</b> hier schl\xE4gt den des Levels: er ist die oberste der drei Stufen, und mit ihm wiederholst du genau den Lauf, den du gerade gesehen hast\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/difficulty-curve\"><color=#59A6FF>Schwierigkeit und Kurve</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185947
@@ -8944,7 +8944,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37418903649902594
-    m_Localized: "Alles, womit du dieses Level irgendwohin schickst. W\xE4hle oben einen Weg, dann zeigt er seine eigenen Einstellungen und pr\xFCft das Level selbst. Ein Fehler im Bericht blockiert das Senden, Warnungen und Ratschl\xE4ge \xFCberl\xE4sst er dir\n\n<b>Archiv</b> funktioniert \xFCberall. Ein einfaches <b>.zip</b> \xF6ffnet sich im Windows Explorer, ohne dass etwas installiert sein muss. <b>+ Passwort</b> \xF6ffnet sich in 7-Zip oder jedem anderen Packprogramm, <b>(gpg)</b> \xF6ffnet sich mit gpg\n<b>Steam Workshop</b> gibt es nur im Steam-Build, und er pr\xFCft das Level nach den Regeln des Workshops\n\n<color=#5EC8C8><b>Tipp:</b></color> ver\xF6ffentliche im Workshop zuerst mit <b>Nur mich</b> und sieh dir den Eintrag an, bevor du ihn allen zeigst. Eine zweite Ver\xF6ffentlichung aktualisiert denselben Eintrag\n\n<color=#E8B04B><b>Warnung:</b></color> ein Passwort ist kein DRM. Wer die Datei und das Passwort hat, kann sie immer \xF6ffnen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/publishing\"><color=#59A6FF>Ver\xF6ffentlichung</color></link>"
+    m_Localized: "Alles, womit du dieses Level irgendwohin schickst. W\xE4hle oben einen Weg, dann zeigt er seine eigenen Einstellungen und pr\xFCft das Level selbst. Ein Fehler im Bericht blockiert das Senden, Warnungen und Ratschl\xE4ge \xFCberl\xE4sst er dir\n\n<b>Archiv</b> funktioniert \xFCberall. Ein einfaches <b>.zip</b> \xF6ffnet sich im Windows Explorer, ohne dass etwas installiert sein muss. <b>+ Passwort</b> \xF6ffnet sich in 7-Zip oder jedem anderen Packprogramm, <b>(gpg)</b> \xF6ffnet sich mit gpg\n<b>Steam Workshop</b> gibt es nur im Steam-Build, und er pr\xFCft das Level nach den Regeln des Workshops\n\n<color=#5EC8C8><b>Tipp:</b></color> ver\xF6ffentliche im Workshop zuerst mit <b>Nur mich</b> und sieh dir den Eintrag an, bevor du ihn allen zeigst. Eine zweite Ver\xF6ffentlichung aktualisiert denselben Eintrag\n\n<color=#E8B04B><b>Warnung:</b></color> ein Passwort ist kein DRM. Wer die Datei und das Passwort hat, kann sie immer \xF6ffnen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/publishing\"><color=#59A6FF>Ver\xF6ffentlichung</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 37418903649902595
@@ -8956,7 +8956,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380239
-    m_Localized: "Das ganze gespeicherte Levelmodell als ein Baum aus Feldern - die Datei selbst, bevor der Editor sie verarbeitet\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>hier wird nichts validiert.</b> Es schreibt auch einen Wert, den der Rest des Editors f\xFCr unm\xF6glich h\xE4lt, halte also eine Kopie des Levelordners bereit\n\nEin gef\xFCllter Punkt hei\xDFt, dass du ein Feld in dieser Sitzung ge\xE4ndert hast, ein hohler, dass sich etwas darin ge\xE4ndert hat. <b>\xDCbernehmen</b> schreibt die ganze Sitzung als eine Operation, die du r\xFCckg\xE4ngig machen kannst\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/not-losing-work\"><color=#59A6FF>Damit keine Arbeit verloren geht</color></link>"
+    m_Localized: "Das ganze gespeicherte Levelmodell als ein Baum aus Feldern - die Datei selbst, bevor der Editor sie verarbeitet\n\n<color=#E86A5A><b>Vorsicht:</b></color> <b>hier wird nichts validiert.</b> Es schreibt auch einen Wert, den der Rest des Editors f\xFCr unm\xF6glich h\xE4lt, halte also eine Kopie des Levelordners bereit\n\nEin gef\xFCllter Punkt hei\xDFt, dass du ein Feld in dieser Sitzung ge\xE4ndert hast, ein hohler, dass sich etwas darin ge\xE4ndert hat. <b>\xDCbernehmen</b> schreibt die ganze Sitzung als eine Operation, die du r\xFCckg\xE4ngig machen kannst\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/not-losing-work\"><color=#59A6FF>Damit keine Arbeit verloren geht</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380238
@@ -8964,7 +8964,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380251
-    m_Localized: "Titel, Beschreibung, Quellen, Lizenz und Autoren einer Ressource\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> so bleibt die Namensnennung erhalten: eine Textur, Schriftart oder Audiodatei, die von irgendwo stammt, tr\xE4gt im Level mit, woher sie kommt und unter welchen Bedingungen, wohin das Level auch geht\n\n<color=#7FC97F><b>Empfehlung:</b></color> f\xFClle es aus, wenn du die Ressource hinzuf\xFCgst - das ist der einzige Moment, in dem du es noch wei\xDFt\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/rights/resource-record\"><color=#59A6FF>Der Ressourceneintrag</color></link>"
+    m_Localized: "Titel, Beschreibung, Quellen, Lizenz und Autoren einer Ressource\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> so bleibt die Namensnennung erhalten: eine Textur, Schriftart oder Audiodatei, die von irgendwo stammt, tr\xE4gt im Level mit, woher sie kommt und unter welchen Bedingungen, wohin das Level auch geht\n\n<color=#7FC97F><b>Empfehlung:</b></color> f\xFClle es aus, wenn du die Ressource hinzuf\xFCgst - das ist der einzige Moment, in dem du es noch wei\xDFt\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/rights/resource-record\"><color=#59A6FF>Der Ressourceneintrag</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380250
@@ -8976,7 +8976,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380232
-    m_Localized: "Partikeleffekte aus <color=#D4B483>VFX Graph</color>, die das Level platzieren kann. Sie sind <b>optional</b>: ein Level, das keinen davon nutzt, spielt sich genau wie gedacht\n\nEin Effekt nutzt den Zufall des Levels mit seinem Seed und l\xE4uft deshalb auf jedem Ger\xE4t gleich ab. Effekte lassen sich in die Ger\xE4tebibliothek exportieren\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
+    m_Localized: "Partikeleffekte aus <color=#D4B483>VFX Graph</color>, die das Level platzieren kann. Sie sind <b>optional</b>: ein Level, das keinen davon nutzt, spielt sich genau wie gedacht\n\nEin Effekt nutzt den Zufall des Levels mit seinem Seed und l\xE4uft deshalb auf jedem Ger\xE4t gleich ab. Effekte lassen sich in die Ger\xE4tebibliothek exportieren\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/performance/level-budget\"><color=#59A6FF>Levelbudget</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380231
@@ -8988,7 +8988,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380234
-    m_Localized: "Wiederverwendbare Gruppen von Objekten. Ein Prefab enth\xE4lt Vorlagenobjekte, und jede Platzierung bekommt echte Kopien davon. Eine \xC4nderung an der Vorlage erreicht jede Platzierung, und eine einzelne Platzierung kann trotzdem \xFCber \xDCberschreibungen pro Instanz abweichen\n\n<color=#E8B04B><b>Warnung:</b></color> Prefabs haben <b>keine Presets vom Spiel</b>, anders als Themes, Effekte und Collider - \xFCber die Bibliothek und Sammlungen wandert ein Prefab zwischen Levels\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
+    m_Localized: "Wiederverwendbare Gruppen von Objekten. Ein Prefab enth\xE4lt Vorlagenobjekte, und jede Platzierung bekommt echte Kopien davon. Eine \xC4nderung an der Vorlage erreicht jede Platzierung, und eine einzelne Platzierung kann trotzdem \xFCber \xDCberschreibungen pro Instanz abweichen\n\n<color=#E8B04B><b>Warnung:</b></color> Prefabs haben <b>keine Presets vom Spiel</b>, anders als Themes, Effekte und Collider - \xFCber die Bibliothek und Sammlungen wandert ein Prefab zwischen Levels\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380233
@@ -8996,7 +8996,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380228
-    m_Localized: "Die eigenen Formen des Levels, zus\xE4tzlich zu den rund 500, die das Spiel erzeugt. Eine Form ist <b>echte Geometrie</b>, eingepasst in ihren Begrenzungsrahmen, das Rechteck des Objekts ist also genau das, was es zeichnet\n\n<color=#5EC8C8><b>Tipp:</b></color> eine Form und ein Collider sind dieselbe Art von Daten, und ein Objekt verweist auf das eine f\xFCr das, was gezeichnet wird, und auf das andere f\xFCr das, was getroffen wird. Keins leitet sich vom anderen ab, ein harmloser Warnstrahl oder eine unsichtbare Wand ist also ganz normaler Inhalt\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/level-needs\"><color=#59A6FF>Was ein Level braucht</color></link>"
+    m_Localized: "Die eigenen Formen des Levels, zus\xE4tzlich zu den rund 500, die das Spiel erzeugt. Eine Form ist <b>echte Geometrie</b>, eingepasst in ihren Begrenzungsrahmen, das Rechteck des Objekts ist also genau das, was es zeichnet\n\n<color=#5EC8C8><b>Tipp:</b></color> eine Form und ein Collider sind dieselbe Art von Daten, und ein Objekt verweist auf das eine f\xFCr das, was gezeichnet wird, und auf das andere f\xFCr das, was getroffen wird. Keins leitet sich vom anderen ab, ein harmloser Warnstrahl oder eine unsichtbare Wand ist also ganz normaler Inhalt\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/level-needs\"><color=#59A6FF>Was ein Level braucht</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380227
@@ -9004,7 +9004,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380224
-    m_Localized: "Bilder, die dieses Level mitbringt. <b>Das Spiel selbst liefert keine Texturen mit</b> - jede Textur, die ein Level nutzt, wird hier hinzugef\xFCgt und liegt im Levelordner, sie reist also mit dem Level\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> Formen sind <b>keine</b> Texturen. Sie sind echte Geometrie und brauchen nichts aus diesem Tab\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Bilder und Schriftarten</color></link>"
+    m_Localized: "Bilder, die dieses Level mitbringt. <b>Das Spiel selbst liefert keine Texturen mit</b> - jede Textur, die ein Level nutzt, wird hier hinzugef\xFCgt und liegt im Levelordner, sie reist also mit dem Level\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> Formen sind <b>keine</b> Texturen. Sie sind echte Geometrie und brauchen nichts aus diesem Tab\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Bilder und Schriftarten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185953
@@ -9012,7 +9012,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380230
-    m_Localized: "Ein Theme ist eine <b>Palette, auf die die Farben des Levels verweisen k\xF6nnen</b>, statt feste Werte zu enthalten. Ein Wechsel des aktiven Themes f\xE4rbt alles um, was darauf verweist, und der Wechsel wird als Keyframe auf der Ereignis-Zeitleiste gesetzt\n\n<color=#5EC8C8><b>Tipp:</b></color> exportiere ein Theme in die Ger\xE4tebibliothek, um es in anderen Levels wiederzuverwenden\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Farbe, Themes und Post-Processing</color></link>"
+    m_Localized: "Ein Theme ist eine <b>Palette, auf die die Farben des Levels verweisen k\xF6nnen</b>, statt feste Werte zu enthalten. Ein Wechsel des aktiven Themes f\xE4rbt alles um, was darauf verweist, und der Wechsel wird als Keyframe auf der Ereignis-Zeitleiste gesetzt\n\n<color=#5EC8C8><b>Tipp:</b></color> exportiere ein Theme in die Ger\xE4tebibliothek, um es in anderen Levels wiederzuverwenden\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Farbe, Themes und Post-Processing</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380229
@@ -9020,7 +9020,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380236
-    m_Localized: "Was die Validierung in diesem Level gefunden hat: kaputte Verweise, doppelte IDs, Elternzyklen, zu tief verschachtelte Prefabs, sich \xFCberlappende Beat-Segmente\n\nManche Befunde lassen sich beheben, einzeln oder mit <b>Alle beheben</b>. Reparaturen landen in einem Entwurf: <b>Speichern</b> \xFCbernimmt sie als eine Operation, die du r\xFCckg\xE4ngig machen kannst, <b>Verwerfen</b> verwirft sie. Graph-Befunde (IDs, Eltern, Prefab-Verschachtelung) haben keine Reparatur - das sind inhaltliche Entscheidungen, die nur du treffen kannst\n\n<color=#5EC8C8><b>Tipp:</b></color> ein Kind, das \xFCber die Spanne seines Elternobjekts hinausragt, wird <b>nicht</b> gemeldet. Um Lebensdauern einzupassen, starte den Modifikator <color=#D4B483>Spannen einpassen</color> aus den Generatoren\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/not-losing-work\"><color=#59A6FF>Damit keine Arbeit verloren geht</color></link>"
+    m_Localized: "Was die Validierung in diesem Level gefunden hat: kaputte Verweise, doppelte IDs, Elternzyklen, zu tief verschachtelte Prefabs, sich \xFCberlappende Beat-Segmente\n\nManche Befunde lassen sich beheben, einzeln oder mit <b>Alle beheben</b>. Reparaturen landen in einem Entwurf: <b>Speichern</b> \xFCbernimmt sie als eine Operation, die du r\xFCckg\xE4ngig machen kannst, <b>Verwerfen</b> verwirft sie. Graph-Befunde (IDs, Eltern, Prefab-Verschachtelung) haben keine Reparatur - das sind inhaltliche Entscheidungen, die nur du treffen kannst\n\n<color=#5EC8C8><b>Tipp:</b></color> ein Kind, das \xFCber die Spanne seines Elternobjekts hinausragt, wird <b>nicht</b> gemeldet. Um Lebensdauern einzupassen, starte den Modifikator <color=#D4B483>Spannen einpassen</color> aus den Generatoren\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/not-losing-work\"><color=#59A6FF>Damit keine Arbeit verloren geht</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380235
@@ -9028,7 +9028,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380243
-    m_Localized: "Baue eine Form aus Punkten und den Kanten zwischen ihnen. <b>Dreiecke werden abgeleitet, nie bearbeitet</b>, eine Ecke, die drei Dreiecke teilen, ist also ein einziger Punkt zum Ziehen\n\n<color=#E8B04B><b>Warnung:</b></color> das Format speichert Dreiecke, keine Kanten - eine Kante, die keinen Umriss schlie\xDFt, f\xE4llt beim Speichern weg, und der Editor meldet das\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Bilder und Schriftarten</color></link>"
+    m_Localized: "Baue eine Form aus Punkten und den Kanten zwischen ihnen. <b>Dreiecke werden abgeleitet, nie bearbeitet</b>, eine Ecke, die drei Dreiecke teilen, ist also ein einziger Punkt zum Ziehen\n\n<color=#E8B04B><b>Warnung:</b></color> das Format speichert Dreiecke, keine Kanten - eine Kante, die keinen Umriss schlie\xDFt, f\xE4llt beim Speichern weg, und der Editor meldet das\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Bilder und Schriftarten</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380242
@@ -9036,7 +9036,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380245
-    m_Localized: "Die Slots, die ein Theme bereitstellt, und die Farben darin\n\n<color=#E86A5A><b>Vorsicht:</b></color> auf die Slots verweist der Inhalt des Levels, deshalb <b>f\xE4rbt ein Umnummerieren alles um, was auf sie verweist</b> - die Position eines Slots ist seine Identit\xE4t\n\n<color=#5EC8C8><b>Tipp:</b></color> speichere ein fertiges Theme in der Ger\xE4tebibliothek, um es in anderen Levels wiederzuverwenden\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Farbe, Themes und Post-Processing</color></link>"
+    m_Localized: "Die Slots, die ein Theme bereitstellt, und die Farben darin\n\n<color=#E86A5A><b>Vorsicht:</b></color> auf die Slots verweist der Inhalt des Levels, deshalb <b>f\xE4rbt ein Umnummerieren alles um, was auf sie verweist</b> - die Position eines Slots ist seine Identit\xE4t\n\n<color=#5EC8C8><b>Tipp:</b></color> speichere ein fertiges Theme in der Ger\xE4tebibliothek, um es in anderen Levels wiederzuverwenden\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Farbe, Themes und Post-Processing</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380244
@@ -9052,7 +9052,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 25671897290104835
-    m_Localized: "<b>Ein Bot spielt das Level f\xFCr dich, mit deiner eigenen Steuerung.</b> Er l\xE4uft, dasht, nimmt Schaden und stirbt wie du, und er kann nicht schummeln: dieselbe Geschwindigkeit, derselbe Dash, dieselbe Hitbox\n\n<b>Reflex Bot v1</b> schaut 1,5 Sekunden voraus und weicht dem aus, was er sieht, und rechnet das in jedem Frame neu. Er braucht keine Vorbereitung, also beginnt der Lauf sofort. Was ihn bricht, ist ein Muster, in das man eine Sekunde fr\xFCher h\xE4tte einsteigen m\xFCssen\n\n<b>Warm Bot v1</b> berechnet seine Route durch das ganze Level, bevor der Lauf beginnt, und zielt auf null Schaden\n\n<color=#E8B04B><b>Warnung:</b></color> diese Route ist eine zus\xE4tzliche Ladephase und kann Dutzende Sekunden dauern. Du kannst sie abbrechen und das Level selbst spielen\n\n<b>Es ist keine Garantie, dass das Level geschafft wird.</b> Ein Bot wird nie m\xFCde, verliert aber trotzdem. Er kostet au\xDFerdem in jedem Frame Leistung, rechne auf einem schwachen Ger\xE4t also mit einer niedrigeren Framerate\n\nEin Level, das einen Bot schl\xE4gt, ist es wert, eingeschickt zu werden: er\xF6ffne ein Issue in <link=\"https://github.com/bullet-hero/releases/issues\"><color=#59A6FF>bullet-hero/releases</color></link>, schreib, welcher Bot wo verloren hat, und h\xE4ng den Levelordner an\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/bot-playtest\"><color=#59A6FF>Wie ein Bot dein Level spielt</color></link>"
+    m_Localized: "<b>Ein Bot spielt das Level f\xFCr dich, mit deiner eigenen Steuerung.</b> Er l\xE4uft, dasht, nimmt Schaden und stirbt wie du, und er kann nicht schummeln: dieselbe Geschwindigkeit, derselbe Dash, dieselbe Hitbox\n\n<b>Reflex Bot v1</b> schaut 1,5 Sekunden voraus und weicht dem aus, was er sieht, und rechnet das in jedem Frame neu. Er braucht keine Vorbereitung, also beginnt der Lauf sofort. Was ihn bricht, ist ein Muster, in das man eine Sekunde fr\xFCher h\xE4tte einsteigen m\xFCssen\n\n<b>Warm Bot v1</b> berechnet seine Route durch das ganze Level, bevor der Lauf beginnt, und zielt auf null Schaden\n\n<color=#E8B04B><b>Warnung:</b></color> diese Route ist eine zus\xE4tzliche Ladephase und kann Dutzende Sekunden dauern. Du kannst sie abbrechen und das Level selbst spielen\n\n<b>Es ist keine Garantie, dass das Level geschafft wird.</b> Ein Bot wird nie m\xFCde, verliert aber trotzdem. Er kostet au\xDFerdem in jedem Frame Leistung, rechne auf einem schwachen Ger\xE4t also mit einer niedrigeren Framerate\n\nEin Level, das einen Bot schl\xE4gt, ist es wert, eingeschickt zu werden: er\xF6ffne ein Issue in <link=\"https://github.com/bullet-hero/releases/issues\"><color=#59A6FF>bullet-hero/releases</color></link>, schreib, welcher Bot wo verloren hat, und h\xE4ng den Levelordner an\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/bot-playtest\"><color=#59A6FF>Wie ein Bot dein Level spielt</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 25671897290104834
@@ -9096,7 +9096,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326578
-    m_Localized: "L\xF6scht Levelinhalt, der zu deiner Auswahl hier passt\n\n<color=#E86A5A><b>Vorsicht:</b></color> er schreibt Vorhandenes um, statt etwas hinzuzuf\xFCgen, lies also die Parameter, bevor du ihn startest: es ist nur ein R\xFCckg\xE4ngig-Schritt, aber er ist der einzige Weg zur\xFCck\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
+    m_Localized: "L\xF6scht Levelinhalt, der zu deiner Auswahl hier passt\n\n<color=#E86A5A><b>Vorsicht:</b></color> er schreibt Vorhandenes um, statt etwas hinzuzuf\xFCgen, lies also die Parameter, bevor du ihn startest: es ist nur ein R\xFCckg\xE4ngig-Schritt, aber er ist der einzige Weg zur\xFCck\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/reuse\"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326577
@@ -9104,7 +9104,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326580
-    m_Localized: "Rechnet jede Frame-Nummer im Level auf eine andere Framerate um, damit Timings in Sekunden an derselben Stelle landen wie vorher\n\n<color=#E8B04B><b>Warnung:</b></color> Frames sind ganze Zahlen, also wird alles gerundet, was nicht glatt aufgeht - ein zweimal umgerechnetes Level kehrt nicht garantiert zum Ausgangszustand zur\xFCck\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/frames-and-time\"><color=#59A6FF>Frames, Zeit und die L\xE4nge eines Levels</color></link>"
+    m_Localized: "Rechnet jede Frame-Nummer im Level auf eine andere Framerate um, damit Timings in Sekunden an derselben Stelle landen wie vorher\n\n<color=#E8B04B><b>Warnung:</b></color> Frames sind ganze Zahlen, also wird alles gerundet, was nicht glatt aufgeht - ein zweimal umgerechnetes Level kehrt nicht garantiert zum Ausgangszustand zur\xFCck\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/frames-and-time\"><color=#59A6FF>Frames, Zeit und die L\xE4nge eines Levels</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326579
@@ -9112,7 +9112,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 30375069317853184
-    m_Localized: "Verwandelt jede Prefab-Platzierung in diesem Bereich in gew\xF6hnliche Objekte. Die Verbindung zur Vorlage verschwindet, die Objekte bleiben genau, wo sie waren\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> das Level sieht danach genauso aus - nichts wird gel\xF6scht oder verschoben, und \xDCberschreibungen pro Platzierung stehen schon in den Objekten. Die Vorlagen bleiben im Level, au\xDFer du l\xE4sst sie entfernen\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/reference/modifiers\"><color=#59A6FF>Modifikatoren</color></link>"
+    m_Localized: "Verwandelt jede Prefab-Platzierung in diesem Bereich in gew\xF6hnliche Objekte. Die Verbindung zur Vorlage verschwindet, die Objekte bleiben genau, wo sie waren\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> das Level sieht danach genauso aus - nichts wird gel\xF6scht oder verschoben, und \xDCberschreibungen pro Platzierung stehen schon in den Objekten. Die Vorlagen bleiben im Level, au\xDFer du l\xE4sst sie entfernen\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/reference/modifiers\"><color=#59A6FF>Modifikatoren</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 30375069175246848
@@ -9120,7 +9120,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326582
-    m_Localized: "L\xE4sst Keyframes auf einem regelm\xE4\xDFigen Schritt einrasten, so wird locker von Hand gesetzte Animation auf den Beat gezogen\n\n<color=#E8B04B><b>Warnung:</b></color> zwei Keyframes, die auf demselben Frame landen, verschmelzen zu einem, grobes Quantisieren verliert also Details, statt sie zu verdichten\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Rhythmus und Struktur</color></link>"
+    m_Localized: "L\xE4sst Keyframes auf einem regelm\xE4\xDFigen Schritt einrasten, so wird locker von Hand gesetzte Animation auf den Beat gezogen\n\n<color=#E8B04B><b>Warnung:</b></color> zwei Keyframes, die auf demselben Frame landen, verschmelzen zu einem, grobes Quantisieren verliert also Details, statt sie zu verdichten\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Rhythmus und Struktur</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326581
@@ -9128,7 +9128,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326584
-    m_Localized: "Passt die Lebensdauern von Kindern in die ihrer Elternobjekte ein, entweder indem die Kinder hineingeklemmt oder die Elternobjekte erweitert werden\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> ein \xFCberstehendes Kind ist g\xFCltig und wird einfach abgeschnitten abgespielt, das ist also eine inhaltliche Entscheidung und keine Reparatur - deshalb startet ihn niemand f\xFCr dich. Anker bleiben in beiden F\xE4llen unber\xFChrt\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/basics/frames-and-time\"><color=#59A6FF>Frames, Zeit und die L\xE4nge eines Levels</color></link>"
+    m_Localized: "Passt die Lebensdauern von Kindern in die ihrer Elternobjekte ein, entweder indem die Kinder hineingeklemmt oder die Elternobjekte erweitert werden\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> ein \xFCberstehendes Kind ist g\xFCltig und wird einfach abgeschnitten abgespielt, das ist also eine inhaltliche Entscheidung und keine Reparatur - deshalb startet ihn niemand f\xFCr dich. Anker bleiben in beiden F\xE4llen unber\xFChrt\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/basics/frames-and-time\"><color=#59A6FF>Frames, Zeit und die L\xE4nge eines Levels</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326583
@@ -9139,7 +9139,7 @@ MonoBehaviour:
     m_Localized: 'Versetzt eine Auswahl zeitlich, sodass Objekte, die zusammen begonnen haben, nacheinander ankommen
 
 
-      Mehr: <link="https://bullethero.space/de/docs/editor/workflow/reuse"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>'
+      Mehr: <link="https://bullethero.vertoker.net/de/docs/editor/workflow/reuse"><color=#59A6FF>Wiederverwendung: Prefabs, Kopieren, Generatoren</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326585
@@ -9191,7 +9191,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37232525175676936
-    m_Localized: "Sechs Schritte durch die Steuerung. Jeder pr\xFCft, was du wirklich getan hast. Ein Treffer oder ein Tod wirft nur den Schritt zur\xFCck, in dem er passiert ist, und f\xE4rbt ihn rot, bis dieser Schritt bestanden ist\n\nDr\xFCck auf einen Schritt, um ihn zu spielen, auch auf einen bestandenen. Das Tutorial gilt erst als abgeschlossen, wenn jeder Schritt bestanden ist\n\n<color=#E8B04B><b>Warnung:</b></color> im Modus <b>Unsterblich</b> werden Treffer nicht gez\xE4hlt, also sieht das Tutorial sie auch nicht\n\nMehr: <link=\"https://bullethero.space/de/docs/game/sandbox\"><color=#59A6FF>Sandbox und Tutorial</color></link>"
+    m_Localized: "Sechs Schritte durch die Steuerung. Jeder pr\xFCft, was du wirklich getan hast. Ein Treffer oder ein Tod wirft nur den Schritt zur\xFCck, in dem er passiert ist, und f\xE4rbt ihn rot, bis dieser Schritt bestanden ist\n\nDr\xFCck auf einen Schritt, um ihn zu spielen, auch auf einen bestandenen. Das Tutorial gilt erst als abgeschlossen, wenn jeder Schritt bestanden ist\n\n<color=#E8B04B><b>Warnung:</b></color> im Modus <b>Unsterblich</b> werden Treffer nicht gez\xE4hlt, also sieht das Tutorial sie auch nicht\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/game/sandbox\"><color=#59A6FF>Sandbox und Tutorial</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 37232525175676937
@@ -9223,7 +9223,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380258
-    m_Localized: "Wie du den Spieler steuerst, je Ger\xE4teart - Tastatur und Maus, Touchscreen, Gamepad und Gyroskop des Ger\xE4ts\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> mehrere Arten k\xF6nnen gleichzeitig aktiv sein - es steuert die, die du <b>zuletzt</b> ber\xFChrt hast, und Dash oder Pause funktionieren mit jeder davon\n\n<color=#5EC8C8><b>Tipp:</b></color> das Gyroskop ruht, wenn das Telefon <b>flach</b> liegt, Bildschirm nach oben - kippe es aus der Waagerechten, um dich zu bewegen, und dreh die <b>Empfindlichkeit</b> hoch, wenn du zu weit kippen musst\n\nMehr: <link=\"https://bullethero.space/de/docs/game/controls\"><color=#59A6FF>Steuerung</color></link>"
+    m_Localized: "Wie du den Spieler steuerst, je Ger\xE4teart - Tastatur und Maus, Touchscreen, Gamepad und Gyroskop des Ger\xE4ts\n\n<color=#B48CE0><b>Gut zu wissen:</b></color> mehrere Arten k\xF6nnen gleichzeitig aktiv sein - es steuert die, die du <b>zuletzt</b> ber\xFChrt hast, und Dash oder Pause funktionieren mit jeder davon\n\n<color=#5EC8C8><b>Tipp:</b></color> das Gyroskop ruht, wenn das Telefon <b>flach</b> liegt, Bildschirm nach oben - kippe es aus der Waagerechten, um dich zu bewegen, und dreh die <b>Empfindlichkeit</b> hoch, wenn du zu weit kippen musst\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/game/controls\"><color=#59A6FF>Steuerung</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380257
@@ -9439,7 +9439,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229559574530
-    m_Localized: "<b>Autospeichern</b> speichert das Level per Timer und schreibt jedes Mal eine Sicherungskopie. <b>Max. Autosicherungen</b> begrenzt, wie viele Kopien behalten werden\n\n<b>Min. Kameragr\xF6\xDFe</b> und <b>Max. Kameragr\xF6\xDFe</b> begrenzen den Zoom des Viewports. <b>Mehrfachauswahl per Halten</b> und <b>Unsichtbare AABB w\xE4hlen</b> \xE4ndern, was ein Klick im Viewport bedeutet\n\n<b>Levelformat</b> und <b>Ressourcenformat</b> legen das Standardformat f\xFCr das Schreiben auf die Festplatte fest\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/workflow/speed-and-shortcuts\"><color=#59A6FF>Tempo und Tastenk\xFCrzel</color></link>"
+    m_Localized: "<b>Autospeichern</b> speichert das Level per Timer und schreibt jedes Mal eine Sicherungskopie. <b>Max. Autosicherungen</b> begrenzt, wie viele Kopien behalten werden\n\n<b>Min. Kameragr\xF6\xDFe</b> und <b>Max. Kameragr\xF6\xDFe</b> begrenzen den Zoom des Viewports. <b>Mehrfachauswahl per Halten</b> und <b>Unsichtbare AABB w\xE4hlen</b> \xE4ndern, was ein Klick im Viewport bedeutet\n\n<b>Levelformat</b> und <b>Ressourcenformat</b> legen das Standardformat f\xFCr das Schreiben auf die Festplatte fest\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/workflow/speed-and-shortcuts\"><color=#59A6FF>Tempo und Tastenk\xFCrzel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229559574529
@@ -9647,7 +9647,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380261
-    m_Localized: "<b>Kantengl\xE4ttung.</b> <color=#D4B483>MSAA</color> ist der Standard, weil jede Form in diesem Spiel echte Geometrie ist, also ist jede treppige Kante eine echte geometrische Kante - genau der Fall, den Multisampling exakt gl\xE4ttet, bei voller Sch\xE4rfe, auf jeder Plattform. <b><color=#D4B483>FXAA</color></b> ist die Alternative f\xFCr schw\xE4chere Handys: es kostet einen Vollbilddurchgang, egal wie viel Overdraw das Level hat, w\xE4hrend die Kosten von <color=#D4B483>MSAA</color> mit transparentem Overdraw wachsen. <b>TAA wird bewusst nicht angeboten</b> - Nachzieheffekte hinter schnellen Geschossen sind in diesem Genre ein Problem der Lesbarkeit, und sein Jitter k\xE4mpft gegen die Glitch-Effekte\n\n<b>Framerate.</b> Das Ziel wird direkt angewendet statt \xFCber VSync. Die feste Framerate entkoppelt die Simulation von der Anzeige, und genau das h\xE4lt das Timing eines Levels auf einem 60-Hz- und einem 144-Hz-Bildschirm gleich\n\n<color=#7FC97F><b>Empfehlung:</b></color> <b>Renderskala</b> unter 1 ist das Billigste, worauf du verzichten kannst, wenn ein Ger\xE4t zu k\xE4mpfen hat: sie kostet Sch\xE4rfe und sonst nichts\n\nMehr: <link=\"https://bullethero.space/de/docs/editor/performance/mobile-devices\"><color=#59A6FF>Mobile Ger\xE4te</color></link>"
+    m_Localized: "<b>Kantengl\xE4ttung.</b> <color=#D4B483>MSAA</color> ist der Standard, weil jede Form in diesem Spiel echte Geometrie ist, also ist jede treppige Kante eine echte geometrische Kante - genau der Fall, den Multisampling exakt gl\xE4ttet, bei voller Sch\xE4rfe, auf jeder Plattform. <b><color=#D4B483>FXAA</color></b> ist die Alternative f\xFCr schw\xE4chere Handys: es kostet einen Vollbilddurchgang, egal wie viel Overdraw das Level hat, w\xE4hrend die Kosten von <color=#D4B483>MSAA</color> mit transparentem Overdraw wachsen. <b>TAA wird bewusst nicht angeboten</b> - Nachzieheffekte hinter schnellen Geschossen sind in diesem Genre ein Problem der Lesbarkeit, und sein Jitter k\xE4mpft gegen die Glitch-Effekte\n\n<b>Framerate.</b> Das Ziel wird direkt angewendet statt \xFCber VSync. Die feste Framerate entkoppelt die Simulation von der Anzeige, und genau das h\xE4lt das Timing eines Levels auf einem 60-Hz- und einem 144-Hz-Bildschirm gleich\n\n<color=#7FC97F><b>Empfehlung:</b></color> <b>Renderskala</b> unter 1 ist das Billigste, worauf du verzichten kannst, wenn ein Ger\xE4t zu k\xE4mpfen hat: sie kostet Sch\xE4rfe und sonst nichts\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/editor/performance/mobile-devices\"><color=#59A6FF>Mobile Ger\xE4te</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380260
@@ -9715,7 +9715,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 38764666896244736
-    m_Localized: "Dein ganzes Profil in einer ZIP-Datei und zur\xFCck: Levels, Statistik, Einstellungen, die Bibliothek mit ihren Sammlungen und, wenn du sie ankreuzt, Autosicherungen des Editors und Fehlerberichte. Damit ziehst du auf ein anderes Ger\xE4t um oder beh\xE4ltst vor einer Neuinstallation eine Kopie\n\n<b>Ersetzen</b> leert die angekreuzten Teile und setzt die aus der Datei ein. <b>Zusammenf\xFChren</b> erg\xE4nzt, was fehlt, nimmt von einem Level, das beide Seiten haben, die neuere Kopie und beh\xE4lt die h\xF6here Statistik\n\n<color=#E8B04B><b>Warnung:</b></color> auf einem Handy l\xF6scht das Deinstallieren des Spiels das ganze Profil. Exportiere es vorher\n\nVor jedem Import speichert das Spiel, was es gleich ersetzt, in eine Sicherung, die du hier wiederherstellen, woanders speichern oder l\xF6schen kannst\n\nMehr: <link=\"https://bullethero.space/de/docs/game/profile-transfer\"><u>Profil\xFCbertragung</u></link>"
+    m_Localized: "Dein ganzes Profil in einer ZIP-Datei und zur\xFCck: Levels, Statistik, Einstellungen, die Bibliothek mit ihren Sammlungen und, wenn du sie ankreuzt, Autosicherungen des Editors und Fehlerberichte. Damit ziehst du auf ein anderes Ger\xE4t um oder beh\xE4ltst vor einer Neuinstallation eine Kopie\n\n<b>Ersetzen</b> leert die angekreuzten Teile und setzt die aus der Datei ein. <b>Zusammenf\xFChren</b> erg\xE4nzt, was fehlt, nimmt von einem Level, das beide Seiten haben, die neuere Kopie und beh\xE4lt die h\xF6here Statistik\n\n<color=#E8B04B><b>Warnung:</b></color> auf einem Handy l\xF6scht das Deinstallieren des Spiels das ganze Profil. Exportiere es vorher\n\nVor jedem Import speichert das Spiel, was es gleich ersetzt, in eine Sicherung, die du hier wiederherstellen, woanders speichern oder l\xF6schen kannst\n\nMehr: <link=\"https://bullethero.vertoker.net/de/docs/game/profile-transfer\"><u>Profil\xFCbertragung</u></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 38764666938187776
@@ -14319,7 +14319,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 30469882453159939
-    m_Localized: "erstellt von <link=\"https://vertoker.net\"><color=#59A6FF>vertoker</color></link> \xB7 <link=\"https://bullethero.space/de/notes/game-privacy-policy\"><color=#59A6FF>Datenschutzerkl\xE4rung</color></link>"
+    m_Localized: "erstellt von <link=\"https://vertoker.net\"><color=#59A6FF>vertoker</color></link> \xB7 <link=\"https://bullethero.vertoker.net/de/notes/game-privacy-policy\"><color=#59A6FF>Datenschutzerkl\xE4rung</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 74651455188992

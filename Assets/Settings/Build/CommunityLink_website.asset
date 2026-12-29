@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: CommunityLink_website
   m_EditorClassIdentifier: Services.Shared::BH.Services.Shared.Distribution.CommunityLinkAsset
   _id: website
-  _url: https://bullethero.space/
+  _url: https://bullethero.vertoker.net/
   _icon: {fileID: 0}

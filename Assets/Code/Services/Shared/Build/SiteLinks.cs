@@ -11,7 +11,7 @@ namespace BH.Services.Shared.Build
     public static class SiteLinks
     {
         /// <summary> The site's root, ending in a slash. </summary>
-        public const string Base = "https://bullethero.space/";
+        public const string Base = "https://bullethero.vertoker.net/";
 
         // The UI languages that SHIP, which is what the site has pages for. Anything else a device can
         // report (uk, pt, ...) reads the English page rather than a 404.

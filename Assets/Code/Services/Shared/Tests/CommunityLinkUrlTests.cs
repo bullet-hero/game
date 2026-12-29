@@ -8,8 +8,8 @@ namespace BH.Services.Shared.Tests
     [TestFixture]
     public class CommunityLinkUrlTests
     {
-        private const string Fallback = "https://bullethero.space/en/docs";
-        private const string Russian = "https://bullethero.space/ru/docs";
+        private const string Fallback = "https://bullethero.vertoker.net/en/docs";
+        private const string Russian = "https://bullethero.vertoker.net/ru/docs";
 
         private CommunityLinkAsset _link;
 

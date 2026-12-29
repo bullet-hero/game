@@ -115,7 +115,7 @@ them apart by the scheme:
   the public `DocsPublic/en/notes/ugc-licensing-policy.md`, the SDK repository from the root `AGENTS.md`. A site the policy
   names without an address stays plain text
 - **A window hint ends in one `More:` line** (`Подробнее:` in ru) linking the public docs page that
-  goes deeper: `https://bullethero.space/<lang>/docs/editor/...`, the language being the value's own
+  goes deeper: `https://bullethero.vertoker.net/<lang>/docs/editor/...`, the language being the value's own
   locale and the route the DocsPublic path with every `N_` prefix stripped. The hint is the in-place
   core - what this panel is and what to do here - and never a copy of the page.
   `HintSiteLinksTests` fails when the page is renamed or removed
@@ -177,7 +177,7 @@ A labelled paragraph:
 A window hint's last line:
 
 ```
-更多：<link="https://bullethero.space/en/docs/editor/basics/first-level"><color=#59A6FF>第一个关卡：路线</color></link>
+更多：<link="https://bullethero.vertoker.net/en/docs/editor/basics/first-level"><color=#59A6FF>第一个关卡：路线</color></link>
 ```
 
 ## 9. Japanese
@@ -212,7 +212,7 @@ A labelled paragraph:
 A window hint's last line:
 
 ```
-詳細：<link="https://bullethero.space/ja/docs/editor/basics/first-level"><color=#59A6FF>最初のレベル：道筋</color></link>
+詳細：<link="https://bullethero.vertoker.net/ja/docs/editor/basics/first-level"><color=#59A6FF>最初のレベル：道筋</color></link>
 ```
 
 ## 10. Korean
@@ -254,7 +254,7 @@ A labelled paragraph:
 A window hint's last line:
 
 ```
-자세히: <link="https://bullethero.space/ko/docs/editor/basics/first-level"><color=#59A6FF>첫 레벨: 경로</color></link>
+자세히: <link="https://bullethero.vertoker.net/ko/docs/editor/basics/first-level"><color=#59A6FF>첫 레벨: 경로</color></link>
 ```
 
 ## 11. Spanish
@@ -293,7 +293,7 @@ A labelled paragraph:
 A window hint's last line:
 
 ```
-Más: <link="https://bullethero.space/es/docs/editor/basics/first-level"><color=#59A6FF>Tu primer nivel: la ruta</color></link>
+Más: <link="https://bullethero.vertoker.net/es/docs/editor/basics/first-level"><color=#59A6FF>Tu primer nivel: la ruta</color></link>
 ```
 
 ## 12. Portuguese
@@ -332,7 +332,7 @@ A labelled paragraph:
 A window hint's last line:
 
 ```
-Mais: <link="https://bullethero.space/pt/docs/editor/basics/first-level"><color=#59A6FF>Seu primeiro nível: o roteiro</color></link>
+Mais: <link="https://bullethero.vertoker.net/pt/docs/editor/basics/first-level"><color=#59A6FF>Seu primeiro nível: o roteiro</color></link>
 ```
 
 ## 13. German
@@ -370,7 +370,7 @@ A labelled paragraph:
 A window hint's last line:
 
 ```
-Mehr: <link="https://bullethero.space/de/docs/editor/basics/first-level"><color=#59A6FF>Dein erstes Level: der Weg</color></link>
+Mehr: <link="https://bullethero.vertoker.net/de/docs/editor/basics/first-level"><color=#59A6FF>Dein erstes Level: der Weg</color></link>
 ```
 
 ## 14. French
@@ -410,5 +410,5 @@ A labelled paragraph (the space inside `<b>` is U+00A0):
 A window hint's last line:
 
 ```
-Plus : <link="https://bullethero.space/fr/docs/editor/basics/first-level"><color=#59A6FF>Ton premier niveau : le parcours</color></link>
+Plus : <link="https://bullethero.vertoker.net/fr/docs/editor/basics/first-level"><color=#59A6FF>Ton premier niveau : le parcours</color></link>
 ```

@@ -32,7 +32,7 @@ solutions over hardcoded one-level tricks.
 - **Public docs**: `DocsPublic/` (submodule,
   [bullet-hero-docs](https://github.com/bullet-hero/docs), MIT) is the **single public source
   of truth for the whole Bullet Hero complex** - game, editor, SDK, server - published on
-  https://bullethero.space/. Plain Obsidian-flavoured markdown in `en/` and `ru/`, governed by its own
+  https://bullethero.vertoker.net/. Plain Obsidian-flavoured markdown in `en/` and `ru/`, governed by its own
   `DocsPublic/AGENTS.md`. What a player, a level author or an SDK user needs to KNOW goes there;
   `Docs/` and the SDK's own docs keep only what a contributor needs to CHANGE the code (why, history,
   internals, procedures) and link out instead of restating it. A change to anything user-visible -

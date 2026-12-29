@@ -24,7 +24,7 @@ namespace BH.Services.Editor.Agent
         /// <summary> The language the guide is rendered from. </summary>
         public const string Language = "en";
 
-        private const string SiteBase = "https://bullethero.space/";
+        private const string SiteBase = "https://bullethero.vertoker.net/";
 
         private static readonly Regex Placeholder = new(@"\\\{\{|\{\{(v|ui):([^}]*)\}\}", RegexOptions.Compiled);
         private static readonly Regex WikiLink = new(@"(!?)\[\[([^\]]+)\]\]", RegexOptions.Compiled);

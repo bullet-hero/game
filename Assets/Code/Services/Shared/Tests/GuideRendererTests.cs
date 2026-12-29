@@ -101,9 +101,9 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void SiteAddress_DropsOrderPrefixesAndIndex()
         {
-            Assert.AreEqual("https://bullethero.space/docs/editor/basics/frames-and-time",
+            Assert.AreEqual("https://bullethero.vertoker.net/docs/editor/basics/frames-and-time",
                 GuideRenderer.SiteAddress("docs/2_editor/1_basics/4_frames-and-time.md"));
-            Assert.AreEqual("https://bullethero.space/docs/editor",
+            Assert.AreEqual("https://bullethero.vertoker.net/docs/editor",
                 GuideRenderer.SiteAddress("docs/2_editor/index.md"));
         }
 

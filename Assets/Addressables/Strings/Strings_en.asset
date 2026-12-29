@@ -333,7 +333,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> right-click a row for its actions. On touch, hold the row
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991618
@@ -354,7 +354,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> press <b>TAP</b> along with the track, then <b>Create from taps</b> turns the taps into one segment from the first to the last
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/rhythm-and-structure"><color=#59A6FF>Rhythm and structure</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/rhythm-and-structure"><color=#59A6FF>Rhythm and structure</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991621
@@ -371,7 +371,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> <b>Selection</b> picks and drags, <b>Edges</b> reshapes an edge, <b>Scissors</b> splits a clip at the cursor. Right-click empty space for the menu
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>, <link="https://bullethero.space/en/docs/editor/craft/composition-and-camera"><color=#59A6FF>Composition and the camera</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>, <link="https://bullethero.vertoker.net/en/docs/editor/craft/composition-and-camera"><color=#59A6FF>Composition and the camera</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991623
@@ -385,7 +385,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> an <b>empty track is valid data</b>. It uses the default value, which is why a new object animates nothing until you add a key
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991625
@@ -402,7 +402,7 @@ MonoBehaviour:
       <color=#E86A5A><b>Caution:</b></color> the inspector''s <b>Volume</b> slider is the track''s fader. The keyframed volume is a separate Volume track on the Local timeline, and the two multiply at playback
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991627
@@ -431,7 +431,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> a colour can point at the level''s theme instead of holding a fixed value. Then one theme change recolours all of it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/composition-and-camera"><color=#59A6FF>Composition and the camera</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/composition-and-camera"><color=#59A6FF>Composition and the camera</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185921
@@ -445,7 +445,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> the selection is not shared with the rest of the editor. Edits here change the template and spread to every placement of it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185923
@@ -465,7 +465,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> a field edited on an object from a prefab records a <b>per-instance override</b> - the checkbox beside it shows and reverts it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185925
@@ -482,7 +482,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>Frame</b> is locked while several keys are selected - one number would collapse them onto one frame. Drag them on the timeline instead
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185927
@@ -499,7 +499,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> colours can reference the level theme instead of holding a literal, and gradient types open the shared gradient editor
 
 
-      More: <link="https://bullethero.space/en/docs/editor/performance/level-budget"><color=#59A6FF>The level''s budget</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/performance/level-budget"><color=#59A6FF>The level''s budget</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185929
@@ -516,7 +516,7 @@ MonoBehaviour:
       <color=#E86A5A><b>Caution:</b></color> <b>Volume here is the fader.</b> Keyframed volume is a separate track on the Local timeline, and the two multiply at playback
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185931
@@ -533,7 +533,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> a placement inside this template opens its own template on top, and "Save & Close" brings you back here. Nesting stops at 8 levels
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185933
@@ -550,7 +550,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> taps here re-phase the selected segment instead of creating a new one
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/rhythm-and-structure"><color=#59A6FF>Rhythm and structure</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/rhythm-and-structure"><color=#59A6FF>Rhythm and structure</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185935
@@ -567,7 +567,7 @@ MonoBehaviour:
       <color=#E86A5A><b>Caution:</b></color> anything that rewrites or deletes existing content asks for confirmation first
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185937
@@ -581,7 +581,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> the swatches show the palette at the frame of the key you are editing, not at the playhead. To pick against a later look, edit a key that sits later
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/color-and-postprocessing"><color=#59A6FF>Colour, themes and post-processing</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/color-and-postprocessing"><color=#59A6FF>Colour, themes and post-processing</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185939
@@ -598,7 +598,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> nothing reaches the level until you paste into the timeline you chose yourself. Where it lands depends on the playhead and the active scope
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185941
@@ -624,7 +624,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> resources are in neither mode: each one is picked through the field that needs it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/speed-and-shortcuts"><color=#59A6FF>Speed and shortcuts</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/speed-and-shortcuts"><color=#59A6FF>Speed and shortcuts</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185946
@@ -642,7 +642,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> lives, speed, checkpoints and auto-level let you rehearse a section without editing it. The <b>seed</b> here outranks the level''s own: it is the top of the three tiers, and it is the one to use when you want to replay the exact run you just saw
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/difficulty-curve"><color=#59A6FF>Difficulty and the curve</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/difficulty-curve"><color=#59A6FF>Difficulty and the curve</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185949
@@ -662,7 +662,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> <b>Runtime Seed</b> shows what this editor session resolved. <i>Regenerate</i> rolls a new one for the session only - nothing is written and nothing goes into undo
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/frames-and-time"><color=#59A6FF>Frames, time and the length of a level</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/frames-and-time"><color=#59A6FF>Frames, time and the length of a level</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185951
@@ -679,7 +679,7 @@ MonoBehaviour:
       Licence and authors travel with the level wherever it is shared, which is what makes credit survive a re-upload
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/metadata-and-sharing"><color=#59A6FF>Metadata and sharing a level</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/metadata-and-sharing"><color=#59A6FF>Metadata and sharing a level</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185953
@@ -693,7 +693,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> shapes are <b>not</b> textures. They are real geometry and need nothing from this tab
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/images-and-fonts"><color=#59A6FF>Images and fonts</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/images-and-fonts"><color=#59A6FF>Images and fonts</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380225
@@ -715,7 +715,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> a shape and a collider are the same kind of data, and an object points at one for what is drawn and at the other for what is hit. Neither derives from the other, so a harmless telegraph beam or an invisible wall is ordinary content
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/level-needs"><color=#59A6FF>What a level needs</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/level-needs"><color=#59A6FF>What a level needs</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380229
@@ -729,7 +729,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> export a theme to the device-wide library to reuse it in other levels
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/color-and-postprocessing"><color=#59A6FF>Colour, themes and post-processing</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/color-and-postprocessing"><color=#59A6FF>Colour, themes and post-processing</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380231
@@ -743,7 +743,7 @@ MonoBehaviour:
       An effect uses the level''s seeded randomness, so it replays the same on any device. Effects can be exported to the device-wide library
 
 
-      More: <link="https://bullethero.space/en/docs/editor/performance/level-budget"><color=#59A6FF>The level''s budget</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/performance/level-budget"><color=#59A6FF>The level''s budget</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380233
@@ -757,7 +757,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> prefabs have <b>no game-defined presets</b>, unlike themes, effects and colliders - the library and collections are how a prefab moves between levels
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380235
@@ -774,7 +774,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> a child overhanging its parent''s span is <b>not</b> reported. To fit lifetimes, run the <color=#D4B483>Span Fit</color> modifier from Generators
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/not-losing-work"><color=#59A6FF>Not losing your work</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/not-losing-work"><color=#59A6FF>Not losing your work</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380237
@@ -795,7 +795,7 @@ MonoBehaviour:
       A filled dot means you changed a field this session, a hollow one means something inside it changed. <b>Apply</b> commits the whole session as one operation you can undo
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/not-losing-work"><color=#59A6FF>Not losing your work</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/not-losing-work"><color=#59A6FF>Not losing your work</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380240
@@ -812,7 +812,7 @@ MonoBehaviour:
       <color=#E86A5A><b>Caution:</b></color> <b>Delete</b> removes the level''s folder from disk. There is no undo for that one
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/not-losing-work"><color=#59A6FF>Not losing your work</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/not-losing-work"><color=#59A6FF>Not losing your work</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380242
@@ -826,7 +826,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> the format stores triangles, not edges - an edge that closes no loop is dropped on save, and the editor reports it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/images-and-fonts"><color=#59A6FF>Images and fonts</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/images-and-fonts"><color=#59A6FF>Images and fonts</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380244
@@ -843,7 +843,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> save a finished theme to the device-wide library to reuse it in other levels
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/color-and-postprocessing"><color=#59A6FF>Colour, themes and post-processing</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/color-and-postprocessing"><color=#59A6FF>Colour, themes and post-processing</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380246
@@ -860,7 +860,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> save to the device-wide library to reuse the effect across levels
 
 
-      More: <link="https://bullethero.space/en/docs/editor/performance/level-budget"><color=#59A6FF>The level''s budget</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/performance/level-budget"><color=#59A6FF>The level''s budget</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380248
@@ -874,7 +874,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> importing copies the resource <i>into the level</i>. A level carries everything it needs, so the library is a convenience for you, never a dependency for whoever plays your level
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380250
@@ -891,7 +891,7 @@ MonoBehaviour:
       <color=#7FC97F><b>Recommendation:</b></color> fill it in when you add the resource - that is the only moment you still remember
 
 
-      More: <link="https://bullethero.space/en/docs/editor/rights/resource-record"><color=#59A6FF>A resource''s record</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/rights/resource-record"><color=#59A6FF>A resource''s record</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380252
@@ -916,7 +916,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> the two file-format dropdowns pick how the level and its metadata are written to disk. Both can be changed afterwards from the level''s Dangerous Zone
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/first-level"><color=#59A6FF>Your first level: the route</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/first-level"><color=#59A6FF>Your first level: the route</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380256
@@ -937,7 +937,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> the gyro rests with the phone lying <b>flat</b>, screen up - tilt it away from flat to move, and turn <b>Sensitivity</b> up if you have to tilt too far
 
 
-      More: <link="https://bullethero.space/en/docs/game/controls"><color=#59A6FF>Controls</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/game/controls"><color=#59A6FF>Controls</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380259
@@ -958,7 +958,7 @@ MonoBehaviour:
       <color=#7FC97F><b>Recommendation:</b></color> <b>Render scale</b> below 1 is the cheapest thing to give up when a device struggles: it costs sharpness and nothing else
 
 
-      More: <link="https://bullethero.space/en/docs/editor/performance/mobile-devices"><color=#59A6FF>Mobile devices</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/performance/mobile-devices"><color=#59A6FF>Mobile devices</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229559574528
@@ -979,7 +979,7 @@ MonoBehaviour:
       The two <b>Serialize Mode</b> fields set the default format for writing to disk
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/speed-and-shortcuts"><color=#59A6FF>Speed and shortcuts</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/speed-and-shortcuts"><color=#59A6FF>Speed and shortcuts</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229559574531
@@ -1005,7 +1005,7 @@ MonoBehaviour:
       <color=#7FC97F><b>Recommendation:</b></color> read them before reusing anything from someone else''s level
 
 
-      More: <link="https://bullethero.space/en/docs/editor/rights/licensing-basics"><color=#59A6FF>Licensing: the whole thing in three minutes</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/rights/licensing-basics"><color=#59A6FF>Licensing: the whole thing in three minutes</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23638127284314112
@@ -1224,7 +1224,7 @@ MonoBehaviour:
     m_Localized: 'Builds objects that trace the shape of an audio track, so the level visibly follows what is heard
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326529
@@ -1235,7 +1235,7 @@ MonoBehaviour:
     m_Localized: 'Places a flash on every beat. The beats come from the level''s beat map, and from its markers when there is no map - so what flashes is exactly what you see on the grid
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/rhythm-and-structure"><color=#59A6FF>Rhythm and structure</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/rhythm-and-structure"><color=#59A6FF>Rhythm and structure</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326531
@@ -1246,7 +1246,7 @@ MonoBehaviour:
     m_Localized: 'Bullets that curve towards where the player is expected to be. The curve is authored, not computed at playback: the result stays identical on every device
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326533
@@ -1257,7 +1257,7 @@ MonoBehaviour:
     m_Localized: 'A beam that sweeps across the field. Its telegraph and its lethal phase are separate objects, so the warning can be drawn without being able to kill
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326535
@@ -1268,7 +1268,7 @@ MonoBehaviour:
     m_Localized: 'Bullets falling across an area over a stretch of time. Density and spread are parameters. Where each one lands is drawn from the level''s seed, so a run is reproducible
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326537
@@ -1279,7 +1279,7 @@ MonoBehaviour:
     m_Localized: 'Bullets emitted along a rotating arm, producing the classic spiral wall
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326539
@@ -1290,7 +1290,7 @@ MonoBehaviour:
     m_Localized: 'A row of bullets advancing together. The staple pattern, and the one worth reading first: its parameters name the ideas the other bullet generators reuse
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326541
@@ -1304,7 +1304,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> it changes nothing you can see. The runtime uses it to reserve buffers up front instead of growing them mid-level, which is where a stutter would otherwise come from
 
 
-      More: <link="https://bullethero.space/en/docs/editor/performance/level-budget"><color=#59A6FF>The level''s budget</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/performance/level-budget"><color=#59A6FF>The level''s budget</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326543
@@ -1318,7 +1318,7 @@ MonoBehaviour:
       <color=#7FC97F><b>Recommendation:</b></color> run it after the text is final. A character added later and not re-baked costs a hitch the moment it is first shown
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/images-and-fonts"><color=#59A6FF>Images and fonts</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/images-and-fonts"><color=#59A6FF>Images and fonts</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326545
@@ -1329,7 +1329,7 @@ MonoBehaviour:
     m_Localized: 'Repeats a shape into itself at shrinking scales. Depth costs objects exponentially, so raise it a step at a time
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326547
@@ -1340,7 +1340,7 @@ MonoBehaviour:
     m_Localized: 'Fills a rectangle with evenly spaced copies of a shape
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326551
@@ -1351,7 +1351,7 @@ MonoBehaviour:
     m_Localized: 'Starts a level from a track: brings the audio in, sizes the level to its length and leaves you at the beginning of an empty timeline
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326553
@@ -1362,7 +1362,7 @@ MonoBehaviour:
     m_Localized: 'Clears the level to nothing. Everything authored is removed, which is what makes it the one to reach for when starting over rather than editing
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/first-level"><color=#59A6FF>Your first level: the route</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/first-level"><color=#59A6FF>Your first level: the route</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326555
@@ -1373,7 +1373,7 @@ MonoBehaviour:
     m_Localized: 'Places shapes around the vertices or edges of a regular polygon
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326557
@@ -1384,7 +1384,7 @@ MonoBehaviour:
     m_Localized: 'Distributes copies around a circle. The base of most symmetric patterns
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326559
@@ -1395,7 +1395,7 @@ MonoBehaviour:
     m_Localized: 'Distributes copies along a spiral, with radius and angle advancing together
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326561
@@ -1406,7 +1406,7 @@ MonoBehaviour:
     m_Localized: 'Turns an image into objects, one per cell, so a picture becomes level content that can be animated like anything else
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/images-and-fonts"><color=#59A6FF>Images and fonts</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/images-and-fonts"><color=#59A6FF>Images and fonts</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326563
@@ -1476,7 +1476,7 @@ MonoBehaviour:
       <color=#E86A5A><b>Caution:</b></color> it rewrites what already exists rather than adding to it, so read the parameters before running: the undo step is one, but it is the only way back
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326579
@@ -1490,7 +1490,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> frames are whole numbers, so anything that does not divide evenly is rounded - a level remapped twice is not guaranteed to return to where it started
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/frames-and-time"><color=#59A6FF>Frames, time and the length of a level</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/frames-and-time"><color=#59A6FF>Frames, time and the length of a level</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326581
@@ -1504,7 +1504,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> two keyframes landing on the same frame collapse into one, so quantizing coarsely loses detail rather than compressing it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/rhythm-and-structure"><color=#59A6FF>Rhythm and structure</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/rhythm-and-structure"><color=#59A6FF>Rhythm and structure</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326583
@@ -1518,7 +1518,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> an overhanging child is legal data that simply plays clipped, so this is a content decision rather than a repair - which is why nothing runs it for you. Anchors are left untouched either way
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/frames-and-time"><color=#59A6FF>Frames, time and the length of a level</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/frames-and-time"><color=#59A6FF>Frames, time and the length of a level</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326585
@@ -1529,7 +1529,7 @@ MonoBehaviour:
     m_Localized: 'Offsets a selection in time so objects that started together arrive one after another
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326587
@@ -1570,7 +1570,7 @@ MonoBehaviour:
       <b>Anchors</b> make an edge follow the parent''s edge, and they decide what plays: an anchored child stretches with a growing parent. Its animation keeps the timing you authored
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/frames-and-time"><color=#59A6FF>Frames, time and the length of a level</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/frames-and-time"><color=#59A6FF>Frames, time and the length of a level</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219141
@@ -1587,7 +1587,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> random values are tied to the effective layer, so moving an object in the hierarchy rerolls them
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/how-the-editor-thinks"><color=#59A6FF>How the editor thinks</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219143
@@ -1604,7 +1604,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> leaving this empty is valid: an object that draws nothing but has a collider is an invisible wall
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219145
@@ -1621,7 +1621,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> both fields pick from the same two collections, so a shape a level authored can serve as either or both
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability and fairness</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219147
@@ -1638,7 +1638,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> the label beside this field shows what Auto actually resolved to, read straight from the renderer''s data
 
 
-      More: <link="https://bullethero.space/en/docs/editor/performance/level-budget"><color=#59A6FF>The level''s budget</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/performance/level-budget"><color=#59A6FF>The level''s budget</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219149
@@ -1655,7 +1655,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> with several keyframes selected, the choice applies to all of them as a <b>single undo step</b>, even across tracks and objects. A blank choice means they disagree
 
 
-      More: <link="https://bullethero.space/en/docs/editor/basics/keyframes-and-easing"><color=#59A6FF>Keyframes and easing</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/basics/keyframes-and-easing"><color=#59A6FF>Keyframes and easing</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 24195263391854592
@@ -6986,7 +6986,7 @@ MonoBehaviour:
       Nothing is checked while a level stays on your device - only when it is offered to a service
 
 
-      More: <link="https://bullethero.space/en/docs/editor/rights/legal-resource-paths"><color=#59A6FF>Two ways a resource qualifies</color></link>, <link="https://bullethero.space/en/docs/editor/rights/asking-permission"><color=#59A6FF>Asking an author for permission</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/rights/legal-resource-paths"><color=#59A6FF>Two ways a resource qualifies</color></link>, <link="https://bullethero.vertoker.net/en/docs/editor/rights/asking-permission"><color=#59A6FF>Asking an author for permission</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 24527283518693376
@@ -7236,7 +7236,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> the imported level gets an id of its own by default, so it cannot overwrite a level already on this machine. Turn that off only to bring back a level this machine used to hold
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/generators"><color=#59A6FF>Generators</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/generators"><color=#59A6FF>Generators</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 24605247308554240
@@ -7300,7 +7300,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> a password is not DRM. Anyone holding the file and the password can always open it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/sharing-by-hand"><color=#59A6FF>Sharing a level by hand</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/sharing-by-hand"><color=#59A6FF>Sharing a level by hand</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 24607389016645639
@@ -7317,7 +7317,7 @@ MonoBehaviour:
       <color=#E86A5A><b>Caution:</b></color> a forgotten password cannot be recovered. No key is kept anywhere
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/export-and-protection"><color=#59A6FF>Export and protection</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/export-and-protection"><color=#59A6FF>Export and protection</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 24697670005153792
@@ -7408,7 +7408,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> the editor is read-only while a walk runs. Cancel stops it where it is, and that is always a real state
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/level-settings"><color=#59A6FF>Level settings</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/level-settings"><color=#59A6FF>Level settings</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 24732778942685184
@@ -7699,7 +7699,7 @@ MonoBehaviour:
       A level that beats a bot is worth sending in: open an issue in <link="https://github.com/bullet-hero/releases/issues"><color=#59A6FF>bullet-hero/releases</color></link>, say which bot lost and where, and attach the level folder
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/bot-playtest"><color=#59A6FF>Letting a bot play your level</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/workflow/bot-playtest"><color=#59A6FF>Letting a bot play your level</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 25801013792333824
@@ -7890,7 +7890,7 @@ MonoBehaviour:
       <b>Not Specified</b> leaves the choice to the player, and it is a <b>claim</b> that the level reads correctly in <b>both</b> orientations. Nothing is reframed or scaled for it, so check the level both ways first
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/level-settings"><color=#59A6FF>Level settings</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/level-settings"><color=#59A6FF>Level settings</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 26083461486862352
@@ -8000,7 +8000,7 @@ MonoBehaviour:
       Comma-separated. Keep them short and general: a genre, a mood, a mechanic
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/level-settings"><color=#59A6FF>Level settings</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/level-settings"><color=#59A6FF>Level settings</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 26111852437037056
@@ -8478,7 +8478,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>reset</b> also returns <b>Mix Level</b> to its -80 dB default, so it switches the effect off
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924867
@@ -8495,7 +8495,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>reset</b> also returns <b>Mix Level</b> to its -80 dB default, so it switches the effect off
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924869
@@ -8509,7 +8509,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>reset</b> also returns <b>Mix Level</b> to its -80 dB default, so it switches the effect off
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924871
@@ -8523,7 +8523,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>reset</b> also returns <b>Mix Level</b> to its -80 dB default, so it switches the effect off
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924873
@@ -8537,7 +8537,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>reset</b> also returns <b>Mix Level</b> to its -80 dB default, so it switches the effect off
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924875
@@ -8554,7 +8554,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>reset</b> also returns <b>Mix Level</b> to its -80 dB default, so it switches the effect off
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924877
@@ -8568,7 +8568,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>reset</b> also returns <b>Mix Level</b> to its -80 dB default, so it switches the effect off
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924879
@@ -8582,7 +8582,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>reset</b> also returns <b>Mix Level</b> to its -80 dB default, so it switches the effect off
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924881
@@ -8596,7 +8596,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>reset</b> also returns <b>Mix Level</b> to its -80 dB default, so it switches the effect off
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119169
@@ -8610,7 +8610,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>reset</b> also returns <b>Mix Level</b> to its -80 dB default, so it switches the effect off
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119171
@@ -8624,7 +8624,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> <b>reset</b> also returns <b>Mix Level</b> to its -80 dB default, so it switches the effect off
 
 
-      More: <link="https://bullethero.space/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/resources/preparing-the-track"><color=#59A6FF>Preparing the track</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119173
@@ -8833,7 +8833,7 @@ MonoBehaviour:
       The <b>reset</b> beside this button returns both fields to the developers'' defaults as one undo step
 
 
-      More: <link="https://bullethero.space/en/docs/editor/performance/level-budget"><color=#59A6FF>What a level can afford</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/performance/level-budget"><color=#59A6FF>What a level can afford</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352961
@@ -8858,7 +8858,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> the count is capped at 1024, and the graph pays for its whole capacity every frame, not only for the particles alive. Ask for as many as you need
 
 
-      More: <link="https://bullethero.space/en/docs/editor/performance/level-budget"><color=#59A6FF>What a level can afford</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/performance/level-budget"><color=#59A6FF>What a level can afford</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352965
@@ -8903,7 +8903,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> <color=#D4B483>Velocity Speed</color> multiplies the whole result, so a finished effect can be slowed down or sped up without re-tuning the rest
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/composition-and-camera"><color=#59A6FF>Composition</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/composition-and-camera"><color=#59A6FF>Composition</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352974
@@ -8967,7 +8967,7 @@ MonoBehaviour:
       The <b>reset</b> beside this button resets <color=#D4B483>Type</color> too, and the shape goes with it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/composition-and-camera"><color=#59A6FF>Composition</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/composition-and-camera"><color=#59A6FF>Composition</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352987
@@ -9048,7 +9048,7 @@ MonoBehaviour:
       The <b>reset</b> beside this button resets <color=#D4B483>Type</color> too, and the curve or the random pair goes with it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353005
@@ -9085,7 +9085,7 @@ MonoBehaviour:
       The <b>reset</b> beside this button resets <color=#D4B483>Type</color> too, and both curves and the random pair go with it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/readability-and-fairness"><color=#59A6FF>Readability</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353012
@@ -9126,7 +9126,7 @@ MonoBehaviour:
       The <b>reset</b> beside this button resets <color=#D4B483>Type</color> too, and the gradient or the colour pair goes with it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/craft/color-and-postprocessing"><color=#59A6FF>Colour and themes</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/craft/color-and-postprocessing"><color=#59A6FF>Colour and themes</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353020
@@ -9492,7 +9492,7 @@ MonoBehaviour:
       Below the rule sit composed values - the summed layer, the inherited Active flag and the parent-composed transform. No keyframe sets them, so they carry no indicator
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/object-properties"><color=#59A6FF>Object properties</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/object-properties"><color=#59A6FF>Object properties</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 28650135264157696
@@ -9865,7 +9865,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> the level looks the same afterwards - nothing is deleted or moved, and per-placement overrides are already written onto the objects. The templates stay in the level unless you ask for them to be removed
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/modifiers"><color=#59A6FF>Modifiers</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/modifiers"><color=#59A6FF>Modifiers</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 30469882268610560
@@ -9885,7 +9885,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 30469882453159939
-    m_Localized: "made by <link=\"https://vertoker.net\"><color=#59A6FF>vertoker</color></link> \xB7 <link=\"https://bullethero.space/en/notes/game-privacy-policy\"><color=#59A6FF>privacy policy</color></link>"
+    m_Localized: "made by <link=\"https://vertoker.net\"><color=#59A6FF>vertoker</color></link> \xB7 <link=\"https://bullethero.vertoker.net/en/notes/game-privacy-policy\"><color=#59A6FF>privacy policy</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 30477358581936128
@@ -12519,7 +12519,7 @@ MonoBehaviour:
       The templates themselves stay in the level either way, and a flatten is one undo step
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/prefab-mode"><color=#59A6FF>Prefab Mode</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/prefab-mode"><color=#59A6FF>Prefab Mode</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 34453506580676608
@@ -12934,7 +12934,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> while <b>immortal</b>, hits are not counted, so the tutorial does not see them either
 
 
-      More: <link="https://bullethero.space/en/docs/game/sandbox"><color=#59A6FF>Sandbox and tutorial</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/game/sandbox"><color=#59A6FF>Sandbox and tutorial</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 37232525175676937
@@ -13793,7 +13793,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> a Workshop collection is read only. Copy its entries into a collection of your own to change them
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/library-and-collections"><color=#59A6FF>Library and collections</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/library-and-collections"><color=#59A6FF>Library and collections</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 37418903645708288
@@ -13807,7 +13807,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> when the level already holds a different version of an entry, the game asks. Keep the level''s version, or import the collection''s one as a copy under a new id
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/library-and-collections"><color=#59A6FF>Library and collections</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/library-and-collections"><color=#59A6FF>Library and collections</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 37418903649902593
@@ -13829,7 +13829,7 @@ MonoBehaviour:
       <color=#E8B04B><b>Warning:</b></color> a password is not DRM. Anyone holding the file and the password can always open it
 
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/publishing"><color=#59A6FF>Publishing</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/publishing"><color=#59A6FF>Publishing</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 37418903649902595
@@ -14185,7 +14185,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37653056569081858
-    m_Localized: https://bullethero.space/en/docs/editor/reference/publishing
+    m_Localized: https://bullethero.vertoker.net/en/docs/editor/reference/publishing
     m_Metadata:
       m_Items: []
   - m_Id: 37653056569081859
@@ -14420,7 +14420,7 @@ MonoBehaviour:
       Before any import the game saves what it is about to replace to one backup, which you can restore, save elsewhere or delete here
 
 
-      More: <link="https://bullethero.space/en/docs/game/profile-transfer"><u>Profile transfer</u></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/game/profile-transfer"><u>Profile transfer</u></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 38764666938187776
@@ -15064,7 +15064,7 @@ MonoBehaviour:
 
       <color=#B48CE0><b>Worth knowing:</b></color> rendering is offline, one frame at a time, so the video is exact however slow the machine is. ffmpeg is not part of the game - install it once and this window finds it. It can also be pointed at one by hand
 
-      More: <link="https://bullethero.space/en/docs/editor/reference/video-export"><color=#59A6FF>Video export</color></link>'
+      More: <link="https://bullethero.vertoker.net/en/docs/editor/reference/video-export"><color=#59A6FF>Video export</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 38812179355394049

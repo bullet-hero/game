@@ -13,28 +13,28 @@ MonoBehaviour:
   m_Name: CommunityLink_docs
   m_EditorClassIdentifier: Services.Shared::BH.Services.Shared.Build.CommunityLinkAsset
   _id: docs
-  _url: https://bullethero.space/en/docs
+  _url: https://bullethero.vertoker.net/en/docs
   _localizedUrls:
   - _languageCode: en
-    _url: https://bullethero.space/en/docs
+    _url: https://bullethero.vertoker.net/en/docs
   - _languageCode: ru
-    _url: https://bullethero.space/ru/docs
+    _url: https://bullethero.vertoker.net/ru/docs
   - _languageCode: zh
-    _url: https://bullethero.space/zh/docs
+    _url: https://bullethero.vertoker.net/zh/docs
   - _languageCode: zh-Hans
-    _url: https://bullethero.space/zh/docs
+    _url: https://bullethero.vertoker.net/zh/docs
   - _languageCode: zh-Hant
-    _url: https://bullethero.space/zh-Hant/docs
+    _url: https://bullethero.vertoker.net/zh-Hant/docs
   - _languageCode: ja
-    _url: https://bullethero.space/ja/docs
+    _url: https://bullethero.vertoker.net/ja/docs
   - _languageCode: ko
-    _url: https://bullethero.space/ko/docs
+    _url: https://bullethero.vertoker.net/ko/docs
   - _languageCode: es
-    _url: https://bullethero.space/es/docs
+    _url: https://bullethero.vertoker.net/es/docs
   - _languageCode: pt
-    _url: https://bullethero.space/pt/docs
+    _url: https://bullethero.vertoker.net/pt/docs
   - _languageCode: de
-    _url: https://bullethero.space/de/docs
+    _url: https://bullethero.vertoker.net/de/docs
   - _languageCode: fr
-    _url: https://bullethero.space/fr/docs
+    _url: https://bullethero.vertoker.net/fr/docs
   _icon: {fileID: 0}

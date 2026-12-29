@@ -34,7 +34,7 @@ converter = opencc.OpenCC('s2twp')
 
 def convert(text):
     # A site link in a hint goes to the Traditional site.
-    return converter.convert(text).replace(f'bullethero.space/{SOURCE}/', f'bullethero.space/{TARGET}/')
+    return converter.convert(text).replace(f'bullethero.vertoker.net/{SOURCE}/', f'bullethero.vertoker.net/{TARGET}/')
 
 
 def write(path, text, bom, newline):

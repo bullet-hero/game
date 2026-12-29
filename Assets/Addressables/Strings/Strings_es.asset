@@ -4209,7 +4209,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37653056569081858
-    m_Localized: https://bullethero.space/es/docs/editor/reference/publishing
+    m_Localized: https://bullethero.vertoker.net/es/docs/editor/reference/publishing
     m_Metadata:
       m_Items: []
   - m_Id: 37653056569081859
@@ -7669,7 +7669,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24303827632517132
-    m_Localized: "Todo recurso externo de un nivel - m\xFAsica, im\xE1genes, fuentes, textos - necesita una licencia al menos tan libre como <color=#D4B483>CC BY-NC</color>, o el permiso del titular de los derechos para la redistribuci\xF3n p\xFAblica no comercial\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> un \"claro, adelante\" en privado no basta. El permiso tiene que cubrir la redistribuci\xF3n p\xFAblica, no solo tu uso personal\n\nMientras el nivel se quede en tu dispositivo no se comprueba nada - solo cuando se ofrece a un servicio\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/rights/legal-resource-paths\"><color=#59A6FF>Dos formas de que un recurso sea v\xE1lido</color></link>, <link=\"https://bullethero.space/es/docs/editor/rights/asking-permission\"><color=#59A6FF>Pedir permiso a un autor</color></link>"
+    m_Localized: "Todo recurso externo de un nivel - m\xFAsica, im\xE1genes, fuentes, textos - necesita una licencia al menos tan libre como <color=#D4B483>CC BY-NC</color>, o el permiso del titular de los derechos para la redistribuci\xF3n p\xFAblica no comercial\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> un \"claro, adelante\" en privado no basta. El permiso tiene que cubrir la redistribuci\xF3n p\xFAblica, no solo tu uso personal\n\nMientras el nivel se quede en tu dispositivo no se comprueba nada - solo cuando se ofrece a un servicio\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/rights/legal-resource-paths\"><color=#59A6FF>Dos formas de que un recurso sea v\xE1lido</color></link>, <link=\"https://bullethero.vertoker.net/es/docs/editor/rights/asking-permission\"><color=#59A6FF>Pedir permiso a un autor</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 24303827632517131
@@ -7681,7 +7681,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380255
-    m_Localized: "Un <b>preset</b> decide con qu\xE9 empieza el nivel nuevo - vac\xEDo, o con una peque\xF1a estructura que si no tendr\xEDas que montar a mano cada vez\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> los <b>par\xE1metros</b> fijan lo que cuesta cambiar despu\xE9s: la duraci\xF3n en fotogramas y la frecuencia de fotogramas\n\n<color=#5EC8C8><b>Consejo:</b></color> los dos desplegables de formato de archivo eligen c\xF3mo se escriben en disco el nivel y sus metadatos. Los dos se pueden cambiar despu\xE9s desde la \"Zona de peligro\" del nivel\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/first-level\"><color=#59A6FF>Tu primer nivel: la ruta</color></link>"
+    m_Localized: "Un <b>preset</b> decide con qu\xE9 empieza el nivel nuevo - vac\xEDo, o con una peque\xF1a estructura que si no tendr\xEDas que montar a mano cada vez\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> los <b>par\xE1metros</b> fijan lo que cuesta cambiar despu\xE9s: la duraci\xF3n en fotogramas y la frecuencia de fotogramas\n\n<color=#5EC8C8><b>Consejo:</b></color> los dos desplegables de formato de archivo eligen c\xF3mo se escriben en disco el nivel y sus metadatos. Los dos se pueden cambiar despu\xE9s desde la \"Zona de peligro\" del nivel\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/first-level\"><color=#59A6FF>Tu primer nivel: la ruta</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380254
@@ -7689,7 +7689,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37418903603765248
-    m_Localized: "Todo lo que hay en este dispositivo y puedes llevar a un nivel: tu propia biblioteca, tus colecciones y las colecciones a las que te suscribiste en el Workshop. La columna estrecha elige el tipo, los botones sobre la lista eligen el origen\n\nUna <b>colecci\xF3n</b> es una carpeta de recursos de cualquier tipo, con nombre, autores y licencia. Crea una aqu\xED, ll\xE9nala con <b>Copiar</b> desde las p\xE1ginas de cada tipo, exp\xF3rtala como archivo comprimido o publ\xEDcala\n\n<color=#5EC8C8><b>Consejo:</b></color> una colecci\xF3n del Workshop es de solo lectura. Copia sus entradas a una colecci\xF3n tuya para cambiarlas\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/library-and-collections\"><color=#59A6FF>Biblioteca y colecciones</color></link>"
+    m_Localized: "Todo lo que hay en este dispositivo y puedes llevar a un nivel: tu propia biblioteca, tus colecciones y las colecciones a las que te suscribiste en el Workshop. La columna estrecha elige el tipo, los botones sobre la lista eligen el origen\n\nUna <b>colecci\xF3n</b> es una carpeta de recursos de cualquier tipo, con nombre, autores y licencia. Crea una aqu\xED, ll\xE9nala con <b>Copiar</b> desde las p\xE1ginas de cada tipo, exp\xF3rtala como archivo comprimido o publ\xEDcala\n\n<color=#5EC8C8><b>Consejo:</b></color> una colecci\xF3n del Workshop es de solo lectura. Copia sus entradas a una colecci\xF3n tuya para cambiarlas\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/library-and-collections\"><color=#59A6FF>Biblioteca y colecciones</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 37418903645708288
@@ -7701,7 +7701,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185934
-    m_Localized: "Una parte de tempo constante: BPM, desplazamiento de fase en fotogramas fraccionarios, pulsos por comp\xE1s, un nombre y un color. Solo se muestra un segmento aunque haya varios seleccionados\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> un segmento se identifica por su fotograma inicial, as\xED que <b>moverlo cambia su identidad</b>. Despu\xE9s de moverlo, vuelve a seleccionarlo en su nuevo inicio\n\n<color=#5EC8C8><b>Consejo:</b></color> aqu\xED los toques recalculan la fase del segmento seleccionado en lugar de crear uno nuevo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Ritmo y estructura</color></link>"
+    m_Localized: "Una parte de tempo constante: BPM, desplazamiento de fase en fotogramas fraccionarios, pulsos por comp\xE1s, un nombre y un color. Solo se muestra un segmento aunque haya varios seleccionados\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> un segmento se identifica por su fotograma inicial, as\xED que <b>moverlo cambia su identidad</b>. Despu\xE9s de moverlo, vuelve a seleccionarlo en su nuevo inicio\n\n<color=#5EC8C8><b>Consejo:</b></color> aqu\xED los toques recalculan la fase del segmento seleccionado en lugar de crear uno nuevo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Ritmo y estructura</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185933
@@ -7709,7 +7709,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991620
-    m_Localized: "Metadatos de autor\xEDa - <b>la reproducci\xF3n no los lee</b>. Te permiten colocar el contenido sobre la m\xFAsica, y los generadores act\xFAan sobre los mismos pulsos que ves\n\nLa cuadr\xEDcula es una lista de <b>segmentos de pulso</b>, cada uno una parte de tempo constante. Los huecos entre ellos no son un problema: una intro sin percusi\xF3n, una pausa, la cola tras la canci\xF3n\n\n<color=#5EC8C8><b>Consejo:</b></color> pulsa <b>TOCAR</b> al ritmo de la pista, y luego <b>Crear con toques</b> convierte los toques en un segmento del primero al \xFAltimo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Ritmo y estructura</color></link>"
+    m_Localized: "Metadatos de autor\xEDa - <b>la reproducci\xF3n no los lee</b>. Te permiten colocar el contenido sobre la m\xFAsica, y los generadores act\xFAan sobre los mismos pulsos que ves\n\nLa cuadr\xEDcula es una lista de <b>segmentos de pulso</b>, cada uno una parte de tempo constante. Los huecos entre ellos no son un problema: una intro sin percusi\xF3n, una pausa, la cola tras la canci\xF3n\n\n<color=#5EC8C8><b>Consejo:</b></color> pulsa <b>TOCAR</b> al ritmo de la pista, y luego <b>Crear con toques</b> convierte los toques en un segmento del primero al \xFAltimo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Ritmo y estructura</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991619
@@ -7717,7 +7717,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185940
-    m_Localized: "Un b\xFAfer por l\xEDnea de tiempo, cada uno con su propia l\xEDnea de estado\n\n<b>Copiar a texto</b> escribe todos los b\xFAferes en el portapapeles del sistema como texto, as\xED una selecci\xF3n puede viajar a otro nivel o a otro equipo. <b>Pegar desde texto</b> lo vuelve a leer en los b\xFAferes - y <b>ah\xED se detiene</b>\n\n<color=#B48CE0><b>Conviene saber:</b></color> nada llega al nivel hasta que pegas en la l\xEDnea de tiempo que t\xFA elijas. D\xF3nde cae depende del cabezal y del \xE1mbito activo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Un b\xFAfer por l\xEDnea de tiempo, cada uno con su propia l\xEDnea de estado\n\n<b>Copiar a texto</b> escribe todos los b\xFAferes en el portapapeles del sistema como texto, as\xED una selecci\xF3n puede viajar a otro nivel o a otro equipo. <b>Pegar desde texto</b> lo vuelve a leer en los b\xFAferes - y <b>ah\xED se detiene</b>\n\n<color=#B48CE0><b>Conviene saber:</b></color> nada llega al nivel hasta que pegas en la l\xEDnea de tiempo que t\xFA elijas. D\xF3nde cae depende del cabezal y del \xE1mbito activo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185939
@@ -7733,7 +7733,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185936
-    m_Localized: "Contenido procedural, aplicado al nivel como una sola operaci\xF3n que se puede deshacer\n\n<color=#B48CE0><b>Conviene saber:</b></color> hay dos familias. Los <b>generadores</b> (<i>gen_</i>) crean contenido - oleadas de balas, patrones radiales y la cach\xE9 de fuentes. Los <b>modificadores</b> (<i>mod_</i>) reescriben lo que ya existe - encajar tramos, cuantizar fotogramas clave\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> todo lo que reescribe o elimina contenido existente pide confirmaci\xF3n antes\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Contenido procedural, aplicado al nivel como una sola operaci\xF3n que se puede deshacer\n\n<color=#B48CE0><b>Conviene saber:</b></color> hay dos familias. Los <b>generadores</b> (<i>gen_</i>) crean contenido - oleadas de balas, patrones radiales y la cach\xE9 de fuentes. Los <b>modificadores</b> (<i>mod_</i>) reescriben lo que ya existe - encajar tramos, cuantizar fotogramas clave\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> todo lo que reescribe o elimina contenido existente pide confirmaci\xF3n antes\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185935
@@ -7745,7 +7745,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991617
-    m_Localized: "Todos los objetos vivos en el <b>fotograma actual</b>, anidados por padre. La lista cambia al arrastrar el cabezal - una jerarqu\xEDa vac\xEDa suele significar que el cabezal est\xE1 m\xE1s all\xE1 del final de tu contenido\n\nArrastra una fila sobre otra para que pase a ser hija de ese objeto. Las capas se suman a lo largo de la cadena, as\xED que cambiar el padre tambi\xE9n mueve el objeto en el orden de dibujo y vuelve a generar sus valores aleatorios\n\n<color=#5EC8C8><b>Consejo:</b></color> haz clic derecho en una fila para ver sus acciones. En pantalla t\xE1ctil, mant\xE9n pulsada la fila\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>"
+    m_Localized: "Todos los objetos vivos en el <b>fotograma actual</b>, anidados por padre. La lista cambia al arrastrar el cabezal - una jerarqu\xEDa vac\xEDa suele significar que el cabezal est\xE1 m\xE1s all\xE1 del final de tu contenido\n\nArrastra una fila sobre otra para que pase a ser hija de ese objeto. Las capas se suman a lo largo de la cadena, as\xED que cambiar el padre tambi\xE9n mueve el objeto en el orden de dibujo y vuelve a generar sus valores aleatorios\n\n<color=#5EC8C8><b>Consejo:</b></color> haz clic derecho en una fila para ver sus acciones. En pantalla t\xE1ctil, mant\xE9n pulsada la fila\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991616
@@ -12341,7 +12341,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 30469882453159939
-    m_Localized: "hecho por <link=\"https://vertoker.net\"><color=#59A6FF>vertoker</color></link> \xB7 <link=\"https://bullethero.space/es/notes/game-privacy-policy\"><color=#59A6FF>pol\xEDtica de privacidad</color></link>"
+    m_Localized: "hecho por <link=\"https://vertoker.net\"><color=#59A6FF>vertoker</color></link> \xB7 <link=\"https://bullethero.vertoker.net/es/notes/game-privacy-policy\"><color=#59A6FF>pol\xEDtica de privacidad</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 74651455188992
@@ -12809,7 +12809,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185930
-    m_Localized: "El clip de la pista de audio seleccionada, su velocidad, el volumen del fader y su cadena de efectos de audio: paso bajo, paso alto, eco, reverberaci\xF3n, chorus, cambio de tono, distorsi\xF3n, flanger, compresor, normalizar y EQ param\xE9trico\n\nLa velocidad y el volumen son deslizadores y no simples campos num\xE9ricos, para que su rango v\xE1lido quede a la vista\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> <b>aqu\xED el volumen es el fader.</b> El volumen con fotogramas clave es otra pista en la l\xEDnea de tiempo local, y los dos se multiplican al reproducir\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "El clip de la pista de audio seleccionada, su velocidad, el volumen del fader y su cadena de efectos de audio: paso bajo, paso alto, eco, reverberaci\xF3n, chorus, cambio de tono, distorsi\xF3n, flanger, compresor, normalizar y EQ param\xE9trico\n\nLa velocidad y el volumen son deslizadores y no simples campos num\xE9ricos, para que su rango v\xE1lido quede a la vista\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> <b>aqu\xED el volumen es el fader.</b> El volumen con fotogramas clave es otra pista en la l\xEDnea de tiempo local, y los dos se multiplican al reproducir\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119198
@@ -12845,7 +12845,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924874
-    m_Localized: "Superpone a la se\xF1al tres copias ligeramente retardadas con un tono que oscila, y una sola fuente suena como varias. <color=#D4B483>Rate</color> es la velocidad de la oscilaci\xF3n, <color=#D4B483>Depth</color> su amplitud. Sube <color=#D4B483>Feedback</color> y se convierte en <link=\"hint_editor_inspector-audio_flange\"><color=#59A6FF>Flanger</color></link>\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Superpone a la se\xF1al tres copias ligeramente retardadas con un tono que oscila, y una sola fuente suena como varias. <color=#D4B483>Rate</color> es la velocidad de la oscilaci\xF3n, <color=#D4B483>Depth</color> su amplitud. Sube <color=#D4B483>Feedback</color> y se convierte en <link=\"hint_editor_inspector-audio_flange\"><color=#59A6FF>Flanger</color></link>\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924873
@@ -12869,7 +12869,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119168
-    m_Localized: "Baja las partes fuertes para que las suaves puedan quedar m\xE1s arriba - el remedio habitual para una canci\xF3n que desaparece tras sus propios efectos. <color=#D4B483>Threshold</color> es donde empieza, <color=#D4B483>Attack</color> y <color=#D4B483>Release</color> la rapidez con que aprieta y suelta, <color=#D4B483>Make Up Gain</color> devuelve el nivel\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Baja las partes fuertes para que las suaves puedan quedar m\xE1s arriba - el remedio habitual para una canci\xF3n que desaparece tras sus propios efectos. <color=#D4B483>Threshold</color> es donde empieza, <color=#D4B483>Attack</color> y <color=#D4B483>Release</color> la rapidez con que aprieta y suelta, <color=#D4B483>Make Up Gain</color> devuelve el nivel\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924881
@@ -12881,7 +12881,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924878
-    m_Localized: "Recorta la forma de onda y llena el sonido de arm\xF3nicos - \xE1spero y saturado. Un solo control, <color=#D4B483>Level</color>, decide cu\xE1nto muerde. Tambi\xE9n aplana la din\xE1mica, as\xED que la pista pierde sus momentos tranquilos\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Recorta la forma de onda y llena el sonido de arm\xF3nicos - \xE1spero y saturado. Un solo control, <color=#D4B483>Level</color>, decide cu\xE1nto muerde. Tambi\xE9n aplana la din\xE1mica, as\xED que la pista pierde sus momentos tranquilos\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924877
@@ -12909,7 +12909,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924870
-    m_Localized: "Repite la se\xF1al a intervalos fijos, cada repetici\xF3n m\xE1s baja que la anterior - copias separadas, no la sala de <link=\"hint_editor_inspector-audio_reverb\"><color=#59A6FF>Reverberaci\xF3n</color></link>. <color=#D4B483>Delay</color> es el intervalo en milisegundos, <color=#D4B483>Decay</color> cu\xE1nto de cada copia pasa a la siguiente\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Repite la se\xF1al a intervalos fijos, cada repetici\xF3n m\xE1s baja que la anterior - copias separadas, no la sala de <link=\"hint_editor_inspector-audio_reverb\"><color=#59A6FF>Reverberaci\xF3n</color></link>. <color=#D4B483>Delay</color> es el intervalo en milisegundos, <color=#D4B483>Decay</color> cu\xE1nto de cada copia pasa a la siguiente\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924869
@@ -12937,7 +12937,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924880
-    m_Localized: "Mezcla la se\xF1al con un retardo de s\xED misma muy corto y en barrido - el silbido de un motor a reacci\xF3n. Como <link=\"hint_editor_inspector-audio_chorus\"><color=#59A6FF>Chorus</color></link>, pero con una sola copia, as\xED que oyes un barrido y no anchura. El silbido es m\xE1s profundo cuando <color=#D4B483>Dry Mix</color> y <color=#D4B483>Wet Mix</color> est\xE1n cerca\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Mezcla la se\xF1al con un retardo de s\xED misma muy corto y en barrido - el silbido de un motor a reacci\xF3n. Como <link=\"hint_editor_inspector-audio_chorus\"><color=#59A6FF>Chorus</color></link>, pero con una sola copia, as\xED que oyes un barrido y no anchura. El silbido es m\xE1s profundo cuando <color=#D4B483>Dry Mix</color> y <color=#D4B483>Wet Mix</color> est\xE1n cerca\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924879
@@ -12953,7 +12953,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924868
-    m_Localized: "El reflejo de <link=\"hint_editor_inspector-audio_lowpass\"><color=#59A6FF>Paso bajo</color></link>: deja pasar los agudos y corta todo lo que est\xE1 por debajo de <color=#D4B483>Cutoff Freq</color>. Sube el corte y la pista se adelgaza hasta sonar como un altavoz diminuto\n\n<color=#5EC8C8><b>Consejo:</b></color> la cadena pertenece a la <b>pista</b> y no admite fotogramas clave. Para un cambio a mitad de canci\xF3n, corta la pista y configura las dos mitades por separado\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "El reflejo de <link=\"hint_editor_inspector-audio_lowpass\"><color=#59A6FF>Paso bajo</color></link>: deja pasar los agudos y corta todo lo que est\xE1 por debajo de <color=#D4B483>Cutoff Freq</color>. Sube el corte y la pista se adelgaza hasta sonar como un altavoz diminuto\n\n<color=#5EC8C8><b>Consejo:</b></color> la cadena pertenece a la <b>pista</b> y no admite fotogramas clave. Para un cambio a mitad de canci\xF3n, corta la pista y configura las dos mitades por separado\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924867
@@ -12965,7 +12965,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924866
-    m_Localized: "Deja pasar los graves y corta todo lo que est\xE1 por encima de <color=#D4B483>Cutoff Freq</color> - el sonido bajo el agua o tras una pared. En lo alto del rango el filtro es pr\xE1cticamente transparente\n\n<color=#5EC8C8><b>Consejo:</b></color> la cadena pertenece a la <b>pista</b> y no admite fotogramas clave. Para un cambio a mitad de canci\xF3n, corta la pista y configura las dos mitades por separado\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Deja pasar los graves y corta todo lo que est\xE1 por encima de <color=#D4B483>Cutoff Freq</color> - el sonido bajo el agua o tras una pared. En lo alto del rango el filtro es pr\xE1cticamente transparente\n\n<color=#5EC8C8><b>Consejo:</b></color> la cadena pertenece a la <b>pista</b> y no admite fotogramas clave. Para un cambio a mitad de canci\xF3n, corta la pista y configura las dos mitades por separado\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924865
@@ -12989,7 +12989,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119170
-    m_Localized: "Lleva la se\xF1al hacia una sonoridad objetivo, para que clips de distintas fuentes queden a un nivel comparable. Act\xFAa sobre el nivel general, la din\xE1mica dentro de una pista es cosa de <link=\"hint_editor_inspector-audio_compressor\"><color=#59A6FF>Compresor</color></link>. <color=#D4B483>Lowest Volume</color> evita que convierta el silencio en siseo, <color=#D4B483>Maximum Amp</color> limita el refuerzo\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Lleva la se\xF1al hacia una sonoridad objetivo, para que clips de distintas fuentes queden a un nivel comparable. Act\xFAa sobre el nivel general, la din\xE1mica dentro de una pista es cosa de <link=\"hint_editor_inspector-audio_compressor\"><color=#59A6FF>Compresor</color></link>. <color=#D4B483>Lowest Volume</color> evita que convierta el silencio en siseo, <color=#D4B483>Maximum Amp</color> limita el refuerzo\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119169
@@ -13009,7 +13009,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119172
-    m_Localized: "Una banda param\xE9trica que realza o recorta una zona elegida del espectro. A diferencia de <link=\"hint_editor_inspector-audio_lowpass\"><color=#59A6FF>Paso bajo</color></link> y <link=\"hint_editor_inspector-audio_highpass\"><color=#59A6FF>Paso alto</color></link>, tambi\xE9n puede a\xF1adir nivel. <color=#D4B483>Center Freq</color> es d\xF3nde est\xE1 la banda, <color=#D4B483>Octave Range</color> su ancho, <color=#D4B483>Frequency Gain</color> por debajo de 1 recorta y por encima de 1 realza\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Una banda param\xE9trica que realza o recorta una zona elegida del espectro. A diferencia de <link=\"hint_editor_inspector-audio_lowpass\"><color=#59A6FF>Paso bajo</color></link> y <link=\"hint_editor_inspector-audio_highpass\"><color=#59A6FF>Paso alto</color></link>, tambi\xE9n puede a\xF1adir nivel. <color=#D4B483>Center Freq</color> es d\xF3nde est\xE1 la banda, <color=#D4B483>Octave Range</color> su ancho, <color=#D4B483>Frequency Gain</color> por debajo de 1 recorta y por encima de 1 realza\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727978119171
@@ -13033,7 +13033,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924876
-    m_Localized: "Cambia el tono sin cambiar la velocidad, as\xED que la sincron\xEDa con la canci\xF3n se mantiene. <color=#D4B483>Pitch</color> es un multiplicador: 1 lo deja igual, 2 lo sube una octava. <color=#D4B483>FFT Size</color> y <color=#D4B483>Overlap</color> equilibran calidad y coste\n\n<color=#5EC8C8><b>Consejo:</b></color> la cadena pertenece a la <b>pista</b> y no admite fotogramas clave. Para un cambio a mitad de canci\xF3n, corta la pista y configura las dos mitades por separado\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Cambia el tono sin cambiar la velocidad, as\xED que la sincron\xEDa con la canci\xF3n se mantiene. <color=#D4B483>Pitch</color> es un multiplicador: 1 lo deja igual, 2 lo sube una octava. <color=#D4B483>FFT Size</color> y <color=#D4B483>Overlap</color> equilibran calidad y coste\n\n<color=#5EC8C8><b>Consejo:</b></color> la cadena pertenece a la <b>pista</b> y no admite fotogramas clave. Para un cambio a mitad de canci\xF3n, corta la pista y configura las dos mitades por separado\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924875
@@ -13097,7 +13097,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924872
-    m_Localized: "Pone la pista en una sala: reflexiones tempranas y luego una cola que se apaga. Empieza por tres campos: <color=#D4B483>Decay Time</color> es el tama\xF1o de la sala, <color=#D4B483>Room</color> cu\xE1nto se oye, <color=#D4B483>Room HF</color> bajo hace que las paredes suenen blandas\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Pone la pista en una sala: reflexiones tempranas y luego una cola que se apaga. Empieza por tres campos: <color=#D4B483>Decay Time</color> es el tama\xF1o de la sala, <color=#D4B483>Room</color> cu\xE1nto se oye, <color=#D4B483>Room HF</color> bajo hace que las paredes suenen blandas\n\n<color=#B48CE0><b>Conviene saber:</b></color> al <b>restablecer</b>, <b>Mix Level</b> tambi\xE9n vuelve a su nivel predeterminado de -80 dB, as\xED que el efecto se apaga\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28517727973924871
@@ -13125,7 +13125,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353004
-    m_Localized: "C\xF3mo gira una part\xEDcula a lo largo de su vida, en una de cinco variantes: un <color=#D4B483>Valor</color> fijo, dos <color=#D4B483>Curvas</color> o dos rangos <color=#D4B483>Aleatorio</color> que se sortean por part\xEDcula\n\n<color=#D4B483>Durante la vida</color> lee la curva a lo largo del tiempo de vida de la part\xEDcula, <color=#D4B483>Por velocidad</color> seg\xFAn su velocidad, a trav\xE9s de la ventana de velocidades de abajo\n\n<b>Restablecer</b>, junto a este bot\xF3n, tambi\xE9n restablece <color=#D4B483>Tipo</color>, y con \xE9l se van la curva o el par aleatorio\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad</color></link>"
+    m_Localized: "C\xF3mo gira una part\xEDcula a lo largo de su vida, en una de cinco variantes: un <color=#D4B483>Valor</color> fijo, dos <color=#D4B483>Curvas</color> o dos rangos <color=#D4B483>Aleatorio</color> que se sortean por part\xEDcula\n\n<color=#D4B483>Durante la vida</color> lee la curva a lo largo del tiempo de vida de la part\xEDcula, <color=#D4B483>Por velocidad</color> seg\xFAn su velocidad, a trav\xE9s de la ventana de velocidades de abajo\n\n<b>Restablecer</b>, junto a este bot\xF3n, tambi\xE9n restablece <color=#D4B483>Tipo</color>, y con \xE9l se van la curva o el par aleatorio\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353003
@@ -13133,7 +13133,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185928
-    m_Localized: "Los par\xE1metros de un efecto de <color=#D4B483>VFX Graph</color>, por grupos: configuraci\xF3n, principal, fuerzas, forma, \xE1ngulo, escala y color. Todos los grupos se ven a la vez, no de uno en uno\n\n<color=#B48CE0><b>Conviene saber:</b></color> los efectos <b>toman su semilla igual que todo lo dem\xE1s</b> - de n\xFAmeros que editas y no del estado de un generador - as\xED que el mismo nivel se reproduce id\xE9ntico en cualquier dispositivo\n\n<color=#5EC8C8><b>Consejo:</b></color> los colores pueden hacer referencia al tema del nivel en lugar de guardar un valor literal, y los tipos de degradado abren el editor de degradados compartido\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/performance/level-budget\"><color=#59A6FF>El presupuesto del nivel</color></link>"
+    m_Localized: "Los par\xE1metros de un efecto de <color=#D4B483>VFX Graph</color>, por grupos: configuraci\xF3n, principal, fuerzas, forma, \xE1ngulo, escala y color. Todos los grupos se ven a la vez, no de uno en uno\n\n<color=#B48CE0><b>Conviene saber:</b></color> los efectos <b>toman su semilla igual que todo lo dem\xE1s</b> - de n\xFAmeros que editas y no del estado de un generador - as\xED que el mismo nivel se reproduce id\xE9ntico en cualquier dispositivo\n\n<color=#5EC8C8><b>Consejo:</b></color> los colores pueden hacer referencia al tema del nivel en lugar de guardar un valor literal, y los tipos de degradado abren el editor de degradados compartido\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/performance/level-budget\"><color=#59A6FF>El presupuesto del nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353022
@@ -13157,7 +13157,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353019
-    m_Localized: "C\xF3mo se ti\xF1e una part\xEDcula a lo largo de su vida, en una de seis variantes: las cinco de <link=\"hint_editor_inspector-effect_angle\"><color=#59A6FF>\xC1ngulo</color></link> y <link=\"hint_editor_inspector-effect_scale\"><color=#59A6FF>Escala</color></link> con degradados en lugar de curvas, m\xE1s la variante <color=#D4B483>Degradado aleatorio</color>, que elige un color por part\xEDcula\n\n<color=#5EC8C8><b>Consejo:</b></color> aqu\xED un color puede ser una referencia al tema, as\xED el efecto sigue a un nivel que cambia de paleta a mitad de camino\n\n<b>Restablecer</b>, junto a este bot\xF3n, tambi\xE9n restablece <color=#D4B483>Tipo</color>, y con \xE9l se van el degradado o el par de colores\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Color y temas</color></link>"
+    m_Localized: "C\xF3mo se ti\xF1e una part\xEDcula a lo largo de su vida, en una de seis variantes: las cinco de <link=\"hint_editor_inspector-effect_angle\"><color=#59A6FF>\xC1ngulo</color></link> y <link=\"hint_editor_inspector-effect_scale\"><color=#59A6FF>Escala</color></link> con degradados en lugar de curvas, m\xE1s la variante <color=#D4B483>Degradado aleatorio</color>, que elige un color por part\xEDcula\n\n<color=#5EC8C8><b>Consejo:</b></color> aqu\xED un color puede ser una referencia al tema, as\xED el efecto sigue a un nivel que cambia de paleta a mitad de camino\n\n<b>Restablecer</b>, junto a este bot\xF3n, tambi\xE9n restablece <color=#D4B483>Tipo</color>, y con \xE9l se van el degradado o el par de colores\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Color y temas</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353018
@@ -13173,7 +13173,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352960
-    m_Localized: "Cu\xE1ndo deja de generar part\xEDculas el emisor. Desactivado, genera mientras viva el objeto, que es el caso habitual\n\n<color=#D4B483>Fotograma de parada</color> cuenta desde el inicio del tramo del propio objeto, no desde la l\xEDnea de tiempo del nivel. Las part\xEDculas ya vivas terminan su tiempo de vida, as\xED que la imagen se desvanece en lugar de cortarse\n\n<b>Restablecer</b>, junto a este bot\xF3n, devuelve los dos campos a los valores predeterminados de los desarrolladores en un solo paso de deshacer\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/performance/level-budget\"><color=#59A6FF>Lo que un nivel puede permitirse</color></link>"
+    m_Localized: "Cu\xE1ndo deja de generar part\xEDculas el emisor. Desactivado, genera mientras viva el objeto, que es el caso habitual\n\n<color=#D4B483>Fotograma de parada</color> cuenta desde el inicio del tramo del propio objeto, no desde la l\xEDnea de tiempo del nivel. Las part\xEDculas ya vivas terminan su tiempo de vida, as\xED que la imagen se desvanece en lugar de cortarse\n\n<b>Restablecer</b>, junto a este bot\xF3n, devuelve los dos campos a los valores predeterminados de los desarrolladores en un solo paso de deshacer\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/performance/level-budget\"><color=#59A6FF>Lo que un nivel puede permitirse</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369942827008
@@ -13209,7 +13209,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352964
-    m_Localized: "Cu\xE1ntas part\xEDculas existen, cu\xE1nto viven y con qu\xE9 se dibujan. C\xF3mo se mueven es <link=\"hint_editor_inspector-effect_forces\"><color=#59A6FF>Fuerzas</color></link>\n\n<color=#D4B483>Cantidad de part\xEDculas</color> es el control principal del coste: un emisor cuesta m\xE1s o menos la cantidad por <color=#D4B483>L\xEDmites del tiempo de vida</color>. <color=#D4B483>Forma</color> y <color=#D4B483>Textura</color> pueden quedar vac\xEDas - una part\xEDcula sin textura es el caso barato\n\n<color=#E8B04B><b>Advertencia:</b></color> la cantidad tiene un tope de 1024, y el grafo paga cada fotograma por toda su capacidad, no solo por las part\xEDculas vivas. Pide tantas como necesites\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/performance/level-budget\"><color=#59A6FF>Lo que un nivel puede permitirse</color></link>"
+    m_Localized: "Cu\xE1ntas part\xEDculas existen, cu\xE1nto viven y con qu\xE9 se dibujan. C\xF3mo se mueven es <link=\"hint_editor_inspector-effect_forces\"><color=#59A6FF>Fuerzas</color></link>\n\n<color=#D4B483>Cantidad de part\xEDculas</color> es el control principal del coste: un emisor cuesta m\xE1s o menos la cantidad por <color=#D4B483>L\xEDmites del tiempo de vida</color>. <color=#D4B483>Forma</color> y <color=#D4B483>Textura</color> pueden quedar vac\xEDas - una part\xEDcula sin textura es el caso barato\n\n<color=#E8B04B><b>Advertencia:</b></color> la cantidad tiene un tope de 1024, y el grafo paga cada fotograma por toda su capacidad, no solo por las part\xEDculas vivas. Pide tantas como necesites\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/performance/level-budget\"><color=#59A6FF>Lo que un nivel puede permitirse</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352963
@@ -13261,7 +13261,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352973
-    m_Localized: "Todo lo que mueve una part\xEDcula despu\xE9s de nacer. D\xF3nde empieza es <link=\"hint_editor_inspector-effect_shape\"><color=#59A6FF>Forma</color></link>\n\nLos pares de valores <color=#D4B483>iniciales</color> se sortean una vez al nacer, por part\xEDcula. Todo lo dem\xE1s act\xFAa de forma continua durante toda la vida de la part\xEDcula, y <color=#D4B483>Fuerza lineal</color> es una aceleraci\xF3n, as\xED que se acumula\n\n<color=#5EC8C8><b>Consejo:</b></color> <color=#D4B483>Velocidad de movimiento</color> multiplica todo el resultado, as\xED que un efecto terminado se puede frenar o acelerar sin volver a configurar el resto\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Composici\xF3n</color></link>"
+    m_Localized: "Todo lo que mueve una part\xEDcula despu\xE9s de nacer. D\xF3nde empieza es <link=\"hint_editor_inspector-effect_shape\"><color=#59A6FF>Forma</color></link>\n\nLos pares de valores <color=#D4B483>iniciales</color> se sortean una vez al nacer, por part\xEDcula. Todo lo dem\xE1s act\xFAa de forma continua durante toda la vida de la part\xEDcula, y <color=#D4B483>Fuerza lineal</color> es una aceleraci\xF3n, as\xED que se acumula\n\n<color=#5EC8C8><b>Consejo:</b></color> <color=#D4B483>Velocidad de movimiento</color> multiplica todo el resultado, as\xED que un efecto terminado se puede frenar o acelerar sin volver a configurar el resto\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Composici\xF3n</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352972
@@ -13297,7 +13297,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353011
-    m_Localized: "Qu\xE9 tama\xF1o tiene una part\xEDcula a lo largo de su vida, en las mismas cinco variantes que <link=\"hint_editor_inspector-effect_angle\"><color=#59A6FF>\xC1ngulo</color></link>. <color=#D4B483>Curva X</color> y <color=#D4B483>Curva Y</color> se leen por separado, as\xED que una part\xEDcula puede estirarse mientras encoge\n\n<color=#E8B04B><b>Advertencia:</b></color> la fila bajo las curvas se reutiliza: en Valor y Aleatorio es el propio tama\xF1o, en Por velocidad es la ventana de velocidades. La etiqueta de al lado dice cu\xE1l\n\n<b>Restablecer</b>, junto a este bot\xF3n, tambi\xE9n restablece <color=#D4B483>Tipo</color>, y con \xE9l se van las dos curvas y el par aleatorio\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad</color></link>"
+    m_Localized: "Qu\xE9 tama\xF1o tiene una part\xEDcula a lo largo de su vida, en las mismas cinco variantes que <link=\"hint_editor_inspector-effect_angle\"><color=#59A6FF>\xC1ngulo</color></link>. <color=#D4B483>Curva X</color> y <color=#D4B483>Curva Y</color> se leen por separado, as\xED que una part\xEDcula puede estirarse mientras encoge\n\n<color=#E8B04B><b>Advertencia:</b></color> la fila bajo las curvas se reutiliza: en Valor y Aleatorio es el propio tama\xF1o, en Por velocidad es la ventana de velocidades. La etiqueta de al lado dice cu\xE1l\n\n<b>Restablecer</b>, junto a este bot\xF3n, tambi\xE9n restablece <color=#D4B483>Tipo</color>, y con \xE9l se van las dos curvas y el par aleatorio\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997353010
@@ -13369,7 +13369,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352986
-    m_Localized: "El volumen de emisi\xF3n: un punto, un anillo, una caja, un segmento, un cono o un toro. Solo decide d\xF3nde empieza una part\xEDcula, lo que pasa despu\xE9s es <link=\"hint_editor_inspector-effect_forces\"><color=#59A6FF>Fuerzas</color></link>\n\nCambiar <color=#D4B483>Tipo</color> cambia las filas de abajo, y las filas se comparten entre tipos. <color=#D4B483>Arco</color> va en radianes, y menos de una vuelta completa forma un abanico\n\n<color=#5EC8C8><b>Consejo:</b></color> <b>Apertura</b> en Bucle da el cl\xE1sico emisor giratorio\n\n<b>Restablecer</b>, junto a este bot\xF3n, tambi\xE9n restablece <color=#D4B483>Tipo</color>, y con \xE9l se va la forma\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Composici\xF3n</color></link>"
+    m_Localized: "El volumen de emisi\xF3n: un punto, un anillo, una caja, un segmento, un cono o un toro. Solo decide d\xF3nde empieza una part\xEDcula, lo que pasa despu\xE9s es <link=\"hint_editor_inspector-effect_forces\"><color=#59A6FF>Fuerzas</color></link>\n\nCambiar <color=#D4B483>Tipo</color> cambia las filas de abajo, y las filas se comparten entre tipos. <color=#D4B483>Arco</color> va en radianes, y menos de una vuelta completa forma un abanico\n\n<color=#5EC8C8><b>Consejo:</b></color> <b>Apertura</b> en Bucle da el cl\xE1sico emisor giratorio\n\n<b>Restablecer</b>, junto a este bot\xF3n, tambi\xE9n restablece <color=#D4B483>Tipo</color>, y con \xE9l se va la forma\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Composici\xF3n</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352985
@@ -13377,7 +13377,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185926
-    m_Localized: "<b>Se muestran a la vez todas las pistas que toca la selecci\xF3n</b>, no solo la \xFAltima en la que hiciste clic. Un valor vac\xEDo significa que los fotogramas clave seleccionados <b>no coinciden</b> en \xE9l\n\n<color=#5EC8C8><b>Consejo:</b></color> <b>Suavizado</b> act\xFAa sobre todas las pistas y se confirma como <b>un solo paso de deshacer</b>\n\n<color=#B48CE0><b>Conviene saber:</b></color> <b>Fotograma</b> se bloquea cuando hay varios fotogramas clave seleccionados - un solo n\xFAmero los juntar\xEDa en un fotograma. Arr\xE1stralos en la l\xEDnea de tiempo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>"
+    m_Localized: "<b>Se muestran a la vez todas las pistas que toca la selecci\xF3n</b>, no solo la \xFAltima en la que hiciste clic. Un valor vac\xEDo significa que los fotogramas clave seleccionados <b>no coinciden</b> en \xE9l\n\n<color=#5EC8C8><b>Consejo:</b></color> <b>Suavizado</b> act\xFAa sobre todas las pistas y se confirma como <b>un solo paso de deshacer</b>\n\n<color=#B48CE0><b>Conviene saber:</b></color> <b>Fotograma</b> se bloquea cuando hay varios fotogramas clave seleccionados - un solo n\xFAmero los juntar\xEDa en un fotograma. Arr\xE1stralos en la l\xEDnea de tiempo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185925
@@ -13385,7 +13385,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185924
-    m_Localized: "Los campos propios del objeto seleccionado. Todos los tipos muestran los campos comunes del objeto vac\xEDo, y los objetos Forma, Efecto, Texto y Prefab a\xF1aden los suyos debajo\n\n<b>Activo</b> desactiva tanto el renderizado <i>como</i> la colisi\xF3n, y los hijos lo heredan: un objeto oculto aqu\xED no puede matar al jugador\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> <b>Capa</b> es relativa al padre. La capa global de solo lectura que hay al lado es la que usa el renderizador\n\n<color=#5EC8C8><b>Consejo:</b></color> editar un campo de un objeto que viene de un prefab registra una <b>sobrescritura por instancia</b> - la casilla de al lado la muestra y la revierte\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>"
+    m_Localized: "Los campos propios del objeto seleccionado. Todos los tipos muestran los campos comunes del objeto vac\xEDo, y los objetos Forma, Efecto, Texto y Prefab a\xF1aden los suyos debajo\n\n<b>Activo</b> desactiva tanto el renderizado <i>como</i> la colisi\xF3n, y los hijos lo heredan: un objeto oculto aqu\xED no puede matar al jugador\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> <b>Capa</b> es relativa al padre. La capa global de solo lectura que hay al lado es la que usa el renderizador\n\n<color=#5EC8C8><b>Consejo:</b></color> editar un campo de un objeto que viene de un prefab registra una <b>sobrescritura por instancia</b> - la casilla de al lado la muestra y la revierte\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185923
@@ -13393,7 +13393,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28642281606078488
-    m_Localized: "Lo que los objetos seleccionados <b>son</b> en el fotograma actual, le\xEDdo de la simulaci\xF3n en marcha y no de lo que creaste\n\nEl cuadrado al final de una fila es el estado de fotograma clave del campo: azul - un fotograma clave en este fotograma (haz clic en el cuadrado para seleccionarlo), \xE1mbar - interpolado entre fotogramas clave, gris - fuera de los fotogramas clave, el valor se mantiene, hueco - sin fotogramas clave, se usa el predeterminado. Las flechas llevan el cabezal al fotograma clave anterior o al siguiente\n\nBajo la l\xEDnea est\xE1n los valores compuestos - la capa sumada, la marca Activo heredada y la transformaci\xF3n compuesta con los padres. Ning\xFAn fotograma clave los fija, as\xED que no llevan indicador\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/object-properties\"><color=#59A6FF>Propiedades del objeto</color></link>"
+    m_Localized: "Lo que los objetos seleccionados <b>son</b> en el fotograma actual, le\xEDdo de la simulaci\xF3n en marcha y no de lo que creaste\n\nEl cuadrado al final de una fila es el estado de fotograma clave del campo: azul - un fotograma clave en este fotograma (haz clic en el cuadrado para seleccionarlo), \xE1mbar - interpolado entre fotogramas clave, gris - fuera de los fotogramas clave, el valor se mantiene, hueco - sin fotogramas clave, se usa el predeterminado. Las flechas llevan el cabezal al fotograma clave anterior o al siguiente\n\nBajo la l\xEDnea est\xE1n los valores compuestos - la capa sumada, la marca Activo heredada y la transformaci\xF3n compuesta con los padres. Ning\xFAn fotograma clave los fija, as\xED que no llevan indicador\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/object-properties\"><color=#59A6FF>Propiedades del objeto</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 28642281606078487
@@ -13409,7 +13409,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219146
-    m_Localized: "Con qu\xE9 <b>choca</b> este objeto - y es una elecci\xF3n aparte de lo que dibuja\n\n<color=#B48CE0><b>Conviene saber:</b></color> ninguno se deriva del otro, y es a prop\xF3sito: un rayo de aviso que se dibuja pero no hace da\xF1o, un hitbox m\xE1s simple que el dibujo que protege y un muro invisible son contenido normal, no trucos\n\n<color=#5EC8C8><b>Consejo:</b></color> los dos campos eligen de las mismas dos colecciones, as\xED que una forma creada por un nivel puede servir para uno, para el otro o para ambos\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
+    m_Localized: "Con qu\xE9 <b>choca</b> este objeto - y es una elecci\xF3n aparte de lo que dibuja\n\n<color=#B48CE0><b>Conviene saber:</b></color> ninguno se deriva del otro, y es a prop\xF3sito: un rayo de aviso que se dibuja pero no hace da\xF1o, un hitbox m\xE1s simple que el dibujo que protege y un muro invisible son contenido normal, no trucos\n\n<color=#5EC8C8><b>Consejo:</b></color> los dos campos eligen de las mismas dos colecciones, as\xED que una forma creada por un nivel puede servir para uno, para el otro o para ambos\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219145
@@ -13417,7 +13417,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219150
-    m_Localized: "C\xF3mo llega el valor a este fotograma clave desde el anterior\n\n<color=#B48CE0><b>Conviene saber:</b></color> el suavizado pertenece al lado <b>de entrada</b> de un fotograma clave, as\xED que el primer fotograma clave de una pista no tiene desde d\xF3nde suavizar y su elecci\xF3n no se nota\n\n<color=#5EC8C8><b>Consejo:</b></color> con varios fotogramas clave seleccionados, la elecci\xF3n se aplica a todos como <b>un solo paso de deshacer</b>, incluso entre pistas y objetos distintos. Una elecci\xF3n vac\xEDa significa que no coinciden\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/keyframes-and-easing\"><color=#59A6FF>Fotogramas clave y suavizado</color></link>"
+    m_Localized: "C\xF3mo llega el valor a este fotograma clave desde el anterior\n\n<color=#B48CE0><b>Conviene saber:</b></color> el suavizado pertenece al lado <b>de entrada</b> de un fotograma clave, as\xED que el primer fotograma clave de una pista no tiene desde d\xF3nde suavizar y su elecci\xF3n no se nota\n\n<color=#5EC8C8><b>Consejo:</b></color> con varios fotogramas clave seleccionados, la elecci\xF3n se aplica a todos como <b>un solo paso de deshacer</b>, incluso entre pistas y objetos distintos. Una elecci\xF3n vac\xEDa significa que no coinciden\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/keyframes-and-easing\"><color=#59A6FF>Fotogramas clave y suavizado</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219149
@@ -13429,7 +13429,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219142
-    m_Localized: "Orden de dibujo, <b>relativo al padre</b> y no absoluto\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> el renderizador usa este n\xFAmero m\xE1s el de cada ancestro, que se muestra en solo lectura en <b>Global</b> m\xE1s abajo. Cambiar de padre cambia d\xF3nde se dibuja un objeto aunque este n\xFAmero no cambie\n\n<color=#B48CE0><b>Conviene saber:</b></color> los valores aleatorios dependen de la capa efectiva, as\xED que mover un objeto en la jerarqu\xEDa vuelve a sortearlos\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>"
+    m_Localized: "Orden de dibujo, <b>relativo al padre</b> y no absoluto\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> el renderizador usa este n\xFAmero m\xE1s el de cada ancestro, que se muestra en solo lectura en <b>Global</b> m\xE1s abajo. Cambiar de padre cambia d\xF3nde se dibuja un objeto aunque este n\xFAmero no cambie\n\n<color=#B48CE0><b>Conviene saber:</b></color> los valores aleatorios dependen de la capa efectiva, as\xED que mover un objeto en la jerarqu\xEDa vuelve a sortearlos\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219141
@@ -13445,7 +13445,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219148
-    m_Localized: "Qu\xE9 ruta de renderizado sigue este objeto\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> <b>Auto</b> decide una sola vez, al cargar el nivel, y nunca cambia el aspecto del nivel: todo lo que no puede demostrar que es opaco a partir del alfa pasa a ser transparente\n\n<color=#5EC8C8><b>Consejo:</b></color> la etiqueta junto a este campo muestra en qu\xE9 se resolvi\xF3 Auto de verdad, le\xEDdo directamente de los datos del renderizador\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/performance/level-budget\"><color=#59A6FF>El presupuesto del nivel</color></link>"
+    m_Localized: "Qu\xE9 ruta de renderizado sigue este objeto\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> <b>Auto</b> decide una sola vez, al cargar el nivel, y nunca cambia el aspecto del nivel: todo lo que no puede demostrar que es opaco a partir del alfa pasa a ser transparente\n\n<color=#5EC8C8><b>Consejo:</b></color> la etiqueta junto a este campo muestra en qu\xE9 se resolvi\xF3 Auto de verdad, le\xEDdo directamente de los datos del renderizador\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/performance/level-budget\"><color=#59A6FF>El presupuesto del nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219147
@@ -13453,7 +13453,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219144
-    m_Localized: "Lo que <b>dibuja</b> este objeto\n\n<color=#B48CE0><b>Conviene saber:</b></color> una forma es geometr\xEDa real encajada en su recuadro, con exactamente 1 en su eje m\xE1s largo, as\xED que el rect\xE1ngulo del objeto es lo que aparece en pantalla. El juego genera unas 500, y un nivel puede a\xF1adir las suyas\n\n<color=#5EC8C8><b>Consejo:</b></color> dejarlo vac\xEDo es v\xE1lido: un objeto que no dibuja nada pero tiene un colisionador es un muro invisible\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
+    m_Localized: "Lo que <b>dibuja</b> este objeto\n\n<color=#B48CE0><b>Conviene saber:</b></color> una forma es geometr\xEDa real encajada en su recuadro, con exactamente 1 en su eje m\xE1s largo, as\xED que el rect\xE1ngulo del objeto es lo que aparece en pantalla. El juego genera unas 500, y un nivel puede a\xF1adir las suyas\n\n<color=#5EC8C8><b>Consejo:</b></color> dejarlo vac\xEDo es v\xE1lido: un objeto que no dibuja nada pero tiene un colisionador es un muro invisible\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219143
@@ -13461,7 +13461,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219140
-    m_Localized: "Cu\xE1ndo existe este objeto, como rango semiabierto: el fotograma inicial entra, el final no. Un objeto que termina en 20 y otro que empieza en 20 nunca se dibujan los dos en ese fotograma\n\n<color=#B48CE0><b>Conviene saber:</b></color> el tramo de un hijo tiene que quedar dentro del de su padre, pero eso se resuelve al leer y nunca se guarda. Encoge un padre y sus hijos se recortan, vuelve a agrandarlo y regresan. Un objeto ra\xEDz que pasa del final del nivel simplemente nunca se reproduce\n\nLas <b>anclas</b> hacen que un borde siga al borde del padre, y deciden lo que se reproduce: un hijo anclado se estira con un padre que crece. Su animaci\xF3n conserva los tiempos que fijaste\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/frames-and-time\"><color=#59A6FF>Fotogramas, tiempo y duraci\xF3n de un nivel</color></link>"
+    m_Localized: "Cu\xE1ndo existe este objeto, como rango semiabierto: el fotograma inicial entra, el final no. Un objeto que termina en 20 y otro que empieza en 20 nunca se dibujan los dos en ese fotograma\n\n<color=#B48CE0><b>Conviene saber:</b></color> el tramo de un hijo tiene que quedar dentro del de su padre, pero eso se resuelve al leer y nunca se guarda. Encoge un padre y sus hijos se recortan, vuelve a agrandarlo y regresan. Un objeto ra\xEDz que pasa del final del nivel simplemente nunca se reproduce\n\nLas <b>anclas</b> hacen que un borde siga al borde del padre, y deciden lo que se reproduce: un hijo anclado se estira con un padre que crece. Su animaci\xF3n conserva los tiempos que fijaste\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/frames-and-time\"><color=#59A6FF>Fotogramas, tiempo y duraci\xF3n de un nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219139
@@ -13473,7 +13473,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24607389016645638
-    m_Localized: "Guarda este nivel fuera del juego - como carpeta o como un solo archivo comprimido. Todo lo que usa el nivel viaja con \xE9l, incluida una canci\xF3n de fuera de la carpeta del nivel\n\nUn <b>.zip</b> normal se abre en el Explorador de Windows sin instalar nada. Las opciones con contrase\xF1a no: <b>+ contrase\xF1a</b> se abre en 7-Zip o en cualquier otro programa de compresi\xF3n, <b>(gpg)</b> se abre con gpg\n\n<color=#5EC8C8><b>Consejo:</b></color> lo que no pudo viajar - un recurso detr\xE1s de una URL, un archivo al que nada hace referencia - aparece despu\xE9s en el informe\n\n<color=#E8B04B><b>Advertencia:</b></color> una contrase\xF1a no es DRM. Quien tenga el archivo y la contrase\xF1a siempre puede abrirlo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/sharing-by-hand\"><color=#59A6FF>Compartir un nivel a mano</color></link>"
+    m_Localized: "Guarda este nivel fuera del juego - como carpeta o como un solo archivo comprimido. Todo lo que usa el nivel viaja con \xE9l, incluida una canci\xF3n de fuera de la carpeta del nivel\n\nUn <b>.zip</b> normal se abre en el Explorador de Windows sin instalar nada. Las opciones con contrase\xF1a no: <b>+ contrase\xF1a</b> se abre en 7-Zip o en cualquier otro programa de compresi\xF3n, <b>(gpg)</b> se abre con gpg\n\n<color=#5EC8C8><b>Consejo:</b></color> lo que no pudo viajar - un recurso detr\xE1s de una URL, un archivo al que nada hace referencia - aparece despu\xE9s en el informe\n\n<color=#E8B04B><b>Advertencia:</b></color> una contrase\xF1a no es DRM. Quien tenga el archivo y la contrase\xF1a siempre puede abrirlo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/sharing-by-hand\"><color=#59A6FF>Compartir un nivel a mano</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 24607389016645637
@@ -13481,7 +13481,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24607389016645640
-    m_Localized: "Cifra el documento de este nivel en disco, as\xED que al abrir el nivel se pide una contrase\xF1a. Los metadatos, la portada y los medios siguen siendo legibles, as\xED que la tarjeta del nivel se muestra igualmente\n\nLa contrase\xF1a se pide una vez por sesi\xF3n y solo se guarda en memoria. Para quitar la protecci\xF3n, deja el campo vac\xEDo y haz clic en <b>Aplicar</b>\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> una contrase\xF1a olvidada no se puede recuperar. No se guarda ninguna clave en ning\xFAn sitio\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/export-and-protection\"><color=#59A6FF>Exportaci\xF3n y protecci\xF3n</color></link>"
+    m_Localized: "Cifra el documento de este nivel en disco, as\xED que al abrir el nivel se pide una contrase\xF1a. Los metadatos, la portada y los medios siguen siendo legibles, as\xED que la tarjeta del nivel se muestra igualmente\n\nLa contrase\xF1a se pide una vez por sesi\xF3n y solo se guarda en memoria. Para quitar la protecci\xF3n, deja el campo vac\xEDo y haz clic en <b>Aplicar</b>\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> una contrase\xF1a olvidada no se puede recuperar. No se guarda ninguna clave en ning\xFAn sitio\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/export-and-protection\"><color=#59A6FF>Exportaci\xF3n y protecci\xF3n</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 24607389016645639
@@ -13489,7 +13489,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 34421009086930945
-    m_Localized: "Desactivado - solo la colocaci\xF3n que se\xF1alaste deja de seguir a su plantilla. Un prefab colocado dentro conserva su propio v\xEDnculo, as\xED que editar esa plantilla interior sigue llegando a este nivel. Es el valor predeterminado\n\nActivado - tambi\xE9n se aplana todo lo anidado, y nada en el nivel queda vinculado a esas plantillas interiores, a ninguna profundidad\n\nLas plantillas en s\xED se quedan en el nivel en cualquier caso, y un aplanado es un solo paso de deshacer\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/prefab-mode\"><color=#59A6FF>Modo prefab</color></link>"
+    m_Localized: "Desactivado - solo la colocaci\xF3n que se\xF1alaste deja de seguir a su plantilla. Un prefab colocado dentro conserva su propio v\xEDnculo, as\xED que editar esa plantilla interior sigue llegando a este nivel. Es el valor predeterminado\n\nActivado - tambi\xE9n se aplana todo lo anidado, y nada en el nivel queda vinculado a esas plantillas interiores, a ninguna profundidad\n\nLas plantillas en s\xED se quedan en el nivel en cualquier caso, y un aplanado es un solo paso de deshacer\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/prefab-mode\"><color=#59A6FF>Modo prefab</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 34421009086930944
@@ -13497,7 +13497,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185932
-    m_Localized: "<color=#E86A5A><b>Precauci\xF3n:</b></color> est\xE1s editando una <b>plantilla</b> de prefab, no una colocaci\xF3n suya. Al guardar, el cambio llega a todas las colocaciones que usan esta plantilla\n\nLo que editas aqu\xED no registra sobrescrituras por instancia. Una sobrescritura solo surge al editar el objeto de una colocaci\xF3n fuera de este modo\n\n<color=#5EC8C8><b>Consejo:</b></color> una colocaci\xF3n dentro de esta plantilla abre su propia plantilla encima, y \"Guardar y cerrar\" te devuelve aqu\xED. El anidamiento se detiene en 8 niveles\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "<color=#E86A5A><b>Precauci\xF3n:</b></color> est\xE1s editando una <b>plantilla</b> de prefab, no una colocaci\xF3n suya. Al guardar, el cambio llega a todas las colocaciones que usan esta plantilla\n\nLo que editas aqu\xED no registra sobrescrituras por instancia. Una sobrescritura solo surge al editar el objeto de una colocaci\xF3n fuera de este modo\n\n<color=#5EC8C8><b>Consejo:</b></color> una colocaci\xF3n dentro de esta plantilla abre su propia plantilla encima, y \"Guardar y cerrar\" te devuelve aqu\xED. El anidamiento se detiene en 8 niveles\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185931
@@ -13505,7 +13505,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185945
-    m_Localized: "Dos modos. <b>Ejecutar comando</b> encuentra cualquier acci\xF3n del editor por su nombre - las mismas acciones que ejecutan la barra de herramientas y los men\xFAs contextuales. <b>Buscar contenido</b> encuentra los objetos del \xE1mbito actual y las pistas de audio\n\n<color=#B48CE0><b>Conviene saber:</b></color> los recursos no est\xE1n en ning\xFAn modo: cada uno se elige desde el campo que lo necesita\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/speed-and-shortcuts\"><color=#59A6FF>Velocidad y atajos</color></link>"
+    m_Localized: "Dos modos. <b>Ejecutar comando</b> encuentra cualquier acci\xF3n del editor por su nombre - las mismas acciones que ejecutan la barra de herramientas y los men\xFAs contextuales. <b>Buscar contenido</b> encuentra los objetos del \xE1mbito actual y las pistas de audio\n\n<color=#B48CE0><b>Conviene saber:</b></color> los recursos no est\xE1n en ning\xFAn modo: cada uno se elige desde el campo que lo necesita\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/speed-and-shortcuts\"><color=#59A6FF>Velocidad y atajos</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185944
@@ -13517,7 +13517,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185938
-    m_Localized: "Apunta este color a una <b>ranura del tema del nivel</b> en lugar de a un valor fijo. Cuando el tema cambia, todo lo que hace referencia a la ranura cambia de color a la vez\n\n<color=#5EC8C8><b>Consejo:</b></color> las muestras ense\xF1an la paleta tal como est\xE1 en el fotograma clave que est\xE1s editando, no en el cabezal. Para elegir seg\xFAn un aspecto posterior, edita un fotograma clave que est\xE9 m\xE1s adelante\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Color, temas y posprocesado</color></link>"
+    m_Localized: "Apunta este color a una <b>ranura del tema del nivel</b> en lugar de a un valor fijo. Cuando el tema cambia, todo lo que hace referencia a la ranura cambia de color a la vez\n\n<color=#5EC8C8><b>Consejo:</b></color> las muestras ense\xF1an la paleta tal como est\xE1 en el fotograma clave que est\xE1s editando, no en el cabezal. Para elegir seg\xFAn un aspecto posterior, edita un fotograma clave que est\xE9 m\xE1s adelante\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Color, temas y posprocesado</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185937
@@ -13525,7 +13525,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991626
-    m_Localized: "Las pistas de audio del nivel con sus formas de onda, para que alinees el contenido con lo que oyes\n\n<color=#5EC8C8><b>Consejo:</b></color> <b>Encajar pista</b> en el inspector cambia la longitud de una pista a la longitud real de su clip. No est\xE1 disponible sin clip ni con velocidad 0\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> el control deslizante <b>Volumen</b> del inspector es el fader de la pista. El volumen con fotogramas clave es una pista Volumen aparte en la l\xEDnea de tiempo local, y los dos se multiplican al reproducir\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Las pistas de audio del nivel con sus formas de onda, para que alinees el contenido con lo que oyes\n\n<color=#5EC8C8><b>Consejo:</b></color> <b>Encajar pista</b> en el inspector cambia la longitud de una pista a la longitud real de su clip. No est\xE1 disponible sin clip ni con velocidad 0\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> el control deslizante <b>Volumen</b> del inspector es el fader de la pista. El volumen con fotogramas clave es una pista Volumen aparte en la l\xEDnea de tiempo local, y los dos se multiplican al reproducir\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991625
@@ -13533,7 +13533,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185920
-    m_Localized: "Fotogramas clave de todo el nivel que no pertenecen a ning\xFAn objeto:\n- posici\xF3n, rotaci\xF3n, zoom, pivote y sacudida de la c\xE1mara\n- marcadores y checkpoints\n- el l\xEDmite de pantalla\n- fondo y tema\n- todos los efectos de posprocesado\n- la visibilidad, el control, la colisi\xF3n, el tama\xF1o y la velocidad del jugador\n\n<color=#B48CE0><b>Conviene saber:</b></color> el carril <b>Pulso</b> es aqu\xED la excepci\xF3n. Sus elementos tienen un tramo, as\xED que es el \xFAnico carril sobre el que act\xFAan Bordes y Tijeras\n\n<color=#5EC8C8><b>Consejo:</b></color> un color puede apuntar al tema del nivel en lugar de tener un valor fijo. As\xED un solo cambio de tema lo recolorea todo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Composici\xF3n y c\xE1mara</color></link>"
+    m_Localized: "Fotogramas clave de todo el nivel que no pertenecen a ning\xFAn objeto:\n- posici\xF3n, rotaci\xF3n, zoom, pivote y sacudida de la c\xE1mara\n- marcadores y checkpoints\n- el l\xEDmite de pantalla\n- fondo y tema\n- todos los efectos de posprocesado\n- la visibilidad, el control, la colisi\xF3n, el tama\xF1o y la velocidad del jugador\n\n<color=#B48CE0><b>Conviene saber:</b></color> el carril <b>Pulso</b> es aqu\xED la excepci\xF3n. Sus elementos tienen un tramo, as\xED que es el \xFAnico carril sobre el que act\xFAan Bordes y Tijeras\n\n<color=#5EC8C8><b>Consejo:</b></color> un color puede apuntar al tema del nivel en lugar de tener un valor fijo. As\xED un solo cambio de tema lo recolorea todo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Composici\xF3n y c\xE1mara</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991627
@@ -13541,7 +13541,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991622
-    m_Localized: "Un clip por objeto, y el carril en el que est\xE1 es su <b>capa</b>. Un clip es el <b>tramo</b> del objeto: los fotogramas 10-19 terminan justo donde empieza un clip que arranca en 20\n\n<color=#B48CE0><b>Conviene saber:</b></color> un hijo solo se reproduce dentro del tramo de su padre, pero no se recorta nada de lo que creaste. Vuelve a agrandar el padre y el hijo regresa\n\n<color=#5EC8C8><b>Consejo:</b></color> <b>Selecci\xF3n</b> elige y arrastra, <b>Bordes</b> mueve un borde, <b>Tijeras</b> divide un clip en el cursor. Haz clic derecho en un espacio vac\xEDo para abrir el men\xFA\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>, <link=\"https://bullethero.space/es/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Composici\xF3n y c\xE1mara</color></link>"
+    m_Localized: "Un clip por objeto, y el carril en el que est\xE1 es su <b>capa</b>. Un clip es el <b>tramo</b> del objeto: los fotogramas 10-19 terminan justo donde empieza un clip que arranca en 20\n\n<color=#B48CE0><b>Conviene saber:</b></color> un hijo solo se reproduce dentro del tramo de su padre, pero no se recorta nada de lo que creaste. Vuelve a agrandar el padre y el hijo regresa\n\n<color=#5EC8C8><b>Consejo:</b></color> <b>Selecci\xF3n</b> elige y arrastra, <b>Bordes</b> mueve un borde, <b>Tijeras</b> divide un clip en el cursor. Haz clic derecho en un espacio vac\xEDo para abrir el men\xFA\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>, <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/composition-and-camera\"><color=#59A6FF>Composici\xF3n y c\xE1mara</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991621
@@ -13549,7 +13549,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991624
-    m_Localized: "Fotogramas clave del <b>objeto seleccionado</b>, un carril por pista. Los fotogramas se cuentan desde el inicio del tramo del objeto, as\xED que mover el objeto mueve con \xE9l toda su animaci\xF3n\n\n<color=#B48CE0><b>Conviene saber:</b></color> una <b>pista vac\xEDa es un dato v\xE1lido</b>. Usa el valor predeterminado, por eso un objeto nuevo no anima nada hasta que a\xF1ades un fotograma clave\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>"
+    m_Localized: "Fotogramas clave del <b>objeto seleccionado</b>, un carril por pista. Los fotogramas se cuentan desde el inicio del tramo del objeto, as\xED que mover el objeto mueve con \xE9l toda su animaci\xF3n\n\n<color=#B48CE0><b>Conviene saber:</b></color> una <b>pista vac\xEDa es un dato v\xE1lido</b>. Usa el valor predeterminado, por eso un objeto nuevo no anima nada hasta que a\xF1ades un fotograma clave\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/how-the-editor-thinks\"><color=#59A6FF>C\xF3mo piensa el editor</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991623
@@ -13557,7 +13557,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185922
-    m_Localized: "La l\xEDnea de tiempo propia del modo prefab, sobre los objetos de la <b>plantilla</b>. Su duraci\xF3n es la de la propia plantilla, no el tramo de alguna colocaci\xF3n\n\n<color=#E8B04B><b>Advertencia:</b></color> la selecci\xF3n no se comparte con el resto del editor. Lo que editas aqu\xED cambia la plantilla y se extiende a todas sus colocaciones\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "La l\xEDnea de tiempo propia del modo prefab, sobre los objetos de la <b>plantilla</b>. Su duraci\xF3n es la de la propia plantilla, no el tramo de alguna colocaci\xF3n\n\n<color=#E8B04B><b>Advertencia:</b></color> la selecci\xF3n no se comparte con el resto del editor. Lo que editas aqu\xED cambia la plantilla y se extiende a todas sus colocaciones\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185921
@@ -13581,7 +13581,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 38812179355394048
-    m_Localized: "Renderiza el nivel abierto en un video mediante el ffmpeg instalado en este equipo\n\n<color=#B48CE0><b>Conviene saber:</b></color> el renderizado es offline, fotograma a fotograma, as\xED que el video sale exacto por lento que sea el equipo. ffmpeg no forma parte del juego - inst\xE1lalo una vez y esta ventana lo encuentra. Tambi\xE9n puedes indicar el archivo a mano\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/video-export\"><color=#59A6FF>Exportaci\xF3n de video</color></link>"
+    m_Localized: "Renderiza el nivel abierto en un video mediante el ffmpeg instalado en este equipo\n\n<color=#B48CE0><b>Conviene saber:</b></color> el renderizado es offline, fotograma a fotograma, as\xED que el video sale exacto por lento que sea el equipo. ffmpeg no forma parte del juego - inst\xE1lalo una vez y esta ventana lo encuentra. Tambi\xE9n puedes indicar el archivo a mano\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/video-export\"><color=#59A6FF>Exportaci\xF3n de video</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 38823597001662465
@@ -13653,7 +13653,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326528
-    m_Localized: "Crea objetos que trazan la forma de una pista de audio, para que el nivel siga a la vista lo que se oye\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Crea objetos que trazan la forma de una pista de audio, para que el nivel siga a la vista lo que se oye\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983460966400
@@ -13661,7 +13661,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326530
-    m_Localized: "Coloca un destello en cada pulso. Los pulsos salen del mapa de pulsos del nivel, y de sus marcadores cuando no hay mapa - as\xED que lo que destella es exactamente lo que ves en la cuadr\xEDcula\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Ritmo y estructura</color></link>"
+    m_Localized: "Coloca un destello en cada pulso. Los pulsos salen del mapa de pulsos del nivel, y de sus marcadores cuando no hay mapa - as\xED que lo que destella es exactamente lo que ves en la cuadr\xEDcula\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Ritmo y estructura</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326529
@@ -13669,7 +13669,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326532
-    m_Localized: "Balas que se curvan hacia donde se espera que est\xE9 el jugador. La curva se define al crear el nivel, no se calcula durante la reproducci\xF3n: el resultado es id\xE9ntico en cualquier dispositivo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
+    m_Localized: "Balas que se curvan hacia donde se espera que est\xE9 el jugador. La curva se define al crear el nivel, no se calcula durante la reproducci\xF3n: el resultado es id\xE9ntico en cualquier dispositivo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326531
@@ -13677,7 +13677,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326534
-    m_Localized: "Un rayo que barre el campo. Su advertencia previa y su fase letal son objetos separados, as\xED la advertencia puede dibujarse sin que pueda matar\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
+    m_Localized: "Un rayo que barre el campo. Su advertencia previa y su fase letal son objetos separados, as\xED la advertencia puede dibujarse sin que pueda matar\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326533
@@ -13685,7 +13685,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326536
-    m_Localized: "Balas que caen sobre un \xE1rea durante un intervalo de tiempo. La densidad y la dispersi\xF3n son par\xE1metros. D\xF3nde cae cada una sale de la semilla del nivel, as\xED que una partida es reproducible\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
+    m_Localized: "Balas que caen sobre un \xE1rea durante un intervalo de tiempo. La densidad y la dispersi\xF3n son par\xE1metros. D\xF3nde cae cada una sale de la semilla del nivel, as\xED que una partida es reproducible\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326535
@@ -13693,7 +13693,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326538
-    m_Localized: "Balas emitidas a lo largo de un brazo giratorio, que forman el cl\xE1sico muro en espiral\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
+    m_Localized: "Balas emitidas a lo largo de un brazo giratorio, que forman el cl\xE1sico muro en espiral\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326537
@@ -13701,7 +13701,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326540
-    m_Localized: "Una fila de balas que avanzan juntas. El patr\xF3n b\xE1sico, y el que conviene leer primero: sus par\xE1metros dan nombre a las ideas que reutilizan los dem\xE1s generadores de balas\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
+    m_Localized: "Una fila de balas que avanzan juntas. El patr\xF3n b\xE1sico, y el que conviene leer primero: sus par\xE1metros dan nombre a las ideas que reutilizan los dem\xE1s generadores de balas\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/readability-and-fairness\"><color=#59A6FF>Legibilidad y justicia</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326539
@@ -13709,7 +13709,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326542
-    m_Localized: "Escribe los l\xEDmites orientativos del nivel - cu\xE1ntos objetos y efectos espera necesitar a la vez\n\n<color=#B48CE0><b>Conviene saber:</b></color> no cambia nada que se pueda ver. El motor lo usa para reservar los b\xFAferes de antemano en lugar de ampliarlos a mitad del nivel, que es de donde, si no, saldr\xEDa un tir\xF3n\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/performance/level-budget\"><color=#59A6FF>El presupuesto del nivel</color></link>"
+    m_Localized: "Escribe los l\xEDmites orientativos del nivel - cu\xE1ntos objetos y efectos espera necesitar a la vez\n\n<color=#B48CE0><b>Conviene saber:</b></color> no cambia nada que se pueda ver. El motor lo usa para reservar los b\xFAferes de antemano en lugar de ampliarlos a mitad del nivel, que es de donde, si no, saldr\xEDa un tir\xF3n\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/performance/level-budget\"><color=#59A6FF>El presupuesto del nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326541
@@ -13717,7 +13717,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326544
-    m_Localized: "Re\xFAne cada car\xE1cter que usa de verdad el texto del nivel y lo hornea, para que ning\xFAn glifo tenga que prepararse la primera vez que aparece\n\n<color=#7FC97F><b>Recomendaci\xF3n:</b></color> ejec\xFAtalo cuando el texto sea definitivo. Un car\xE1cter a\xF1adido despu\xE9s y no vuelto a hornear cuesta un tir\xF3n en el momento en que se muestra por primera vez\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Im\xE1genes y fuentes</color></link>"
+    m_Localized: "Re\xFAne cada car\xE1cter que usa de verdad el texto del nivel y lo hornea, para que ning\xFAn glifo tenga que prepararse la primera vez que aparece\n\n<color=#7FC97F><b>Recomendaci\xF3n:</b></color> ejec\xFAtalo cuando el texto sea definitivo. Un car\xE1cter a\xF1adido despu\xE9s y no vuelto a hornear cuesta un tir\xF3n en el momento en que se muestra por primera vez\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Im\xE1genes y fuentes</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326543
@@ -13725,7 +13725,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326546
-    m_Localized: "Repite una forma dentro de s\xED misma a escalas cada vez menores. La profundidad multiplica los objetos de forma exponencial, as\xED que s\xFAbela paso a paso\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Repite una forma dentro de s\xED misma a escalas cada vez menores. La profundidad multiplica los objetos de forma exponencial, as\xED que s\xFAbela paso a paso\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326545
@@ -13733,7 +13733,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326548
-    m_Localized: "Llena un rect\xE1ngulo con copias de una forma espaciadas por igual\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Llena un rect\xE1ngulo con copias de una forma espaciadas por igual\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326547
@@ -13741,7 +13741,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326556
-    m_Localized: "Coloca formas en los v\xE9rtices o en las aristas de un pol\xEDgono regular\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Coloca formas en los v\xE9rtices o en las aristas de un pol\xEDgono regular\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326555
@@ -13749,7 +13749,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326558
-    m_Localized: "Reparte copias alrededor de un c\xEDrculo. La base de la mayor\xEDa de los patrones sim\xE9tricos\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Reparte copias alrededor de un c\xEDrculo. La base de la mayor\xEDa de los patrones sim\xE9tricos\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326557
@@ -13757,7 +13757,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326560
-    m_Localized: "Reparte copias a lo largo de una espiral, con el radio y el \xE1ngulo avanzando a la vez\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Reparte copias a lo largo de una espiral, con el radio y el \xE1ngulo avanzando a la vez\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326559
@@ -13765,7 +13765,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24597904776749057
-    m_Localized: "Crea un nivel a partir de un archivo comprimido hecho por este juego - un .tar.gz o un .zip, cualquiera de los dos con contrase\xF1a opcional. El tipo se lee de los bytes, as\xED que un archivo comprimido renombrado se abre igual. Un archivo comprimido de una versi\xF3n anterior se migra al entrar\n\n<color=#E8B04B><b>Advertencia:</b></color> por defecto, el nivel importado recibe un ID propio, as\xED que no puede sobrescribir un nivel que ya est\xE9 en este equipo. Desactiva esa opci\xF3n solo para recuperar un nivel que este equipo ten\xEDa antes\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/generators\"><color=#59A6FF>Generadores</color></link>"
+    m_Localized: "Crea un nivel a partir de un archivo comprimido hecho por este juego - un .tar.gz o un .zip, cualquiera de los dos con contrase\xF1a opcional. El tipo se lee de los bytes, as\xED que un archivo comprimido renombrado se abre igual. Un archivo comprimido de una versi\xF3n anterior se migra al entrar\n\n<color=#E8B04B><b>Advertencia:</b></color> por defecto, el nivel importado recibe un ID propio, as\xED que no puede sobrescribir un nivel que ya est\xE9 en este equipo. Desactiva esa opci\xF3n solo para recuperar un nivel que este equipo ten\xEDa antes\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/generators\"><color=#59A6FF>Generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 24597904776749056
@@ -13773,7 +13773,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326552
-    m_Localized: "Empieza un nivel a partir de una pista: trae el audio, adapta la duraci\xF3n del nivel a la suya y te deja al principio de una l\xEDnea de tiempo vac\xEDa\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
+    m_Localized: "Empieza un nivel a partir de una pista: trae el audio, adapta la duraci\xF3n del nivel a la suya y te deja al principio de una l\xEDnea de tiempo vac\xEDa\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/preparing-the-track\"><color=#59A6FF>Preparar la pista de audio</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326551
@@ -13781,7 +13781,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326554
-    m_Localized: "Vac\xEDa el nivel por completo. Todo lo creado se elimina, por eso es el que conviene usar para empezar de cero en lugar de editar\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/first-level\"><color=#59A6FF>Tu primer nivel: la ruta</color></link>"
+    m_Localized: "Vac\xEDa el nivel por completo. Todo lo creado se elimina, por eso es el que conviene usar para empezar de cero en lugar de editar\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/first-level\"><color=#59A6FF>Tu primer nivel: la ruta</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326553
@@ -13853,7 +13853,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326562
-    m_Localized: "Convierte una imagen en objetos, uno por celda, as\xED un dibujo pasa a ser contenido del nivel que se puede animar como todo lo dem\xE1s\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Im\xE1genes y fuentes</color></link>"
+    m_Localized: "Convierte una imagen en objetos, uno por celda, as\xED un dibujo pasa a ser contenido del nivel que se puede animar como todo lo dem\xE1s\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Im\xE1genes y fuentes</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326561
@@ -13865,7 +13865,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23637247000567811
-    m_Localized: "Las condiciones bajo las que se ofrecen este nivel y sus recursos. <b>Las condiciones se registran por recurso</b>, as\xED que un nivel hecho de piezas prestadas dice exactamente qu\xE9 se tom\xF3 prestado y en qu\xE9 condiciones\n\n<color=#7FC97F><b>Recomendaci\xF3n:</b></color> l\xE9elas antes de reutilizar algo del nivel de otra persona\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/rights/licensing-basics\"><color=#59A6FF>Licencias: lo esencial en tres minutos</color></link>"
+    m_Localized: "Las condiciones bajo las que se ofrecen este nivel y sus recursos. <b>Las condiciones se registran por recurso</b>, as\xED que un nivel hecho de piezas prestadas dice exactamente qu\xE9 se tom\xF3 prestado y en qu\xE9 condiciones\n\n<color=#7FC97F><b>Recomendaci\xF3n:</b></color> l\xE9elas antes de reutilizar algo del nivel de otra persona\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/rights/licensing-basics\"><color=#59A6FF>Licencias: lo esencial en tres minutos</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23637247000567810
@@ -13877,7 +13877,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37418903649902592
-    m_Localized: "<b>Importar</b> trae entradas de una colecci\xF3n a este nivel, <b>Crear una colecci\xF3n</b> copia los recursos de este nivel a una nueva. Todo lo que necesita una entrada viene con ella, y una importaci\xF3n es un solo paso de deshacer\n\n<color=#E8B04B><b>Advertencia:</b></color> cuando el nivel ya contiene otra versi\xF3n de una entrada, el juego pregunta. Conserva la versi\xF3n del nivel o importa la de la colecci\xF3n como copia con un ID nuevo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/library-and-collections\"><color=#59A6FF>Biblioteca y colecciones</color></link>"
+    m_Localized: "<b>Importar</b> trae entradas de una colecci\xF3n a este nivel, <b>Crear una colecci\xF3n</b> copia los recursos de este nivel a una nueva. Todo lo que necesita una entrada viene con ella, y una importaci\xF3n es un solo paso de deshacer\n\n<color=#E8B04B><b>Advertencia:</b></color> cuando el nivel ya contiene otra versi\xF3n de una entrada, el juego pregunta. Conserva la versi\xF3n del nivel o importa la de la colecci\xF3n como copia con un ID nuevo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/library-and-collections\"><color=#59A6FF>Biblioteca y colecciones</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 37418903649902593
@@ -13893,7 +13893,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 26083461486862351
-    m_Localized: "En qu\xE9 orientaci\xF3n hay que sostener el dispositivo en este nivel\n\n<b>Horizontal</b> y <b>Vertical</b> giran el dispositivo del jugador durante el nivel y prevalecen sobre su propia configuraci\xF3n. En escritorio, un nivel vertical se juega entre franjas laterales, y as\xED es como debe verse\n\n<b>Sin especificar</b> deja la elecci\xF3n al jugador, y es una <b>afirmaci\xF3n</b> de que el nivel se lee bien en <b>las dos</b> orientaciones. No se reencuadra ni se escala nada para ello, as\xED que antes comprueba el nivel de las dos maneras\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/level-settings\"><color=#59A6FF>Configuraci\xF3n del nivel</color></link>"
+    m_Localized: "En qu\xE9 orientaci\xF3n hay que sostener el dispositivo en este nivel\n\n<b>Horizontal</b> y <b>Vertical</b> giran el dispositivo del jugador durante el nivel y prevalecen sobre su propia configuraci\xF3n. En escritorio, un nivel vertical se juega entre franjas laterales, y as\xED es como debe verse\n\n<b>Sin especificar</b> deja la elecci\xF3n al jugador, y es una <b>afirmaci\xF3n</b> de que el nivel se lee bien en <b>las dos</b> orientaciones. No se reencuadra ni se escala nada para ello, as\xED que antes comprueba el nivel de las dos maneras\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/level-settings\"><color=#59A6FF>Configuraci\xF3n del nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 26085495812382720
@@ -13909,7 +13909,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185950
-    m_Localized: "Duraci\xF3n en fotogramas, frecuencia de fotogramas y las dos semillas del nivel\n\n<color=#B48CE0><b>Conviene saber:</b></color> <b>los fotogramas se cuentan desde 1.</b> Un nivel de N fotogramas contiene los fotogramas 1 a N, y N+1 es el l\xEDmite final, no un fotograma\n\n<b>Semilla del nivel</b> es la propia del nivel y se puede deshacer. 0 significa \"una semilla nueva en cada partida\" y es el valor predeterminado\n\n<color=#5EC8C8><b>Consejo:</b></color> <b>Semilla de ejecuci\xF3n</b> muestra lo que resolvi\xF3 esta sesi\xF3n del editor. <i>Regenerar</i> saca una nueva solo para la sesi\xF3n - no se escribe nada y nada entra en el historial de deshacer\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/frames-and-time\"><color=#59A6FF>Fotogramas, tiempo y duraci\xF3n de un nivel</color></link>"
+    m_Localized: "Duraci\xF3n en fotogramas, frecuencia de fotogramas y las dos semillas del nivel\n\n<color=#B48CE0><b>Conviene saber:</b></color> <b>los fotogramas se cuentan desde 1.</b> Un nivel de N fotogramas contiene los fotogramas 1 a N, y N+1 es el l\xEDmite final, no un fotograma\n\n<b>Semilla del nivel</b> es la propia del nivel y se puede deshacer. 0 significa \"una semilla nueva en cada partida\" y es el valor predeterminado\n\n<color=#5EC8C8><b>Consejo:</b></color> <b>Semilla de ejecuci\xF3n</b> muestra lo que resolvi\xF3 esta sesi\xF3n del editor. <i>Regenerar</i> saca una nueva solo para la sesi\xF3n - no se escribe nada y nada entra en el historial de deshacer\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/frames-and-time\"><color=#59A6FF>Fotogramas, tiempo y duraci\xF3n de un nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185949
@@ -13917,7 +13917,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380241
-    m_Localized: "Acciones que destruyen o reescriben archivos en lugar de contenido\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> los desplegables de <b>formato de archivo</b> reescriben en disco el nivel y sus metadatos. Reescribir en otro formato <b>elimina el archivo que dej\xF3 el anterior</b>. No pasa nada m\xE1s: ni recarga, ni resimulaci\xF3n, ni se restablecen la selecci\xF3n ni la pila de deshacer, porque el modelo en memoria ya es exactamente lo que se escribe\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> <b>Eliminar</b> borra del disco la carpeta del nivel. Eso no se puede deshacer\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/not-losing-work\"><color=#59A6FF>No perder tu trabajo</color></link>"
+    m_Localized: "Acciones que destruyen o reescriben archivos en lugar de contenido\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> los desplegables de <b>formato de archivo</b> reescriben en disco el nivel y sus metadatos. Reescribir en otro formato <b>elimina el archivo que dej\xF3 el anterior</b>. No pasa nada m\xE1s: ni recarga, ni resimulaci\xF3n, ni se restablecen la selecci\xF3n ni la pila de deshacer, porque el modelo en memoria ya es exactamente lo que se escribe\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> <b>Eliminar</b> borra del disco la carpeta del nivel. Eso no se puede deshacer\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/not-losing-work\"><color=#59A6FF>No perder tu trabajo</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380240
@@ -13925,7 +13925,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380247
-    m_Localized: "Crea un efecto de part\xEDculas y previsual\xEDzalo en el lienzo\n\n<color=#B48CE0><b>Conviene saber:</b></color> los grupos de par\xE1metros son los mismos que muestra el inspector del efecto, aqu\xED editados como <b>borrador</b>: nada llega al nivel hasta que guardas\n\n<color=#5EC8C8><b>Consejo:</b></color> guarda en la biblioteca compartida del dispositivo para reutilizar el efecto en otros niveles\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/performance/level-budget\"><color=#59A6FF>El presupuesto del nivel</color></link>"
+    m_Localized: "Crea un efecto de part\xEDculas y previsual\xEDzalo en el lienzo\n\n<color=#B48CE0><b>Conviene saber:</b></color> los grupos de par\xE1metros son los mismos que muestra el inspector del efecto, aqu\xED editados como <b>borrador</b>: nada llega al nivel hasta que guardas\n\n<color=#5EC8C8><b>Consejo:</b></color> guarda en la biblioteca compartida del dispositivo para reutilizar el efecto en otros niveles\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/performance/level-budget\"><color=#59A6FF>El presupuesto del nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380246
@@ -13937,7 +13937,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24706310514663436
-    m_Localized: "Cada edici\xF3n de esta sesi\xF3n es una fila aqu\xED, la m\xE1s reciente arriba, como en un git log. La columna de m\xE1s a la izquierda es la l\xEDnea principal, una columna aparte es una rama que dejaste al deshacer y tomar otro camino. El anillo marca d\xF3nde est\xE1s, el c\xEDrculo verde el \xFAltimo guardado\n\nHacer clic en una fila lleva el nivel de vuelta a ese estado exacto, una operaci\xF3n por fotograma. El historial vive solo en esta sesi\xF3n y nunca se escribe en disco\n\n<color=#E8B04B><b>Advertencia:</b></color> el editor es de solo lectura mientras dura un recorrido. Cancelar lo detiene donde est\xE1, y eso siempre es un estado real\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/level-settings\"><color=#59A6FF>Configuraci\xF3n del nivel</color></link>"
+    m_Localized: "Cada edici\xF3n de esta sesi\xF3n es una fila aqu\xED, la m\xE1s reciente arriba, como en un git log. La columna de m\xE1s a la izquierda es la l\xEDnea principal, una columna aparte es una rama que dejaste al deshacer y tomar otro camino. El anillo marca d\xF3nde est\xE1s, el c\xEDrculo verde el \xFAltimo guardado\n\nHacer clic en una fila lleva el nivel de vuelta a ese estado exacto, una operaci\xF3n por fotograma. El historial vive solo en esta sesi\xF3n y nunca se escribe en disco\n\n<color=#E8B04B><b>Advertencia:</b></color> el editor es de solo lectura mientras dura un recorrido. Cancelar lo detiene donde est\xE1, y eso siempre es un estado real\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/level-settings\"><color=#59A6FF>Configuraci\xF3n del nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 24706310514663435
@@ -13945,7 +13945,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380249
-    m_Localized: "Recursos guardados en <b>este dispositivo</b>, compartidos por todos los niveles que abres aqu\xED\n\n<color=#B48CE0><b>Conviene saber:</b></color> importar copia el recurso <i>dentro del nivel</i>. Un nivel lleva todo lo que necesita, as\xED que la biblioteca es una comodidad para ti, nunca una dependencia para quien juegue tu nivel\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Recursos guardados en <b>este dispositivo</b>, compartidos por todos los niveles que abres aqu\xED\n\n<color=#B48CE0><b>Conviene saber:</b></color> importar copia el recurso <i>dentro del nivel</i>. Un nivel lleva todo lo que necesita, as\xED que la biblioteca es una comodidad para ti, nunca una dependencia para quien juegue tu nivel\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380248
@@ -13957,7 +13957,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 26111474505080836
-    m_Localized: "Las etiquetas son tus propias palabras, se muestran tal como las escribes y nunca se traducen. Un jugador filtra por ellas en la lista de niveles, as\xED que una etiqueta solo ayuda si otros niveles tambi\xE9n la usan\n\nSeparadas por comas. Mantenlas cortas y generales: un g\xE9nero, un ambiente, una mec\xE1nica\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/level-settings\"><color=#59A6FF>Configuraci\xF3n del nivel</color></link>"
+    m_Localized: "Las etiquetas son tus propias palabras, se muestran tal como las escribes y nunca se traducen. Un jugador filtra por ellas en la lista de niveles, as\xED que una etiqueta solo ayuda si otros niveles tambi\xE9n la usan\n\nSeparadas por comas. Mantenlas cortas y generales: un g\xE9nero, un ambiente, una mec\xE1nica\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/level-settings\"><color=#59A6FF>Configuraci\xF3n del nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 26111852437037056
@@ -13965,7 +13965,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185952
-    m_Localized: "Todo lo que trata del nivel sin ser el nivel: nombre, descripci\xF3n, portada, licencia, clasificaci\xF3n por edad y autores\n\n<color=#B48CE0><b>Conviene saber:</b></color> el nombre y la descripci\xF3n son <b>cadenas localizadas</b> - escribes el texto de cada idioma aqu\xED mismo, sin claves de por medio, porque un nivel es contenido y no parte de la interfaz del juego. Un jugador cuyo idioma no escribiste ve la primera entrada que s\xED escribiste\n\nLa licencia y los autores viajan con el nivel all\xE1 donde se comparta, y eso es lo que mantiene el cr\xE9dito cuando alguien vuelve a subirlo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/metadata-and-sharing\"><color=#59A6FF>Metadatos y c\xF3mo compartir un nivel</color></link>"
+    m_Localized: "Todo lo que trata del nivel sin ser el nivel: nombre, descripci\xF3n, portada, licencia, clasificaci\xF3n por edad y autores\n\n<color=#B48CE0><b>Conviene saber:</b></color> el nombre y la descripci\xF3n son <b>cadenas localizadas</b> - escribes el texto de cada idioma aqu\xED mismo, sin claves de por medio, porque un nivel es contenido y no parte de la interfaz del juego. Un jugador cuyo idioma no escribiste ve la primera entrada que s\xED escribiste\n\nLa licencia y los autores viajan con el nivel all\xE1 donde se comparta, y eso es lo que mantiene el cr\xE9dito cuando alguien vuelve a subirlo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/metadata-and-sharing\"><color=#59A6FF>Metadatos y c\xF3mo compartir un nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185951
@@ -13977,7 +13977,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185948
-    m_Localized: "<color=#B48CE0><b>Conviene saber:</b></color> opciones de inicio <b>solo para esta partida</b> - nada de aqu\xED se guarda en el nivel\n\n<color=#5EC8C8><b>Consejo:</b></color> las vidas, la velocidad, los checkpoints y el bot te dejan ensayar una secci\xF3n sin editarla. La <b>semilla</b> de aqu\xED manda sobre la del propio nivel: es la prioridad m\xE1s alta de las tres, y es la que debes usar cuando quieras repetir exactamente la partida que acabas de ver\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/difficulty-curve\"><color=#59A6FF>La dificultad y la curva</color></link>"
+    m_Localized: "<color=#B48CE0><b>Conviene saber:</b></color> opciones de inicio <b>solo para esta partida</b> - nada de aqu\xED se guarda en el nivel\n\n<color=#5EC8C8><b>Consejo:</b></color> las vidas, la velocidad, los checkpoints y el bot te dejan ensayar una secci\xF3n sin editarla. La <b>semilla</b> de aqu\xED manda sobre la del propio nivel: es la prioridad m\xE1s alta de las tres, y es la que debes usar cuando quieras repetir exactamente la partida que acabas de ver\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/difficulty-curve\"><color=#59A6FF>La dificultad y la curva</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185947
@@ -13985,7 +13985,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37418903649902594
-    m_Localized: "Todo lo que env\xEDa este nivel a alguna parte. Elige un m\xE9todo arriba: muestra su propia configuraci\xF3n y revisa el nivel por s\xED mismo. Un error en el informe bloquea el env\xEDo, las advertencias y los consejos quedan a tu criterio\n\nEl <b>archivo comprimido</b> funciona en todas partes. Un <b>.zip</b> normal se abre en el Explorador de Windows sin instalar nada. <b>+ contrase\xF1a</b> se abre con 7-Zip o con cualquier otro compresor, <b>(gpg)</b> se abre con gpg\nEl <b>Workshop de Steam</b> solo existe en la versi\xF3n de Steam y revisa el nivel seg\xFAn las reglas del Workshop\n\n<color=#5EC8C8><b>Consejo:</b></color> publica primero en el Workshop con <b>Solo yo</b> y revisa el elemento antes de mostrarlo a todos. Una segunda publicaci\xF3n actualiza el mismo elemento\n\n<color=#E8B04B><b>Advertencia:</b></color> una contrase\xF1a no es DRM. Quien tenga el archivo y la contrase\xF1a siempre puede abrirlo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/publishing\"><color=#59A6FF>Publicaci\xF3n</color></link>"
+    m_Localized: "Todo lo que env\xEDa este nivel a alguna parte. Elige un m\xE9todo arriba: muestra su propia configuraci\xF3n y revisa el nivel por s\xED mismo. Un error en el informe bloquea el env\xEDo, las advertencias y los consejos quedan a tu criterio\n\nEl <b>archivo comprimido</b> funciona en todas partes. Un <b>.zip</b> normal se abre en el Explorador de Windows sin instalar nada. <b>+ contrase\xF1a</b> se abre con 7-Zip o con cualquier otro compresor, <b>(gpg)</b> se abre con gpg\nEl <b>Workshop de Steam</b> solo existe en la versi\xF3n de Steam y revisa el nivel seg\xFAn las reglas del Workshop\n\n<color=#5EC8C8><b>Consejo:</b></color> publica primero en el Workshop con <b>Solo yo</b> y revisa el elemento antes de mostrarlo a todos. Una segunda publicaci\xF3n actualiza el mismo elemento\n\n<color=#E8B04B><b>Advertencia:</b></color> una contrase\xF1a no es DRM. Quien tenga el archivo y la contrase\xF1a siempre puede abrirlo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/publishing\"><color=#59A6FF>Publicaci\xF3n</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 37418903649902595
@@ -13997,7 +13997,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380239
-    m_Localized: "Todo el modelo guardado del nivel como un \xFAnico \xE1rbol de campos - el propio archivo, antes de que el editor lo procese\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> <b>aqu\xED no se valida nada.</b> Puede escribir un valor que el resto del editor considera imposible, as\xED que ten a mano una copia de la carpeta del nivel\n\nUn punto relleno significa que cambiaste un campo en esta sesi\xF3n, uno hueco significa que cambi\xF3 algo dentro de \xE9l. <b>Aplicar</b> confirma toda la sesi\xF3n como una sola operaci\xF3n que puedes deshacer\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/not-losing-work\"><color=#59A6FF>No perder tu trabajo</color></link>"
+    m_Localized: "Todo el modelo guardado del nivel como un \xFAnico \xE1rbol de campos - el propio archivo, antes de que el editor lo procese\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> <b>aqu\xED no se valida nada.</b> Puede escribir un valor que el resto del editor considera imposible, as\xED que ten a mano una copia de la carpeta del nivel\n\nUn punto relleno significa que cambiaste un campo en esta sesi\xF3n, uno hueco significa que cambi\xF3 algo dentro de \xE9l. <b>Aplicar</b> confirma toda la sesi\xF3n como una sola operaci\xF3n que puedes deshacer\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/not-losing-work\"><color=#59A6FF>No perder tu trabajo</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380238
@@ -14005,7 +14005,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380251
-    m_Localized: "T\xEDtulo, descripci\xF3n, or\xEDgenes, licencia y autores de un recurso\n\n<color=#B48CE0><b>Conviene saber:</b></color> as\xED sobrevive la atribuci\xF3n: cuando una textura, una fuente o un archivo de audio viene de otro sitio, lleva dentro del nivel de d\xF3nde sali\xF3 y con qu\xE9 condiciones, vaya donde vaya el nivel\n\n<color=#7FC97F><b>Recomendaci\xF3n:</b></color> rell\xE9nalo al a\xF1adir el recurso - es el \xFAnico momento en que todav\xEDa lo recuerdas\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/rights/resource-record\"><color=#59A6FF>La ficha de un recurso</color></link>"
+    m_Localized: "T\xEDtulo, descripci\xF3n, or\xEDgenes, licencia y autores de un recurso\n\n<color=#B48CE0><b>Conviene saber:</b></color> as\xED sobrevive la atribuci\xF3n: cuando una textura, una fuente o un archivo de audio viene de otro sitio, lleva dentro del nivel de d\xF3nde sali\xF3 y con qu\xE9 condiciones, vaya donde vaya el nivel\n\n<color=#7FC97F><b>Recomendaci\xF3n:</b></color> rell\xE9nalo al a\xF1adir el recurso - es el \xFAnico momento en que todav\xEDa lo recuerdas\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/rights/resource-record\"><color=#59A6FF>La ficha de un recurso</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380250
@@ -14017,7 +14017,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380232
-    m_Localized: "Efectos de part\xEDculas de <color=#D4B483>VFX Graph</color> que el nivel puede colocar. Son <b>opcionales</b>: un nivel que nunca usa ninguno se juega exactamente como se dise\xF1\xF3\n\nUn efecto usa la aleatoriedad con semilla del nivel, as\xED que se repite igual en cualquier dispositivo. Los efectos se pueden exportar a la biblioteca compartida del dispositivo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/performance/level-budget\"><color=#59A6FF>El presupuesto del nivel</color></link>"
+    m_Localized: "Efectos de part\xEDculas de <color=#D4B483>VFX Graph</color> que el nivel puede colocar. Son <b>opcionales</b>: un nivel que nunca usa ninguno se juega exactamente como se dise\xF1\xF3\n\nUn efecto usa la aleatoriedad con semilla del nivel, as\xED que se repite igual en cualquier dispositivo. Los efectos se pueden exportar a la biblioteca compartida del dispositivo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/performance/level-budget\"><color=#59A6FF>El presupuesto del nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380231
@@ -14029,7 +14029,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380234
-    m_Localized: "Grupos de objetos reutilizables. Un prefab guarda objetos de plantilla, y cada colocaci\xF3n recibe copias reales de ellos. Editar la plantilla llega a todas las colocaciones, y una colocaci\xF3n a\xFAn puede diferir mediante sobrescrituras por instancia\n\n<color=#E8B04B><b>Advertencia:</b></color> los prefabs <b>no tienen presets del juego</b>, a diferencia de los temas, los efectos y los colisionadores - la biblioteca y las colecciones son la forma de llevar un prefab de un nivel a otro\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Grupos de objetos reutilizables. Un prefab guarda objetos de plantilla, y cada colocaci\xF3n recibe copias reales de ellos. Editar la plantilla llega a todas las colocaciones, y una colocaci\xF3n a\xFAn puede diferir mediante sobrescrituras por instancia\n\n<color=#E8B04B><b>Advertencia:</b></color> los prefabs <b>no tienen presets del juego</b>, a diferencia de los temas, los efectos y los colisionadores - la biblioteca y las colecciones son la forma de llevar un prefab de un nivel a otro\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380233
@@ -14037,7 +14037,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380228
-    m_Localized: "Las formas propias del nivel, adem\xE1s de las ~500 que genera el juego. Una forma es <b>geometr\xEDa real</b> encajada en su caja delimitadora, as\xED que el rect\xE1ngulo del objeto es exactamente lo que dibuja\n\n<color=#5EC8C8><b>Consejo:</b></color> una forma y un colisionador son el mismo tipo de dato, y un objeto apunta a uno para lo que se dibuja y al otro para lo que recibe los golpes. Ninguno se deriva del otro, as\xED que un haz de aviso inofensivo o un muro invisible son contenido normal\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/level-needs\"><color=#59A6FF>Qu\xE9 necesita un nivel</color></link>"
+    m_Localized: "Las formas propias del nivel, adem\xE1s de las ~500 que genera el juego. Una forma es <b>geometr\xEDa real</b> encajada en su caja delimitadora, as\xED que el rect\xE1ngulo del objeto es exactamente lo que dibuja\n\n<color=#5EC8C8><b>Consejo:</b></color> una forma y un colisionador son el mismo tipo de dato, y un objeto apunta a uno para lo que se dibuja y al otro para lo que recibe los golpes. Ninguno se deriva del otro, as\xED que un haz de aviso inofensivo o un muro invisible son contenido normal\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/level-needs\"><color=#59A6FF>Qu\xE9 necesita un nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380227
@@ -14045,7 +14045,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380224
-    m_Localized: "Im\xE1genes que lleva este nivel. <b>El juego en s\xED no incluye ninguna textura</b> - cada textura que usa un nivel se a\xF1ade aqu\xED y vive en la carpeta del nivel, as\xED que viaja con \xE9l\n\n<color=#B48CE0><b>Conviene saber:</b></color> las formas <b>no</b> son texturas. Son geometr\xEDa real y no necesitan nada de esta pesta\xF1a\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Im\xE1genes y fuentes</color></link>"
+    m_Localized: "Im\xE1genes que lleva este nivel. <b>El juego en s\xED no incluye ninguna textura</b> - cada textura que usa un nivel se a\xF1ade aqu\xED y vive en la carpeta del nivel, as\xED que viaja con \xE9l\n\n<color=#B48CE0><b>Conviene saber:</b></color> las formas <b>no</b> son texturas. Son geometr\xEDa real y no necesitan nada de esta pesta\xF1a\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Im\xE1genes y fuentes</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185953
@@ -14053,7 +14053,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380230
-    m_Localized: "Un tema es una <b>paleta a la que pueden apuntar los colores del nivel</b> en lugar de guardar valores literales. Cambiar el tema activo recolorea todo lo que apunta a \xE9l, y el cambio se marca con un fotograma clave en la l\xEDnea de tiempo de eventos\n\n<color=#5EC8C8><b>Consejo:</b></color> exporta un tema a la biblioteca compartida del dispositivo para reutilizarlo en otros niveles\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Color, temas y posprocesado</color></link>"
+    m_Localized: "Un tema es una <b>paleta a la que pueden apuntar los colores del nivel</b> en lugar de guardar valores literales. Cambiar el tema activo recolorea todo lo que apunta a \xE9l, y el cambio se marca con un fotograma clave en la l\xEDnea de tiempo de eventos\n\n<color=#5EC8C8><b>Consejo:</b></color> exporta un tema a la biblioteca compartida del dispositivo para reutilizarlo en otros niveles\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Color, temas y posprocesado</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380229
@@ -14061,7 +14061,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380236
-    m_Localized: "Lo que la validaci\xF3n encontr\xF3 en este nivel: referencias rotas, ID duplicados, ciclos de padres, prefabs anidados demasiado hondo, segmentos de pulso superpuestos\n\nAlgunas incidencias se pueden reparar, una por una o con <b>Corregir todo</b>. Las reparaciones van a un borrador: <b>Guardar</b> las aplica como una sola operaci\xF3n que puedes deshacer, <b>Descartar</b> las desecha. Las incidencias del grafo (ID, padres, anidaci\xF3n de prefabs) no tienen reparaci\xF3n - son decisiones de contenido que solo t\xFA puedes tomar\n\n<color=#5EC8C8><b>Consejo:</b></color> un hijo que sobresale del tramo de su padre <b>no</b> se informa. Para encajar los tiempos de vida, ejecuta el modificador <color=#D4B483>Encaje de tramos</color> desde Generadores\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/not-losing-work\"><color=#59A6FF>No perder tu trabajo</color></link>"
+    m_Localized: "Lo que la validaci\xF3n encontr\xF3 en este nivel: referencias rotas, ID duplicados, ciclos de padres, prefabs anidados demasiado hondo, segmentos de pulso superpuestos\n\nAlgunas incidencias se pueden reparar, una por una o con <b>Corregir todo</b>. Las reparaciones van a un borrador: <b>Guardar</b> las aplica como una sola operaci\xF3n que puedes deshacer, <b>Descartar</b> las desecha. Las incidencias del grafo (ID, padres, anidaci\xF3n de prefabs) no tienen reparaci\xF3n - son decisiones de contenido que solo t\xFA puedes tomar\n\n<color=#5EC8C8><b>Consejo:</b></color> un hijo que sobresale del tramo de su padre <b>no</b> se informa. Para encajar los tiempos de vida, ejecuta el modificador <color=#D4B483>Encaje de tramos</color> desde Generadores\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/not-losing-work\"><color=#59A6FF>No perder tu trabajo</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380235
@@ -14069,7 +14069,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380243
-    m_Localized: "Construye una forma con puntos y las aristas entre ellos. <b>Los tri\xE1ngulos se deducen, nunca se editan</b>, as\xED que una esquina compartida por tres tri\xE1ngulos es un solo punto que arrastrar\n\n<color=#E8B04B><b>Advertencia:</b></color> el formato guarda tri\xE1ngulos, no aristas - una arista que no cierra ning\xFAn contorno se descarta al guardar, y el editor lo avisa\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Im\xE1genes y fuentes</color></link>"
+    m_Localized: "Construye una forma con puntos y las aristas entre ellos. <b>Los tri\xE1ngulos se deducen, nunca se editan</b>, as\xED que una esquina compartida por tres tri\xE1ngulos es un solo punto que arrastrar\n\n<color=#E8B04B><b>Advertencia:</b></color> el formato guarda tri\xE1ngulos, no aristas - una arista que no cierra ning\xFAn contorno se descarta al guardar, y el editor lo avisa\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/resources/images-and-fonts\"><color=#59A6FF>Im\xE1genes y fuentes</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380242
@@ -14077,7 +14077,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380245
-    m_Localized: "Las ranuras que ofrece un tema y los colores que las llenan\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> las ranuras son a lo que apunta el contenido del nivel, as\xED que <b>renumerarlas recolorea todo lo que las referencia</b> - la posici\xF3n de una ranura es su identidad\n\n<color=#5EC8C8><b>Consejo:</b></color> guarda un tema terminado en la biblioteca compartida del dispositivo para reutilizarlo en otros niveles\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Color, temas y posprocesado</color></link>"
+    m_Localized: "Las ranuras que ofrece un tema y los colores que las llenan\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> las ranuras son a lo que apunta el contenido del nivel, as\xED que <b>renumerarlas recolorea todo lo que las referencia</b> - la posici\xF3n de una ranura es su identidad\n\n<color=#5EC8C8><b>Consejo:</b></color> guarda un tema terminado en la biblioteca compartida del dispositivo para reutilizarlo en otros niveles\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/color-and-postprocessing\"><color=#59A6FF>Color, temas y posprocesado</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380244
@@ -14093,7 +14093,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 25671897290104835
-    m_Localized: "<b>Un bot juega el nivel por ti, con tus propios controles.</b> Se mueve, hace dash, recibe da\xF1o y muere como lo har\xEDas t\xFA, y no puede hacer trampas: la misma velocidad, el mismo dash, la misma hitbox\n\n<b>Reflex Bot v1</b> mira 1.5 segundos hacia delante y esquiva lo que ve, recalcul\xE1ndolo en cada fotograma. No necesita preparaci\xF3n, as\xED que la partida empieza al momento. Lo que lo rompe es un patr\xF3n en el que hab\xEDa que entrar un segundo antes\n\n<b>Warm Bot v1</b> calcula su ruta por todo el nivel antes de que empiece la partida y busca no recibir ning\xFAn da\xF1o\n\n<color=#E8B04B><b>Advertencia:</b></color> esa ruta es una etapa de carga extra, y puede tardar decenas de segundos. Puedes cancelarla y jugar el nivel t\xFA\n\n<b>No garantiza que el nivel se supere.</b> Un bot nunca se cansa, pero aun as\xED pierde. Adem\xE1s consume rendimiento en cada fotograma, as\xED que espera menos fotogramas por segundo en un dispositivo poco potente\n\nUn nivel que derrota a un bot merece que lo env\xEDes: abre un issue en <link=\"https://github.com/bullet-hero/releases/issues\"><color=#59A6FF>bullet-hero/releases</color></link>, di qu\xE9 bot perdi\xF3 y d\xF3nde, y adjunta la carpeta del nivel\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/bot-playtest\"><color=#59A6FF>Dejar que un bot juegue tu nivel</color></link>"
+    m_Localized: "<b>Un bot juega el nivel por ti, con tus propios controles.</b> Se mueve, hace dash, recibe da\xF1o y muere como lo har\xEDas t\xFA, y no puede hacer trampas: la misma velocidad, el mismo dash, la misma hitbox\n\n<b>Reflex Bot v1</b> mira 1.5 segundos hacia delante y esquiva lo que ve, recalcul\xE1ndolo en cada fotograma. No necesita preparaci\xF3n, as\xED que la partida empieza al momento. Lo que lo rompe es un patr\xF3n en el que hab\xEDa que entrar un segundo antes\n\n<b>Warm Bot v1</b> calcula su ruta por todo el nivel antes de que empiece la partida y busca no recibir ning\xFAn da\xF1o\n\n<color=#E8B04B><b>Advertencia:</b></color> esa ruta es una etapa de carga extra, y puede tardar decenas de segundos. Puedes cancelarla y jugar el nivel t\xFA\n\n<b>No garantiza que el nivel se supere.</b> Un bot nunca se cansa, pero aun as\xED pierde. Adem\xE1s consume rendimiento en cada fotograma, as\xED que espera menos fotogramas por segundo en un dispositivo poco potente\n\nUn nivel que derrota a un bot merece que lo env\xEDes: abre un issue en <link=\"https://github.com/bullet-hero/releases/issues\"><color=#59A6FF>bullet-hero/releases</color></link>, di qu\xE9 bot perdi\xF3 y d\xF3nde, y adjunta la carpeta del nivel\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/bot-playtest\"><color=#59A6FF>Dejar que un bot juegue tu nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 25671897290104834
@@ -14137,7 +14137,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326578
-    m_Localized: "Elimina el contenido del nivel que coincide con lo que selecciones aqu\xED\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> reescribe lo que ya existe en vez de a\xF1adir, as\xED que lee los par\xE1metros antes de ejecutarlo: el paso de deshacer es uno, pero es el \xFAnico camino de vuelta\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Elimina el contenido del nivel que coincide con lo que selecciones aqu\xED\n\n<color=#E86A5A><b>Precauci\xF3n:</b></color> reescribe lo que ya existe en vez de a\xF1adir, as\xED que lee los par\xE1metros antes de ejecutarlo: el paso de deshacer es uno, pero es el \xFAnico camino de vuelta\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326577
@@ -14145,7 +14145,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326580
-    m_Localized: "Reescala cada n\xFAmero de fotograma del nivel a otra frecuencia de fotogramas, para que los tiempos caigan en el mismo segundo que antes\n\n<color=#E8B04B><b>Advertencia:</b></color> los fotogramas son n\xFAmeros enteros, as\xED que todo lo que no se divide exactamente se redondea - no est\xE1 garantizado que un nivel reescalado dos veces vuelva a donde empez\xF3\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/frames-and-time\"><color=#59A6FF>Fotogramas, tiempo y duraci\xF3n de un nivel</color></link>"
+    m_Localized: "Reescala cada n\xFAmero de fotograma del nivel a otra frecuencia de fotogramas, para que los tiempos caigan en el mismo segundo que antes\n\n<color=#E8B04B><b>Advertencia:</b></color> los fotogramas son n\xFAmeros enteros, as\xED que todo lo que no se divide exactamente se redondea - no est\xE1 garantizado que un nivel reescalado dos veces vuelva a donde empez\xF3\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/frames-and-time\"><color=#59A6FF>Fotogramas, tiempo y duraci\xF3n de un nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326579
@@ -14153,7 +14153,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 30375069317853184
-    m_Localized: "Convierte cada colocaci\xF3n de prefab de este \xE1mbito en objetos normales. El v\xEDnculo con la plantilla desaparece, los objetos se quedan exactamente donde estaban\n\n<color=#B48CE0><b>Conviene saber:</b></color> el nivel se ve igual despu\xE9s - no se elimina ni se mueve nada, y las sobrescrituras de cada colocaci\xF3n ya est\xE1n escritas en los objetos. Las plantillas se quedan en el nivel salvo que pidas quitarlas\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/reference/modifiers\"><color=#59A6FF>Modificadores</color></link>"
+    m_Localized: "Convierte cada colocaci\xF3n de prefab de este \xE1mbito en objetos normales. El v\xEDnculo con la plantilla desaparece, los objetos se quedan exactamente donde estaban\n\n<color=#B48CE0><b>Conviene saber:</b></color> el nivel se ve igual despu\xE9s - no se elimina ni se mueve nada, y las sobrescrituras de cada colocaci\xF3n ya est\xE1n escritas en los objetos. Las plantillas se quedan en el nivel salvo que pidas quitarlas\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/reference/modifiers\"><color=#59A6FF>Modificadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 30375069175246848
@@ -14161,7 +14161,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326582
-    m_Localized: "Ajusta los fotogramas clave a un paso regular, que es como una animaci\xF3n suelta colocada a mano se lleva al pulso\n\n<color=#E8B04B><b>Advertencia:</b></color> dos fotogramas clave que caen en el mismo fotograma se funden en uno, as\xED que cuantizar con un paso grueso pierde detalle en vez de comprimirlo\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Ritmo y estructura</color></link>"
+    m_Localized: "Ajusta los fotogramas clave a un paso regular, que es como una animaci\xF3n suelta colocada a mano se lleva al pulso\n\n<color=#E8B04B><b>Advertencia:</b></color> dos fotogramas clave que caen en el mismo fotograma se funden en uno, as\xED que cuantizar con un paso grueso pierde detalle en vez de comprimirlo\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/craft/rhythm-and-structure\"><color=#59A6FF>Ritmo y estructura</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326581
@@ -14169,7 +14169,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326584
-    m_Localized: "Hace que los tiempos de vida de los hijos quepan dentro de los de sus padres, ya sea recortando a los hijos o ampliando a los padres\n\n<color=#B48CE0><b>Conviene saber:</b></color> un hijo que sobresale es un dato v\xE1lido que simplemente se reproduce recortado, as\xED que esto es una decisi\xF3n de contenido y no una reparaci\xF3n - por eso nada lo ejecuta por ti. Las anclas no se tocan en ning\xFAn caso\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/basics/frames-and-time\"><color=#59A6FF>Fotogramas, tiempo y duraci\xF3n de un nivel</color></link>"
+    m_Localized: "Hace que los tiempos de vida de los hijos quepan dentro de los de sus padres, ya sea recortando a los hijos o ampliando a los padres\n\n<color=#B48CE0><b>Conviene saber:</b></color> un hijo que sobresale es un dato v\xE1lido que simplemente se reproduce recortado, as\xED que esto es una decisi\xF3n de contenido y no una reparaci\xF3n - por eso nada lo ejecuta por ti. Las anclas no se tocan en ning\xFAn caso\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/basics/frames-and-time\"><color=#59A6FF>Fotogramas, tiempo y duraci\xF3n de un nivel</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326583
@@ -14177,7 +14177,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326586
-    m_Localized: "Desplaza una selecci\xF3n en el tiempo para que los objetos que empezaban juntos lleguen uno tras otro\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
+    m_Localized: "Desplaza una selecci\xF3n en el tiempo para que los objetos que empezaban juntos lleguen uno tras otro\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/reuse\"><color=#59A6FF>Reutilizaci\xF3n: prefabs, copia, generadores</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326585
@@ -14229,7 +14229,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37232525175676936
-    m_Localized: "Seis pasos por los controles. Cada uno comprueba lo que de verdad hiciste. Un impacto o una muerte solo hacen retroceder el paso en el que ocurrieron y lo ponen en rojo hasta que lo superes\n\nElige un paso para jugarlo, tambi\xE9n uno ya superado. El tutorial solo cuenta como terminado cuando se superan todos los pasos\n\n<color=#E8B04B><b>Advertencia:</b></color> en modo <b>inmortal</b> los impactos no cuentan, as\xED que el tutorial tampoco los ve\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/game/sandbox\"><color=#59A6FF>Sandbox y tutorial</color></link>"
+    m_Localized: "Seis pasos por los controles. Cada uno comprueba lo que de verdad hiciste. Un impacto o una muerte solo hacen retroceder el paso en el que ocurrieron y lo ponen en rojo hasta que lo superes\n\nElige un paso para jugarlo, tambi\xE9n uno ya superado. El tutorial solo cuenta como terminado cuando se superan todos los pasos\n\n<color=#E8B04B><b>Advertencia:</b></color> en modo <b>inmortal</b> los impactos no cuentan, as\xED que el tutorial tampoco los ve\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/game/sandbox\"><color=#59A6FF>Sandbox y tutorial</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 37232525175676937
@@ -14261,7 +14261,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380258
-    m_Localized: "C\xF3mo diriges al jugador, por tipo de dispositivo - teclado y rat\xF3n, pantalla t\xE1ctil, gamepad y giroscopio del dispositivo\n\n<color=#B48CE0><b>Conviene saber:</b></color> varios tipos pueden estar activos a la vez - dirige el que tocaste <b>el \xFAltimo</b>, y el dash o la pausa funcionan desde cualquiera de ellos\n\n<color=#5EC8C8><b>Consejo:</b></color> el giroscopio est\xE1 en reposo con el tel\xE9fono <b>en plano</b>, con la pantalla hacia arriba - incl\xEDnalo para moverte, y sube la <b>sensibilidad</b> si tienes que inclinarlo demasiado\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/game/controls\"><color=#59A6FF>Controles</color></link>"
+    m_Localized: "C\xF3mo diriges al jugador, por tipo de dispositivo - teclado y rat\xF3n, pantalla t\xE1ctil, gamepad y giroscopio del dispositivo\n\n<color=#B48CE0><b>Conviene saber:</b></color> varios tipos pueden estar activos a la vez - dirige el que tocaste <b>el \xFAltimo</b>, y el dash o la pausa funcionan desde cualquiera de ellos\n\n<color=#5EC8C8><b>Consejo:</b></color> el giroscopio est\xE1 en reposo con el tel\xE9fono <b>en plano</b>, con la pantalla hacia arriba - incl\xEDnalo para moverte, y sube la <b>sensibilidad</b> si tienes que inclinarlo demasiado\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/game/controls\"><color=#59A6FF>Controles</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380257
@@ -14477,7 +14477,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229559574530
-    m_Localized: "<b>Autoguardado</b> guarda el nivel con un temporizador y escribe una copia de seguridad cada vez. <b>M\xE1x. archivos de autoguardado</b> limita cu\xE1ntas copias se conservan\n\n<b>Tama\xF1o m\xEDn. de c\xE1mara</b> y <b>Tama\xF1o m\xE1x. de c\xE1mara</b> limitan el zoom de la vista. <b>Multiselecci\xF3n al mantener</b> y <b>Seleccionar AABB invisible</b> cambian lo que significa un clic en la vista\n\nLos dos campos de formato, <b>Formato del nivel</b> y <b>Formato de recursos</b>, fijan el formato predeterminado para escribir en disco\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/workflow/speed-and-shortcuts\"><color=#59A6FF>Velocidad y atajos</color></link>"
+    m_Localized: "<b>Autoguardado</b> guarda el nivel con un temporizador y escribe una copia de seguridad cada vez. <b>M\xE1x. archivos de autoguardado</b> limita cu\xE1ntas copias se conservan\n\n<b>Tama\xF1o m\xEDn. de c\xE1mara</b> y <b>Tama\xF1o m\xE1x. de c\xE1mara</b> limitan el zoom de la vista. <b>Multiselecci\xF3n al mantener</b> y <b>Seleccionar AABB invisible</b> cambian lo que significa un clic en la vista\n\nLos dos campos de formato, <b>Formato del nivel</b> y <b>Formato de recursos</b>, fijan el formato predeterminado para escribir en disco\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/workflow/speed-and-shortcuts\"><color=#59A6FF>Velocidad y atajos</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229559574529
@@ -14685,7 +14685,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380261
-    m_Localized: "<b>Antialiasing.</b> <color=#D4B483>MSAA</color> es el predeterminado porque cada forma de este juego es geometr\xEDa real, as\xED que cada borde con dientes de sierra es un borde geom\xE9trico real - el \xFAnico caso que el multimuestreo resuelve con exactitud, a nitidez completa, en todas las plataformas. <b><color=#D4B483>FXAA</color></b> es la alternativa para tel\xE9fonos menos potentes: cuesta una pasada a pantalla completa por mucho sobredibujado que tenga el nivel, mientras que el coste de <color=#D4B483>MSAA</color> crece con el sobredibujado transparente. <b>TAA no se ofrece a prop\xF3sito</b> - la estela detr\xE1s de las balas r\xE1pidas es un problema de legibilidad en este g\xE9nero, y su temblor choca con los efectos de glitch\n\n<b>Frecuencia de fotogramas.</b> El objetivo se aplica manualmente y no a trav\xE9s de la sincronizaci\xF3n vertical. La frecuencia de fotogramas fija separa la simulaci\xF3n de la pantalla, y eso es lo que mantiene id\xE9nticos los tiempos de un nivel en una pantalla de 60 Hz y en una de 144 Hz\n\n<color=#7FC97F><b>Recomendaci\xF3n:</b></color> una <b>escala de renderizado</b> por debajo de 1 es lo m\xE1s barato a lo que renunciar cuando a un dispositivo le cuesta: cuesta nitidez y nada m\xE1s\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/editor/performance/mobile-devices\"><color=#59A6FF>Dispositivos m\xF3viles</color></link>"
+    m_Localized: "<b>Antialiasing.</b> <color=#D4B483>MSAA</color> es el predeterminado porque cada forma de este juego es geometr\xEDa real, as\xED que cada borde con dientes de sierra es un borde geom\xE9trico real - el \xFAnico caso que el multimuestreo resuelve con exactitud, a nitidez completa, en todas las plataformas. <b><color=#D4B483>FXAA</color></b> es la alternativa para tel\xE9fonos menos potentes: cuesta una pasada a pantalla completa por mucho sobredibujado que tenga el nivel, mientras que el coste de <color=#D4B483>MSAA</color> crece con el sobredibujado transparente. <b>TAA no se ofrece a prop\xF3sito</b> - la estela detr\xE1s de las balas r\xE1pidas es un problema de legibilidad en este g\xE9nero, y su temblor choca con los efectos de glitch\n\n<b>Frecuencia de fotogramas.</b> El objetivo se aplica manualmente y no a trav\xE9s de la sincronizaci\xF3n vertical. La frecuencia de fotogramas fija separa la simulaci\xF3n de la pantalla, y eso es lo que mantiene id\xE9nticos los tiempos de un nivel en una pantalla de 60 Hz y en una de 144 Hz\n\n<color=#7FC97F><b>Recomendaci\xF3n:</b></color> una <b>escala de renderizado</b> por debajo de 1 es lo m\xE1s barato a lo que renunciar cuando a un dispositivo le cuesta: cuesta nitidez y nada m\xE1s\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/editor/performance/mobile-devices\"><color=#59A6FF>Dispositivos m\xF3viles</color></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380260
@@ -14753,7 +14753,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 38764666896244736
-    m_Localized: "Todo tu perfil en un archivo zip y de vuelta: niveles, estad\xEDsticas, configuraci\xF3n, la biblioteca con sus colecciones y, si los marcas, los autoguardados del editor y los informes de errores. \xDAsalo para pasar a otro dispositivo o para guardar una copia antes de reinstalar\n\n<b>Reemplazar</b> vac\xEDa las partes marcadas y pone en ellas las del archivo. <b>Fusionar</b> a\xF1ade lo que falta, se queda con la copia m\xE1s reciente de un nivel que est\xE9 en los dos lados y conserva las estad\xEDsticas m\xE1s altas\n\n<color=#E8B04B><b>Advertencia:</b></color> en un tel\xE9fono, desinstalar el juego elimina todo el perfil. Exp\xF3rtalo antes\n\nAntes de cualquier importaci\xF3n, el juego guarda lo que va a reemplazar en una \xFAnica copia de seguridad, que puedes restaurar, guardar en otro sitio o eliminar aqu\xED\n\nM\xE1s: <link=\"https://bullethero.space/es/docs/game/profile-transfer\"><u>Transferencia de perfil</u></link>"
+    m_Localized: "Todo tu perfil en un archivo zip y de vuelta: niveles, estad\xEDsticas, configuraci\xF3n, la biblioteca con sus colecciones y, si los marcas, los autoguardados del editor y los informes de errores. \xDAsalo para pasar a otro dispositivo o para guardar una copia antes de reinstalar\n\n<b>Reemplazar</b> vac\xEDa las partes marcadas y pone en ellas las del archivo. <b>Fusionar</b> a\xF1ade lo que falta, se queda con la copia m\xE1s reciente de un nivel que est\xE9 en los dos lados y conserva las estad\xEDsticas m\xE1s altas\n\n<color=#E8B04B><b>Advertencia:</b></color> en un tel\xE9fono, desinstalar el juego elimina todo el perfil. Exp\xF3rtalo antes\n\nAntes de cualquier importaci\xF3n, el juego guarda lo que va a reemplazar en una \xFAnica copia de seguridad, que puedes restaurar, guardar en otro sitio o eliminar aqu\xED\n\nM\xE1s: <link=\"https://bullethero.vertoker.net/es/docs/game/profile-transfer\"><u>Transferencia de perfil</u></link>"
     m_Metadata:
       m_Items: []
   - m_Id: 38764666938187776

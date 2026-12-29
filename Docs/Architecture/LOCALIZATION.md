@@ -281,9 +281,9 @@ and the line stays one sentence - anything needing a paragraph is a `?` hint.
 ### A hint links to another hint or to the site
 
 The game carries no guide of its own: what goes deeper than the panel in front of the reader lives
-on the public docs site (`DocsPublic/<lang>/docs/2_editor`, https://bullethero.space/). A window
+on the public docs site (`DocsPublic/<lang>/docs/2_editor`, https://bullethero.vertoker.net/). A window
 hint is the in-place core and ends in one `More:` / `Подробнее:` line linking the page by full
-`https://bullethero.space/<lang>/...` URL, the language matching the value's own locale.
+`https://bullethero.vertoker.net/<lang>/...` URL, the language matching the value's own locale.
 `Services.Shared.Tests`' `HintSiteLinksTests` maps every such link back to a DocsPublic
 file and fails on a renamed or removed page.
 
